@@ -88,13 +88,41 @@ fn record_tool(payload: &Map<String, Value>, file: &Path) -> Result<(), String> 
     record.insert("kind".to_owned(), Value::from("tool"));
     record.insert("name".to_owned(), Value::from(name));
     record.insert("args".to_owned(), args.clone());
-    if let Some(success) = payload
-        .get("success")
-        .filter(|success| success.is_boolean())
-    {
-        record.insert("succeeded".to_owned(), success.clone());
+    if let Some(succeeded) = tool_succeeded(name, payload) {
+        record.insert("succeeded".to_owned(), Value::Bool(succeeded));
     }
     evidence::append(file, &Value::Object(record))
+}
+
+fn tool_succeeded(name: &str, payload: &Map<String, Value>) -> Option<bool> {
+    if let Some(success) = payload.get("success").and_then(Value::as_bool) {
+        return Some(success);
+    }
+    // Only `apply_patch` carries a host-written exit-code header; `Bash` forwards raw command
+    // output with no exit code, so parsing it would let command stdout forge success.
+    if name == "apply_patch"
+        && let Some(response) = payload.get("tool_response").and_then(Value::as_str)
+    {
+        return parse_apply_patch_succeeded(response);
+    }
+    None
+}
+
+fn parse_apply_patch_succeeded(response: &str) -> Option<bool> {
+    let mut lines = response
+        .split('\n')
+        .map(|line| line.strip_suffix('\r').unwrap_or(line));
+    let code_text = lines.next()?.strip_prefix("Exit code: ")?;
+    let wall_time = lines.next()?;
+    let output = lines.next()?;
+    if !wall_time.starts_with("Wall time: ") || output != "Output:" {
+        return None;
+    }
+    if !code_text.as_bytes().iter().all(u8::is_ascii_digit) {
+        return None;
+    }
+    let code: u32 = code_text.parse().ok()?;
+    Some(code == 0)
 }
 
 fn pre_tool_use(payload: &Map<String, Value>, file: &Path, root: &Path) -> Result<Value, String> {

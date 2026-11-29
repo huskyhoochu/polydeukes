@@ -86,11 +86,16 @@ Each earlier call carries whether it succeeded (<code>succeeded</code>)
 Supported: entries that count only successful calls record <code>passed</code>
 </td>
 <td>
-Not supplied: a successful <code>cat</code> and a failing <code>false</code> were both recorded
+Partial: <code>apply_patch</code> records <code>succeeded: true</code> from its
+<code>Exit code: 0</code> <code>tool_response</code> (the four failed patches measured — two
+validation, two write — emitted no <code>PostToolUse</code>); <code>Bash</code>
+<code>tool_response</code> carries only command output with no exit status, so successful
+<code>cat</code>/<code>true</code> and failing <code>exit 7</code>/<code>false</code> are recorded
 without the field
 </td>
 <td>
-An entry that counts only successful earlier calls finds none and breaks on every call in scope.
+An entry that counts only successful earlier calls finds none for tools without the field and breaks
+on in-scope calls unless another eligible tool supplies <code>succeeded: true</code>.
 </td>
 </tr>
 <tr>
@@ -162,7 +167,7 @@ The number after the basis is the host version that session ran.
 | [file deletions](#file-deletions) | live session · 2.1.325 | live session · 0.167.0 |
 | [shell commands](#shell-commands) | live session · 2.1.321 | live session · 0.167.0 |
 | [earlier calls](#earlier-calls)   | live session · 2.1.321 | live session · 0.167.0 |
-| [call success](#call-success)     | live session · 2.1.321 | live session · 0.167.0 |
+| [call success](#call-success)     | live session · 2.1.321 | live session · 0.172.0 |
 | [history scope](#history-scope)   | live session · 2.1.325 | live session · 0.167.2 |
 | [actor](#actor)                   | live session · 2.1.325 | live session · 0.167.2 |
 | [human evidence](#human-evidence) | live session · 2.1.325 | live session · 0.167.2 |

@@ -86,10 +86,15 @@
 지원: 성공한 호출만 세는 항목이 <code>passed</code>를 기록함
 </td>
 <td>
-제공하지 않음: 성공한 <code>cat</code>과 실패한 <code>false</code> 모두 이 필드 없이 기록됨
+부분 지원: <code>apply_patch</code>는 <code>tool_response</code>의 <code>Exit code: 0</code>
+헤더에서 <code>succeeded: true</code>를 기록함(측정한 실패 패치 네 건 — 검증 실패 둘, 쓰기 실패
+둘 — 에는 <code>PostToolUse</code>가 오지 않음). <code>Bash</code>의 <code>tool_response</code>는
+종료 코드 없이 명령 출력만 전달하므로, 성공한 <code>cat</code> · <code>true</code>와 실패한
+<code>exit 7</code> · <code>false</code> 모두 이 필드 없이 기록됨
 </td>
 <td>
-성공한 이전 호출만 세는 항목은 해당 호출을 찾지 못해 범위 안의 모든 호출에서 위반합니다.
+성공한 이전 호출만 세는 항목은 이 필드가 없는 도구에서 해당 호출을 찾지 못하며, 다른 허용 도구가
+<code>succeeded: true</code>를 공급하지 않는 한 범위 안의 호출에서 위반합니다.
 </td>
 </tr>
 <tr>
@@ -160,7 +165,7 @@
 | [파일 삭제](#file-deletions)    | 실제 세션 · 2.1.325 | 실제 세션 · 0.167.0 |
 | [셸 명령](#shell-commands)      | 실제 세션 · 2.1.321 | 실제 세션 · 0.167.0 |
 | [이전 호출](#earlier-calls)     | 실제 세션 · 2.1.321 | 실제 세션 · 0.167.0 |
-| [호출 성공 여부](#call-success) | 실제 세션 · 2.1.321 | 실제 세션 · 0.167.0 |
+| [호출 성공 여부](#call-success) | 실제 세션 · 2.1.321 | 실제 세션 · 0.172.0 |
 | [이력 범위](#history-scope)     | 실제 세션 · 2.1.325 | 실제 세션 · 0.167.2 |
 | [행위자](#actor)                | 실제 세션 · 2.1.325 | 실제 세션 · 0.167.2 |
 | [사람 증거](#human-evidence)    | 실제 세션 · 2.1.325 | 실제 세션 · 0.167.2 |

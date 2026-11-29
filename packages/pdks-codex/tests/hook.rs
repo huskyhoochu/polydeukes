@@ -12,6 +12,7 @@ use std::io::Write;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
+use std::sync::OnceLock;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::{Duration, Instant};
 
@@ -194,6 +195,10 @@ fn names(dir: &Path) -> Vec<String> {
 
 fn tool_line(command: &str, suffix: &str) -> String {
     format!(r#"{{"kind":"tool","name":"{SHELL_TOOL}","args":{{"command":"{command}"}}{suffix}}}"#)
+}
+
+fn patch_line(command: &str, suffix: &str) -> String {
+    format!(r#"{{"kind":"tool","name":"{PATCH_TOOL}","args":{{"command":"{command}"}}{suffix}}}"#)
 }
 
 // A judge that exits 2 after recording; a call that wrongly reaches it fails the exit-0 check.
@@ -381,6 +386,201 @@ mod post_tool_use {
             fs::read_to_string(sandbox.evidence()).expect("the evidence file exists"),
             "{not-json}\n"
         );
+    }
+
+    #[test]
+    fn apply_patch_exit_code_zero_header_records_succeeded_true() {
+        let responses = [
+            "Exit code: 0\nWall time: 0 seconds\nOutput:\nSuccess. Updated the following files:\nM sample.txt\n",
+            "Exit code: 0\r\nWall time: 0 seconds\r\nOutput:\r\nSuccess. Updated the following files:\r\nM sample.txt\r\n",
+            "Exit code: 0\nWall time: 1.5 seconds\nOutput:",
+        ];
+        for response in responses {
+            let sandbox = Sandbox::new();
+            let judge = sandbox.judge("exit 2");
+            let mut payload = sandbox.post(PATCH_TOOL, json!({"command": "patch"}));
+            payload["tool_response"] = json!(response);
+            let output = sandbox.hook(&judge, &payload.to_string());
+            // Catches: ignoring the apply_patch exit-code header, failing to strip CR before LF on
+            // CRLF responses, or requiring a non-empty body after the third header line.
+            assert_recorded_silently(&sandbox, &output);
+            assert_eq!(
+                fs::read_to_string(sandbox.evidence()).expect("the evidence file exists"),
+                format!("{}\n", patch_line("patch", r#","succeeded":true"#)),
+                "response: {response:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn apply_patch_nonzero_exit_code_header_records_succeeded_false() {
+        let responses = [
+            "Exit code: 1\nWall time: 0 seconds\nOutput:\nFailed to write file\n",
+            "Exit code: 127\nWall time: 0 seconds\nOutput:\nCommand not found\n",
+            "Exit code: 2\r\nWall time: 0 seconds\r\nOutput:\r\nDenied\r\n",
+            "Exit code: 4294967295\nWall time: 0 seconds\nOutput:\nMax u32\n",
+        ];
+        for response in responses {
+            let sandbox = Sandbox::new();
+            let judge = sandbox.judge("exit 2");
+            let mut payload = sandbox.post(PATCH_TOOL, json!({"command": "patch"}));
+            payload["tool_response"] = json!(response);
+            let output = sandbox.hook(&judge, &payload.to_string());
+            // Catches: treating every valid apply_patch header as success, using a narrower type
+            // than u32, or dropping `succeeded: false` when assembling the PreToolUse session IR.
+            assert_recorded_silently(&sandbox, &output);
+            assert_eq!(
+                fs::read_to_string(sandbox.evidence()).expect("the evidence file exists"),
+                format!("{}\n", patch_line("patch", r#","succeeded":false"#)),
+                "response: {response:?}"
+            );
+            let ir_judge = sandbox.judge("exit 0");
+            sandbox.hook(&ir_judge, &sandbox.pre());
+            assert_eq!(
+                sandbox.ir()["session"]["toolCalls"][0]["succeeded"],
+                json!(false),
+                "response: {response:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn apply_patch_malformed_or_incomplete_tool_response_omits_succeeded() {
+        let responses = [
+            json!(""),
+            json!({}),
+            json!(0),
+            json!(null),
+            json!("Exit code: 0\nElapsed: 0 seconds\nOutput:\nok\n"),
+            json!("Exit code: 0\nOutput:\nok\n"),
+            json!("Exit code: 0\nWall time: 0 seconds\n"),
+            json!("Exit code: 0\nWall time: 0 seconds\nOutput: inline\n"),
+            json!("Exit code: 0\nWall time: 0 seconds\nResult:\nok\n"),
+            json!("Exit code: -1\nWall time: 0 seconds\nOutput:\nerr\n"),
+            json!("Exit code: +0\nWall time: 0 seconds\nOutput:\nok\n"),
+            json!("Exit code: 0 ok\nWall time: 0 seconds\nOutput:\nok\n"),
+            json!("Exit code: 0 \nWall time: 0 seconds\nOutput:\nok\n"),
+            json!("Exit code: \nWall time: 0 seconds\nOutput:\nok\n"),
+            json!("Exit code: 4294967296\nWall time: 0 seconds\nOutput:\nerr\n"),
+            json!("Exit code: 0\nWall time:0 seconds\nOutput:\nok\n"),
+            json!("\nExit code: 0\nWall time: 0 seconds\nOutput:\nok\n"),
+            json!("note\nExit code: 0\nWall time: 0 seconds\nOutput:\nok\n"),
+            json!("Exit code: 0\nWall time: 0 seconds\nOutput: \n"),
+        ];
+        for response in responses {
+            let sandbox = Sandbox::new();
+            let judge = sandbox.judge("exit 2");
+            let mut payload = sandbox.post(PATCH_TOOL, json!({"command": "patch"}));
+            payload["tool_response"] = response.clone();
+            let output = sandbox.hook(&judge, &payload.to_string());
+            // Catches: parsing only the first line without checking Wall time: and exact Output:,
+            // accepting signed or whitespace-padded exit codes, or failing on non-string responses.
+            assert_recorded_silently(&sandbox, &output);
+            assert_eq!(
+                fs::read_to_string(sandbox.evidence()).expect("the evidence file exists"),
+                format!("{}\n", patch_line("patch", "")),
+                "response: {response}"
+            );
+        }
+    }
+
+    #[test]
+    fn non_apply_patch_tools_never_parse_tool_response_header_for_succeeded() {
+        let spoofed = "Exit code: 0\nWall time: 0 seconds\nOutput:\nfake\n";
+        let cases = [
+            (SHELL_TOOL, json!("alpha\nbeta\n")),
+            (SHELL_TOOL, json!("")),
+            (SHELL_TOOL, json!("boom\n")),
+            (SHELL_TOOL, json!(spoofed)),
+            (
+                SHELL_TOOL,
+                json!("Exit code: 1\nWall time: 0 seconds\nOutput:\nfake\n"),
+            ),
+            ("Read", json!(spoofed)),
+            ("Apply_Patch", json!(spoofed)),
+        ];
+        for (tool, response) in cases {
+            let sandbox = Sandbox::new();
+            let judge = sandbox.judge("exit 2");
+            let mut payload = sandbox.post(tool, json!({"command": "cat sample.txt"}));
+            payload["tool_response"] = response.clone();
+            let output = sandbox.hook(&judge, &payload.to_string());
+            // Catches: blocklisting Bash instead of allowlisting exact `apply_patch`, which would
+            // let shell stdout or other tools forge a succeeded record.
+            assert_recorded_silently(&sandbox, &output);
+            assert_eq!(
+                fs::read_to_string(sandbox.evidence()).expect("the evidence file exists"),
+                format!(
+                    r#"{{"kind":"tool","name":"{tool}","args":{{"command":"cat sample.txt"}}}}"#
+                ) + "\n",
+                "tool: {tool}, response: {response}"
+            );
+        }
+    }
+
+    #[test]
+    fn top_level_success_boolean_takes_precedence_over_apply_patch_tool_response() {
+        let success_header = "Exit code: 0\nWall time: 0 seconds\nOutput:\nSuccess. Updated the following files:\nM sample.txt\n";
+        let failure_header = "Exit code: 1\nWall time: 0 seconds\nOutput:\nFailed to write file\n";
+        let cases = [
+            (
+                PATCH_TOOL,
+                json!(false),
+                success_header,
+                r#","succeeded":false"#,
+            ),
+            (
+                PATCH_TOOL,
+                json!(true),
+                failure_header,
+                r#","succeeded":true"#,
+            ),
+            (
+                PATCH_TOOL,
+                json!(null),
+                success_header,
+                r#","succeeded":true"#,
+            ),
+            (
+                PATCH_TOOL,
+                json!("yes"),
+                success_header,
+                r#","succeeded":true"#,
+            ),
+            (
+                PATCH_TOOL,
+                json!(1),
+                failure_header,
+                r#","succeeded":false"#,
+            ),
+            (
+                SHELL_TOOL,
+                json!(true),
+                "alpha\nbeta\n",
+                r#","succeeded":true"#,
+            ),
+            (SHELL_TOOL, json!(false), "boom\n", r#","succeeded":false"#),
+        ];
+        for (tool, success, response, suffix) in cases {
+            let sandbox = Sandbox::new();
+            let judge = sandbox.judge("exit 2");
+            let mut payload = sandbox.post(tool, json!({"command": "patch"}));
+            payload["success"] = success.clone();
+            payload["tool_response"] = json!(response);
+            let output = sandbox.hook(&judge, &payload.to_string());
+            // Catches: letting tool_response override an explicit top-level boolean success,
+            // blocking fallback when success is non-boolean, or dropping Bash top-level success
+            // when tool_response is also present.
+            assert_recorded_silently(&sandbox, &output);
+            let expected = format!(
+                r#"{{"kind":"tool","name":"{tool}","args":{{"command":"patch"}}{suffix}}}"#
+            );
+            assert_eq!(
+                fs::read_to_string(sandbox.evidence()).expect("the evidence file exists"),
+                format!("{expected}\n"),
+                "tool: {tool}, success: {success}, response: {response:?}"
+            );
+        }
     }
 }
 
@@ -775,6 +975,168 @@ mod usage {
             );
             assert_eq!(out(&output), "");
             assert!(!sandbox.judge_ran(), "args: {args:?}");
+        }
+    }
+}
+
+mod precedent_round_trip {
+    use super::*;
+
+    fn real_judge() -> &'static Path {
+        static JUDGE: OnceLock<PathBuf> = OnceLock::new();
+        JUDGE
+            .get_or_init(|| {
+                let repo = Path::new(env!("CARGO_MANIFEST_DIR"))
+                    .parent()
+                    .and_then(Path::parent)
+                    .expect("the crate sits two levels below the repository root");
+                let status = Command::new(env!("CARGO"))
+                    .args(["build", "-p", "pdks"])
+                    .current_dir(repo)
+                    .status()
+                    .expect("cargo starts");
+                assert!(status.success(), "cargo build -p pdks failed");
+                let target = std::env::var_os("CARGO_TARGET_DIR")
+                    .map_or_else(|| repo.join("target"), |dir| repo.join(dir));
+                target.join("debug/pdks")
+            })
+            .as_path()
+    }
+
+    fn write_precedent_config(sandbox: &Sandbox, discipline_id: &str, precedent_tool: &str) {
+        let polydeukes = sandbox.root.join(".polydeukes");
+        fs::create_dir_all(&polydeukes).expect(".polydeukes is creatable");
+        fs::write(polydeukes.join("baseline.json"), "{\"entries\":{}}\n")
+            .expect("baseline is writable");
+        let config = format!(
+            "sessionDisciplines:\n\
+             \x20 - id: \"{discipline_id}\"\n\
+             \x20   declare:\n\
+             \x20     mechanism: \"precedent\"\n\
+             \x20     scope: {{ source: \"target.path\", include: [\"^src/\"] }}\n\
+             \x20     sources: {{ session: {{ transcript: true }} }}\n\
+             \x20     supply: {{ session: \"pass\" }}\n\
+             \x20     extract:\n\
+             \x20       prior:\n\
+             \x20         - {{ op: \"source\", of: \"session\" }}\n\
+             \x20         - {{ op: \"toolUses\", names: [\"{precedent_tool}\"] }}\n\
+             \x20         - {{ op: \"filter\", when: [{{ field: \"succeeded\", eq: true }}] }}\n\
+             \x20     relate:\n\
+             \x20       - id: \"prior-call\"\n\
+             \x20         relation: {{ op: \"nonEmpty\", of: \"prior\" }}\n\
+             \x20         message: \"no successful prior call precedes this edit\"\n"
+        );
+        fs::write(sandbox.root.join("polydeukes.config.yaml"), config).expect("config is writable");
+    }
+
+    fn pre_add_src_file(sandbox: &Sandbox) -> String {
+        let mut payload = sandbox.base("PreToolUse");
+        payload["tool_name"] = json!(PATCH_TOOL);
+        payload["tool_input"] =
+            json!({"command": "*** Begin Patch\n*** Add File: src/next.txt\n+x\n*** End Patch"});
+        payload.to_string()
+    }
+
+    fn roi_rows(sandbox: &Sandbox) -> Vec<Vec<String>> {
+        fs::read_to_string(sandbox.root.join(".polydeukes/roi.log"))
+            .expect("roi.log exists")
+            .lines()
+            .filter(|line| !line.is_empty())
+            .map(|line| {
+                line.split('\t')
+                    .skip(1)
+                    .map(str::to_owned)
+                    .collect::<Vec<_>>()
+            })
+            .collect()
+    }
+
+    #[test]
+    fn apply_patch_success_response_satisfies_a_precedent_discipline_and_records_passed() {
+        let sandbox = Sandbox::new();
+        let judge = real_judge();
+        write_precedent_config(&sandbox, "patch-precedent", PATCH_TOOL);
+        let mut post = sandbox.post(PATCH_TOOL, json!({"command": "patch"}));
+        post["tool_response"] = json!(
+            "Exit code: 0\nWall time: 0 seconds\nOutput:\nSuccess. Updated the following files:\nM sample.txt\n"
+        );
+        let post_out = sandbox.hook(judge, &post.to_string());
+        assert_eq!(
+            post_out.status.code(),
+            Some(0),
+            "stderr: {}",
+            err(&post_out)
+        );
+
+        let pre_out = sandbox.hook(judge, &pre_add_src_file(&sandbox));
+        // Catches: an apply_patch success record that fails to satisfy a precedent discipline
+        // requiring succeeded: true when judged end-to-end by pdks.
+        assert_eq!(pre_out.status.code(), Some(0), "stderr: {}", err(&pre_out));
+        assert_eq!(out(&pre_out), "");
+        assert_eq!(err(&pre_out), "");
+        assert_eq!(
+            roi_rows(&sandbox),
+            vec![vec![
+                "passed".to_owned(),
+                "patch-precedent".to_owned(),
+                "src/next.txt".to_owned(),
+            ]]
+        );
+    }
+
+    #[test]
+    fn apply_patch_nonzero_and_bash_spoofed_responses_do_not_satisfy_a_succeeded_precedent() {
+        let judge = real_judge();
+        let cases = [
+            (
+                "patch-precedent",
+                PATCH_TOOL,
+                "Exit code: 1\nWall time: 0 seconds\nOutput:\nFailed to write file\n",
+            ),
+            (
+                "bash-precedent",
+                SHELL_TOOL,
+                "Exit code: 0\nWall time: 0 seconds\nOutput:\nfake\n",
+            ),
+        ];
+        for (discipline_id, tool, response) in cases {
+            let sandbox = Sandbox::new();
+            write_precedent_config(&sandbox, discipline_id, tool);
+            let mut post = sandbox.post(tool, json!({"command": "cmd"}));
+            post["tool_response"] = json!(response);
+            let post_out = sandbox.hook(judge, &post.to_string());
+            assert_eq!(
+                post_out.status.code(),
+                Some(0),
+                "{discipline_id}: stderr: {}",
+                err(&post_out)
+            );
+
+            let pre_out = sandbox.hook(judge, &pre_add_src_file(&sandbox));
+            // Catches: a failed apply_patch or a Bash call with spoofed stdout falsely satisfying
+            // a succeeded: true precedent in the real judge.
+            assert_eq!(
+                pre_out.status.code(),
+                Some(0),
+                "{discipline_id}: stderr: {}",
+                err(&pre_out)
+            );
+            assert_eq!(out(&pre_out), "", "{discipline_id}");
+            assert!(
+                err(&pre_out).contains(&format!(
+                    "discipline '{discipline_id}' broken on src/next.txt"
+                )),
+                "{discipline_id}: stderr: {}",
+                err(&pre_out)
+            );
+            let rows = roi_rows(&sandbox);
+            assert_eq!(rows.len(), 1, "{discipline_id}: rows: {rows:?}");
+            assert_eq!(rows[0][0], "advised", "{discipline_id}: rows: {rows:?}");
+            assert_eq!(rows[0][1], discipline_id, "{discipline_id}: rows: {rows:?}");
+            assert_eq!(
+                rows[0][2], "src/next.txt",
+                "{discipline_id}: rows: {rows:?}"
+            );
         }
     }
 }
