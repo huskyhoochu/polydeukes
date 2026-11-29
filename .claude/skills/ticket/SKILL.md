@@ -66,8 +66,11 @@ Use the release-impact type in the branch commit and PR title:
 
 Push the branch and use `curl` for `POST /repos/b95labs/polydeukes/pulls`, with JSON keys `head`,
 `base`, `title`, `body` and base `main`; API base URL and token access are in `AGENTS.local.md`. Run
-`Skill({ skill: "code-review", args: "high <PR#> — <context>" })`, passing the PRD invariants and
-these three constraints:
+independent cross-model PR reviews on the **other two model families** (per
+`.claude/rules/model-tiers.md` `Cross-model PR review` — e.g. Gemini implementation → Claude +
+Codex; Claude implementation → Gemini + Codex; Codex implementation → Claude + Gemini), via T3 Code
+`delegate_task` (`role: "review"`) or the host's cross-provider dispatch, passing the PRD invariants
+and these three constraints:
 
 - A finding names a code path or enumerated list; sampling an infinite input space remains a
   hypothesis until a measured instance exists.

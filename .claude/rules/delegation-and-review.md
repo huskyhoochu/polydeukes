@@ -40,3 +40,10 @@ the next unknown.
 Two independently correct changes can leave a branch that nothing reaches. After a review round
 lands several fixes, re-read the combined path rather than each diff — the defect is in the
 composition, and no individual review would have caught it.
+
+## Cross-model review prevents echo-chamber blind spots
+
+Do not rely on the implementing model family to review its own PR. Dispatch independent read-only
+reviews to the other two model families per `.claude/rules/model-tiers.md`
+(`Cross-model PR review`). Report any unavailable provider explicitly instead of falling back to the
+same family.

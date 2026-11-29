@@ -43,3 +43,19 @@ The owner decides:
 - Changing a session-protected path and opening the witness valve.
 
 Workers (`sonnet` subagents) hold none of this authority; they do the task they are given.
+
+## Cross-model PR review
+
+To prevent single-model echo-chamber blind spots, PR code review must be performed by model families
+**other than the implementing family** (via T3 Code `delegate_task` or an equivalent cross-provider
+review dispatch):
+
+| Implementing family  | Required PR reviewers         |
+| -------------------- | ----------------------------- |
+| Claude               | Gemini (Antigravity) + Codex  |
+| Codex                | Claude + Gemini (Antigravity) |
+| Gemini (Antigravity) | Claude + Codex                |
+
+- A same-family review may be used as an auxiliary self-check, never as the PR review gate.
+- If a required reviewer provider is unavailable in the current environment, report the gap
+  explicitly to the owner rather than silently substituting the implementing family.
