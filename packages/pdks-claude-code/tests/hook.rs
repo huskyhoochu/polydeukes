@@ -174,6 +174,7 @@ mod judge_cannot_run {
             "stderr: {}",
             err(&output)
         );
+        assert_eq!(out(&output), "");
         assert!(!sandbox.record.join("argv").exists());
     }
 
@@ -311,6 +312,56 @@ mod judge_answer {
         // Catches: forwarding judge stdout, which the host would parse as a hook response.
         assert_eq!(output.status.code(), Some(0), "stderr: {}", err(&output));
         assert_eq!(out(&output), "");
+    }
+
+    #[test]
+    fn a_judge_exit_0_with_stderr_delivers_additional_context_on_stdout() {
+        let sandbox = Sandbox::new();
+        let judge = sandbox.judge(
+            "cat <<'EOF' >&2\nadvise: avoid \"cat\" on \\tmp\\file\nsecond line: 'single' and \"double\" quotes\nEOF\nexit 0",
+        );
+        let output = sandbox.hook(&judge, &sandbox.payload());
+        let expected =
+            "advise: avoid \"cat\" on \\tmp\\file\nsecond line: 'single' and \"double\" quotes";
+        // Catches: dropping advised stderr from stdout (model never sees the advice), mangling
+        // multiline/escaped text, omitting `hookEventName`, or injecting `permissionDecision`.
+        assert_eq!(output.status.code(), Some(0), "stderr: {}", err(&output));
+        assert_eq!(err(&output).trim_end(), expected);
+        let stdout = out(&output);
+        assert!(
+            stdout.ends_with('\n'),
+            "stdout must end with a newline: {stdout:?}"
+        );
+        let line = stdout.trim_end_matches('\n');
+        assert!(
+            !line.contains('\n'),
+            "stdout must be a single JSON line: {stdout:?}"
+        );
+        let parsed: Value = serde_json::from_str(line).expect("stdout is valid JSON");
+        assert_eq!(
+            parsed,
+            json!({
+                "hookSpecificOutput": {
+                    "hookEventName": "PreToolUse",
+                    "additionalContext": expected,
+                }
+            }),
+            "stdout JSON must contain only hookSpecificOutput.hookEventName and additionalContext (no permissionDecision): {stdout}"
+        );
+    }
+
+    #[test]
+    fn a_judge_exit_0_with_empty_or_whitespace_stderr_keeps_stdout_and_stderr_empty() {
+        for tail in ["exit 0", "printf '   \\n\\t \\n' >&2\nexit 0"] {
+            let sandbox = Sandbox::new();
+            let judge = sandbox.judge(tail);
+            let output = sandbox.hook(&judge, &sandbox.payload());
+            // Catches: emitting empty or whitespace-only `additionalContext` JSON when the judge
+            // passed without advice.
+            assert_eq!(output.status.code(), Some(0), "stderr: {}", err(&output));
+            assert_eq!(out(&output), "", "tail: {tail}");
+            assert_eq!(err(&output), "", "tail: {tail}");
+        }
     }
 }
 

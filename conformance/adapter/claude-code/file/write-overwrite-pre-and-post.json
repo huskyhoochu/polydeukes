@@ -61,6 +61,7 @@
   },
   "expect": {
     "exit": 0,
+    "stdout": "{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"additionalContext\":\"discipline 'see' broken on lib/a.txt: pre\\ncovenant advisory: 1 verdict(s) recorded as advised, not blocked\"}}\n",
     "stderr": ["discipline 'see' broken on lib/a.txt"],
     "rows": [
       [

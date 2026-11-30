@@ -61,6 +61,7 @@
   },
   "expect": {
     "exit": 0,
+    "stdout": "{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"additionalContext\":\"discipline 'implementer-boundary' broken on lib/a.txt: the implementer subagent wrote under lib\\ncovenant advisory: 1 verdict(s) recorded as advised, not blocked\"}}\n",
     "stderr": [
       "discipline 'implementer-boundary' broken on lib/a.txt: the implementer subagent wrote under lib"
     ],

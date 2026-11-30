@@ -149,6 +149,26 @@
 차단된 호출은 차단된 채로 남습니다. 자신의 터미널에서 명령을 실행하세요.
 </td>
 </tr>
+<tr>
+<td>
+<a id="advise-delivery"></a>
+권한 프롬프트를 우회하지 않고 권고(<code>advised</code>) 사유를 모델 컨텍스트에 전달
+</td>
+<td>
+지원: <code>PreToolUse</code>가 <code>permissionDecision</code> 없이 stdout으로
+<code>hookSpecificOutput.additionalContext</code>를 출력하며, 기본 권한 검사를 유지한 채 모델이
+권고 사유를 인용함
+</td>
+<td>
+제공하지 않음: <code>PreToolUse</code> · <code>PostToolUse</code> 비차단 출력 9종
+(<code>additionalContext</code>, <code>systemMessage</code>, <code>permissionDecision: "allow"</code>,
+일반 stdout/stderr) 모두 발화했으나 모델에 도달하지 않음
+</td>
+<td>
+권고는 설정된 <code>telemetry.logPath</code>(기본값 <code>.polydeukes/roi.log</code>)와 훅
+stderr에 기록되지만 세션 중 모델 컨텍스트에 전달되지 않습니다.
+</td>
+</tr>
 </tbody>
 </table>
 
@@ -169,6 +189,7 @@
 | [이력 범위](#history-scope)     | 실제 세션 · 2.1.325 | 실제 세션 · 0.167.2 |
 | [행위자](#actor)                | 실제 세션 · 2.1.325 | 실제 세션 · 0.167.2 |
 | [사람 증거](#human-evidence)    | 실제 세션 · 2.1.325 | 실제 세션 · 0.167.2 |
+| [권고 전달](#advise-delivery)   | 실제 세션 · 2.1.332 | 실제 세션 · 0.172.0 |
 
 셀은 해당 호스트의 실제 세션을 다시 측정한 뒤에만 바뀝니다.
 

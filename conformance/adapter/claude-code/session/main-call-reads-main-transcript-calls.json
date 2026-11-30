@@ -89,6 +89,7 @@
   },
   "expect": {
     "exit": 0,
+    "stdout": "{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"additionalContext\":\"discipline 'history' broken on lib/a.txt: a command is on record\\ncovenant advisory: 1 verdict(s) recorded as advised, not blocked\"}}\n",
     "stderr": ["discipline 'history' broken on lib/a.txt"],
     "rows": [
       [

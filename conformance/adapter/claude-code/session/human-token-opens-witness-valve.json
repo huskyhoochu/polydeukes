@@ -26,6 +26,7 @@
   },
   "expect": {
     "exit": 0,
+    "stdout": "{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"additionalContext\":\"Write would modify protected path gate/inner.txt\"}}\n",
     "stderr": ["Write would modify protected path gate/inner.txt"],
     "rows": [["witnessed", "self-mod", "gate"]]
   }

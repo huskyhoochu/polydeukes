@@ -19,18 +19,15 @@ enum Input {
     Failure,
 }
 
-struct Answer {
-    allowed: bool,
-    stderr: String,
-}
-
-impl Answer {
-    fn blocked(reason: impl Into<String>) -> Self {
-        Self {
-            allowed: false,
-            stderr: reason.into(),
-        }
-    }
+enum Answer {
+    /// Judge exited 0 with empty stderr; allow with empty stdout and stderr.
+    Passed,
+    /// Judge exited 0 with non-empty stderr; allow, relay stderr, and emit `additionalContext`.
+    Advised(String),
+    /// Adapter could not invoke the judge; fail open on exit 0 with empty stdout.
+    FailOpen(String),
+    /// Judge exited non-zero, was killed by signal, or timed out; block on exit 2.
+    Blocked(String),
 }
 
 pub fn run(root: &Path, pdks: &Path) -> ExitCode {
@@ -43,14 +40,34 @@ pub fn run(root: &Path, pdks: &Path) -> ExitCode {
         Ok(ir) => (Input::Translated, ir.to_string()),
         Err(reason) => (Input::Failure, json!({ "reason": reason }).to_string()),
     };
-    let answer = judge(pdks, root, &document, input);
-    if !answer.stderr.is_empty() {
-        eprintln!("{}", answer.stderr);
-    }
-    if answer.allowed {
-        ExitCode::SUCCESS
-    } else {
-        ExitCode::from(2)
+    match judge(pdks, root, &document, input) {
+        Answer::Passed => ExitCode::SUCCESS,
+        Answer::Advised(advice) => {
+            eprintln!("{advice}");
+            let payload = json!({
+                "hookSpecificOutput": {
+                    "hookEventName": "PreToolUse",
+                    "additionalContext": advice,
+                }
+            });
+            let mut stdout = std::io::stdout().lock();
+            #[expect(
+                clippy::let_underscore_must_use,
+                reason = "stdout delivery is best-effort; broken pipe must not change exit 0"
+            )]
+            let _ = writeln!(stdout, "{payload}");
+            ExitCode::SUCCESS
+        }
+        Answer::FailOpen(notice) => {
+            eprintln!("{notice}");
+            ExitCode::SUCCESS
+        }
+        Answer::Blocked(reason) => {
+            if !reason.is_empty() {
+                eprintln!("{reason}");
+            }
+            ExitCode::from(2)
+        }
     }
 }
 
@@ -58,13 +75,10 @@ pub fn run(root: &Path, pdks: &Path) -> ExitCode {
 /// started allows the call only by exiting 0.
 fn judge(pdks: &Path, root: &Path, document: &str, input: Input) -> Answer {
     if !root.is_dir() {
-        return Answer {
-            allowed: true,
-            stderr: format!(
-                "pdks-claude-code: project root {} does not exist; this call was not judged; run `pdks claude-code init` in the project again",
-                root.display()
-            ),
-        };
+        return Answer::FailOpen(format!(
+            "pdks-claude-code: project root {} does not exist; this call was not judged; run `pdks claude-code init` in the project again",
+            root.display()
+        ));
     }
     let mut command = Command::new(pdks);
     command.args(["covenant", "check", "--enforce", "block"]);
@@ -81,13 +95,10 @@ fn judge(pdks: &Path, root: &Path, document: &str, input: Input) -> Answer {
         Ok(child) => child,
         // Without the judge nothing can be decided, so the call proceeds and the user is told.
         Err(error) => {
-            return Answer {
-                allowed: true,
-                stderr: format!(
-                    "pdks-claude-code: cannot start {}: {error}; this call was not judged; install pdks, then run `pdks claude-code init` again",
-                    pdks.display()
-                ),
-            };
+            return Answer::FailOpen(format!(
+                "pdks-claude-code: cannot start {}: {error}; this call was not judged; install pdks, then run `pdks claude-code init` again",
+                pdks.display()
+            ));
         }
     };
     if let Some(mut stdin) = child.stdin.take() {
@@ -109,18 +120,16 @@ fn judge(pdks: &Path, root: &Path, document: &str, input: Input) -> Answer {
     }
     let stderr = String::from_utf8_lossy(&stderr).trim_end().to_owned();
     match status.code() {
-        Some(0) => Answer {
-            allowed: true,
-            stderr,
-        },
-        Some(2) => Answer::blocked(stderr),
+        Some(0) if stderr.trim().is_empty() => Answer::Passed,
+        Some(0) => Answer::Advised(stderr),
+        Some(2) => Answer::Blocked(stderr),
         Some(code) if stderr.is_empty() => {
-            Answer::blocked(format!("judge returned unexpected status {code}"))
+            Answer::Blocked(format!("judge returned unexpected status {code}"))
         }
-        Some(_) => Answer::blocked(stderr),
+        Some(_) => Answer::Blocked(stderr),
         None => {
             let reason = signal_reason(status);
-            Answer::blocked(if stderr.trim().is_empty() {
+            Answer::Blocked(if stderr.trim().is_empty() {
                 reason
             } else {
                 format!("{reason}\n{}", stderr.trim())
@@ -146,5 +155,5 @@ fn signal_reason(_status: ExitStatus) -> String {
 fn stop(mut child: Child, reason: &str) -> Answer {
     child.kill().ok();
     child.wait().ok();
-    Answer::blocked(reason)
+    Answer::Blocked(reason.to_owned())
 }

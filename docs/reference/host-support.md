@@ -150,6 +150,27 @@ open the valve; the protected edit stayed <code>blocked</code>
 A blocked call stays blocked; run the command from your own terminal.
 </td>
 </tr>
+<tr>
+<td>
+<a id="advise-delivery"></a>
+An <code>advised</code> verdict's reason reaches the model's context without bypassing permission prompts
+</td>
+<td>
+Supported: <code>PreToolUse</code> emits <code>hookSpecificOutput.additionalContext</code> on
+stdout without <code>permissionDecision</code>; the model quoted the advisory token while default
+permission checks stayed intact
+</td>
+<td>
+Not supplied: nine non-blocking <code>PreToolUse</code> and <code>PostToolUse</code> output
+shapes (<code>additionalContext</code>, <code>systemMessage</code>, <code>permissionDecision: "allow"</code>,
+plain stdout/stderr) all fired without reaching the model
+</td>
+<td>
+The advisory is recorded in the configured <code>telemetry.logPath</code> (default
+<code>.polydeukes/roi.log</code>) and hook stderr, but is not delivered to the model during the
+session.
+</td>
+</tr>
 </tbody>
 </table>
 
@@ -161,16 +182,17 @@ were read.
 
 The number after the basis is the host version that session ran.
 
-| Capability                        | Claude Code            | Codex                  |
-| --------------------------------- | ---------------------- | ---------------------- |
-| [file edits](#file-edits)         | live session · 2.1.321 | live session · 0.167.0 |
-| [file deletions](#file-deletions) | live session · 2.1.325 | live session · 0.167.0 |
-| [shell commands](#shell-commands) | live session · 2.1.321 | live session · 0.167.0 |
-| [earlier calls](#earlier-calls)   | live session · 2.1.321 | live session · 0.167.0 |
-| [call success](#call-success)     | live session · 2.1.321 | live session · 0.172.0 |
-| [history scope](#history-scope)   | live session · 2.1.325 | live session · 0.167.2 |
-| [actor](#actor)                   | live session · 2.1.325 | live session · 0.167.2 |
-| [human evidence](#human-evidence) | live session · 2.1.325 | live session · 0.167.2 |
+| Capability                          | Claude Code            | Codex                  |
+| ----------------------------------- | ---------------------- | ---------------------- |
+| [file edits](#file-edits)           | live session · 2.1.321 | live session · 0.167.0 |
+| [file deletions](#file-deletions)   | live session · 2.1.325 | live session · 0.167.0 |
+| [shell commands](#shell-commands)   | live session · 2.1.321 | live session · 0.167.0 |
+| [earlier calls](#earlier-calls)     | live session · 2.1.321 | live session · 0.167.0 |
+| [call success](#call-success)       | live session · 2.1.321 | live session · 0.172.0 |
+| [history scope](#history-scope)     | live session · 2.1.325 | live session · 0.167.2 |
+| [actor](#actor)                     | live session · 2.1.325 | live session · 0.167.2 |
+| [human evidence](#human-evidence)   | live session · 2.1.325 | live session · 0.167.2 |
+| [advise delivery](#advise-delivery) | live session · 2.1.332 | live session · 0.172.0 |
 
 A cell changes only after a live session of that host is measured again.
 
