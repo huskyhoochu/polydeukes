@@ -33,7 +33,7 @@ use crate::load_config::{
     LayerSource, discover_config_path, parse_config_source, parse_layer_source,
 };
 
-const TELEMETRY_ENV: &str = "POLYDEUKES_TELEMETRY_PATH";
+pub(crate) const TELEMETRY_ENV: &str = "POLYDEUKES_TELEMETRY_PATH";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Mode {
@@ -98,7 +98,7 @@ fn fail_closed(telemetry_path: &Path, reason: &str, suffix: &str, exit: Exit) ->
 
 /// `path.resolve` against the root: an absolute argument replaces the root, then `.`, `..` and
 /// repeated separators are folded lexically, without touching the filesystem.
-fn resolve_from(root: &Path, argument: &str) -> PathBuf {
+pub(crate) fn resolve_from(root: &Path, argument: &str) -> PathBuf {
     let mut resolved = PathBuf::new();
     for component in root.join(argument).components() {
         match component {

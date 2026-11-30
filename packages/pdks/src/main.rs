@@ -5,6 +5,7 @@ mod covenant;
 mod diff;
 mod docs;
 mod explain;
+mod gain;
 mod init;
 mod load_config;
 
@@ -17,9 +18,9 @@ use std::process::{Command, ExitCode};
 use check::{CheckSpec, Mode, run_covenant_check};
 use covenant::run_covenant::{Attendance, Enforce};
 
-const BUILTINS: [&str; 4] = ["explain", "init", "docs", "covenant"];
+const BUILTINS: [&str; 5] = ["explain", "init", "docs", "covenant", "gain"];
 
-const USAGE: &str = "usage: pdks covenant check [--diff | --input-failure] [--enforce advise|block] [--unattended] [--config-layer <path>] [--telemetry-path <path>] | pdks explain | pdks init | pdks --version | pdks docs [topic | search <query> | show <document-id>] | pdks <extension> [args...]";
+const USAGE: &str = "usage: pdks covenant check [--diff | --input-failure] [--enforce advise|block] [--unattended] [--config-layer <path>] [--telemetry-path <path>] | pdks explain | pdks init | pdks gain [--since <duration|timestamp>] [--json] | pdks --version | pdks docs [topic | search <query> | show <document-id>] | pdks <extension> [args...]";
 
 struct Flags {
     mode: Mode,
@@ -84,12 +85,20 @@ fn emit(command: &str, report: Result<String, String>) -> ExitCode {
         Ok(text) => match std::io::stdout().write_all(text.as_bytes()) {
             Ok(()) => ExitCode::SUCCESS,
             Err(error) => {
-                eprintln!("pdks {command}: {error}");
+                #[expect(
+                    clippy::let_underscore_must_use,
+                    reason = "a broken stderr pipe must still end with exit code 2, never panic"
+                )]
+                let _ = writeln!(std::io::stderr().lock(), "pdks {command}: {error}");
                 ExitCode::from(2)
             }
         },
         Err(reason) => {
-            eprintln!("pdks {command}: {reason}");
+            #[expect(
+                clippy::let_underscore_must_use,
+                reason = "a broken stderr pipe must still end with exit code 2, never panic"
+            )]
+            let _ = writeln!(std::io::stderr().lock(), "pdks {command}: {reason}");
             ExitCode::from(2)
         }
     }
@@ -170,6 +179,9 @@ fn main() -> ExitCode {
         }
         Some([command, rest @ ..]) if command == "docs" => {
             return emit("docs", docs::run(rest));
+        }
+        Some([command, rest @ ..]) if command == "gain" => {
+            return emit("gain", gain::run(rest));
         }
         Some([command, subcommand, flags @ ..])
             if command == "covenant" && subcommand == "check" =>

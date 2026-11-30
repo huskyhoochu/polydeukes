@@ -55,6 +55,7 @@ Use the reference pages when you need exact keys and exit codes.
 | [`pdks covenant check`](./reference/cli/covenant-check.md) | Judge an input IR or unified diff; read verdicts and exit codes |
 | [`pdks init`](./reference/cli/init.md)                     | Create project configuration                                    |
 | [`pdks explain`](./reference/cli/explain.md)               | Inspect registered disciplines and enforcement                  |
+| [`pdks gain`](./reference/cli/gain.md)                     | Summarize telemetry verdicts, advisory consumption, dead rules  |
 | [`pdks docs`](./reference/cli/docs.md)                     | Search and retrieve installed documentation                     |
 | [`pdks memory`](./reference/cli/memory.md)                 | Search current Markdown documents and open their sections       |
 

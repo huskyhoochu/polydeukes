@@ -54,6 +54,7 @@
 | [`pdks covenant check`](./reference/cli/covenant-check.ko.md) | 입력 IR이나 unified diff를 판정하고 결과와 종료 코드 확인 |
 | [`pdks init`](./reference/cli/init.ko.md)                     | 프로젝트 설정 생성                                        |
 | [`pdks explain`](./reference/cli/explain.ko.md)               | 등록된 규율과 강제 수준 확인                              |
+| [`pdks gain`](./reference/cli/gain.ko.md)                     | 텔레메트리 판정 분포 · 권고 소비율 · 미발화 규율 요약     |
 | [`pdks docs`](./reference/cli/docs.ko.md)                     | 설치된 문서 검색과 조회                                   |
 | [`pdks memory`](./reference/cli/memory.ko.md)                 | 현재 마크다운 문서를 검색하고 원문 조회                   |
 

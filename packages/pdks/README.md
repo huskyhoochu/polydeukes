@@ -2,8 +2,8 @@
 
 **English** · [한국어](./README.ko.md)
 
-The Rust `pdks` executable is the covenant judge, with `covenant check`, `init`, `explain`, and
-`docs`. It also runs `pdks-<name>` executables on `PATH` as `pdks <name>`.
+The Rust `pdks` executable is the covenant judge, with `covenant check`, `init`, `explain`, `gain`,
+and `docs`. It also runs `pdks-<name>` executables on `PATH` as `pdks <name>`.
 
 Choose Homebrew, crates.io, npm, or PyPI in the [installation guide](../../docs/how-to/install.md).
 The [documentation home](../../docs/README.md) connects installation with the next steps.
@@ -43,6 +43,9 @@ The built executable is `target/release/pdks`.
 - [`pdks init`](../../docs/reference/cli/init.md#init-common) creates project configuration and adds
   the telemetry directory to `.gitignore`.
 - [`pdks explain`](../../docs/reference/cli/explain.md) prints the assembled registrations.
+- [`pdks gain`](../../docs/reference/cli/gain.md) summarizes the telemetry log by verdict
+  distribution, per-discipline counts, advisory consumption, and unfired disciplines
+  (`--since <duration|timestamp>`, `--json`).
 - [`pdks docs`](../../docs/reference/cli/docs.md) reads the embedded documentation:
   `pdks docs [topic]`, `pdks docs search <query>`, or `pdks docs show <document-id>`. Topics accept
   `--lang en|ko`; search adds `--lang en|ko`, `--limit N`, and `--json`; show adds `--lang en|ko`,

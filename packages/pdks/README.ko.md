@@ -3,7 +3,7 @@
 [English](./README.md) · **한국어**
 
 Rust 실행 파일 `pdks`는 약속(covenant) 판정기(judge)이며 `covenant check`, `init`, `explain`,
-`docs`를 제공합니다. `PATH`의 `pdks-<name>` 실행 파일도 `pdks <name>`으로 실행합니다.
+`gain`, `docs`를 제공합니다. `PATH`의 `pdks-<name>` 실행 파일도 `pdks <name>`으로 실행합니다.
 
 Homebrew·crates.io·npm·PyPI의 [설치 안내](../../docs/how-to/install.ko.md)에서 경로를 선택하세요.
 [문서
@@ -45,6 +45,8 @@ cargo build --release -p pdks
 - [`pdks init`](../../docs/reference/cli/init.ko.md#init-common)은 프로젝트 설정을 만들고 텔레메트리
   디렉터리를 `.gitignore`에 추가합니다.
 - [`pdks explain`](../../docs/reference/cli/explain.ko.md)은 조립 단계의 등록 목록을 출력합니다.
+- [`pdks gain`](../../docs/reference/cli/gain.ko.md)은 텔레메트리 로그를 판정 분포, 규율별 집계,
+  권고 소비율, 미발화 규율 기준으로 요약합니다(`--since <duration|timestamp>`, `--json`).
 - [`pdks docs`](../../docs/reference/cli/docs.ko.md)는 내장 문서를 읽습니다. 형식은
   `pdks docs [topic]`, `pdks docs search <query>`, `pdks docs show <document-id>`입니다. 주제에는
   `--lang en|ko`, search에는 `--lang en|ko`, `--limit N`, `--json`, show에는 `--lang en|ko`,

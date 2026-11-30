@@ -519,6 +519,22 @@
       }
     },
     {
+      "id": "cli-gain",
+      "category": "reference",
+      "order": 9,
+      "bundled": true,
+      "en": {
+        "path": "reference/cli/gain.md",
+        "title": "pdks gain",
+        "summary": "Summarize telemetry verdicts, advisory consumption, and unfired disciplines."
+      },
+      "ko": {
+        "path": "reference/cli/gain.ko.md",
+        "title": "pdks gain",
+        "summary": "텔레메트리 판정 분포, 권고 소비율, 미발화 규율을 요약합니다."
+      }
+    },
+    {
       "id": "cli-docs",
       "category": "reference",
       "order": 10,
