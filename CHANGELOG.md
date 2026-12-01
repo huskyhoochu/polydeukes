@@ -9,6 +9,23 @@ This project is **alpha**. Releases are tagged by release-please, and the first 
 publication lands with v0.3.0; the design docs remain the source of truth for
 everything not yet implemented.
 
+## [0.27.0](https://github.com/huskyhoochu/polydeukes/compare/v0.26.0...v0.27.0) (2026-12-01)
+
+
+### Features
+
+* **pdks-claude-code:** deliver advised reasons via PreToolUse additionalContext ([#396](https://github.com/huskyhoochu/polydeukes/issues/396)) ([2be35ac](https://github.com/huskyhoochu/polydeukes/commit/2be35acc377fca7fd685d2f1b74d2ed528d43a53))
+* **pdks-codex:** record apply_patch call success from PostToolUse tool_response ([#391](https://github.com/huskyhoochu/polydeukes/issues/391)) ([9b90125](https://github.com/huskyhoochu/polydeukes/commit/9b90125b8c8a28e3f27b1131baf40c9c2f3cf146))
+* **pdks:** add a recipes topic to pdks docs and group the docs by task ([#373](https://github.com/huskyhoochu/polydeukes/issues/373)) ([c2fad6f](https://github.com/huskyhoochu/polydeukes/commit/c2fad6f4e960a82581d45c29b4ea9e5e99e9b27b))
+* **pdks:** add read-only pdks gain telemetry summary command ([#397](https://github.com/huskyhoochu/polydeukes/issues/397)) ([5179ea2](https://github.com/huskyhoochu/polydeukes/commit/5179ea2894d6746eaaab434b5242a8e4f4fdab0f))
+
+
+### Bug Fixes
+
+* **covenant:** drain adapter stderr before exit and use HashSet in subset ([#399](https://github.com/huskyhoochu/polydeukes/issues/399)) ([e163e66](https://github.com/huskyhoochu/polydeukes/commit/e163e661ea05a4ef5b7e8a55c1097bc146df416d))
+* **pdks-codex:** remove subagent evidence files on SessionEnd ([#398](https://github.com/huskyhoochu/polydeukes/issues/398)) ([056b76e](https://github.com/huskyhoochu/polydeukes/commit/056b76eee7330977276ba94b1921abbc89338423))
+* **pdks:** drop the commit wording from the advisory summary line ([#362](https://github.com/huskyhoochu/polydeukes/issues/362)) ([9ed7363](https://github.com/huskyhoochu/polydeukes/commit/9ed73638b4fd8f67f3de92f2e2a21124cc3f9646))
+
 ## [0.26.0](https://github.com/huskyhoochu/polydeukes/compare/v0.25.0...v0.26.0) (2026-11-10)
 
 
