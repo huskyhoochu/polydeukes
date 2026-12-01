@@ -9,12 +9,12 @@ This project is **alpha**. Releases are tagged by release-please, and the first 
 publication lands with v0.3.0; the design docs remain the source of truth for
 everything not yet implemented.
 
-## [0.28.0](https://github.com/b95labs/polydeukes/compare/v0.27.0...v0.28.0) (2026-12-01)
+## [0.28.0](https://github.com/huskyhoochu/polydeukes/compare/v0.27.0...v0.28.0) (2026-12-01)
 
 
 ### Features
 
-* **covenant:** normalize session tool calls into host-neutral action fields ([#401](https://github.com/b95labs/polydeukes/issues/401)) ([57a4c9d](https://github.com/b95labs/polydeukes/commit/57a4c9db6e49a3cd92e22726a3d34725f034b8e9))
+* **covenant:** normalize session tool calls into host-neutral action fields ([#401](https://github.com/huskyhoochu/polydeukes/issues/401)) ([57a4c9d](https://github.com/huskyhoochu/polydeukes/commit/57a4c9db6e49a3cd92e22726a3d34725f034b8e9))
 
 ## [0.27.0](https://github.com/huskyhoochu/polydeukes/compare/v0.26.0...v0.27.0) (2026-12-01)
 
