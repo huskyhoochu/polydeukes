@@ -12,10 +12,10 @@ A Rust executable translates host events into input IR and sends them to a separ
 ## Observed evidence
 
 Splits apply_patch into one IR element per file and translates shell calls. Measured with Codex
-0.167.2: PostToolUse records tool history in `.polydeukes/codex-sessions/`, with a separate evidence
-file for the main agent and each subagent; SessionEnd removes the main agent's file, while subagent
-files remain. See the [human evidence row](../host-support.md#human-evidence) for witness valve
-support.
+0.172.0: PostToolUse records tool history in `.polydeukes/codex-sessions/`, with a separate evidence
+file for the main agent and each subagent; on a main-session SessionEnd, `pdks-codex` removes the
+main agent's and all subagents' evidence files for that session. See the
+[human evidence row](../host-support.md#human-evidence) for witness valve support.
 
 <a id="consumer"></a>
 ## Connect

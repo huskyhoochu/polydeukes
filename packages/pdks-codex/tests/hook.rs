@@ -7,8 +7,10 @@
 // records its argv, working directory and stdin in a directory outside the project root, so a
 // file left inside the root is always something the adapter wrote.
 
+use std::ffi::OsStr;
 use std::fs;
 use std::io::Write;
+use std::os::unix::ffi::OsStrExt;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
@@ -35,8 +37,10 @@ fn digest(text: &str) -> String {
         .collect()
 }
 
-fn agent_id_text(session: &str, agent: &str) -> String {
-    format!(r#"["{session}","{agent}"]"#)
+fn write_evidence(path: &Path, contents: &str) {
+    fs::create_dir_all(path.parent().expect("an evidence file has a parent"))
+        .expect("the sessions directory is creatable");
+    fs::write(path, contents).expect("the evidence file is writable");
 }
 
 struct Sandbox {
@@ -125,15 +129,24 @@ impl Sandbox {
             .join(format!("{}.jsonl", digest(id_text)))
     }
 
+    fn agent_evidence_for(&self, session: &str, agent: &str) -> PathBuf {
+        self.root.join(".polydeukes/codex-sessions").join(format!(
+            "{}-{}.jsonl",
+            digest(session),
+            digest(agent)
+        ))
+    }
+
     fn evidence(&self) -> PathBuf {
         self.evidence_for(SESSION)
     }
 
     fn seed(&self, id_text: &str, contents: &str) {
-        let path = self.evidence_for(id_text);
-        fs::create_dir_all(path.parent().expect("an evidence file has a parent"))
-            .expect("the sessions directory is creatable");
-        fs::write(path, contents).expect("the evidence file is writable");
+        write_evidence(&self.evidence_for(id_text), contents);
+    }
+
+    fn seed_agent(&self, session: &str, agent: &str, contents: &str) {
+        write_evidence(&self.agent_evidence_for(session, agent), contents);
     }
 
     fn base(&self, event: &str) -> Value {
@@ -314,21 +327,33 @@ mod post_tool_use {
     }
 
     #[test]
-    fn an_agent_event_writes_to_the_hash_of_the_session_and_agent_pair() {
+    fn an_agent_event_writes_under_the_session_and_agent_hashes() {
         let sandbox = Sandbox::new();
         let judge = sandbox.judge("exit 2");
+        let session = "../../host/s:1";
+        let agent = "../agent/a:1";
         let mut payload = sandbox.post(SHELL_TOOL, json!({"command": "pwd"}));
-        payload["agent_id"] = json!("a1");
+        payload["session_id"] = json!(session);
+        payload["agent_id"] = json!(agent);
         let output = sandbox.hook(&judge, &payload.to_string());
-        // Catches: ignoring `agent_id` (a subagent's calls land in its parent's history), or
-        // hashing the two ids in a different text form than the JSON array.
+        // Catches: ignoring agent_id so subagent calls land in the parent file, hashing a
+        // combined structure instead of `<session_hash>-<agent_hash>.jsonl`, or leaking raw
+        // session/agent path components into `.polydeukes/codex-sessions`.
         assert_recorded_silently(&sandbox, &output);
         assert_eq!(
-            fs::read_to_string(sandbox.evidence_for(&agent_id_text(SESSION, "a1")))
+            fs::read_to_string(sandbox.agent_evidence_for(session, agent))
                 .expect("the agent evidence file exists"),
             format!("{}\n", tool_line("pwd", ""))
         );
-        assert!(!sandbox.evidence().exists());
+        assert!(!sandbox.evidence_for(session).exists());
+        assert_eq!(
+            names(&sandbox.root.join(".polydeukes")),
+            vec!["codex-sessions".to_owned()]
+        );
+        assert_eq!(
+            names(&sandbox.root.join(".polydeukes/codex-sessions")),
+            vec![format!("{}-{}.jsonl", digest(session), digest(agent))]
+        );
     }
 
     #[test]
@@ -588,35 +613,191 @@ mod session_end {
     use super::*;
 
     #[test]
-    fn removes_only_its_own_session_file() {
-        let sandbox = Sandbox::new();
-        let judge = sandbox.judge("exit 2");
-        let line = format!("{}\n", tool_line("pwd", ""));
-        sandbox.seed(SESSION, &line);
-        sandbox.seed("s2", &line);
-        let output = sandbox.hook(&judge, &sandbox.base("SessionEnd").to_string());
-        // Catches: clearing the whole sessions directory (every other live session loses its
-        // history), leaving the file behind, or spawning the judge for a cleanup event.
-        assert_recorded_silently(&sandbox, &output);
-        assert!(!sandbox.evidence().exists());
-        assert!(sandbox.evidence_for("s2").exists());
-    }
-
-    #[test]
     fn an_agent_session_end_removes_the_agent_file_and_keeps_the_parent_file() {
         let sandbox = Sandbox::new();
         let judge = sandbox.judge("exit 2");
         let line = format!("{}\n", tool_line("pwd", ""));
         sandbox.seed(SESSION, &line);
-        sandbox.seed(&agent_id_text(SESSION, "a1"), &line);
+        sandbox.seed_agent(SESSION, "a1", &line);
+        sandbox.seed_agent(SESSION, "a2", &line);
         let mut payload = sandbox.base("SessionEnd");
         payload["agent_id"] = json!("a1");
         let output = sandbox.hook(&judge, &payload.to_string());
-        // Catches: deleting by session id alone, so a subagent ending erases its parent's
-        // history, and leaving its own file behind.
+        // Catches: deleting by session id alone so a subagent ending erases its parent or sibling
+        // subagent files, or leaving the ended subagent's own file behind.
         assert_recorded_silently(&sandbox, &output);
         assert!(sandbox.evidence().exists());
-        assert!(!sandbox.evidence_for(&agent_id_text(SESSION, "a1")).exists());
+        assert!(!sandbox.agent_evidence_for(SESSION, "a1").exists());
+        assert!(sandbox.agent_evidence_for(SESSION, "a2").exists());
+    }
+
+    #[test]
+    fn main_session_end_removes_main_and_subagent_files_for_that_session_only() {
+        let sandbox = Sandbox::new();
+        let judge = sandbox.judge("exit 2");
+        let line = format!("{}\n", tool_line("pwd", ""));
+        sandbox.seed(SESSION, &line);
+        sandbox.seed_agent(SESSION, "a1", &line);
+        sandbox.seed_agent(SESSION, "a2", &line);
+        sandbox.seed("s2", &line);
+        sandbox.seed_agent("s2", "a1", &line);
+        let output = sandbox.hook(&judge, &sandbox.base("SessionEnd").to_string());
+        // Catches: leaving subagent files behind when the main session ends, deleting another
+        // session's files, removing the sessions directory itself, or invoking the judge.
+        assert_recorded_silently(&sandbox, &output);
+        assert!(!sandbox.evidence().exists());
+        assert!(!sandbox.agent_evidence_for(SESSION, "a1").exists());
+        assert!(!sandbox.agent_evidence_for(SESSION, "a2").exists());
+        assert!(sandbox.evidence_for("s2").exists());
+        assert!(sandbox.agent_evidence_for("s2", "a1").exists());
+        let sessions_dir = sandbox.root.join(".polydeukes/codex-sessions");
+        assert!(sessions_dir.is_dir());
+        let mut expected = vec![
+            format!("{}.jsonl", digest("s2")),
+            format!("{}-{}.jsonl", digest("s2"), digest("a1")),
+        ];
+        expected.sort();
+        assert_eq!(names(&sessions_dir), expected);
+    }
+
+    #[test]
+    fn main_session_end_removes_subagent_files_when_no_main_file_exists() {
+        let sandbox = Sandbox::new();
+        let judge = sandbox.judge("exit 2");
+        let line = format!("{}\n", tool_line("pwd", ""));
+        sandbox.seed_agent(SESSION, "a1", &line);
+        sandbox.seed_agent(SESSION, "a2", &line);
+        sandbox.seed("s2", &line);
+        sandbox.seed_agent("s2", "a1", &line);
+        let output = sandbox.hook(&judge, &sandbox.base("SessionEnd").to_string());
+        // Catches: skipping directory sweep when the main session file `<session_hash>.jsonl` is
+        // absent, which leaves orphaned subagent files behind.
+        assert_recorded_silently(&sandbox, &output);
+        assert!(!sandbox.agent_evidence_for(SESSION, "a1").exists());
+        assert!(!sandbox.agent_evidence_for(SESSION, "a2").exists());
+        assert!(sandbox.evidence_for("s2").exists());
+        assert!(sandbox.agent_evidence_for("s2", "a1").exists());
+    }
+
+    #[test]
+    fn main_session_end_preserves_non_matching_files_with_the_session_prefix() {
+        let sandbox = Sandbox::new();
+        let judge = sandbox.judge("exit 2");
+        let line = format!("{}\n", tool_line("pwd", ""));
+        sandbox.seed(SESSION, &line);
+        sandbox.seed_agent(SESSION, "a1", &line);
+        let sessions_dir = sandbox.root.join(".polydeukes/codex-sessions");
+        let prefix = digest(SESSION);
+        let kept_names = [
+            format!("{prefix}-note.jsonl"),
+            format!("{prefix}-{}.jsonl", "a".repeat(63)),
+            format!("{prefix}-{}.jsonl", "a".repeat(65)),
+            format!("{prefix}-{}g.jsonl", "a".repeat(63)),
+            format!("{prefix}-{}.jsonl", "A".repeat(64)),
+            format!("{prefix}-{}.tmp", "a".repeat(64)),
+            format!("{prefix}.tmp"),
+        ];
+        for name in &kept_names {
+            fs::write(sessions_dir.join(name), &line).expect("the extra file is writable");
+        }
+        let non_utf8 = sessions_dir.join(OsStr::from_bytes(&[
+            0xff, b'.', b'j', b's', b'o', b'n', b'l',
+        ]));
+        fs::write(&non_utf8, &line).expect("the non-utf8 file is writable");
+        let output = sandbox.hook(&judge, &sandbox.base("SessionEnd").to_string());
+        // Catches: deleting by prefix alone without checking the exact `-<64-lowercase-hex>.jsonl`
+        // subagent file shape or crashing on non-UTF-8 directory entries.
+        assert_recorded_silently(&sandbox, &output);
+        assert!(!sandbox.evidence().exists());
+        assert!(!sandbox.agent_evidence_for(SESSION, "a1").exists());
+        assert!(non_utf8.is_file());
+        for name in &kept_names {
+            assert!(sessions_dir.join(name).is_file(), "kept: {name}");
+        }
+        assert_eq!(
+            fs::read_dir(&sessions_dir)
+                .expect("the directory is readable")
+                .count(),
+            kept_names.len() + 1
+        );
+    }
+
+    #[test]
+    fn main_session_end_reports_removal_error_after_removing_remaining_session_files() {
+        let sandbox = Sandbox::new();
+        let judge = sandbox.judge("exit 2");
+        let line = format!("{}\n", tool_line("pwd", ""));
+        let blocking_dir = sandbox.agent_evidence_for(SESSION, "a1");
+        fs::create_dir_all(&blocking_dir).expect("the directory entry is creatable");
+        sandbox.seed(SESSION, &line);
+        sandbox.seed_agent(SESSION, "a2", &line);
+        sandbox.seed("s2", &line);
+        let output = sandbox.hook(&judge, &sandbox.base("SessionEnd").to_string());
+        // Catches: aborting cleanup on the first removal error so sibling files of the ended
+        // session remain behind, or silently succeeding when a matching entry fails to remove.
+        // Because `-` sorts before `.`, `<session_hash>-<agent_hash>.jsonl` is visited before
+        // `<session_hash>.jsonl`, ensuring the directory error precedes the main file.
+        assert_input_failure(&sandbox, &output, 2, "removal error");
+        assert!(
+            sandbox.ir()["reason"]
+                .as_str()
+                .is_some_and(|r| r.contains("session evidence could not be removed")),
+            "stdin: {}",
+            sandbox.ir()
+        );
+        assert!(!sandbox.evidence().exists());
+        assert!(!sandbox.agent_evidence_for(SESSION, "a2").exists());
+        assert!(blocking_dir.is_dir());
+        assert!(sandbox.evidence_for("s2").exists());
+    }
+
+    #[test]
+    fn post_tool_use_and_main_session_end_round_trip_cleans_only_the_ended_session() {
+        let sandbox = Sandbox::new();
+        let judge = sandbox.judge("exit 2");
+        let post_calls = [
+            (SESSION, None),
+            (SESSION, Some("a1")),
+            (SESSION, Some("a2")),
+            ("s2", Some("a1")),
+        ];
+        for (session, agent) in post_calls {
+            let mut payload = sandbox.post(SHELL_TOOL, json!({"command": "pwd"}));
+            payload["session_id"] = json!(session);
+            if let Some(agent_id) = agent {
+                payload["agent_id"] = json!(agent_id);
+            }
+            let output = sandbox.hook(&judge, &payload.to_string());
+            assert_recorded_silently(&sandbox, &output);
+        }
+        let sessions_dir = sandbox.root.join(".polydeukes/codex-sessions");
+        assert_eq!(names(&sessions_dir).len(), 4);
+
+        let end_output = sandbox.hook(&judge, &sandbox.base("SessionEnd").to_string());
+        // Catches: a naming mismatch between PostToolUse evidence creation and main SessionEnd
+        // cleanup across real hook calls.
+        assert_recorded_silently(&sandbox, &end_output);
+        assert_eq!(
+            names(&sessions_dir),
+            vec![format!("{}-{}.jsonl", digest("s2"), digest("a1"))]
+        );
+    }
+
+    #[test]
+    fn session_end_exits_silently_when_sessions_directory_is_absent() {
+        for agent in [None, Some("a1")] {
+            let sandbox = Sandbox::new();
+            let judge = sandbox.judge("exit 2");
+            let mut payload = sandbox.base("SessionEnd");
+            if let Some(id) = agent {
+                payload["agent_id"] = json!(id);
+            }
+            let output = sandbox.hook(&judge, &payload.to_string());
+            // Catches: failing or creating `.polydeukes/codex-sessions` when SessionEnd runs
+            // before any evidence directory exists.
+            assert_recorded_silently(&sandbox, &output);
+            assert!(!sandbox.root.join(".polydeukes").exists());
+        }
     }
 }
 
@@ -709,6 +890,55 @@ mod pre_tool_use {
             json!(sandbox.evidence().to_string_lossy())
         );
         assert_eq!(ir["session"]["userMessages"], json!([]));
+    }
+
+    #[test]
+    fn a_subagent_and_main_session_read_only_their_own_post_tool_use_history() {
+        let sandbox = Sandbox::new();
+        let judge = sandbox.judge("exit 0");
+        let post_main = sandbox.post(SHELL_TOOL, json!({"command": "main-cmd"}));
+        let mut post_agent = sandbox.post(SHELL_TOOL, json!({"command": "agent-cmd"}));
+        post_agent["agent_id"] = json!("a1");
+        assert_recorded_silently(&sandbox, &sandbox.hook(&judge, &post_main.to_string()));
+        assert_recorded_silently(&sandbox, &sandbox.hook(&judge, &post_agent.to_string()));
+
+        let mut pre_agent = sandbox.pre_bash("ls");
+        pre_agent["agent_id"] = json!("a1");
+        let agent_out = sandbox.hook(&judge, &pre_agent.to_string());
+        assert_eq!(
+            agent_out.status.code(),
+            Some(0),
+            "stderr: {}",
+            err(&agent_out)
+        );
+        let agent_ir = sandbox.ir();
+        // Catches: a writer/reader key mismatch for subagents or cross-contamination between the
+        // main session and a subagent sharing one session_id.
+        assert_eq!(
+            agent_ir["session"]["toolCalls"],
+            json!([{"name": SHELL_TOOL, "args": {"command": "agent-cmd"}}])
+        );
+        assert_eq!(
+            agent_ir["session"]["evidencePath"],
+            json!(sandbox.agent_evidence_for(SESSION, "a1").to_string_lossy())
+        );
+
+        let main_out = sandbox.hook(&judge, &sandbox.pre());
+        assert_eq!(
+            main_out.status.code(),
+            Some(0),
+            "stderr: {}",
+            err(&main_out)
+        );
+        let main_ir = sandbox.ir();
+        assert_eq!(
+            main_ir["session"]["toolCalls"],
+            json!([{"name": SHELL_TOOL, "args": {"command": "main-cmd"}}])
+        );
+        assert_eq!(
+            main_ir["session"]["evidencePath"],
+            json!(sandbox.evidence().to_string_lossy())
+        );
     }
 
     #[test]

@@ -7,17 +7,27 @@ use std::path::{Path, PathBuf};
 use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
 
-/// The file for one session identity, named by the hash of the identity so that a host-supplied id
-/// never becomes a path.
-pub fn path(root: &Path, identity: &str) -> PathBuf {
-    let name: String = Sha256::digest(identity.as_bytes())
+fn sessions_dir(root: &Path) -> PathBuf {
+    root.join(".polydeukes").join("codex-sessions")
+}
+
+fn sha256_hex(text: &str) -> String {
+    Sha256::digest(text.as_bytes())
         .iter()
         .flat_map(|byte| [byte >> 4, byte & 15])
         .filter_map(|nibble| char::from_digit(u32::from(nibble), 16))
-        .collect();
-    root.join(".polydeukes")
-        .join("codex-sessions")
-        .join(format!("{name}.jsonl"))
+        .collect()
+}
+
+/// The file for one session or subagent identity, named by hashes so that host-supplied ids
+/// never become path components.
+pub fn path(root: &Path, session_id: &str, agent_id: Option<&str>) -> PathBuf {
+    let session_hash = sha256_hex(session_id);
+    let filename = match agent_id {
+        None => format!("{session_hash}.jsonl"),
+        Some(agent_id) => format!("{session_hash}-{}.jsonl", sha256_hex(agent_id)),
+    };
+    sessions_dir(root).join(filename)
 }
 
 /// Append one record in receive order.
@@ -43,6 +53,63 @@ pub fn remove(path: &Path) -> Result<(), String> {
         }
         _ => Ok(()),
     }
+}
+
+/// Remove the main and subagent evidence files belonging to `session_id`, leaving other sessions
+/// and unrelated entries untouched.
+pub fn remove_session(root: &Path, session_id: &str) -> Result<(), String> {
+    let dir = sessions_dir(root);
+    let entries = match fs::read_dir(&dir) {
+        Ok(entries) => entries,
+        Err(error) if error.kind() == ErrorKind::NotFound => return Ok(()),
+        Err(error) => return Err(format!("session evidence could not be removed ({error})")),
+    };
+    let session_hash = sha256_hex(session_id);
+    let mut matched = Vec::new();
+    let mut first_error: Option<String> = None;
+    for entry in entries {
+        let entry = match entry {
+            Ok(entry) => entry,
+            Err(error) => {
+                first_error.get_or_insert_with(|| {
+                    format!("session evidence could not be removed ({error})")
+                });
+                continue;
+            }
+        };
+        if entry
+            .file_name()
+            .to_str()
+            .is_some_and(|name| belongs_to_session(name, &session_hash))
+        {
+            matched.push(entry.path());
+        }
+    }
+    matched.sort();
+    for path in matched {
+        if let Err(error) = remove(&path) {
+            first_error.get_or_insert(error);
+        }
+    }
+    first_error.map_or(Ok(()), Err)
+}
+
+fn belongs_to_session(name: &str, session_hash: &str) -> bool {
+    let Some(rest) = name.strip_prefix(session_hash) else {
+        return false;
+    };
+    rest == ".jsonl"
+        || rest
+            .strip_prefix('-')
+            .and_then(|tail| tail.strip_suffix(".jsonl"))
+            .is_some_and(is_sha256_hex)
+}
+
+fn is_sha256_hex(text: &str) -> bool {
+    text.len() == 64
+        && text
+            .bytes()
+            .all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f'))
 }
 
 /// Read the file strictly into the IR's `session`. A missing file is an empty history; a user

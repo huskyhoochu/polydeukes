@@ -1,5 +1,5 @@
 {
-  "description": "A call carrying agent_id reads the file keyed by the [session_id, agent_id] pair and none of the main session.",
+  "description": "A call carrying agent_id reads the file keyed by <sha256(session_id)>-<sha256(agent_id)>.jsonl and none of the main session.",
   "tree": {
     ".polydeukes/baseline.json": {
       "entries": {}
@@ -74,7 +74,7 @@
       ]
     },
     ".polydeukes/codex-sessions/6a840baf5d8c3ff241688aeb14546e653774cd5387faf1cb982b0fbbf1fbb810.jsonl": "{\"kind\":\"tool\",\"name\":\"Bash\",\"args\":{\"command\":\"parent-run\"},\"succeeded\":true}\n",
-    ".polydeukes/codex-sessions/e805717dc583e62a2e5e784ba776beebbc114e2e4526c495f0567675a7c4135e.jsonl": "{\"kind\":\"tool\",\"name\":\"Bash\",\"args\":{\"command\":\"agent-run\"},\"succeeded\":true}\n"
+    ".polydeukes/codex-sessions/6a840baf5d8c3ff241688aeb14546e653774cd5387faf1cb982b0fbbf1fbb810-2f8fe63a6224321de5d0a24cf30067d37a358706b1ed38b015282ab68dc69ae9.jsonl": "{\"kind\":\"tool\",\"name\":\"Bash\",\"args\":{\"command\":\"agent-run\"},\"succeeded\":true}\n"
   },
   "stdin": {
     "session_id": "s-1",

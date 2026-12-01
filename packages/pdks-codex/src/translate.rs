@@ -45,19 +45,23 @@ pub fn translate(raw: &[u8], root: &Path) -> Result<Option<Value>, String> {
     let Some(session_id) = nonempty(payload.get("session_id")) else {
         return Err("payload session_id must be a nonempty string".to_owned());
     };
-    let identity = match payload.get("agent_id") {
-        None => session_id.to_owned(),
+    let agent_id = match payload.get("agent_id") {
+        None => None,
         Some(agent) => {
-            let Some(agent_id) = nonempty(Some(agent)) else {
+            let Some(id) = nonempty(Some(agent)) else {
                 return Err("payload agent_id must be a nonempty string".to_owned());
             };
-            json!([session_id, agent_id]).to_string()
+            Some(id)
         }
     };
-    let file = evidence::path(root, &identity);
+    let file = evidence::path(root, session_id, agent_id);
     match payload.get("hook_event_name").and_then(Value::as_str) {
         Some("SessionEnd") => {
-            evidence::remove(&file)?;
+            if agent_id.is_some() {
+                evidence::remove(&file)?;
+            } else {
+                evidence::remove_session(root, session_id)?;
+            }
             Ok(None)
         }
         Some("PostToolUse") => {
