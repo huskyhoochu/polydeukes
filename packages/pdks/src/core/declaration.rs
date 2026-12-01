@@ -43,6 +43,7 @@ const STRING_SOURCES: [&str; 4] = ["target.path", "pre", "post", "command"];
 const SOURCE_KINDS: [&str; 3] = ["file", "sidecar", "transcript"];
 const COMBINATORS: [&str; 3] = ["union", "onlyIn", "intersect"];
 const SUPPLY_POLICIES: [&str; 3] = ["error", "pass", "empty"];
+const TOOL_USE_ACTIONS: [&str; 4] = ["shell", "read", "edit", "spawn"];
 const PAIRED_SOURCE: &str = "state";
 const STEP_NAMES: [&str; 20] = [
     "source",
@@ -144,6 +145,7 @@ pub enum Step {
     ToolUses {
         names: Option<Vec<Value>>,
         subagent_type: Option<String>,
+        actions: Option<Vec<String>>,
     },
     UserTexts(Regex),
     AgentType(String),
@@ -909,7 +911,7 @@ fn parse_step(location: &str, step: &Value) -> Check<Step> {
         "field" => &["name"],
         "filter" | "afterLast" => &["when"],
         "keyByPattern" | "allMatches" | "matches" | "userTexts" => &["re", "i"],
-        "toolUses" => &["names", "subagentType"],
+        "toolUses" => &["names", "subagentType", "actions"],
         "agentType" => &["is"],
         "drop" => &["n"],
         "json" | "items" | "flattenKeys" | "sort" | "lines" | "first" | "ageMs" => &[],
@@ -978,9 +980,39 @@ fn build_step(op: &str, args: &Map<String, Value>, location: &str) -> Check<Step
                 Some(Value::String(kind)) => Some(kind.clone()),
                 Some(_) => return fail(location, "'toolUses' takes 'subagentType' as a string"),
             };
+            let actions = match args.get("actions") {
+                None => None,
+                Some(value) => {
+                    let parsed =
+                        value
+                            .as_array()
+                            .filter(|items| !items.is_empty())
+                            .and_then(|items| {
+                                items
+                                    .iter()
+                                    .map(|item| {
+                                        item.as_str()
+                                            .filter(|action| TOOL_USE_ACTIONS.contains(action))
+                                            .map(str::to_string)
+                                    })
+                                    .collect::<Option<Vec<String>>>()
+                            });
+                    let Some(actions) = parsed else {
+                        return fail(
+                            location,
+                            format!(
+                                "'toolUses' takes 'actions' as a non-empty array of {}",
+                                TOOL_USE_ACTIONS.join(", ")
+                            ),
+                        );
+                    };
+                    Some(actions)
+                }
+            };
             Step::ToolUses {
                 names,
                 subagent_type,
+                actions,
             }
         }
         _ => {

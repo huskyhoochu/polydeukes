@@ -99,6 +99,29 @@
 </tr>
 <tr>
 <td>
+<a id="normalized-actions"></a>
+<code>session.toolCalls</code>의 정규화 액션 필드 (<code>action</code>, <code>command</code>,
+<code>paths</code>, <code>role</code>)
+</td>
+<td>
+지원 — <code>shell</code>(<code>Bash</code> → <code>command</code>), <code>read</code>(<code>Read</code>
+→ <code>paths</code>), <code>edit</code>(<code>Edit</code> · <code>MultiEdit</code> ·
+<code>Write</code> · <code>NotebookEdit</code> → <code>paths</code>), <code>spawn</code>(<code>Agent</code>
+· <code>Task</code> → <code>role</code>); 알 수 없는 도구와 MCP 도구는 <code>action</code>을 생략함
+</td>
+<td>
+부분 지원 — <code>shell</code>(<code>Bash</code> → <code>command</code>)과 <code>edit</code>(<code>apply_patch</code>
+→ <code>paths</code>); 전용 파일 읽기 도구 없음(읽기는 <code>cat</code> 같은 <code>shell</code> 호출로
+수행함); <code>spawn</code>은 제공하지 않음(서브에이전트 스폰은 세션 증거에서 측정되지 않음)
+</td>
+<td>
+제공되지 않는 액션을 거르는 항목은 그 액션에 대해 빈 목록을 봅니다. <code>precedent</code>는
+<code>shell</code> 같은 다른 경로가 조건을 채우지 않는 한 위반하며(강제 수준에 따라 권고 또는 차단),
+<code>scoped-valve</code>는 경계 호출을 찾지 못합니다.
+</td>
+</tr>
+<tr>
+<td>
 <a id="history-scope"></a>
 편집을 판정할 때 사용하는 이전 호출의 주체
 </td>
@@ -177,19 +200,23 @@ stderr에 기록되지만 세션 중 모델 컨텍스트에 전달되지 않습�
 
 실제 세션: 해당 호스트의 실제 세션을 실행하고 어댑터 출력이나 판정기의 기록을 읽었습니다.
 
+적합성 재현 (실제 세션 형상): 해당 호스트 버전의 실제 세션에서 기록한 페이로드로 만든 적합성 사례를
+재생해 어댑터 정규화를 검증했으며, 갱신된 어댑터의 실제 세션은 아직 다시 측정하지 않았습니다.
+
 근거 뒤의 숫자는 해당 세션을 실행한 호스트의 버전입니다.
 
-| 기능                            | Claude Code         | Codex               |
-| ------------------------------- | ------------------- | ------------------- |
-| [파일 편집](#file-edits)        | 실제 세션 · 2.1.321 | 실제 세션 · 0.167.0 |
-| [파일 삭제](#file-deletions)    | 실제 세션 · 2.1.325 | 실제 세션 · 0.167.0 |
-| [셸 명령](#shell-commands)      | 실제 세션 · 2.1.321 | 실제 세션 · 0.167.0 |
-| [이전 호출](#earlier-calls)     | 실제 세션 · 2.1.321 | 실제 세션 · 0.167.0 |
-| [호출 성공 여부](#call-success) | 실제 세션 · 2.1.321 | 실제 세션 · 0.172.0 |
-| [이력 범위](#history-scope)     | 실제 세션 · 2.1.325 | 실제 세션 · 0.167.2 |
-| [행위자](#actor)                | 실제 세션 · 2.1.325 | 실제 세션 · 0.167.2 |
-| [사람 증거](#human-evidence)    | 실제 세션 · 2.1.325 | 실제 세션 · 0.167.2 |
-| [권고 전달](#advise-delivery)   | 실제 세션 · 2.1.332 | 실제 세션 · 0.172.0 |
+| 기능                               | Claude Code                            | Codex                                  |
+| ---------------------------------- | -------------------------------------- | -------------------------------------- |
+| [파일 편집](#file-edits)           | 실제 세션 · 2.1.321                    | 실제 세션 · 0.167.0                    |
+| [파일 삭제](#file-deletions)       | 실제 세션 · 2.1.325                    | 실제 세션 · 0.167.0                    |
+| [셸 명령](#shell-commands)         | 실제 세션 · 2.1.321                    | 실제 세션 · 0.167.0                    |
+| [이전 호출](#earlier-calls)        | 실제 세션 · 2.1.321                    | 실제 세션 · 0.167.0                    |
+| [호출 성공 여부](#call-success)    | 실제 세션 · 2.1.321                    | 실제 세션 · 0.172.0                    |
+| [정규화 액션](#normalized-actions) | 적합성 재현 (실제 세션 형상 · 2.1.325) | 적합성 재현 (실제 세션 형상 · 0.172.0) |
+| [이력 범위](#history-scope)        | 실제 세션 · 2.1.325                    | 실제 세션 · 0.167.2                    |
+| [행위자](#actor)                   | 실제 세션 · 2.1.325                    | 실제 세션 · 0.167.2                    |
+| [사람 증거](#human-evidence)       | 실제 세션 · 2.1.325                    | 실제 세션 · 0.167.2                    |
+| [권고 전달](#advise-delivery)      | 실제 세션 · 2.1.332                    | 실제 세션 · 0.172.0                    |
 
 셀은 해당 호스트의 실제 세션을 다시 측정한 뒤에만 바뀝니다.
 

@@ -126,33 +126,50 @@ paired extraction from `state`. Further steps transform the result in sequence.
 The table lists all 20 unary steps. Example arguments show their exact keys; an unknown argument
 causes a compilation error. Unless stated otherwise, steps preserve item order.
 
-| Step           | Arguments                                                            | Result                                                                                                                                                                                                                                                         |
-| -------------- | -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `source`       | `of: 'post'` (required)                                              | Start from the named source as one item with key `'0'`. `state` starts a paired extraction.                                                                                                                                                                    |
-| `json`         | None                                                                 | Parse each string value as JSON, keeping its key. Invalid JSON fails supply.                                                                                                                                                                                   |
-| `select`       | `path: 'args.command'` (required)                                    | Follow a dot path through objects. Drop missing paths. An array result becomes items keyed by position; a scalar keeps its key.                                                                                                                                |
-| `items`        | None                                                                 | Expand each array by one level into items keyed by zero-based position. Drop non-arrays.                                                                                                                                                                       |
-| `keyBy`        | `field: 'id'` (required)                                             | Set the key to the string form of an object's field. Drop non-objects and absent, null, or object-valued fields. Keep the original value.                                                                                                                      |
-| `keyByPattern` | `re: '^(.+)\.ts$'` (required), `i: true` (optional, default `false`) | Set the key to capture group 1 of the first regex match. Drop non-matches and unbound captures. Keep the original value.                                                                                                                                       |
-| `allMatches`   | `re: '"([^"]*)"'` (required), `i: true` (optional, default `false`)  | Emit one item per non-overlapping match in each stringified value, in match order. The key is capture group 1, or the whole match when the regex has no group; the value is the whole match. Drop matches whose group 1 is unbound. Equal keys are not merged. |
-| `field`        | `name: 'version'` (required)                                         | Keep the key and replace the value with that object property. An absent property yields `undefined`; a non-object is dropped.                                                                                                                                  |
-| `filter`       | `when: [{ field: 'succeeded', eq: true }]` (required)                | Keep items satisfying every predicate. `when: []` keeps all items. See the predicate table below.                                                                                                                                                              |
-| `afterLast`    | `when: [{ field: 'name', ne: 'Bash' }]` (required)                   | Keep the items after the last one satisfying every predicate (the same predicates as `filter`), with their keys. When no item satisfies them, keep all items; `when: []` keeps none. Does not sort.                                                            |
-| `flattenKeys`  | None                                                                 | List nested leaf paths, such as `home.title`, as both keys and values. Translation text is discarded.                                                                                                                                                          |
-| `sort`         | None                                                                 | Stable ascending sort by value: numeric if all values are numbers, otherwise by string comparison.                                                                                                                                                             |
-| `lines`        | None                                                                 | Split stringified values on newline, trim each line, and drop empty lines. Keys are original one-based line numbers.                                                                                                                                           |
-| `matches`      | `re: '^test:'` (required), `i: true` (optional, default `false`)     | Keep items whose stringified value matches the regex; preserve keys and values.                                                                                                                                                                                |
-| `toolUses`     | `names: ['Bash']`, `subagentType: 'reviewer'` (both optional)        | Extract calls from a session snapshot, keyed by observation ordinal. Supplied filters must both match. Does not require success automatically.                                                                                                                 |
-| `userTexts`    | `re: '^approved$'` (required), `i: true` (optional, default `false`) | Extract matching user messages, keyed by ordinal. Each value also receives the snapshot's `observedAtMs`.                                                                                                                                                      |
-| `agentType`    | `is: 'reviewer'` (required)                                          | Keep matching parsed sidecar records, keyed by position. Accepts a record array or a single object.                                                                                                                                                            |
-| `first`        | None                                                                 | Keep the first item and its key. An empty input stays empty. Does not sort.                                                                                                                                                                                    |
-| `drop`         | `n: 3` (required, a non-negative integer)                            | Remove the first `n` items and keep the rest with their keys. With `n` or fewer items, keep none.                                                                                                                                                              |
-| `ageMs`        | None                                                                 | Add `ageMs = observedAtMs - timestampMs` to object values. Drop missing/non-numeric timestamps and future observations.                                                                                                                                        |
+| Step           | Arguments                                                                          | Result                                                                                                                                                                                                                                                         |
+| -------------- | ---------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `source`       | `of: 'post'` (required)                                                            | Start from the named source as one item with key `'0'`. `state` starts a paired extraction.                                                                                                                                                                    |
+| `json`         | None                                                                               | Parse each string value as JSON, keeping its key. Invalid JSON fails supply.                                                                                                                                                                                   |
+| `select`       | `path: 'args.command'` (required)                                                  | Follow a dot path through objects. Drop missing paths. An array result becomes items keyed by position; a scalar keeps its key.                                                                                                                                |
+| `items`        | None                                                                               | Expand each array by one level into items keyed by zero-based position. Drop non-arrays.                                                                                                                                                                       |
+| `keyBy`        | `field: 'id'` (required)                                                           | Set the key to the string form of an object's field. Drop non-objects and absent, null, or object-valued fields. Keep the original value.                                                                                                                      |
+| `keyByPattern` | `re: '^(.+)\.ts$'` (required), `i: true` (optional, default `false`)               | Set the key to capture group 1 of the first regex match. Drop non-matches and unbound captures. Keep the original value.                                                                                                                                       |
+| `allMatches`   | `re: '"([^"]*)"'` (required), `i: true` (optional, default `false`)                | Emit one item per non-overlapping match in each stringified value, in match order. The key is capture group 1, or the whole match when the regex has no group; the value is the whole match. Drop matches whose group 1 is unbound. Equal keys are not merged. |
+| `field`        | `name: 'version'` (required)                                                       | Keep the key and replace the value with that object property. An absent property yields `undefined`; a non-object is dropped.                                                                                                                                  |
+| `filter`       | `when: [{ field: 'succeeded', eq: true }]` (required)                              | Keep items satisfying every predicate. `when: []` keeps all items. See the predicate table below.                                                                                                                                                              |
+| `afterLast`    | `when: [{ field: 'action', eq: 'edit' }]` (required)                               | Keep the items after the last one satisfying every predicate (the same predicates as `filter`), with their keys. When no item satisfies them, keep all items; `when: []` keeps none. Does not sort.                                                            |
+| `flattenKeys`  | None                                                                               | List nested leaf paths, such as `home.title`, as both keys and values. Translation text is discarded.                                                                                                                                                          |
+| `sort`         | None                                                                               | Stable ascending sort by value: numeric if all values are numbers, otherwise by string comparison.                                                                                                                                                             |
+| `lines`        | None                                                                               | Split stringified values on newline, trim each line, and drop empty lines. Keys are original one-based line numbers.                                                                                                                                           |
+| `matches`      | `re: '^test:'` (required), `i: true` (optional, default `false`)                   | Keep items whose stringified value matches the regex; preserve keys and values.                                                                                                                                                                                |
+| `toolUses`     | `actions: ['shell']`, `names: ['Bash']`, `subagentType: 'reviewer'` (all optional) | Extract calls from a session snapshot, keyed by observation ordinal. `actions` accepts a non-empty array from `shell`, `read`, `edit`, and `spawn`. Every supplied filter must match (AND intersection). Does not require success automatically.               |
+| `userTexts`    | `re: '^approved$'` (required), `i: true` (optional, default `false`)               | Extract matching user messages, keyed by ordinal. Each value also receives the snapshot's `observedAtMs`.                                                                                                                                                      |
+| `agentType`    | `is: 'reviewer'` (required)                                                        | Keep matching parsed sidecar records, keyed by position. Accepts a record array or a single object.                                                                                                                                                            |
+| `first`        | None                                                                               | Keep the first item and its key. An empty input stays empty. Does not sort.                                                                                                                                                                                    |
+| `drop`         | `n: 3` (required, a non-negative integer)                                          | Remove the first `n` items and keep the rest with their keys. With `n` or fewer items, keep none.                                                                                                                                                              |
+| `ageMs`        | None                                                                               | Add `ageMs = observedAtMs - timestampMs` to object values. Drop missing/non-numeric timestamps and future observations.                                                                                                                                        |
 
 `items` and array-valued `select` number each array separately. If several arrays are expanded,
 their keys can collide; use `keyBy` when a later comparison needs an object's identifier.
 `flattenKeys` descends through plain objects. An array is a leaf at its property's path, so array
 indices are not enumerated. Empty objects produce no paths, including when nested.
+
+Adapters populate up to four host-neutral normalized fields on each `session.toolCalls[]` entry
+alongside `name`, `args`, and `succeeded`: `action` (`shell`, `read`, `edit`, or `spawn`), `command`
+(for `shell`), `paths` (string array for `read` and `edit`), and `role` (for `spawn`). A `toolUses`
+step yields these normalized fields only when it has `actions`. Without `actions`, each call has
+only `index`, `name`, `args`, and `succeeded`, so declarations written before the normalized fields
+existed read the same values as before. A later `filter`, `select`, or `afterLast` that reads
+`action`, `command`, `paths`, or `role` therefore needs `actions` on the `toolUses` step.
+
+Unknown tools such as MCP tools omit `action` and are dropped when `actions` is given; see
+[normalized actions](../host-support.md#normalized-actions). Legacy `subagentType` still reads
+`args.subagent_type`; for host-neutral spawn filtering, use `actions: ['spawn']` followed by
+`filter` on `role`. To match against `paths`, expand it with `{ op: 'select', path: 'paths' }`
+before `matches` — never use `field` before `matches`, because `field` keeps the array intact and
+`matches` stringifies arrays with commas, breaking `$` end anchors. Because `select` re-keys
+expanded array elements to `'0'`, `'1'`, … in place of the call's observation ordinal `index`, read
+the call's ordinal before expanding `paths` when a later comparison needs it.
 
 Regex steps use JavaScript regular expressions. `i` is the supported flag; there is no `g` or `m`
 argument. A regex over whole file text anchors `^` at the start of that text. Put `lines` first to
@@ -164,10 +181,12 @@ Over a whole file that is one key per file, and every match after the first gets
 ### Bound how many items an extraction holds
 
 `drop` followed by `empty` states "at most `n`": the items left after the first `n` are the ones
-past the bound, and they are reported as the violating items. This session discipline refuses a
-fourth test run after the last edit. `afterLast` cuts the history at the last successful call that
-is not a shell call; when the session has no such edit, every run counts. The call being judged is
-in the history, so the fourth run is the one refused:
+past the bound, and they are reported as the violating items. `afterLast` cuts the history at the
+last successful `edit` call (`action: "edit"` and `succeeded: true`); when the session has no such
+edit, every run counts. With `drop: 3`, hosts whose transcript already includes the call being
+judged at `PreToolUse` (such as Claude Code) refuse the fourth test run, whereas hosts whose session
+evidence records calls only after completion at `PostToolUse` (such as Codex) see only earlier
+completed calls and therefore refuse the fifth run (four completed runs plus the current call):
 
 ```yaml
 sessionDisciplines:
@@ -182,12 +201,12 @@ sessionDisciplines:
       extract:
         excessRuns:
           - { op: "source", of: "session" }
-          - { op: "toolUses", names: ["Bash", "Edit", "MultiEdit", "Write", "NotebookEdit"] }
+          - { op: "toolUses", actions: ["shell", "edit"] }
           - {
               op: "afterLast",
-              when: [{ field: "name", ne: "Bash" }, { field: "succeeded", eq: true }],
+              when: [{ field: "action", eq: "edit" }, { field: "succeeded", eq: true }],
             }
-          - { op: "select", path: "args.command" }
+          - { op: "select", path: "command" }
           - { op: "matches", re: '\bcargo\s+(test|nextest)\b' }
           - { op: "drop", n: 3 }
       relate:

@@ -78,11 +78,86 @@ pub struct Session {
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
 #[serde(deny_unknown_fields)]
 pub struct SessionToolCall {
+    ///Host-neutral action kind filled by the adapter for known tools.
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub action: ::std::option::Option<SessionToolCallAction>,
     #[serde(default, skip_serializing_if = "::serde_json::Map::is_empty")]
     pub args: ::serde_json::Map<::std::string::String, ::serde_json::Value>,
+    ///Command line executed when action is 'shell'.
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub command: ::std::option::Option<::std::string::String>,
     pub name: ::std::string::String,
+    ///File paths read or edited when action is 'read' or 'edit', in host spelling.
+    #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+    pub paths: ::std::vec::Vec<::std::string::String>,
+    ///Subagent role spawned when action is 'spawn'.
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub role: ::std::option::Option<::std::string::String>,
     #[serde(skip_serializing_if = "::std::option::Option::is_none")]
     pub succeeded: ::std::option::Option<bool>,
+}
+///Host-neutral action kind filled by the adapter for known tools.
+#[derive(
+    ::serde::Deserialize,
+    ::serde::Serialize,
+    Clone,
+    Copy,
+    Debug,
+    Eq,
+    Hash,
+    Ord,
+    PartialEq,
+    PartialOrd
+)]
+pub enum SessionToolCallAction {
+    #[serde(rename = "shell")]
+    Shell,
+    #[serde(rename = "read")]
+    Read,
+    #[serde(rename = "edit")]
+    Edit,
+    #[serde(rename = "spawn")]
+    Spawn,
+}
+impl ::std::fmt::Display for SessionToolCallAction {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        match *self {
+            Self::Shell => f.write_str("shell"),
+            Self::Read => f.write_str("read"),
+            Self::Edit => f.write_str("edit"),
+            Self::Spawn => f.write_str("spawn"),
+        }
+    }
+}
+impl ::std::str::FromStr for SessionToolCallAction {
+    type Err = self::error::ConversionError;
+    fn from_str(
+        value: &str,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        match value {
+            "shell" => Ok(Self::Shell),
+            "read" => Ok(Self::Read),
+            "edit" => Ok(Self::Edit),
+            "spawn" => Ok(Self::Spawn),
+            _ => Err("invalid value".into()),
+        }
+    }
+}
+impl ::std::convert::TryFrom<&str> for SessionToolCallAction {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: &str,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for SessionToolCallAction {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: ::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
 }
 ///One session user message, with the time it was sent when the session proves it.
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]

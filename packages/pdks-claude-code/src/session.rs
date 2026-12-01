@@ -209,9 +209,48 @@ fn tool_calls(entry: &Map<String, Value>) -> Vec<(Value, Option<String>)> {
                 _ => json!({}),
             };
             let id = block.get("id").and_then(Value::as_str).map(str::to_owned);
-            Some((json!({ "name": name, "args": args }), id))
+            let mut call = Map::new();
+            call.insert("name".to_owned(), Value::from(name));
+            call.insert("args".to_owned(), args.clone());
+            attach_normalized_fields(&mut call, name, &args);
+            Some((Value::Object(call), id))
         })
         .collect()
+}
+
+fn attach_normalized_fields(call: &mut Map<String, Value>, name: &str, args: &Value) {
+    enum TargetField {
+        Command,
+        Paths,
+        Role,
+    }
+    let (action, arg_key, target) = match name {
+        "Bash" => ("shell", "command", TargetField::Command),
+        "Read" => ("read", "file_path", TargetField::Paths),
+        "Edit" | "MultiEdit" | "Write" => ("edit", "file_path", TargetField::Paths),
+        "NotebookEdit" => ("edit", "notebook_path", TargetField::Paths),
+        "Agent" | "Task" => ("spawn", "subagent_type", TargetField::Role),
+        _ => return,
+    };
+    call.insert("action".to_owned(), Value::from(action));
+    let Some(value) = args
+        .get(arg_key)
+        .and_then(Value::as_str)
+        .filter(|text| !text.is_empty())
+    else {
+        return;
+    };
+    match target {
+        TargetField::Command => {
+            call.insert("command".to_owned(), Value::from(value));
+        }
+        TargetField::Paths => {
+            call.insert("paths".to_owned(), json!([value]));
+        }
+        TargetField::Role => {
+            call.insert("role".to_owned(), Value::from(value));
+        }
+    }
 }
 
 /// The call id and success of each `tool_result` block of a user entry. Success is enumerated:

@@ -2,14 +2,16 @@
 
 **English** · [한국어](./few-test-runs-per-edit.ko.md)
 
-This discipline advises on the fourth matching test run since the last successful edit. It reads the
-supplied session history, including the call being judged. The default is advisory, so the test
-command still runs.
+This discipline advises once `session.toolCalls` holds more than three matching test runs since the
+last successful edit — the fourth run on Claude Code (where the transcript already includes the call
+being judged at `PreToolUse`) and the fifth run on Codex (where session evidence holds only earlier
+completed `PostToolUse` calls). The default is advisory, so the test command still runs.
 
 Session surface · reads call success and session history · advises by default · change the command
 pattern and count. Host support: [earlier calls](../reference/host-support.md#earlier-calls),
 [call
 success](../reference/host-support.md#call-success),
+[normalized actions](../reference/host-support.md#normalized-actions),
 [history
 scope](../reference/host-support.md#history-scope).
 
@@ -31,15 +33,12 @@ sessionDisciplines:
       extract:
         excessRuns:
           - { op: "source", of: "session" }
-          - {
-              op: "toolUses",
-              names: ["Bash", "Edit", "MultiEdit", "Write", "NotebookEdit", "apply_patch"],
-            }
+          - { op: "toolUses", actions: ["shell", "edit"] }
           - {
               op: "afterLast",
-              when: [{ field: "name", ne: "Bash" }, { field: "succeeded", eq: true }],
+              when: [{ field: "action", eq: "edit" }, { field: "succeeded", eq: true }],
             }
-          - { op: "select", path: "args.command" }
+          - { op: "select", path: "command" }
           - { op: "matches", re: '\b(?:(?:pnpm|npm)\s+(?:run\s+)?test|vitest)\b' }
           - { op: "drop", n: 3 }
       relate:
@@ -91,15 +90,12 @@ sessionDisciplines:
       extract:
         excessRuns:
           - { op: "source", of: "session" }
-          - {
-              op: "toolUses",
-              names: ["Bash", "Edit", "MultiEdit", "Write", "NotebookEdit", "apply_patch"],
-            }
+          - { op: "toolUses", actions: ["shell", "edit"] }
           - {
               op: "afterLast",
-              when: [{ field: "name", ne: "Bash" }, { field: "succeeded", eq: true }],
+              when: [{ field: "action", eq: "edit" }, { field: "succeeded", eq: true }],
             }
-          - { op: "select", path: "args.command" }
+          - { op: "select", path: "command" }
           - { op: "matches", re: '\b(?:(?:pnpm|npm)\s+(?:run\s+)?test|vitest)\b' }
           - { op: "drop", n: 3 }
       relate:
@@ -151,6 +147,8 @@ judge reads the JSON; it does not execute the commands or edits.
         "args": {
           "command": "pnpm test"
         },
+        "action": "shell",
+        "command": "pnpm test",
         "succeeded": true
       },
       {
@@ -158,6 +156,8 @@ judge reads the JSON; it does not execute the commands or edits.
         "args": {
           "command": "pnpm test"
         },
+        "action": "shell",
+        "command": "pnpm test",
         "succeeded": true
       },
       {
@@ -165,6 +165,8 @@ judge reads the JSON; it does not execute the commands or edits.
         "args": {
           "command": "pnpm test"
         },
+        "action": "shell",
+        "command": "pnpm test",
         "succeeded": true
       },
       {
@@ -172,6 +174,8 @@ judge reads the JSON; it does not execute the commands or edits.
         "args": {
           "command": "pnpm test"
         },
+        "action": "shell",
+        "command": "pnpm test",
         "succeeded": true
       }
     ]
@@ -206,6 +210,8 @@ judge reads the JSON; it does not execute the commands or edits.
         "args": {
           "command": "pnpm test"
         },
+        "action": "shell",
+        "command": "pnpm test",
         "succeeded": true
       },
       {
@@ -213,6 +219,8 @@ judge reads the JSON; it does not execute the commands or edits.
         "args": {
           "command": "pnpm test"
         },
+        "action": "shell",
+        "command": "pnpm test",
         "succeeded": true
       },
       {
@@ -220,6 +228,8 @@ judge reads the JSON; it does not execute the commands or edits.
         "args": {
           "command": "pnpm test"
         },
+        "action": "shell",
+        "command": "pnpm test",
         "succeeded": true
       },
       {
@@ -227,6 +237,8 @@ judge reads the JSON; it does not execute the commands or edits.
         "args": {
           "command": "pnpm test"
         },
+        "action": "shell",
+        "command": "pnpm test",
         "succeeded": true
       },
       {
@@ -240,6 +252,8 @@ judge reads the JSON; it does not execute the commands or edits.
           "pre": "old",
           "post": "new"
         },
+        "action": "edit",
+        "paths": ["src/cart.ts"],
         "succeeded": true
       },
       {
@@ -247,6 +261,8 @@ judge reads the JSON; it does not execute the commands or edits.
         "args": {
           "command": "pnpm test"
         },
+        "action": "shell",
+        "command": "pnpm test",
         "succeeded": true
       },
       {
@@ -254,6 +270,8 @@ judge reads the JSON; it does not execute the commands or edits.
         "args": {
           "command": "pnpm test"
         },
+        "action": "shell",
+        "command": "pnpm test",
         "succeeded": true
       },
       {
@@ -261,6 +279,8 @@ judge reads the JSON; it does not execute the commands or edits.
         "args": {
           "command": "pnpm test"
         },
+        "action": "shell",
+        "command": "pnpm test",
         "succeeded": true
       }
     ]
@@ -380,15 +400,19 @@ surfaces](../how-to/connect-surfaces.md).
 <a id="change-it"></a>
 ## Change it
 
-The count is `n` in `drop`: `n: 3` advises on the fourth run. Change both messages if you change the
+The count is `n` in `drop`: `n: 3` advises on the fourth run on Claude Code and the fifth run on
+Codex (use `n: 2` to advise on the fourth run on Codex). Change both messages if you change the
 count. The test command pattern occurs identically in `scope.include` and `matches`; change both
 together. The `witness` block is required by `scoped-valve` and checks the same `excessRuns` as the
 body, so it cannot let a violation through. See
 [Bound how many items an extraction
 holds](../reference/declaration-language/index.md#bound-the-count).
 
-`names` in `toolUses` lists shell tools and editing tools that reset the count; calls to unlisted
-tools do not form a boundary, so add your host’s editing tool name if it differs.
+`actions: ["shell", "edit"]` in `toolUses` keeps normalized shell and editing calls across hosts,
+and `afterLast` resets the count at the last call with `action: "edit"` and `succeeded: true`. You
+do not need to list host-specific editing tool names (`Edit`, `Write`, `apply_patch`); each adapter
+populates `action` and `command`. See
+[normalized actions](../reference/host-support.md#normalized-actions).
 
 Before promoting this entry to blocking, check
 [call
@@ -408,14 +432,13 @@ With current command `pnpm test`, omitting `session` records `skipped` with `sup
 `session.toolCalls` records `passed` for this entry. Neither prints anything; both exit 0.
 
 Three `pnpm test` calls, an `Edit` of `src/cart.ts` from `old` to `new` with `succeeded: false` or
-no `succeeded`, then a fourth `pnpm test` advise. That edit does not reset the count. Four failed
-`pnpm test` calls also advise: test success is not a filter. Three `pnpm test` calls followed by
-`echo "pnpm test"` advise too; command text mentions count. See
-[call
-success](../reference/host-support.md#call-success)
-and
-[history
-scope](../reference/host-support.md#history-scope).
+no `succeeded`, then a fourth `pnpm test` advise. That edit does not reset the count. A shell
+command that edits a file (such as `sed -i`) carries `action: "shell"`, not `action: "edit"`, so it
+does not reset the count either. Four failed `pnpm test` calls also advise: test success is not a
+filter. Three `pnpm test` calls followed by `echo "pnpm test"` advise too; command text mentions
+count. See [call success](../reference/host-support.md#call-success),
+[normalized actions](../reference/host-support.md#normalized-actions), and
+[history scope](../reference/host-support.md#history-scope).
 
 The change-set surface does not judge session history. The `src/cart.ts` diff above produces only a
 generic `passed covenant-check`, not this discipline's judgment.

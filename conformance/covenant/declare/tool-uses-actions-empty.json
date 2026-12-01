@@ -1,0 +1,69 @@
+{
+  "description": "A toolUses step whose actions argument is an empty array makes the config invalid and blocks with exit 2.",
+  "args": [],
+  "tree": {
+    "polydeukes.config.yaml": {
+      "sessionDisciplines": [
+        {
+          "id": "bad-actions",
+          "declare": {
+            "mechanism": "stated-ground",
+            "sources": {
+              "session": {
+                "transcript": true
+              }
+            },
+            "scope": {
+              "source": "target.path",
+              "include": ["^held/"]
+            },
+            "extract": {
+              "found": [
+                {
+                  "op": "source",
+                  "of": "session"
+                },
+                {
+                  "op": "toolUses",
+                  "actions": []
+                }
+              ]
+            },
+            "relate": [
+              {
+                "id": "has-evidence",
+                "relation": {
+                  "op": "nonEmpty",
+                  "of": "found"
+                },
+                "message": "no matching evidence on record"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "stdin": {
+    "toolCalls": [
+      {
+        "name": "Write",
+        "fileChange": {
+          "kind": "create",
+          "path": "held/x.txt",
+          "post": "x"
+        }
+      }
+    ],
+    "subagentSpawns": [],
+    "userMessages": []
+  },
+  "expect": {
+    "exit": 2,
+    "stderr": [
+      "invalid config in polydeukes.config.yaml",
+      "bad-actions extract found: 'toolUses' takes 'actions' as a non-empty array of shell, read, edit, spawn"
+    ],
+    "rows": [["blocked", "covenant-check", "-"]]
+  }
+}

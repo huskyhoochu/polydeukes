@@ -1,0 +1,680 @@
+{
+  "description": "The toolUses step filters session calls by normalized action, intersects with names when combined, exposes paths for element-wise select matching, exposes role for spawn filters, and ignores malformed optional fields.",
+  "args": [],
+  "tree": {
+    "polydeukes.config.yaml": {
+      "sessionDisciplines": [
+        {
+          "id": "actions-edit-only",
+          "declare": {
+            "mechanism": "scoped-valve",
+            "sources": {
+              "session": {
+                "transcript": true
+              }
+            },
+            "scope": {
+              "source": "target.path",
+              "include": ["^edit-only/"]
+            },
+            "extract": {
+              "found": [
+                {
+                  "op": "source",
+                  "of": "session"
+                },
+                {
+                  "op": "toolUses",
+                  "actions": ["edit"]
+                },
+                {
+                  "op": "select",
+                  "path": "name"
+                }
+              ]
+            },
+            "relate": [
+              {
+                "id": "matched",
+                "relation": {
+                  "op": "empty",
+                  "of": "found"
+                },
+                "message": "matched {value}"
+              }
+            ],
+            "witness": {
+              "extract": {
+                "never": [
+                  {
+                    "op": "source",
+                    "of": "post"
+                  },
+                  {
+                    "op": "matches",
+                    "re": "(?!)"
+                  }
+                ]
+              },
+              "relate": [
+                {
+                  "id": "never",
+                  "relation": {
+                    "op": "nonEmpty",
+                    "of": "never"
+                  },
+                  "message": "never held"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "actions-and-names",
+          "declare": {
+            "mechanism": "scoped-valve",
+            "sources": {
+              "session": {
+                "transcript": true
+              }
+            },
+            "scope": {
+              "source": "target.path",
+              "include": ["^shell-bash/"]
+            },
+            "extract": {
+              "found": [
+                {
+                  "op": "source",
+                  "of": "session"
+                },
+                {
+                  "op": "toolUses",
+                  "actions": ["shell"],
+                  "names": ["Bash"]
+                },
+                {
+                  "op": "select",
+                  "path": "command"
+                }
+              ]
+            },
+            "relate": [
+              {
+                "id": "matched",
+                "relation": {
+                  "op": "empty",
+                  "of": "found"
+                },
+                "message": "matched {value}"
+              }
+            ],
+            "witness": {
+              "extract": {
+                "never": [
+                  {
+                    "op": "source",
+                    "of": "post"
+                  },
+                  {
+                    "op": "matches",
+                    "re": "(?!)"
+                  }
+                ]
+              },
+              "relate": [
+                {
+                  "id": "never",
+                  "relation": {
+                    "op": "nonEmpty",
+                    "of": "never"
+                  },
+                  "message": "never held"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "actions-paths-select",
+          "declare": {
+            "mechanism": "scoped-valve",
+            "sources": {
+              "session": {
+                "transcript": true
+              }
+            },
+            "scope": {
+              "source": "target.path",
+              "include": ["^paths-select/"]
+            },
+            "extract": {
+              "found": [
+                {
+                  "op": "source",
+                  "of": "session"
+                },
+                {
+                  "op": "toolUses",
+                  "actions": ["edit"]
+                },
+                {
+                  "op": "select",
+                  "path": "paths"
+                },
+                {
+                  "op": "matches",
+                  "re": "(?:^|/)design/architecture\\.md$"
+                }
+              ]
+            },
+            "relate": [
+              {
+                "id": "matched",
+                "relation": {
+                  "op": "empty",
+                  "of": "found"
+                },
+                "message": "matched {value}"
+              }
+            ],
+            "witness": {
+              "extract": {
+                "never": [
+                  {
+                    "op": "source",
+                    "of": "post"
+                  },
+                  {
+                    "op": "matches",
+                    "re": "(?!)"
+                  }
+                ]
+              },
+              "relate": [
+                {
+                  "id": "never",
+                  "relation": {
+                    "op": "nonEmpty",
+                    "of": "never"
+                  },
+                  "message": "never held"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "actions-spawn-writer",
+          "declare": {
+            "mechanism": "scoped-valve",
+            "sources": {
+              "session": {
+                "transcript": true
+              }
+            },
+            "scope": {
+              "source": "target.path",
+              "include": ["^spawn-writer/"]
+            },
+            "extract": {
+              "found": [
+                {
+                  "op": "source",
+                  "of": "session"
+                },
+                {
+                  "op": "toolUses",
+                  "actions": ["spawn"]
+                },
+                {
+                  "op": "filter",
+                  "when": [
+                    {
+                      "field": "role",
+                      "eq": "writer"
+                    }
+                  ]
+                },
+                {
+                  "op": "select",
+                  "path": "role"
+                }
+              ]
+            },
+            "relate": [
+              {
+                "id": "matched",
+                "relation": {
+                  "op": "empty",
+                  "of": "found"
+                },
+                "message": "matched {value}"
+              }
+            ],
+            "witness": {
+              "extract": {
+                "never": [
+                  {
+                    "op": "source",
+                    "of": "post"
+                  },
+                  {
+                    "op": "matches",
+                    "re": "(?!)"
+                  }
+                ]
+              },
+              "relate": [
+                {
+                  "id": "never",
+                  "relation": {
+                    "op": "nonEmpty",
+                    "of": "never"
+                  },
+                  "message": "never held"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "malformed-omitted",
+          "declare": {
+            "mechanism": "scoped-valve",
+            "sources": {
+              "session": {
+                "transcript": true
+              }
+            },
+            "scope": {
+              "source": "target.path",
+              "include": ["^malformed/"]
+            },
+            "extract": {
+              "found": [
+                {
+                  "op": "source",
+                  "of": "session"
+                },
+                {
+                  "op": "toolUses",
+                  "names": ["Malformed", "MalformedPathsScalar"]
+                }
+              ]
+            },
+            "relate": [
+              {
+                "id": "matched",
+                "relation": {
+                  "op": "empty",
+                  "of": "found"
+                },
+                "message": "matched {key}"
+              }
+            ],
+            "witness": {
+              "extract": {
+                "never": [
+                  {
+                    "op": "source",
+                    "of": "post"
+                  },
+                  {
+                    "op": "matches",
+                    "re": "(?!)"
+                  }
+                ]
+              },
+              "relate": [
+                {
+                  "id": "never",
+                  "relation": {
+                    "op": "nonEmpty",
+                    "of": "never"
+                  },
+                  "message": "never held"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "actions-read",
+          "declare": {
+            "mechanism": "scoped-valve",
+            "sources": {
+              "session": {
+                "transcript": true
+              }
+            },
+            "scope": {
+              "source": "target.path",
+              "include": ["^read-only/"]
+            },
+            "extract": {
+              "found": [
+                {
+                  "op": "source",
+                  "of": "session"
+                },
+                {
+                  "op": "toolUses",
+                  "actions": ["read"]
+                },
+                {
+                  "op": "select",
+                  "path": "paths"
+                }
+              ]
+            },
+            "relate": [
+              {
+                "id": "matched",
+                "relation": {
+                  "op": "empty",
+                  "of": "found"
+                },
+                "message": "matched {value}"
+              }
+            ],
+            "witness": {
+              "extract": {
+                "never": [
+                  {
+                    "op": "source",
+                    "of": "post"
+                  },
+                  {
+                    "op": "matches",
+                    "re": "(?!)"
+                  }
+                ]
+              },
+              "relate": [
+                {
+                  "id": "never",
+                  "relation": {
+                    "op": "nonEmpty",
+                    "of": "never"
+                  },
+                  "message": "never held"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "actions-spawn-subagent",
+          "declare": {
+            "mechanism": "scoped-valve",
+            "sources": {
+              "session": {
+                "transcript": true
+              }
+            },
+            "scope": {
+              "source": "target.path",
+              "include": ["^spawn-subagent/"]
+            },
+            "extract": {
+              "found": [
+                {
+                  "op": "source",
+                  "of": "session"
+                },
+                {
+                  "op": "toolUses",
+                  "actions": ["spawn"],
+                  "subagentType": "legacy-writer"
+                },
+                {
+                  "op": "select",
+                  "path": "name"
+                }
+              ]
+            },
+            "relate": [
+              {
+                "id": "matched",
+                "relation": {
+                  "op": "empty",
+                  "of": "found"
+                },
+                "message": "matched {value}"
+              }
+            ],
+            "witness": {
+              "extract": {
+                "never": [
+                  {
+                    "op": "source",
+                    "of": "post"
+                  },
+                  {
+                    "op": "matches",
+                    "re": "(?!)"
+                  }
+                ]
+              },
+              "relate": [
+                {
+                  "id": "never",
+                  "relation": {
+                    "op": "nonEmpty",
+                    "of": "never"
+                  },
+                  "message": "never held"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    ".polydeukes/baseline.json": {
+      "entries": {}
+    }
+  },
+  "stdin": {
+    "toolCalls": [
+      {
+        "name": "Write",
+        "fileChange": {
+          "kind": "create",
+          "path": "edit-only/a.txt",
+          "post": "a"
+        }
+      },
+      {
+        "name": "Write",
+        "fileChange": {
+          "kind": "create",
+          "path": "shell-bash/b.txt",
+          "post": "b"
+        }
+      },
+      {
+        "name": "Write",
+        "fileChange": {
+          "kind": "create",
+          "path": "paths-select/c.txt",
+          "post": "c"
+        }
+      },
+      {
+        "name": "Write",
+        "fileChange": {
+          "kind": "create",
+          "path": "spawn-writer/d.txt",
+          "post": "d"
+        }
+      },
+      {
+        "name": "Write",
+        "fileChange": {
+          "kind": "create",
+          "path": "malformed/e.txt",
+          "post": "e"
+        }
+      },
+      {
+        "name": "Write",
+        "fileChange": {
+          "kind": "create",
+          "path": "read-only/f.txt",
+          "post": "f"
+        }
+      },
+      {
+        "name": "Write",
+        "fileChange": {
+          "kind": "create",
+          "path": "spawn-subagent/g.txt",
+          "post": "g"
+        }
+      }
+    ],
+    "subagentSpawns": [],
+    "userMessages": [],
+    "session": {
+      "userMessages": [],
+      "toolCalls": [
+        {
+          "name": "Bash",
+          "action": "shell",
+          "command": "cargo test",
+          "args": {
+            "command": "cargo test"
+          }
+        },
+        {
+          "name": "Read",
+          "action": "read",
+          "paths": ["README.md"],
+          "args": {
+            "file_path": "README.md"
+          }
+        },
+        {
+          "name": "Edit",
+          "action": "edit",
+          "paths": ["a/other.md", "docs/design/architecture.md"],
+          "args": {
+            "file_path": "docs/design/architecture.md"
+          }
+        },
+        {
+          "name": "Agent",
+          "action": "spawn",
+          "role": "writer",
+          "args": {
+            "subagent_type": "legacy-writer"
+          }
+        },
+        {
+          "name": "Custom",
+          "args": {}
+        },
+        {
+          "name": "OtherShell",
+          "action": "shell",
+          "command": "echo ok",
+          "args": {
+            "command": "echo ok"
+          }
+        },
+        {
+          "name": "Bash",
+          "action": "edit",
+          "args": {}
+        },
+        {
+          "name": "Agent",
+          "action": "spawn",
+          "role": "reviewer",
+          "args": {
+            "subagent_type": "reviewer"
+          }
+        },
+        {
+          "name": "Malformed",
+          "action": 123,
+          "command": 456,
+          "paths": ["ok.md", 7],
+          "role": true,
+          "args": {}
+        },
+        {
+          "name": "MalformedPathsScalar",
+          "action": "edit",
+          "paths": "not-an-array",
+          "args": {}
+        },
+        {
+          "name": "Other",
+          "args": {
+            "subagent_type": "legacy-writer"
+          }
+        }
+      ]
+    }
+  },
+  "expect": {
+    "exit": 0,
+    "stderr": [
+      "discipline 'actions-edit-only' broken on edit-only/a.txt: matched Edit (+2)",
+      "discipline 'actions-and-names' broken on shell-bash/b.txt: matched cargo test",
+      "discipline 'actions-paths-select' broken on paths-select/c.txt: matched docs/design/architecture.md",
+      "discipline 'actions-spawn-writer' broken on spawn-writer/d.txt: matched writer",
+      "discipline 'malformed-omitted' broken on malformed/e.txt: matched 8 (+1)",
+      "discipline 'actions-read' broken on read-only/f.txt: matched README.md",
+      "discipline 'actions-spawn-subagent' broken on spawn-subagent/g.txt: matched Agent",
+      "covenant advisory: 7 verdict(s) recorded as advised, not blocked"
+    ],
+    "rows": [
+      [
+        "advised",
+        "actions-edit-only",
+        "edit-only/a.txt",
+        "[{\"id\":\"matched\",\"witnesses\":[{\"key\":\"2\",\"value\":\"Edit\"},{\"key\":\"6\",\"value\":\"Bash\"},{\"key\":\"9\",\"value\":\"MalformedPathsScalar\"}],\"total\":3}]"
+      ],
+      [
+        "advised",
+        "actions-and-names",
+        "shell-bash/b.txt",
+        "[{\"id\":\"matched\",\"witnesses\":[{\"key\":\"0\",\"value\":\"cargo test\"}],\"total\":1}]"
+      ],
+      [
+        "advised",
+        "actions-paths-select",
+        "paths-select/c.txt",
+        "[{\"id\":\"matched\",\"witnesses\":[{\"key\":\"1\",\"value\":\"docs/design/architecture.md\"}],\"total\":1}]"
+      ],
+      [
+        "advised",
+        "actions-spawn-writer",
+        "spawn-writer/d.txt",
+        "[{\"id\":\"matched\",\"witnesses\":[{\"key\":\"3\",\"value\":\"writer\"}],\"total\":1}]"
+      ],
+      [
+        "advised",
+        "malformed-omitted",
+        "malformed/e.txt",
+        "[{\"id\":\"matched\",\"witnesses\":[{\"key\":\"8\",\"value\":{\"index\":8,\"name\":\"Malformed\",\"args\":{}}},{\"key\":\"9\",\"value\":{\"index\":9,\"name\":\"MalformedPathsScalar\",\"args\":{}}}],\"total\":2}]"
+      ],
+      [
+        "advised",
+        "actions-read",
+        "read-only/f.txt",
+        "[{\"id\":\"matched\",\"witnesses\":[{\"key\":\"0\",\"value\":\"README.md\"}],\"total\":1}]"
+      ],
+      [
+        "advised",
+        "actions-spawn-subagent",
+        "spawn-subagent/g.txt",
+        "[{\"id\":\"matched\",\"witnesses\":[{\"key\":\"3\",\"value\":\"Agent\"}],\"total\":1}]"
+      ]
+    ]
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "description": "When Codex has empty session evidence, the same host-neutral edit precedent declaration advises with empty stdout.",
+  "tree": {
+    "polydeukes.config.yaml": "sessionDisciplines:\n  - id: \"schema-edit-precedent\"\n    declare:\n      mechanism: \"precedent\"\n      scope: { source: \"target.path\", include: [\"^src/\"] }\n      sources: { session: { transcript: true } }\n      supply: { session: \"pass\" }\n      extract:\n        schemaEdits:\n          - { op: \"source\", of: \"session\" }\n          - { op: \"toolUses\", actions: [\"edit\"] }\n          - { op: \"filter\", when: [{ field: \"succeeded\", eq: true }] }\n          - { op: \"select\", path: \"paths\" }\n          - { op: \"matches\", re: '(?:^|/)schema\\.json$' }\n      relate:\n        - id: \"schema-edited\"\n          relation: { op: \"nonEmpty\", of: \"schemaEdits\" }\n          message: \"no successful edit of schema.json precedes this change\"\n",
+    ".polydeukes/baseline.json": {
+      "entries": {}
+    },
+    ".polydeukes/codex-sessions/6a840baf5d8c3ff241688aeb14546e653774cd5387faf1cb982b0fbbf1fbb810.jsonl": ""
+  },
+  "stdin": {
+    "session_id": "s-1",
+    "turn_id": "t-1",
+    "transcript_path": null,
+    "cwd": "@@ROOT@@",
+    "hook_event_name": "PreToolUse",
+    "model": "gpt-5",
+    "permission_mode": "default",
+    "tool_name": "apply_patch",
+    "tool_use_id": "call-1",
+    "tool_input": {
+      "command": "*** Begin Patch\n*** Add File: src/app.ts\n+x\n*** End Patch"
+    }
+  },
+  "expect": {
+    "exit": 0,
+    "stderr": [
+      "discipline 'schema-edit-precedent' broken on src/app.ts: no successful edit of schema.json precedes this change",
+      "covenant advisory: 1 verdict(s) recorded as advised, not blocked"
+    ],
+    "rows": [
+      [
+        "advised",
+        "schema-edit-precedent",
+        "src/app.ts",
+        "[{\"id\":\"schema-edited\",\"witnesses\":[{\"key\":\"schemaEdits\",\"value\":null}],\"total\":1}]"
+      ]
+    ]
+  }
+}

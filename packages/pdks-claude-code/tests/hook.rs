@@ -569,3 +569,194 @@ mod usage {
         }
     }
 }
+
+mod session_actions {
+    use super::*;
+
+    fn judge_transcript(sandbox: &Sandbox, calls: &[(&str, Value, bool)]) -> Vec<Value> {
+        let mut lines = Vec::new();
+        for (index, (name, input, is_error)) in calls.iter().enumerate() {
+            let id = format!("toolu_{index}");
+            lines.push(
+                json!({
+                    "type": "assistant",
+                    "message": {
+                        "role": "assistant",
+                        "content": [{
+                            "type": "tool_use",
+                            "id": id,
+                            "name": name,
+                            "input": input,
+                        }],
+                    },
+                })
+                .to_string(),
+            );
+            lines.push(
+                json!({
+                    "type": "user",
+                    "message": {
+                        "role": "user",
+                        "content": [{
+                            "type": "tool_result",
+                            "tool_use_id": id,
+                            "is_error": is_error,
+                        }],
+                    },
+                })
+                .to_string(),
+            );
+        }
+        let transcript = sandbox.dir.join("transcript.jsonl");
+        fs::write(&transcript, format!("{}\n", lines.join("\n")))
+            .expect("the transcript file is writable");
+
+        let judge = sandbox.judge("exit 0");
+        let payload = json!({
+            "hook_event_name": "PreToolUse",
+            "tool_name": "Write",
+            "tool_input": {"file_path": "a.txt", "content": "x\n"},
+            "cwd": sandbox.root,
+            "transcript_path": transcript,
+        })
+        .to_string();
+        let output = sandbox.hook(&judge, &payload);
+        assert_eq!(output.status.code(), Some(0), "stderr: {}", err(&output));
+        let ir: Value =
+            serde_json::from_str(&sandbox.recorded("stdin")).expect("stdin is one JSON document");
+        ir["session"]["toolCalls"]
+            .as_array()
+            .expect("session.toolCalls is an array")
+            .clone()
+    }
+
+    #[test]
+    fn known_tools_emit_normalized_action_fields_and_preserve_existing_fields() {
+        let sandbox = Sandbox::new();
+        let calls = [
+            ("Bash", json!({"command": "cargo test"}), false),
+            ("Read", json!({"file_path": "/p/doc.md"}), false),
+            ("Edit", json!({"file_path": "/p/a.rs"}), false),
+            ("MultiEdit", json!({"file_path": "/p/b.rs"}), true),
+            ("Write", json!({"file_path": "/p/c.rs"}), false),
+            (
+                "NotebookEdit",
+                json!({"notebook_path": "/p/nb.ipynb"}),
+                false,
+            ),
+            ("Agent", json!({"subagent_type": "tdd-test-writer"}), false),
+            ("Task", json!({"subagent_type": "tdd-test-writer"}), true),
+        ];
+        let recorded = judge_transcript(&sandbox, &calls);
+        assert_eq!(recorded.len(), calls.len());
+
+        let expected: [(&str, &str, &str, Value); 8] = [
+            ("Bash", "shell", "command", json!("cargo test")),
+            ("Read", "read", "paths", json!(["/p/doc.md"])),
+            ("Edit", "edit", "paths", json!(["/p/a.rs"])),
+            ("MultiEdit", "edit", "paths", json!(["/p/b.rs"])),
+            ("Write", "edit", "paths", json!(["/p/c.rs"])),
+            ("NotebookEdit", "edit", "paths", json!(["/p/nb.ipynb"])),
+            ("Agent", "spawn", "role", json!("tdd-test-writer")),
+            ("Task", "spawn", "role", json!("tdd-test-writer")),
+        ];
+
+        for (index, ((name, input, is_error), (exp_name, exp_action, field, val))) in
+            calls.iter().zip(expected.iter()).enumerate()
+        {
+            let entry = recorded.get(index).expect("call entry exists");
+            assert_eq!(entry.get("name"), Some(&json!(exp_name)), "index {index}");
+            assert_eq!(entry.get("args"), Some(input), "index {index}");
+            assert_eq!(
+                entry.get("succeeded"),
+                Some(&json!(!is_error)),
+                "index {index} ({name})"
+            );
+            assert_eq!(
+                entry.get("action"),
+                Some(&json!(exp_action)),
+                "index {index}"
+            );
+            assert_eq!(entry.get(*field), Some(val), "index {index}");
+            for other in ["command", "paths", "role"] {
+                if other != *field {
+                    assert_eq!(
+                        entry.get(other),
+                        None,
+                        "{name} must not set {other}: {entry}"
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn missing_non_string_or_empty_value_args_keep_action_and_omit_value_field() {
+        let sandbox = Sandbox::new();
+        let cases = [
+            ("Bash", "shell", "command", "command"),
+            ("Read", "read", "file_path", "paths"),
+            ("Edit", "edit", "file_path", "paths"),
+            ("NotebookEdit", "edit", "notebook_path", "paths"),
+            ("Agent", "spawn", "subagent_type", "role"),
+        ];
+        let mut calls = Vec::new();
+        let mut meta = Vec::new();
+        for (tool, action, arg_key, field) in cases {
+            for (kind, input) in [
+                ("missing", json!({})),
+                ("non-string", json!({ arg_key: 123 })),
+                ("empty", json!({ arg_key: "" })),
+            ] {
+                calls.push((tool, input, false));
+                meta.push((tool, kind, action, field));
+            }
+        }
+
+        let recorded = judge_transcript(&sandbox, &calls);
+        assert_eq!(recorded.len(), meta.len());
+
+        for (index, (tool, kind, action, field)) in meta.iter().enumerate() {
+            let entry = recorded.get(index).expect("call entry exists");
+            assert_eq!(
+                entry.get("action"),
+                Some(&json!(action)),
+                "{tool} ({kind}): {entry}"
+            );
+            assert_eq!(
+                entry.get(*field),
+                None,
+                "{tool} ({kind}) must omit {field}: {entry}"
+            );
+        }
+    }
+
+    #[test]
+    fn unknown_tools_omit_all_normalized_action_fields() {
+        let sandbox = Sandbox::new();
+        let calls = [
+            (
+                "mcp__plugin_context7_context7__query-docs",
+                json!({"libraryId": "/rust-lang/rust", "query": "fs"}),
+                false,
+            ),
+            ("WebFetch", json!({"url": "https://example.com"}), false),
+        ];
+        let recorded = judge_transcript(&sandbox, &calls);
+        assert_eq!(recorded.len(), 2);
+
+        for (index, (name, input, _)) in calls.iter().enumerate() {
+            let entry = recorded.get(index).expect("call entry exists");
+            assert_eq!(entry.get("name"), Some(&json!(name)));
+            assert_eq!(entry.get("args"), Some(input));
+            assert_eq!(entry.get("succeeded"), Some(&json!(true)));
+            for field in ["action", "command", "paths", "role"] {
+                assert_eq!(
+                    entry.get(field),
+                    None,
+                    "{name} must not set {field}: {entry}"
+                );
+            }
+        }
+    }
+}

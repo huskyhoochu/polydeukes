@@ -59,6 +59,10 @@ class SessionToolCall(TypedDict):
     name: str
     args: NotRequired[dict[str, Any]]
     succeeded: NotRequired[bool]
+    action: NotRequired[Literal['shell', 'read', 'edit', 'spawn']]
+    command: NotRequired[str]
+    paths: NotRequired[list[str]]
+    role: NotRequired[str]
 
 
 class ToolCall(TypedDict):

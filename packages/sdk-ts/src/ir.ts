@@ -145,6 +145,22 @@ export interface SessionToolCall {
     [k: string]: unknown;
   };
   succeeded?: boolean;
+  /**
+   * Host-neutral action kind filled by the adapter for known tools.
+   */
+  action?: 'shell' | 'read' | 'edit' | 'spawn';
+  /**
+   * Command line executed when action is 'shell'.
+   */
+  command?: string;
+  /**
+   * File paths read or edited when action is 'read' or 'edit', in host spelling.
+   */
+  paths?: string[];
+  /**
+   * Subagent role spawned when action is 'spawn'.
+   */
+  role?: string;
 }
 /**
  * Evidence channel texts by kind. `sidecar` is the spawn-record list as JSON text: `'[]'` says the channel observed no spawn, an absent key says there is no channel.

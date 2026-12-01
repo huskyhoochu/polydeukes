@@ -84,6 +84,81 @@ where
     Ok(changes)
 }
 
+/// Distinct file paths named by `command`'s hunk headers in appearance order, or empty if the
+/// patch header, rename directive, or any hunk body syntax is invalid. Performs no filesystem I/O.
+pub fn target_paths(command: &str) -> Vec<String> {
+    let Ok(hunks) = split_hunks(command) else {
+        return Vec::new();
+    };
+    let mut paths: Vec<String> = Vec::new();
+    let mut push_unique = |path: &str| {
+        if !paths.iter().any(|seen| seen == path) {
+            paths.push(path.to_owned());
+        }
+    };
+    for hunk in hunks {
+        push_unique(hunk.path);
+        match hunk.marker {
+            ADD_FILE => {
+                if !hunk.body.iter().all(|line| line.starts_with('+')) {
+                    return Vec::new();
+                }
+            }
+            DELETE_FILE => {
+                if !hunk.body.is_empty() {
+                    return Vec::new();
+                }
+            }
+            _ => {
+                let moved = hunk
+                    .body
+                    .first()
+                    .and_then(|line| line.strip_prefix(MOVE_TO));
+                let body = if moved.is_some() {
+                    hunk.body.get(1..).unwrap_or_default()
+                } else {
+                    hunk.body.as_slice()
+                };
+                if let Some(rest) = moved {
+                    let destination = js_trim(rest);
+                    if destination.is_empty() {
+                        return Vec::new();
+                    }
+                    push_unique(destination);
+                }
+                if !valid_update_body(body) {
+                    return Vec::new();
+                }
+            }
+        }
+    }
+    paths
+}
+
+fn valid_update_body(body: &[&str]) -> bool {
+    let mut index = 0;
+    while let Some(line) = body.get(index) {
+        if line.starts_with("@@") {
+            index += 1;
+        } else if index > 0 || line.starts_with(END_OF_FILE) {
+            return false;
+        }
+        while let Some(change) = body.get(index) {
+            if change.starts_with("@@") || change.starts_with(END_OF_FILE) {
+                break;
+            }
+            index += 1;
+        }
+        if body
+            .get(index)
+            .is_some_and(|line| line.starts_with(END_OF_FILE))
+        {
+            index += 1;
+        }
+    }
+    true
+}
+
 fn split_hunks(patch: &str) -> Result<Vec<Hunk<'_>>, String> {
     // The whole text is trimmed once, never line by line: a context line may begin with a space.
     let lines: Vec<&str> = js_trim(patch)

@@ -1,0 +1,29 @@
+{
+  "description": "Three Codex cargo test runs after a successful apply_patch pass the same host-neutral few-test-runs-per-edit declaration.",
+  "tree": {
+    "polydeukes.config.yaml": "sessionDisciplines:\n  - id: \"few-test-runs-per-edit\"\n    why: \"several test runs without an edit between them repeat the same check; read the first failure.\"\n    declare:\n      mechanism: \"scoped-valve\"\n      scope:\n        source: \"command\"\n        include: ['\\bcargo\\s+(test|nextest)\\b']\n      sources: { session: { transcript: true } }\n      supply: { session: \"pass\" }\n      extract:\n        excessRuns:\n          - { op: \"source\", of: \"session\" }\n          - { op: \"toolUses\", actions: [\"shell\", \"edit\"] }\n          - {\n              op: \"afterLast\",\n              when: [{ field: \"action\", eq: \"edit\" }, { field: \"succeeded\", eq: true }],\n            }\n          - { op: \"select\", path: \"command\" }\n          - { op: \"matches\", re: '\\bcargo\\s+(test|nextest)\\b' }\n          - { op: \"drop\", n: 3 }\n      relate:\n        - {\n            id: \"few-runs\",\n            relation: { op: \"empty\", of: \"excessRuns\" },\n            message: \"more than three test runs since the last edit\",\n          }\n      witness:\n        relate:\n          - {\n              id: \"few-runs-valve\",\n              relation: { op: \"empty\", of: \"excessRuns\" },\n              message: \"more than three test runs since the last edit\",\n            }\n",
+    ".polydeukes/baseline.json": {
+      "entries": {}
+    },
+    ".polydeukes/codex-sessions/6a840baf5d8c3ff241688aeb14546e653774cd5387faf1cb982b0fbbf1fbb810.jsonl": "{\"kind\":\"tool\",\"name\":\"Bash\",\"args\":{\"command\":\"cargo test\"}}\n{\"kind\":\"tool\",\"name\":\"Bash\",\"args\":{\"command\":\"cargo test\"}}\n{\"kind\":\"tool\",\"name\":\"Bash\",\"args\":{\"command\":\"cargo test\"}}\n{\"kind\":\"tool\",\"name\":\"Bash\",\"args\":{\"command\":\"cargo test\"}}\n{\"kind\":\"tool\",\"name\":\"apply_patch\",\"args\":{\"command\":\"*** Begin Patch\\n*** Update File: src/lib.rs\\n@@\\n-1\\n+2\\n*** End Patch\"},\"succeeded\":true}\n{\"kind\":\"tool\",\"name\":\"Bash\",\"args\":{\"command\":\"cargo test\"}}\n{\"kind\":\"tool\",\"name\":\"Bash\",\"args\":{\"command\":\"cargo test\"}}\n{\"kind\":\"tool\",\"name\":\"Bash\",\"args\":{\"command\":\"cargo test\"}}\n"
+  },
+  "stdin": {
+    "session_id": "s-1",
+    "turn_id": "t-1",
+    "transcript_path": null,
+    "cwd": "@@ROOT@@",
+    "hook_event_name": "PreToolUse",
+    "model": "gpt-5",
+    "permission_mode": "default",
+    "tool_name": "Bash",
+    "tool_use_id": "call-1",
+    "tool_input": {
+      "command": "cargo test"
+    }
+  },
+  "expect": {
+    "exit": 0,
+    "stderr": [],
+    "rows": [["passed", "few-test-runs-per-edit", "-"]]
+  }
+}

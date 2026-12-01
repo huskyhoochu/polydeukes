@@ -11,6 +11,7 @@
 조회 도구 패턴. 증거: [파일 편집](../reference/host-support.ko.md#file-edits),
 [이전 호출](../reference/host-support.ko.md#earlier-calls),
 [호출 성공 여부](../reference/host-support.ko.md#call-success),
+[정규화 액션](../reference/host-support.ko.md#normalized-actions),
 [이력 범위](../reference/host-support.ko.md#history-scope).
 
 아래는 완전한 `polydeukes.config.yaml`입니다. 설정이 없으면 프로젝트 루트에 저장하세요.
@@ -31,9 +32,9 @@ sessionDisciplines:
       extract:
         npmView:
           - { op: "source", of: "session" }
-          - { op: "toolUses", names: ["Bash"] }
+          - { op: "toolUses", actions: ["shell"] }
           - { op: "filter", when: [{ field: "succeeded", eq: true }] }
-          - { op: "select", path: "args.command" }
+          - { op: "select", path: "command" }
           - { op: "matches", re: '\bnpm view ' }
         context7:
           - { op: "source", of: "session" }
@@ -84,9 +85,9 @@ sessionDisciplines:
       extract:
         npmView:
           - { op: "source", of: "session" }
-          - { op: "toolUses", names: ["Bash"] }
+          - { op: "toolUses", actions: ["shell"] }
           - { op: "filter", when: [{ field: "succeeded", eq: true }] }
-          - { op: "select", path: "args.command" }
+          - { op: "select", path: "command" }
           - { op: "matches", re: '\bnpm view ' }
         context7:
           - { op: "source", of: "session" }
@@ -155,7 +156,13 @@ sessionDisciplines:
   "session": {
     "userMessages": [],
     "toolCalls": [
-      { "name": "Bash", "args": { "command": "npm view left-pad version" }, "succeeded": true },
+      {
+        "name": "Bash",
+        "args": { "command": "npm view left-pad version" },
+        "action": "shell",
+        "command": "npm view left-pad version",
+        "succeeded": true
+      },
       {
         "name": "mcp__plugin_context7_context7__query-docs",
         "args": { "libraryId": "/facebook/react", "query": "useEffect cleanup" },
@@ -231,7 +238,7 @@ pdks covenant check --enforce block < valid.json
 서로 다른 진단을 모은 것입니다.
 
 - `package.json`: `session.toolCalls`:
-  `[{"name":"Bash","args":{"command":"npm view left-pad version"},"succeeded":true},{"name":"mcp__plugin_context7_context7__query-docs","args":{"libraryId":"/facebook/react","query":"useEffect cleanup"},"succeeded":false}]`.
+  `[{"name":"Bash","args":{"command":"npm view left-pad version"},"action":"shell","command":"npm view left-pad version","succeeded":true},{"name":"mcp__plugin_context7_context7__query-docs","args":{"libraryId":"/facebook/react","query":"useEffect cleanup"},"succeeded":false}]`.
   `advised`; 종료 코드 0 (플래그 없음).
 - `apps/api/package.json`: `session.toolCalls`: `[]`. `advised`; 종료 코드 0 (플래그 없음).
 
@@ -288,9 +295,11 @@ pdks explain
 `packages/ui/package.json`처럼 워크스페이스 한 단계까지 포함합니다.
 
 다른 문서 조회 도구를 쓰면 `extract.context7`의 `matches` 정규식 `context7`을 해당 도구 이름에
-맞추세요. `succeeded: true` 필터는 유지하세요. `extract.npmView`는 성공한 `Bash` 호출의
-`args.command`를 읽으며, `\bnpm view `에는 `view` 뒤의 공백이 포함됩니다. 어댑터가 제공하는 증거에
-맞춰 바꾸고 일치하는 호출과 일치하지 않는 호출을 확인하세요.
+맞추세요. MCP 도구에는 `action`이 붙지 않으므로 `context7`은 필터 없는 `toolUses` 뒤에
+`field name`으로 도구 이름을 읽습니다. `succeeded: true` 필터는 유지하세요. `extract.npmView`는
+`actions: ["shell"]`로 정규화된 셸 호출을 고르고 `command`를 읽으며, `\bnpm view `에는 `view` 뒤의
+공백이 포함됩니다. 사용하는 레지스트리와 문서 조회 도구에 맞춰 바꾸고 일치하는 호출과 일치하지 않는
+호출을 확인하세요. [정규화 액션](../reference/host-support.ko.md#normalized-actions)을 참고하세요.
 
 차단하려면 `why`와 같은 들여쓰기에 `enforce: block`을 추가하세요. 직접 실행할 때는
 `--enforce block`도 필요합니다. 규율을 없애려면 항목을 삭제하세요. 수정 후 `pdks explain`과 두 입력
@@ -300,8 +309,10 @@ pdks explain
 ## 한계
 
 이전 호출은 전달하지만 성공 여부를 기록하지 않는 호스트에서는 두 조회가 모두 걸러져 범위 안의 모든
-편집이 `advised`를 기록합니다. [호출 성공 여부](../reference/host-support.ko.md#call-success)를
-참고하세요.
+편집이 `advised`를 기록합니다. `npmView`는 `action: "shell"`인 호출만 남기고 셸이 아닌 도구나 알 수
+없는 도구는 무시하며, `context7`은 MCP 도구에 `action`이 없으므로 `name`을 직접 읽습니다.
+[호출 성공 여부](../reference/host-support.ko.md#call-success)와
+[정규화 액션](../reference/host-support.ko.md#normalized-actions)을 참고하세요.
 
 성공한 `Bash` 호출의 명령이 `pnpm view left-pad version`이나 `npm info left-pad version`이면
 `npm view`로 세지 않습니다. 성공한 `context7` 호출이 함께 있어도 뒤따르는 `package.json` 편집은

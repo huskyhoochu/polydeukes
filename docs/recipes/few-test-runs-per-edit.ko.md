@@ -2,8 +2,10 @@
 
 [English](./few-test-runs-per-edit.md) · **한국어**
 
-이 규율(discipline)은 마지막으로 성공한 편집 뒤 네 번째 테스트 실행에서 권고합니다. 판정 대상 호출을
-포함한 세션 이력을 읽습니다. 기본 강제 수준은 권고이므로 테스트 명령은 그대로 실행됩니다.
+이 규율(discipline)은 마지막으로 성공한 편집 뒤 `session.toolCalls`에 일치하는 테스트 실행이 세 번을
+넘으면 권고합니다. `PreToolUse` 시점 대화 기록에 판정 중인 호출이 이미 들어 있는 Claude Code에서는
+네 번째 실행에서, 완료된 `PostToolUse` 호출만 세션 증거로 읽는 Codex에서는 다섯 번째 실행에서
+권고합니다. 기본 강제 수준은 권고이므로 테스트 명령은 그대로 실행됩니다.
 
 세션 표면 · 호출 성공 여부와 세션 이력을 읽음 · 기본 강제 수준은 권고 · 명령 패턴과 횟수를 바꾸세요.
 호스트 지원:
@@ -11,6 +13,7 @@
 호출](../reference/host-support.ko.md#earlier-calls),
 [호출 성공
 여부](../reference/host-support.ko.md#call-success),
+[정규화 액션](../reference/host-support.ko.md#normalized-actions),
 [이력
 범위](../reference/host-support.ko.md#history-scope).
 
@@ -32,15 +35,12 @@ sessionDisciplines:
       extract:
         excessRuns:
           - { op: "source", of: "session" }
-          - {
-              op: "toolUses",
-              names: ["Bash", "Edit", "MultiEdit", "Write", "NotebookEdit", "apply_patch"],
-            }
+          - { op: "toolUses", actions: ["shell", "edit"] }
           - {
               op: "afterLast",
-              when: [{ field: "name", ne: "Bash" }, { field: "succeeded", eq: true }],
+              when: [{ field: "action", eq: "edit" }, { field: "succeeded", eq: true }],
             }
-          - { op: "select", path: "args.command" }
+          - { op: "select", path: "command" }
           - { op: "matches", re: '\b(?:(?:pnpm|npm)\s+(?:run\s+)?test|vitest)\b' }
           - { op: "drop", n: 3 }
       relate:
@@ -91,15 +91,12 @@ sessionDisciplines:
       extract:
         excessRuns:
           - { op: "source", of: "session" }
-          - {
-              op: "toolUses",
-              names: ["Bash", "Edit", "MultiEdit", "Write", "NotebookEdit", "apply_patch"],
-            }
+          - { op: "toolUses", actions: ["shell", "edit"] }
           - {
               op: "afterLast",
-              when: [{ field: "name", ne: "Bash" }, { field: "succeeded", eq: true }],
+              when: [{ field: "action", eq: "edit" }, { field: "succeeded", eq: true }],
             }
-          - { op: "select", path: "args.command" }
+          - { op: "select", path: "command" }
           - { op: "matches", re: '\b(?:(?:pnpm|npm)\s+(?:run\s+)?test|vitest)\b' }
           - { op: "drop", n: 3 }
       relate:
@@ -151,6 +148,8 @@ JSON을 읽으며 그 안의 명령이나 편집을 실행하지 않습니다.
         "args": {
           "command": "pnpm test"
         },
+        "action": "shell",
+        "command": "pnpm test",
         "succeeded": true
       },
       {
@@ -158,6 +157,8 @@ JSON을 읽으며 그 안의 명령이나 편집을 실행하지 않습니다.
         "args": {
           "command": "pnpm test"
         },
+        "action": "shell",
+        "command": "pnpm test",
         "succeeded": true
       },
       {
@@ -165,6 +166,8 @@ JSON을 읽으며 그 안의 명령이나 편집을 실행하지 않습니다.
         "args": {
           "command": "pnpm test"
         },
+        "action": "shell",
+        "command": "pnpm test",
         "succeeded": true
       },
       {
@@ -172,6 +175,8 @@ JSON을 읽으며 그 안의 명령이나 편집을 실행하지 않습니다.
         "args": {
           "command": "pnpm test"
         },
+        "action": "shell",
+        "command": "pnpm test",
         "succeeded": true
       }
     ]
@@ -206,6 +211,8 @@ JSON을 읽으며 그 안의 명령이나 편집을 실행하지 않습니다.
         "args": {
           "command": "pnpm test"
         },
+        "action": "shell",
+        "command": "pnpm test",
         "succeeded": true
       },
       {
@@ -213,6 +220,8 @@ JSON을 읽으며 그 안의 명령이나 편집을 실행하지 않습니다.
         "args": {
           "command": "pnpm test"
         },
+        "action": "shell",
+        "command": "pnpm test",
         "succeeded": true
       },
       {
@@ -220,6 +229,8 @@ JSON을 읽으며 그 안의 명령이나 편집을 실행하지 않습니다.
         "args": {
           "command": "pnpm test"
         },
+        "action": "shell",
+        "command": "pnpm test",
         "succeeded": true
       },
       {
@@ -227,6 +238,8 @@ JSON을 읽으며 그 안의 명령이나 편집을 실행하지 않습니다.
         "args": {
           "command": "pnpm test"
         },
+        "action": "shell",
+        "command": "pnpm test",
         "succeeded": true
       },
       {
@@ -240,6 +253,8 @@ JSON을 읽으며 그 안의 명령이나 편집을 실행하지 않습니다.
           "pre": "old",
           "post": "new"
         },
+        "action": "edit",
+        "paths": ["src/cart.ts"],
         "succeeded": true
       },
       {
@@ -247,6 +262,8 @@ JSON을 읽으며 그 안의 명령이나 편집을 실행하지 않습니다.
         "args": {
           "command": "pnpm test"
         },
+        "action": "shell",
+        "command": "pnpm test",
         "succeeded": true
       },
       {
@@ -254,6 +271,8 @@ JSON을 읽으며 그 안의 명령이나 편집을 실행하지 않습니다.
         "args": {
           "command": "pnpm test"
         },
+        "action": "shell",
+        "command": "pnpm test",
         "succeeded": true
       },
       {
@@ -261,6 +280,8 @@ JSON을 읽으며 그 안의 명령이나 편집을 실행하지 않습니다.
         "args": {
           "command": "pnpm test"
         },
+        "action": "shell",
+        "command": "pnpm test",
         "succeeded": true
       }
     ]
@@ -377,15 +398,19 @@ pdks explain
 <a id="change-it"></a>
 ## 수정하기
 
-횟수는 `drop`의 `n`입니다. `n: 3`이면 넷째 실행에서 권고합니다. 횟수를 바꾸면 메시지 두 곳도
+횟수는 `drop`의 `n`입니다. `n: 3`이면 Claude Code에서는 넷째 실행에서, Codex에서는 다섯째 실행에서
+권고합니다(Codex에서 넷째 실행을 기준으로 삼으려면 `n: 2`로 낮추세요). 횟수를 바꾸면 메시지 두 곳도
 맞추세요. 테스트 명령 패턴은 `scope.include`와 `matches`에 같은 글자로 있으므로 함께 바꾸세요.
 `witness` 블록은 `scoped-valve`가 요구하며 본문과 같은 `excessRuns`를 검사하므로 위반을 지나가게
 하지 않습니다.
 [추출 결과의 개수 제한하기](../reference/declaration-language/index.ko.md#bound-the-count)를
 참고하세요.
 
-`toolUses`의 `names`는 셸 도구와 횟수를 되돌리는 경계가 되는 편집 도구의 이름 목록이며, 목록에 없는
-도구의 호출은 경계가 되지 않으므로 호스트의 편집 도구 이름이 다르면 더하세요.
+`toolUses`의 `actions: ["shell", "edit"]`는 호스트에 관계없이 정규화된 셸 호출과 편집 호출을 남기고,
+`afterLast`는 `action: "edit"`이면서 `succeeded: true`인 마지막 호출에서 횟수를 되돌립니다.
+호스트마다 다른 편집 도구 이름(`Edit`, `Write`, `apply_patch`)을 직접 나열할 필요 없이 각 어댑터가
+`action`과 `command`를 채웁니다. [정규화 액션](../reference/host-support.ko.md#normalized-actions)을
+참고하세요.
 
 차단으로 올리기 전에 [호출 성공 여부](../reference/host-support.ko.md#call-success)를 확인하세요.
 성공 여부가 공급되지 않으면 편집이 경계가 되지 않아 넷째 실행부터 계속 차단됩니다.
@@ -404,13 +429,12 @@ pdks explain
 
 `pnpm test` 세 번 뒤 `src/cart.ts`의 `old`를 `new`로 바꾸는 `Edit`에 `succeeded: false`가 있거나
 `succeeded`가 없으면, 이어지는 넷째 `pnpm test`에서 권고합니다. 그 편집은 횟수를 세는 경계가 되지
-않습니다. 실패한 `pnpm test` 네 번도 권고합니다. 테스트 성공 여부로 실행을 거르지 않습니다.
-`pnpm test` 세 번 뒤 `echo "pnpm test"`가 와도 명령 글자가 일치하여 권고합니다.
-[호출 성공
-여부](../reference/host-support.ko.md#call-success)와
-[이력
-범위](../reference/host-support.ko.md#history-scope)를
-참고하세요.
+않습니다. `sed -i`처럼 파일을 바꾸는 셸 명령도 `action: "edit"`이 아니라 `action: "shell"`이므로
+횟수를 되돌리지 않습니다. 실패한 `pnpm test` 네 번도 권고합니다. 테스트 성공 여부로 실행을 거르지
+않습니다. `pnpm test` 세 번 뒤 `echo "pnpm test"`가 와도 명령 글자가 일치하여 권고합니다.
+[호출 성공 여부](../reference/host-support.ko.md#call-success),
+[정규화 액션](../reference/host-support.ko.md#normalized-actions),
+[이력 범위](../reference/host-support.ko.md#history-scope)를 참고하세요.
 
 변경 집합 표면은 세션 이력을 판정하지 않습니다. 위의 `src/cart.ts` diff는 일반
 `passed covenant-check`만 남기며 이 규율의 판정 결과가 아닙니다.

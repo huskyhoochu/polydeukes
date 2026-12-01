@@ -9,7 +9,8 @@
 세션 표면 · 성공으로 기록된 이전 도구 호출을 읽음 · 기본은 권고 · 매니페스트가 루트에 없을 때만
 매니페스트 경로를 수정. 호스트 지원: [파일 편집](../reference/host-support.ko.md#file-edits),
 [이전 호출](../reference/host-support.ko.md#earlier-calls),
-[호출 성공 여부](../reference/host-support.ko.md#call-success) 및
+[호출 성공 여부](../reference/host-support.ko.md#call-success),
+[정규화 액션](../reference/host-support.ko.md#normalized-actions) 및
 [이력 범위](../reference/host-support.ko.md#history-scope).
 
 아래 블록은 완전한 `polydeukes.config.yaml`입니다. 아직 설정 파일이 없다면 프로젝트 루트에 이
@@ -29,9 +30,9 @@ sessionDisciplines:
       extract:
         npmView:
           - { op: "source", of: "session" }
-          - { op: "toolUses", names: ["Bash"] }
+          - { op: "toolUses", actions: ["shell"] }
           - { op: "filter", when: [{ field: "succeeded", eq: true }] }
-          - { op: "select", path: "args.command" }
+          - { op: "select", path: "command" }
           - { op: "matches", re: '\bnpm view ' }
       relate:
         - id: "npm-view"
@@ -74,9 +75,9 @@ sessionDisciplines:
       extract:
         npmView:
           - { op: "source", of: "session" }
-          - { op: "toolUses", names: ["Bash"] }
+          - { op: "toolUses", actions: ["shell"] }
           - { op: "filter", when: [{ field: "succeeded", eq: true }] }
-          - { op: "select", path: "args.command" }
+          - { op: "select", path: "command" }
           - { op: "matches", re: '\bnpm view ' }
       relate:
         - id: "npm-view"
@@ -156,6 +157,8 @@ sessionDisciplines:
         "args": {
           "command": "npm view example version"
         },
+        "action": "shell",
+        "command": "npm view example version",
         "succeeded": true
       }
     ]
@@ -226,8 +229,8 @@ pdks covenant check --enforce block < valid.json
 
 **인정하는 이전 호출**
 
-`package.json`을 수정할 때 아래 `Bash` 호출 각각이 이전 이력에 `succeeded: true`로 있으면 `passed`를
-기록하고 아무것도 출력하지 않으며 종료 코드는 0입니다.
+`package.json`을 수정할 때 `action: "shell"`이고 `command`가 아래와 같은 `Bash` 호출이 이전 이력에
+`succeeded: true`로 있으면 `passed`를 기록하고 아무것도 출력하지 않으며 종료 코드는 0입니다.
 
 - `npm view example version`입니다.
 - `npx npm view left-pad version`입니다.
@@ -245,12 +248,14 @@ pdks covenant check --enforce block < valid.json
 줄을 출력하며 종료 코드는 0입니다.
 
 - `pnpm view example version`, `npm info example version`, `npm show example version` 또는
-  `npm v left-pad version`을 실행한 성공한 `Bash` 호출입니다.
-- `view` 뒤에 아무것도 없는 `npm view`를 실행한 성공한 `Bash` 호출입니다.
-- `npm`과 `view` 사이에 공백이 두 개인 `npm  view left-pad version`을 실행한 성공한 `Bash`
+  `npm v left-pad version`을 실행한 성공한 `Bash`(`action: "shell"`) 호출입니다.
+- `view` 뒤에 아무것도 없는 `npm view`를 실행한 성공한 `Bash`(`action: "shell"`) 호출입니다.
+- `npm`과 `view` 사이에 공백이 두 개인 `npm  view left-pad version`을 실행한 성공한
+  `Bash`(`action: "shell"`) 호출입니다.
+- `succeeded`가 `false`이거나 없는 `npm view example version`의 `Bash`(`action: "shell"`)
   호출입니다.
-- `succeeded`가 `false`이거나 없는 `npm view example version`의 `Bash` 호출입니다.
-- `Bash` 대신 `args.command: "npm view example version"`을 담은 성공한 `Task` 호출입니다.
+- `action: "shell"`이 없는 `Task` 호출(또는 셸이 아닌 도구 · 알 수 없는 도구)에
+  `args.command: "npm view example version"`이 담긴 성공한 호출입니다.
 
 이력이 비어 있으면 `test` 스크립트만 `node a.js`에서 `node b.js`로 바꾸는 편집도 같은 출력으로
 권고하며 종료 코드는 0입니다. `{"dependencies":{"left-pad":"1.3.0"}}` 내용으로 `package.json`을
@@ -350,10 +355,11 @@ pdks explain
 하나를 프로젝트 기준 상대 경로로 바꾸고, 시작과 끝 앵커를 유지하며 점을 이스케이프하세요. 경로는
 `scope.include`에만 있으므로 두 번째로 바꿀 매니페스트 경로는 없습니다.
 
-`npmView` 추출은 성공한 `Bash` 호출을 골라 `args.command`를 읽고 `\bnpm view `에 일치하는 글자를
-찾습니다. `npm` 앞에는 낱말 경계가 있고, `npm`과 `view` 사이 및 `view` 뒤에는 리터럴 공백 하나가
-있습니다. 패키지나 반환된 버전이 아니라 명령 글자가 일치하는지 확인합니다. 다른 레지스트리나
-클라이언트에는 다른 선언과 별도로 측정한 입력이 필요합니다.
+`npmView` 추출은 `actions: ["shell"]`로 성공한 셸 호출을 골라 `command`를 읽고 `\bnpm view `에
+일치하는 글자를 찾습니다. `npm` 앞에는 낱말 경계가 있고, `npm`과 `view` 사이 및 `view` 뒤에는 리터럴
+공백 하나가 있습니다. 패키지나 반환된 버전이 아니라 명령 글자가 일치하는지 확인합니다. 다른
+레지스트리나 클라이언트에는 다른 선언과 별도로 측정한 입력이 필요합니다.
+[정규화 액션](../reference/host-support.ko.md#normalized-actions)을 참고하세요.
 
 관련된 [pnpm 레시피](./pnpm-only.ko.md)는 어떤 도구가 의존성을 바꾸는지 확인합니다.
 
@@ -370,9 +376,11 @@ pdks explain
 종료 코드 0으로 끝나며 경로가 `-`인 `passed covenant-check`만 기록하고 이 항목의 행은 남기지
 않습니다.
 
-이 항목은 성공으로 기록된 이전 호출만 셉니다. 성공 여부를 기록하지 않는 호스트에서는 범위 안의 모든
-편집에 권고합니다. 측정한 입력에서도 이전 `npm view example version` 호출에 `succeeded` 필드가
-없으면 권고합니다. [호출 성공 여부](../reference/host-support.ko.md#call-success)를 참고하세요.
+이 항목은 `action: "shell"`이면서 성공으로 기록된 이전 호출만 셉니다. `action: "shell"`이 없는
+호출(셸이 아닌 도구나 알 수 없는 도구)은 무시됩니다. 성공 여부를 기록하지 않는 호스트에서는 범위
+안의 모든 편집에 권고합니다. 측정한 입력에서도 이전 `npm view example version` 호출에 `succeeded`
+필드가 없으면 권고합니다. [호출 성공 여부](../reference/host-support.ko.md#call-success)와
+[정규화 액션](../reference/host-support.ko.md#normalized-actions)을 참고하세요.
 
 이전 호출은 호스트가 편집하는 에이전트에 대해 제공하는 호출입니다.
 [이력 범위](../reference/host-support.ko.md#history-scope)를 참고하세요.

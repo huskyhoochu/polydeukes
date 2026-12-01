@@ -1,0 +1,36 @@
+{
+  "description": "Four Claude Code cargo test runs after a successful Edit advise with additionalContext under the host-neutral few-test-runs-per-edit declaration.",
+  "tree": {
+    "polydeukes.config.yaml": "sessionDisciplines:\n  - id: \"few-test-runs-per-edit\"\n    why: \"several test runs without an edit between them repeat the same check; read the first failure.\"\n    declare:\n      mechanism: \"scoped-valve\"\n      scope:\n        source: \"command\"\n        include: ['\\bcargo\\s+(test|nextest)\\b']\n      sources: { session: { transcript: true } }\n      supply: { session: \"pass\" }\n      extract:\n        excessRuns:\n          - { op: \"source\", of: \"session\" }\n          - { op: \"toolUses\", actions: [\"shell\", \"edit\"] }\n          - {\n              op: \"afterLast\",\n              when: [{ field: \"action\", eq: \"edit\" }, { field: \"succeeded\", eq: true }],\n            }\n          - { op: \"select\", path: \"command\" }\n          - { op: \"matches\", re: '\\bcargo\\s+(test|nextest)\\b' }\n          - { op: \"drop\", n: 3 }\n      relate:\n        - {\n            id: \"few-runs\",\n            relation: { op: \"empty\", of: \"excessRuns\" },\n            message: \"more than three test runs since the last edit\",\n          }\n      witness:\n        relate:\n          - {\n              id: \"few-runs-valve\",\n              relation: { op: \"empty\", of: \"excessRuns\" },\n              message: \"more than three test runs since the last edit\",\n            }\n",
+    ".polydeukes/baseline.json": {
+      "entries": {}
+    },
+    "sessions/s-1.jsonl": "{\"origin\":{\"kind\":\"human\"},\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"carry on\"},\"timestamp\":\"@@NOW_ISO-60000@@\",\"uuid\":\"u1\"}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cargo test\"}}]},\"uuid\":\"a0\"}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"t0\",\"content\":\"ok\"}]},\"uuid\":\"r0\"}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Bash\",\"input\":{\"command\":\"cargo test\"}}]},\"uuid\":\"a1\"}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"t1\",\"content\":\"ok\"}]},\"uuid\":\"r1\"}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Bash\",\"input\":{\"command\":\"cargo test\"}}]},\"uuid\":\"a2\"}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"t2\",\"content\":\"ok\"}]},\"uuid\":\"r2\"}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t3\",\"name\":\"Bash\",\"input\":{\"command\":\"cargo test\"}}]},\"uuid\":\"a3\"}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"t3\",\"content\":\"ok\"}]},\"uuid\":\"r3\"}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t4\",\"name\":\"Edit\",\"input\":{\"file_path\":\"@@ROOT@@/src/lib.rs\"}}]},\"uuid\":\"a4\"}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"t4\",\"content\":\"ok\"}]},\"uuid\":\"r4\"}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t5\",\"name\":\"Bash\",\"input\":{\"command\":\"cargo test\"}}]},\"uuid\":\"a5\"}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"t5\",\"content\":\"ok\"}]},\"uuid\":\"r5\"}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t6\",\"name\":\"Bash\",\"input\":{\"command\":\"cargo test\"}}]},\"uuid\":\"a6\"}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"t6\",\"content\":\"ok\"}]},\"uuid\":\"r6\"}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t7\",\"name\":\"Bash\",\"input\":{\"command\":\"cargo test\"}}]},\"uuid\":\"a7\"}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"t7\",\"content\":\"ok\"}]},\"uuid\":\"r7\"}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t8\",\"name\":\"Bash\",\"input\":{\"command\":\"cargo nextest run\"}}]},\"uuid\":\"a8\"}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"t8\",\"content\":\"ok\"}]},\"uuid\":\"r8\"}\n"
+  },
+  "stdin": {
+    "hook_event_name": "PreToolUse",
+    "session_id": "s-1",
+    "cwd": "@@ROOT@@",
+    "tool_name": "Bash",
+    "tool_input": {
+      "command": "cargo test"
+    },
+    "transcript_path": "@@ROOT@@/sessions/s-1.jsonl"
+  },
+  "expect": {
+    "exit": 0,
+    "stdout": "{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"additionalContext\":\"discipline 'few-test-runs-per-edit' broken on -: more than three test runs since the last edit — why: several test runs without an edit between them repeat the same check; read the first failure.\\ncovenant advisory: 1 verdict(s) recorded as advised, not blocked\"}}\n",
+    "stderr": [
+      "discipline 'few-test-runs-per-edit' broken on -: more than three test runs since the last edit — why: several test runs without an edit between them repeat the same check; read the first failure.",
+      "covenant advisory: 1 verdict(s) recorded as advised, not blocked"
+    ],
+    "rows": [
+      [
+        "advised",
+        "few-test-runs-per-edit",
+        "-",
+        "[{\"id\":\"few-runs\",\"witnesses\":[{\"key\":\"8\",\"value\":\"cargo nextest run\"}],\"total\":1}]"
+      ]
+    ]
+  }
+}

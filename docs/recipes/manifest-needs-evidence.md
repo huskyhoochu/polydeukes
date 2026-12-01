@@ -11,7 +11,8 @@ Session surface · reads earlier tool calls recorded as successful · default ad
 manifest path only when it is not at the root. Host support:
 [file edits](../reference/host-support.md#file-edits),
 [earlier calls](../reference/host-support.md#earlier-calls),
-[call success](../reference/host-support.md#call-success) and
+[call success](../reference/host-support.md#call-success),
+[normalized actions](../reference/host-support.md#normalized-actions) and
 [history scope](../reference/host-support.md#history-scope).
 
 The block below is a complete `polydeukes.config.yaml`; if you have no configuration yet, save it as
@@ -32,9 +33,9 @@ sessionDisciplines:
       extract:
         npmView:
           - { op: "source", of: "session" }
-          - { op: "toolUses", names: ["Bash"] }
+          - { op: "toolUses", actions: ["shell"] }
           - { op: "filter", when: [{ field: "succeeded", eq: true }] }
-          - { op: "select", path: "args.command" }
+          - { op: "select", path: "command" }
           - { op: "matches", re: '\bnpm view ' }
       relate:
         - id: "npm-view"
@@ -78,9 +79,9 @@ sessionDisciplines:
       extract:
         npmView:
           - { op: "source", of: "session" }
-          - { op: "toolUses", names: ["Bash"] }
+          - { op: "toolUses", actions: ["shell"] }
           - { op: "filter", when: [{ field: "succeeded", eq: true }] }
-          - { op: "select", path: "args.command" }
+          - { op: "select", path: "command" }
           - { op: "matches", re: '\bnpm view ' }
       relate:
         - id: "npm-view"
@@ -160,6 +161,8 @@ In an empty directory, save the YAML above as `polydeukes.config.yaml` and save 
         "args": {
           "command": "npm view example version"
         },
+        "action": "shell",
+        "command": "npm view example version",
         "succeeded": true
       }
     ]
@@ -230,8 +233,8 @@ The `unattributed` row observes the missing baseline and is not a verdict for th
 
 **Earlier calls that count**
 
-For an edit of `package.json`, each earlier `Bash` call below with `succeeded: true` records
-`passed`, prints nothing and exits 0:
+For an edit of `package.json`, each earlier `Bash` call (`action: "shell"`) below with
+`succeeded: true` and `command` set to the text shown records `passed`, prints nothing and exits 0:
 
 - `npm view example version`.
 - `npx npm view left-pad version`.
@@ -249,14 +252,14 @@ session.
 For the same `package.json` edit, each input below records `advised`, prints the same error and
 advisory summary as the first run, and exits 0:
 
-- Successful `Bash` calls with `pnpm view example version`, `npm info example version`,
-  `npm show example version`, or `npm v left-pad version`.
-- A successful `Bash` call with `npm view`, with nothing after `view`.
-- A successful `Bash` call with `npm  view left-pad version`, with two spaces between `npm` and
-  `view`.
-- `Bash` with `npm view example version` when `succeeded` is `false` or absent.
-- A successful `Task` call carrying `args.command: "npm view example version"`, rather than a `Bash`
-  call.
+- Successful `Bash` (`action: "shell"`) calls with `pnpm view example version`,
+  `npm info example version`, `npm show example version`, or `npm v left-pad version`.
+- A successful `Bash` (`action: "shell"`) call with `npm view`, with nothing after `view`.
+- A successful `Bash` (`action: "shell"`) call with `npm  view left-pad version`, with two spaces
+  between `npm` and `view`.
+- `Bash` (`action: "shell"`) with `npm view example version` when `succeeded` is `false` or absent.
+- A successful `Task` call (or any non-`shell` or unknown tool without `action: "shell"`) carrying
+  `args.command: "npm view example version"`.
 
 With an empty history, an edit changing only the `test` script from `node a.js` to `node b.js` also
 advises with the same output and exit code 0. So does creating `package.json` with
@@ -357,10 +360,11 @@ elsewhere, replace this one pattern with its project-relative path, keeping the 
 anchors and escaping dots. The path occurs only in `scope.include`; there is no second manifest path
 to update.
 
-The `npmView` extraction selects successful `Bash` calls, reads `args.command`, and matches
-`\bnpm view `. It has a word boundary before `npm` and one literal space between `npm` and `view`
-and after `view`. It checks for matching command text, not the package or returned version. A
-different registry or client needs a different declaration and its own measured inputs.
+The `npmView` extraction selects successful calls with `actions: ["shell"]`, reads `command`, and
+matches `\bnpm view `. It has a word boundary before `npm` and one literal space between `npm` and
+`view` and after `view`. It checks for matching command text, not the package or returned version. A
+different registry or client needs a different declaration and its own measured inputs. See
+[normalized actions](../reference/host-support.md#normalized-actions).
 
 The related [pnpm recipe](./pnpm-only.md) checks which tool changes dependencies.
 
@@ -377,9 +381,11 @@ is not judged by this entry: `npm install left-pad@1.3.0` and `pnpm add left-pad
 nothing, exit 0 and record only `passed covenant-check` with `-` as the path, leaving no row for
 this entry.
 
-This entry counts only earlier calls recorded as successful. With a host that does not record
+This entry counts only earlier calls recorded as successful with `action: "shell"`; unknown tools
+and non-`shell` calls without `action: "shell"` are ignored. With a host that does not record
 success, every edit in scope advises. The measured earlier `npm view example version` call with no
-`succeeded` field also advises. See [call success](../reference/host-support.md#call-success).
+`succeeded` field also advises. See [call success](../reference/host-support.md#call-success) and
+[normalized actions](../reference/host-support.md#normalized-actions).
 
 Earlier calls are the ones the host supplies for the agent making the edit; see
 [history scope](../reference/host-support.md#history-scope).

@@ -1,0 +1,26 @@
+{
+  "description": "A Claude Code Edit of schema.json with succeeded true satisfies the host-neutral edit precedent declaration.",
+  "tree": {
+    "polydeukes.config.yaml": "sessionDisciplines:\n  - id: \"schema-edit-precedent\"\n    declare:\n      mechanism: \"precedent\"\n      scope: { source: \"target.path\", include: [\"^src/\"] }\n      sources: { session: { transcript: true } }\n      supply: { session: \"pass\" }\n      extract:\n        schemaEdits:\n          - { op: \"source\", of: \"session\" }\n          - { op: \"toolUses\", actions: [\"edit\"] }\n          - { op: \"filter\", when: [{ field: \"succeeded\", eq: true }] }\n          - { op: \"select\", path: \"paths\" }\n          - { op: \"matches\", re: '(?:^|/)schema\\.json$' }\n      relate:\n        - id: \"schema-edited\"\n          relation: { op: \"nonEmpty\", of: \"schemaEdits\" }\n          message: \"no successful edit of schema.json precedes this change\"\n",
+    ".polydeukes/baseline.json": {
+      "entries": {}
+    },
+    "sessions/s-1.jsonl": "{\"origin\":{\"kind\":\"human\"},\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"carry on\"},\"timestamp\":\"@@NOW_ISO-60000@@\",\"uuid\":\"u1\"}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_1\",\"name\":\"Edit\",\"input\":{\"file_path\":\"@@ROOT@@/config/schema.json\"}}]},\"uuid\":\"a-1\"}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_1\",\"content\":\"ok\"}]},\"uuid\":\"r-1\"}\n"
+  },
+  "stdin": {
+    "hook_event_name": "PreToolUse",
+    "session_id": "s-1",
+    "cwd": "@@ROOT@@",
+    "tool_name": "Write",
+    "tool_input": {
+      "file_path": "@@ROOT@@/src/app.ts",
+      "content": "x\n"
+    },
+    "transcript_path": "@@ROOT@@/sessions/s-1.jsonl"
+  },
+  "expect": {
+    "exit": 0,
+    "stderr": [],
+    "rows": [["passed", "schema-edit-precedent", "src/app.ts"]]
+  }
+}

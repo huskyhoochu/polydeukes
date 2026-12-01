@@ -340,6 +340,21 @@ fn session_snapshot(messages: &[Value], calls: &[Value]) -> Value {
             if let Some(succeeded) = call.get("succeeded").filter(|flag| flag.is_boolean()) {
                 entry.insert("succeeded".to_string(), succeeded.clone());
             }
+            for key in ["action", "command", "paths", "role"] {
+                let Some(value) = call.get(key) else {
+                    continue;
+                };
+                let valid = if key == "paths" {
+                    value
+                        .as_array()
+                        .is_some_and(|items| items.iter().all(Value::is_string))
+                } else {
+                    value.is_string()
+                };
+                if valid {
+                    entry.insert(key.to_string(), value.clone());
+                }
+            }
             Some(Value::Object(entry))
         })
         .collect();

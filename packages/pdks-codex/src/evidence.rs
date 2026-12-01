@@ -187,9 +187,42 @@ fn parse_record(value: &Value, number: usize) -> Result<Option<Value>, String> {
                 call.insert(key.to_owned(), field.clone());
             }
         }
+        attach_normalized_fields(&mut call, record);
         return Ok(Some(Value::Object(call)));
     }
     Err(format!(
         "session evidence record {number} has an invalid {kind} shape"
     ))
+}
+
+fn attach_normalized_fields(call: &mut Map<String, Value>, record: &Map<String, Value>) {
+    let Some(name) = record.get("name").and_then(Value::as_str) else {
+        return;
+    };
+    let args = record.get("args");
+    match name {
+        "Bash" => {
+            call.insert("action".to_owned(), Value::from("shell"));
+            if let Some(command) = args
+                .and_then(|args| args.get("command"))
+                .and_then(Value::as_str)
+                .filter(|text| !text.is_empty())
+            {
+                call.insert("command".to_owned(), Value::from(command));
+            }
+        }
+        "apply_patch" => {
+            call.insert("action".to_owned(), Value::from("edit"));
+            if let Some(command) = args
+                .and_then(|args| args.get("command"))
+                .and_then(Value::as_str)
+            {
+                let paths = crate::apply_patch::target_paths(command);
+                if !paths.is_empty() {
+                    call.insert("paths".to_owned(), Value::from(paths));
+                }
+            }
+        }
+        _ => {}
+    }
 }

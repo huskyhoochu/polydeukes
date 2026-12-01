@@ -12,6 +12,7 @@ manifest paths and documentation-tool pattern. Evidence:
 [file edits](../reference/host-support.md#file-edits),
 [earlier calls](../reference/host-support.md#earlier-calls),
 [call success](../reference/host-support.md#call-success),
+[normalized actions](../reference/host-support.md#normalized-actions),
 [history scope](../reference/host-support.md#history-scope).
 
 The block is a complete `polydeukes.config.yaml`. Save it in the project root if you have no
@@ -32,9 +33,9 @@ sessionDisciplines:
       extract:
         npmView:
           - { op: "source", of: "session" }
-          - { op: "toolUses", names: ["Bash"] }
+          - { op: "toolUses", actions: ["shell"] }
           - { op: "filter", when: [{ field: "succeeded", eq: true }] }
-          - { op: "select", path: "args.command" }
+          - { op: "select", path: "command" }
           - { op: "matches", re: '\bnpm view ' }
         context7:
           - { op: "source", of: "session" }
@@ -85,9 +86,9 @@ sessionDisciplines:
       extract:
         npmView:
           - { op: "source", of: "session" }
-          - { op: "toolUses", names: ["Bash"] }
+          - { op: "toolUses", actions: ["shell"] }
           - { op: "filter", when: [{ field: "succeeded", eq: true }] }
-          - { op: "select", path: "args.command" }
+          - { op: "select", path: "command" }
           - { op: "matches", re: '\bnpm view ' }
         context7:
           - { op: "source", of: "session" }
@@ -156,7 +157,13 @@ In an empty directory, save the YAML above as `polydeukes.config.yaml` and save 
   "session": {
     "userMessages": [],
     "toolCalls": [
-      { "name": "Bash", "args": { "command": "npm view left-pad version" }, "succeeded": true },
+      {
+        "name": "Bash",
+        "args": { "command": "npm view left-pad version" },
+        "action": "shell",
+        "command": "npm view left-pad version",
+        "succeeded": true
+      },
       {
         "name": "mcp__plugin_context7_context7__query-docs",
         "args": { "libraryId": "/facebook/react", "query": "useEffect cleanup" },
@@ -234,7 +241,7 @@ Apply any stated tool name, `kind` or history change too. Run inputs separately;
 collects their distinct diagnostics.
 
 - `package.json`: `session.toolCalls`:
-  `[{"name":"Bash","args":{"command":"npm view left-pad version"},"succeeded":true},{"name":"mcp__plugin_context7_context7__query-docs","args":{"libraryId":"/facebook/react","query":"useEffect cleanup"},"succeeded":false}]`.
+  `[{"name":"Bash","args":{"command":"npm view left-pad version"},"action":"shell","command":"npm view left-pad version","succeeded":true},{"name":"mcp__plugin_context7_context7__query-docs","args":{"libraryId":"/facebook/react","query":"useEffect cleanup"},"succeeded":false}]`.
   `advised`; exit 0 (no flag).
 - `apps/api/package.json`: `session.toolCalls`: `[]`. `advised`; exit 0 (no flag).
 
@@ -292,10 +299,11 @@ Change `scope.include` for your manifest paths. The example covers `package.json
 `apps/api/package.json` and `packages/ui/package.json`, one workspace level deep.
 
 In `extract.context7`, change the `matches` regular expression `context7` to match your
-documentation tool's name. Keep the `succeeded: true` filter. In `extract.npmView`, the successful
-tool name is `Bash`, the command is `args.command`, and `\bnpm view ` includes a literal space after
-`view`. Adapt these to the evidence your adapter supplies, then check matching and non-matching
-calls.
+documentation tool's name; because MCP tools omit `action`, `context7` uses unfiltered `toolUses`
+followed by `field name`. Keep the `succeeded: true` filter. In `extract.npmView`, `toolUses`
+selects normalized `actions: ["shell"]`, reads `command`, and `\bnpm view ` includes a literal space
+after `view`. Adapt these to your registry and documentation tools, then check matching and
+non-matching calls. See [normalized actions](../reference/host-support.md#normalized-actions).
 
 Add `enforce: block` beside `why` to request blocking; a manual run also needs `--enforce block`.
 Delete the entry to remove the discipline. Run `pdks explain` and check both inputs after changes.
@@ -304,8 +312,10 @@ Delete the entry to remove the discipline. Run `pdks explain` and check both inp
 ## Limits
 
 With a host that supplies earlier calls without recording their success, both lookups are filtered
-out and every edit in scope records `advised`. See
-[call success](../reference/host-support.md#call-success).
+out and every edit in scope records `advised`. `npmView` keeps only calls with `action: "shell"` and
+ignores non-`shell` or unknown tools; `context7` reads `name` directly because MCP tools omit
+`action`. See [call success](../reference/host-support.md#call-success) and
+[normalized actions](../reference/host-support.md#normalized-actions).
 
 Successful `Bash` calls with `pnpm view left-pad version` or `npm info left-pad version` do not
 count as `npm view`. Even with a successful `context7` call, the following `package.json` edit

@@ -537,9 +537,9 @@ stdin으로 무엇을 하는지는 판정하지 않습니다. 그 데이터가 �
     extract:
       npmView:
         - { op: "source", of: "session" }
-        - { op: "toolUses", names: ["Bash"] }
+        - { op: "toolUses", actions: ["shell"] }
         - { op: "filter", when: [{ field: "succeeded", eq: true }] }
-        - { op: "select", path: "args.command" }
+        - { op: "select", path: "command" }
         - { op: "matches", re: '\bnpm view ' }
     relate:
       - {
@@ -549,12 +549,20 @@ stdin으로 무엇을 하는지는 판정하지 않습니다. 그 데이터가 �
         }
 ```
 
-도구 호출도 같은 방식으로 증거가 됩니다. `names` 없는 `toolUses` 뒤에 `field name`과 도구 이름 위의
-`matches`를 두거나, 한 종류의 에이전트 스폰이면 `toolUses`에 `subagentType`을 줍니다. 다른 이력
-기전도 같은 스냅샷을 읽습니다. `phase-order`는 스폰 순번 둘을 `ordered`로 잇고, `turn-locality`는
-시간 창 안의 사용자 턴만 남기며(`userTexts → ageMs → filter lte`), `stated-ground`는 패턴에 맞는
-사용자 턴을 요구합니다. 뒤의 둘은 보통 `command`에 범위를 걸어, 자기가 지키는 셸 호출만 판정되게
-합니다.
+`toolUses`는 정규화된 `actions`(`shell`, `read`, `edit`, `spawn`)로 호출을 걸러 호스트 사이에서 같은
+선언이 동작하게 하며, 호스트 고유 `args` 대신 `command`, `paths`, `role`을 직접 읽습니다. `toolUses`
+단계는 `actions`를 지정했을 때만 이 정규화 필드를 내보냅니다. `actions`가 없으면 각 호출에는
+`index`, `name`, `args`, `succeeded`만 있으므로, 정규화 필드가 생기기 전에 작성한 선언도 이전과 같은
+값을 읽습니다. 따라서 뒤의 `filter`, `select`, `afterLast`에서 `action`, `command`, `paths`,
+`role`을 읽으려면 `toolUses` 단계에 `actions`를 지정해야 합니다.
+
+한 종류의 에이전트 스폰을 고를 때는 `actions: ["spawn"]` 뒤에 `role` 위의 `filter`를 씁니다(기존
+`subagentType`은 `args.subagent_type`을 읽는 하위 호환용으로 남아 있습니다). `action`이 붙지 않는
+MCP 도구나 호스트 고유 도구 이름을 고를 때는 `actions`와 `names`를 생략한 `toolUses` 뒤에
+`field name`과 도구 이름 위의 `matches`를 둡니다. 다른 이력 기전도 같은 스냅샷을 읽습니다.
+`phase-order`는 스폰 순번 둘을 `ordered`로 잇고, `turn-locality`는 시간 창 안의 사용자 턴만
+남기며(`userTexts → ageMs → filter lte`), `stated-ground`는 패턴에 맞는 사용자 턴을 요구합니다. 뒤의
+둘은 보통 `command`에 범위를 걸어, 자기가 지키는 셸 호출만 판정되게 합니다.
 
 **줄 앵커에 주의하십시오.** 선언의 `lines` 단계가 텍스트를 먼저 나누므로, 그 뒤의 `keyByPattern`이나
 `matches` 안의 `^`는 줄의 시작입니다. 값의 중간에서 끊기는 패턴, 이를테면 버전의 첫 숫자에서 멈추는

@@ -9,7 +9,8 @@
 세션 표면 · 성공으로 기록된 이전 도구 호출을 읽음 · 기본은 권고 · 편집 경로 `^src/` 와 두 패턴의
 문서 경로를 수정. 호스트 지원: [파일 편집](../reference/host-support.ko.md#file-edits),
 [이전 호출](../reference/host-support.ko.md#earlier-calls),
-[호출 성공 여부](../reference/host-support.ko.md#call-success) 및
+[호출 성공 여부](../reference/host-support.ko.md#call-success),
+[정규화 액션](../reference/host-support.ko.md#normalized-actions) 및
 [이력 범위](../reference/host-support.ko.md#history-scope).
 
 아래 블록은 완전한 `polydeukes.config.yaml`입니다. 아직 설정 파일이 없다면 프로젝트 루트에 이
@@ -29,18 +30,18 @@ sessionDisciplines:
       extract:
         shellReads:
           - { op: "source", of: "session" }
-          - { op: "toolUses", names: ["Bash"] }
+          - { op: "toolUses", actions: ["shell"] }
           - { op: "filter", when: [{ field: "succeeded", eq: true }] }
-          - { op: "select", path: "args.command" }
+          - { op: "select", path: "command" }
           - {
               op: "matches",
               re: '(?:^|[;&|\n]\s*)cat\s+(?:\S*/)?design/architecture\.md(?:[\s;&|]|$)',
             }
         fileReads:
           - { op: "source", of: "session" }
-          - { op: "toolUses", names: ["Read"] }
+          - { op: "toolUses", actions: ["read"] }
           - { op: "filter", when: [{ field: "succeeded", eq: true }] }
-          - { op: "select", path: "args.file_path" }
+          - { op: "select", path: "paths" }
           - { op: "matches", re: '(?:^|/)design/architecture\.md$' }
         reads:
           - { op: "union", of: ["shellReads", "fileReads"] }
@@ -85,18 +86,18 @@ sessionDisciplines:
       extract:
         shellReads:
           - { op: "source", of: "session" }
-          - { op: "toolUses", names: ["Bash"] }
+          - { op: "toolUses", actions: ["shell"] }
           - { op: "filter", when: [{ field: "succeeded", eq: true }] }
-          - { op: "select", path: "args.command" }
+          - { op: "select", path: "command" }
           - {
               op: "matches",
               re: '(?:^|[;&|\n]\s*)cat\s+(?:\S*/)?design/architecture\.md(?:[\s;&|]|$)',
             }
         fileReads:
           - { op: "source", of: "session" }
-          - { op: "toolUses", names: ["Read"] }
+          - { op: "toolUses", actions: ["read"] }
           - { op: "filter", when: [{ field: "succeeded", eq: true }] }
-          - { op: "select", path: "args.file_path" }
+          - { op: "select", path: "paths" }
           - { op: "matches", re: '(?:^|/)design/architecture\.md$' }
         reads:
           - { op: "union", of: ["shellReads", "fileReads"] }
@@ -178,6 +179,8 @@ sessionDisciplines:
         "args": {
           "command": "cat design/architecture.md"
         },
+        "action": "shell",
+        "command": "cat design/architecture.md",
         "succeeded": true
       }
     ]
@@ -251,17 +254,18 @@ pdks covenant check --enforce block < valid.json
 `src/example.ts`를 수정할 때 아래 호출 각각이 이전 이력에 `succeeded: true`로 있으면 `passed`를
 기록하고 아무것도 출력하지 않으며 종료 코드는 0입니다.
 
-- `args.file_path`가 `design/architecture.md` 또는 `/project/design/architecture.md`인 `Read`
-  호출입니다.
-- `args.command`가 `cat design/architecture.md`, `cat ./design/architecture.md` 또는
-  `cat /project/design/architecture.md`인 `Bash` 호출입니다.
-- 명령이 `true; cat design/architecture.md`, `true && cat design/architecture.md` 또는
-  `true | cat design/architecture.md`인 `Bash` 호출입니다.
-- 명령이 `cd .\ncat design/architecture.md`인 `Bash` 호출이며, 여기서 `\n`은 명령 안의 줄바꿈입니다.
-- 명령이 `cat design/architecture.md;echo done` 또는 `cat design/architecture.md | head -n 5`인
-  `Bash` 호출입니다.
-- 명령이 `echo "x; cat design/architecture.md y"`인 `Bash` 호출입니다. 읽기를 언급하기만 하지만
-  글자가 일치합니다.
+- `action: "read"`이고 `paths`에 `design/architecture.md` 또는 `/project/design/architecture.md`가
+  담긴 `Read` 호출입니다.
+- `action: "shell"`이고 `command`가 `cat design/architecture.md`, `cat ./design/architecture.md`
+  또는 `cat /project/design/architecture.md`인 `Bash` 호출입니다.
+- `action: "shell"`이고 명령이 `true; cat design/architecture.md`,
+  `true && cat design/architecture.md` 또는 `true | cat design/architecture.md`인 `Bash` 호출입니다.
+- `action: "shell"`이고 명령이 `cd .\ncat design/architecture.md`인 `Bash` 호출이며, 여기서 `\n`은
+  명령 안의 줄바꿈입니다.
+- `action: "shell"`이고 명령이 `cat design/architecture.md;echo done` 또는
+  `cat design/architecture.md | head -n 5`인 `Bash` 호출입니다.
+- `action: "shell"`이고 명령이 `echo "x; cat design/architecture.md y"`인 `Bash` 호출입니다. 읽기를
+  언급하기만 하지만 글자가 일치합니다.
 
 `design/architecture.md`를 성공한 `Read`로 한 번 읽으면 같은 에이전트의 세션에서 뒤따르는
 `src/a.ts`와 `src/b.ts` 수정도 모두 판정을 받고 지나갑니다.
@@ -272,15 +276,17 @@ pdks covenant check --enforce block < valid.json
 줄을 출력하며 종료 코드는 0입니다.
 
 - `cat -n design/architecture.md`, `cat "design/architecture.md"` 또는
-  `cat design/other.md design/architecture.md`를 실행한 성공한 `Bash` 호출입니다.
-- `head design/architecture.md` 또는 `echo cat design/architecture.md`를 실행한 성공한 `Bash`
-  호출입니다.
-- `cat design/other.md` 또는 `cat design/architecture.md.bak`를 실행한 성공한 `Bash` 호출입니다.
-- `design/other.md`, `xdesign/architecture.md` 또는 `design/architecture.md.bak`를 읽은 성공한
-  `Read` 호출입니다.
+  `cat design/other.md design/architecture.md`를 실행한 성공한 `Bash`(`action: "shell"`) 호출입니다.
+- `head design/architecture.md` 또는 `echo cat design/architecture.md`를 실행한 성공한
+  `Bash`(`action: "shell"`) 호출입니다.
+- `cat design/other.md` 또는 `cat design/architecture.md.bak`를 실행한 성공한
+  `Bash`(`action: "shell"`) 호출입니다.
+- `paths`에 `design/other.md`, `xdesign/architecture.md` 또는 `design/architecture.md.bak`가 담긴
+  성공한 `Read`(`action: "read"`) 호출입니다.
 - `succeeded`가 `false`이거나 없는 `design/architecture.md`의 `Read` 호출 또는
   `cat design/architecture.md`의 `Bash` 호출입니다.
-- 유일한 이전 호출이 `design/architecture.md`를 수정한 성공한 `Edit` 호출인 경우입니다.
+- 유일한 이전 호출이 `design/architecture.md`를 수정한 성공한 `Edit`(`action: "edit"`) 호출이거나
+  `action: "shell"` · `action: "read"`가 없는 호출인 경우입니다.
 
 이력이 비어 있으면 `src/x/y.ts`의 `old\n`을 `new\n`으로 수정하거나 `new\n` 내용으로 `src/new.ts`를
 만드는 입력도 권고하며 종료 코드는 0입니다. 각각의 표준 오류 출력은 다음과 같습니다.
@@ -390,9 +396,13 @@ pdks explain
 - `fileReads`의 `(?:^|/)design/architecture\.md$`에서도 같은 문서 경로를 바꾸세요. 셸과 파일 도구의
   읽기가 같은 문서를 선택하도록 두 패턴을 함께 바꾸세요.
 
-셸 패턴은 명령 시작, 다음 줄, 또는 `;`, `&&`, `|` 뒤의 `cat`과 그 첫 번째 파일 인자인 문서를
-인정합니다. 파일 읽기 패턴은 상대 경로나 선택한 문서 경로로 끝나는 절대 경로에 일치합니다. 두 추출
-모두 `succeeded: true`인 호출만 선택하며, 그 합집합이 읽기 증거가 됩니다. 이 패턴들은 파일
+`shellReads` 추출은 `actions: ["shell"]`로 호출을 고르고 `command`를 읽으며, 명령 시작, 다음 줄,
+또는 `;`, `&&`, `|` 뒤의 `cat`과 그 첫 번째 파일 인자인 문서를 인정합니다. `fileReads` 추출은
+`actions: ["read"]`로 호출을 고르고 `select`로 `paths`를 펼쳐 상대 경로나 선택한 문서 경로로 끝나는
+절대 경로에 일치시킵니다. 두 추출 모두 `succeeded: true`인 호출만 남기며, 그 합집합이 읽기 증거가
+됩니다. Codex에는 전용 파일 읽기 도구가 없어 파일 읽기가 `shell`(`cat`)로 이루어지므로 두 갈래를
+함께 두어야 호스트 사이에서 이식됩니다.
+[정규화 액션](../reference/host-support.ko.md#normalized-actions)을 참고하세요. 이 패턴들은 파일
 시스템에서 같은 파일인지 확인하지 않습니다.
 
 세션에서 편집을 차단하려면 `why`와 같은 들여쓰기로 항목에 `enforce: block`을 추가하세요. 직접 실행할
@@ -414,7 +424,10 @@ pdks explain
 
 `design/other.md`, `xdesign/architecture.md`, `design/architecture.md.bak`를 성공한 호출로 읽어도
 파일 읽기 패턴을 충족하지 않습니다. `design/architecture.md`의 `Read`가 실패했거나 성공 여부가
-기록되지 않아도 권고합니다. 그 문서의 `Edit`는 읽기가 아닙니다.
+기록되지 않아도 권고합니다. 그 문서의 `Edit`(`action: "edit"`)는 읽기가 아니며,
+`action: "shell"`이나 `action: "read"`가 없는 호출은 무시됩니다. Codex에는 전용 파일 읽기 도구가
+없어 파일 읽기가 `shell`(`cat`)로 이루어집니다.
+[정규화 액션](../reference/host-support.ko.md#normalized-actions)을 참고하세요.
 
 `src/example.ts` 수정에서 `session`이 없으면 `supply-pass` 사유로 `skipped`를 기록하고,
 `session.toolCalls`가 비어 있으면 권고합니다. 셸 쓰기 `sed -i 's/old/new/' src/example.ts`는

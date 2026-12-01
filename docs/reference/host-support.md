@@ -100,6 +100,31 @@ on in-scope calls unless another eligible tool supplies <code>succeeded: true</c
 </tr>
 <tr>
 <td>
+<a id="normalized-actions"></a>
+Normalized action fields (<code>action</code>, <code>command</code>, <code>paths</code>,
+<code>role</code>) on <code>session.toolCalls</code>
+</td>
+<td>
+Supported — <code>shell</code> (<code>Bash</code> → <code>command</code>), <code>read</code>
+(<code>Read</code> → <code>paths</code>), <code>edit</code> (<code>Edit</code> ·
+<code>MultiEdit</code> · <code>Write</code> · <code>NotebookEdit</code> → <code>paths</code>),
+<code>spawn</code> (<code>Agent</code> · <code>Task</code> → <code>role</code>); unknown and MCP
+tools omit <code>action</code>
+</td>
+<td>
+Partial — <code>shell</code> (<code>Bash</code> → <code>command</code>) and <code>edit</code>
+(<code>apply_patch</code> → <code>paths</code>); no dedicated file-read tool (reads run through
+<code>shell</code>, such as <code>cat</code>); <code>spawn</code> is not supplied (subagent spawns
+have not been measured in session evidence)
+</td>
+<td>
+An entry filtering an unsupplied action sees an empty list for that action: <code>precedent</code>
+breaks (advising or blocking depending on <code>enforce</code>) unless another path such as
+<code>shell</code> satisfies it, and <code>scoped-valve</code> finds no boundary calls.
+</td>
+</tr>
+<tr>
+<td>
 <a id="history-scope"></a>
 Whose earlier calls an edit is judged against
 </td>
@@ -180,19 +205,24 @@ session.
 Live session: a real session of that host was run and the adapter's output or the judge's records
 were read.
 
+Fixture replay (live shapes): adapter normalization was verified by replaying conformance fixtures
+built from payloads recorded in a live session of that host version; a live session of the updated
+adapter has not yet been re-measured.
+
 The number after the basis is the host version that session ran.
 
-| Capability                          | Claude Code            | Codex                  |
-| ----------------------------------- | ---------------------- | ---------------------- |
-| [file edits](#file-edits)           | live session · 2.1.321 | live session · 0.167.0 |
-| [file deletions](#file-deletions)   | live session · 2.1.325 | live session · 0.167.0 |
-| [shell commands](#shell-commands)   | live session · 2.1.321 | live session · 0.167.0 |
-| [earlier calls](#earlier-calls)     | live session · 2.1.321 | live session · 0.167.0 |
-| [call success](#call-success)       | live session · 2.1.321 | live session · 0.172.0 |
-| [history scope](#history-scope)     | live session · 2.1.325 | live session · 0.167.2 |
-| [actor](#actor)                     | live session · 2.1.325 | live session · 0.167.2 |
-| [human evidence](#human-evidence)   | live session · 2.1.325 | live session · 0.167.2 |
-| [advise delivery](#advise-delivery) | live session · 2.1.332 | live session · 0.172.0 |
+| Capability                                | Claude Code                            | Codex                                  |
+| ----------------------------------------- | -------------------------------------- | -------------------------------------- |
+| [file edits](#file-edits)                 | live session · 2.1.321                 | live session · 0.167.0                 |
+| [file deletions](#file-deletions)         | live session · 2.1.325                 | live session · 0.167.0                 |
+| [shell commands](#shell-commands)         | live session · 2.1.321                 | live session · 0.167.0                 |
+| [earlier calls](#earlier-calls)           | live session · 2.1.321                 | live session · 0.167.0                 |
+| [call success](#call-success)             | live session · 2.1.321                 | live session · 0.172.0                 |
+| [normalized actions](#normalized-actions) | fixture replay (live shapes · 2.1.325) | fixture replay (live shapes · 0.172.0) |
+| [history scope](#history-scope)           | live session · 2.1.325                 | live session · 0.167.2                 |
+| [actor](#actor)                           | live session · 2.1.325                 | live session · 0.167.2                 |
+| [human evidence](#human-evidence)         | live session · 2.1.325                 | live session · 0.167.2                 |
+| [advise delivery](#advise-delivery)       | live session · 2.1.332                 | live session · 0.172.0                 |
 
 A cell changes only after a live session of that host is measured again.
 

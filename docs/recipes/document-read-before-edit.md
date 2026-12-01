@@ -10,7 +10,8 @@ Session surface · reads earlier tool calls recorded as successful · default ad
 edited paths (`^src/`) and the document path in both patterns. Host support:
 [file edits](../reference/host-support.md#file-edits),
 [earlier calls](../reference/host-support.md#earlier-calls),
-[call success](../reference/host-support.md#call-success) and
+[call success](../reference/host-support.md#call-success),
+[normalized actions](../reference/host-support.md#normalized-actions) and
 [history scope](../reference/host-support.md#history-scope).
 
 The block below is a complete `polydeukes.config.yaml`; if you have no configuration yet, save it as
@@ -31,18 +32,18 @@ sessionDisciplines:
       extract:
         shellReads:
           - { op: "source", of: "session" }
-          - { op: "toolUses", names: ["Bash"] }
+          - { op: "toolUses", actions: ["shell"] }
           - { op: "filter", when: [{ field: "succeeded", eq: true }] }
-          - { op: "select", path: "args.command" }
+          - { op: "select", path: "command" }
           - {
               op: "matches",
               re: '(?:^|[;&|\n]\s*)cat\s+(?:\S*/)?design/architecture\.md(?:[\s;&|]|$)',
             }
         fileReads:
           - { op: "source", of: "session" }
-          - { op: "toolUses", names: ["Read"] }
+          - { op: "toolUses", actions: ["read"] }
           - { op: "filter", when: [{ field: "succeeded", eq: true }] }
-          - { op: "select", path: "args.file_path" }
+          - { op: "select", path: "paths" }
           - { op: "matches", re: '(?:^|/)design/architecture\.md$' }
         reads:
           - { op: "union", of: ["shellReads", "fileReads"] }
@@ -89,18 +90,18 @@ sessionDisciplines:
       extract:
         shellReads:
           - { op: "source", of: "session" }
-          - { op: "toolUses", names: ["Bash"] }
+          - { op: "toolUses", actions: ["shell"] }
           - { op: "filter", when: [{ field: "succeeded", eq: true }] }
-          - { op: "select", path: "args.command" }
+          - { op: "select", path: "command" }
           - {
               op: "matches",
               re: '(?:^|[;&|\n]\s*)cat\s+(?:\S*/)?design/architecture\.md(?:[\s;&|]|$)',
             }
         fileReads:
           - { op: "source", of: "session" }
-          - { op: "toolUses", names: ["Read"] }
+          - { op: "toolUses", actions: ["read"] }
           - { op: "filter", when: [{ field: "succeeded", eq: true }] }
-          - { op: "select", path: "args.file_path" }
+          - { op: "select", path: "paths" }
           - { op: "matches", re: '(?:^|/)design/architecture\.md$' }
         reads:
           - { op: "union", of: ["shellReads", "fileReads"] }
@@ -182,6 +183,8 @@ In an empty directory, save the YAML above as `polydeukes.config.yaml` and save 
         "args": {
           "command": "cat design/architecture.md"
         },
+        "action": "shell",
+        "command": "cat design/architecture.md",
         "succeeded": true
       }
     ]
@@ -255,16 +258,18 @@ The `unattributed` row observes the missing baseline and is not a verdict for th
 For an edit of `src/example.ts`, each of these earlier calls with `succeeded: true` records
 `passed`, prints nothing and exits 0:
 
-- `Read` with `args.file_path` equal to `design/architecture.md` or
+- `Read` (`action: "read"`) with `paths` containing `design/architecture.md` or
   `/project/design/architecture.md`.
-- `Bash` with `args.command` equal to `cat design/architecture.md`, `cat ./design/architecture.md`,
-  or `cat /project/design/architecture.md`.
-- `Bash` with `true; cat design/architecture.md`, `true && cat design/architecture.md`, or
-  `true | cat design/architecture.md`.
-- `Bash` with `cd .\ncat design/architecture.md`, where `\n` is a newline in the command.
-- `Bash` with `cat design/architecture.md;echo done` or `cat design/architecture.md | head -n 5`.
-- `Bash` with `echo "x; cat design/architecture.md y"`. This only mentions the read, but its text
-  matches.
+- `Bash` (`action: "shell"`) with `command` equal to `cat design/architecture.md`,
+  `cat ./design/architecture.md`, or `cat /project/design/architecture.md`.
+- `Bash` (`action: "shell"`) with `true; cat design/architecture.md`,
+  `true && cat design/architecture.md`, or `true | cat design/architecture.md`.
+- `Bash` (`action: "shell"`) with `cd .\ncat design/architecture.md`, where `\n` is a newline in the
+  command.
+- `Bash` (`action: "shell"`) with `cat design/architecture.md;echo done` or
+  `cat design/architecture.md | head -n 5`.
+- `Bash` (`action: "shell"`) with `echo "x; cat design/architecture.md y"`. This only mentions the
+  read, but its text matches.
 
 One successful `Read` of `design/architecture.md` also passes both later edits of `src/a.ts` and
 `src/b.ts` by the same agent in its session.
@@ -274,15 +279,18 @@ One successful `Read` of `design/architecture.md` also passes both later edits o
 For the same edit of `src/example.ts`, each input below records `advised`, prints the same error and
 advisory summary as the first run, and exits 0:
 
-- Successful `Bash` calls with `cat -n design/architecture.md`, `cat "design/architecture.md"`, or
-  `cat design/other.md design/architecture.md`.
-- Successful `Bash` calls with `head design/architecture.md` or `echo cat design/architecture.md`.
-- Successful `Bash` calls with `cat design/other.md` or `cat design/architecture.md.bak`.
-- Successful `Read` calls for `design/other.md`, `xdesign/architecture.md`, or
-  `design/architecture.md.bak`.
+- Successful `Bash` (`action: "shell"`) calls with `cat -n design/architecture.md`,
+  `cat "design/architecture.md"`, or `cat design/other.md design/architecture.md`.
+- Successful `Bash` (`action: "shell"`) calls with `head design/architecture.md` or
+  `echo cat design/architecture.md`.
+- Successful `Bash` (`action: "shell"`) calls with `cat design/other.md` or
+  `cat design/architecture.md.bak`.
+- Successful `Read` (`action: "read"`) calls with `paths` containing `design/other.md`,
+  `xdesign/architecture.md`, or `design/architecture.md.bak`.
 - `Read` of `design/architecture.md` or `Bash` with `cat design/architecture.md` when `succeeded` is
   `false` or absent.
-- A successful `Edit` of `design/architecture.md` as the only earlier call.
+- A successful `Edit` (`action: "edit"`) of `design/architecture.md` — or any call without
+  `action: "shell"` or `action: "read"` — as the only earlier call.
 
 With an empty history, modifying `src/x/y.ts` from `old\n` to `new\n` and creating `src/new.ts` with
 `new\n` also advise and exit 0. Their respective stderr is:
@@ -392,10 +400,15 @@ Change each project-specific value:
 - In `fileReads`, replace the same document path inside `(?:^|/)design/architecture\.md$`. Change
   both patterns together so shell and file-tool reads select the same document.
 
-The shell pattern accepts `cat` at the start, on a later line, or after `;`, `&&` or `|`, with the
-document as its first operand. The file-read pattern matches a relative path or an absolute path
-ending in the selected document path. Both extractors select only calls with `succeeded: true`;
-their union supplies the read evidence. These patterns do not resolve filesystem identity.
+The `shellReads` extraction filters `actions: ["shell"]` and reads `command`; its pattern accepts
+`cat` at the start, on a later line, or after `;`, `&&` or `|`, with the document as its first
+operand. The `fileReads` extraction filters `actions: ["read"]` and expands `paths` with `select`;
+its pattern matches a relative path or an absolute path ending in the selected document path. Both
+extractors keep only calls with `succeeded: true`, and their union supplies the read evidence. Keep
+both branches so the entry works across hosts: Codex has no dedicated file-read tool, so file reads
+run through `shell` (`cat`) there. See
+[normalized actions](../reference/host-support.md#normalized-actions). These patterns do not resolve
+filesystem identity.
 
 Add `enforce: block` to the entry, at the same indentation as `why`, to make a session block the
 edit. A manual run then also needs `--enforce block`; without it, the run still advises. Delete the
@@ -417,7 +430,10 @@ document was read. Conversely, `cat -n design/architecture.md`, `cat "design/arc
 
 A successful read of `design/other.md`, `xdesign/architecture.md`, or `design/architecture.md.bak`
 does not satisfy the file-read pattern. A failed `Read` of `design/architecture.md`, or one with no
-recorded success, advises. An `Edit` of that document is not a read.
+recorded success, advises. An `Edit` (`action: "edit"`) of that document is not a read, and calls
+without `action: "shell"` or `action: "read"` are ignored. Codex has no dedicated file-read tool, so
+file reads happen via `shell` (`cat`) there; see
+[normalized actions](../reference/host-support.md#normalized-actions).
 
 The `src/example.ts` edit with no `session` records `skipped` with `supply-pass`; with an empty
 `session.toolCalls` it advises. The shell write `sed -i 's/old/new/' src/example.ts` records

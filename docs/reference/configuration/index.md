@@ -548,9 +548,9 @@ session on a host that proves none; an entry reading the transcript is written i
     extract:
       npmView:
         - { op: "source", of: "session" }
-        - { op: "toolUses", names: ["Bash"] }
+        - { op: "toolUses", actions: ["shell"] }
         - { op: "filter", when: [{ field: "succeeded", eq: true }] }
-        - { op: "select", path: "args.command" }
+        - { op: "select", path: "command" }
         - { op: "matches", re: '\bnpm view ' }
     relate:
       - {
@@ -560,12 +560,21 @@ session on a host that proves none; an entry reading the transcript is written i
         }
 ```
 
-A tool call is evidence the same way: `toolUses` without `names`, then `field name` and `matches`
-over the tool's name, or `toolUses` with `subagentType` for a spawn of one agent kind. The other
-history mechanisms read the same snapshot — `phase-order` relates two spawn ordinals with `ordered`,
-`turn-locality` keeps the user turns inside a time window (`userTexts → ageMs → filter lte`), and
-`stated-ground` requires a user turn matching a pattern; the last two are usually scoped on
-`command`, so that only the shell call they apply to is judged.
+`toolUses` filters calls by normalized `actions` (`shell`, `read`, `edit`, `spawn`) so one
+declaration carries across hosts, reading `command`, `paths`, or `role` directly rather than
+host-specific `args`. A `toolUses` step yields these normalized fields only when it has `actions`.
+Without `actions`, each call has only `index`, `name`, `args`, and `succeeded`, so declarations
+written before the normalized fields existed read the same values as before. A later `filter`,
+`select`, or `afterLast` that reads `action`, `command`, `paths`, or `role` therefore needs
+`actions` on the `toolUses` step.
+
+For a spawn of one agent kind, use `toolUses` with `actions: ["spawn"]` followed by `filter` on
+`role` (legacy `subagentType` still reads `args.subagent_type`). For MCP or host-specific tool names
+that carry no `action`, use `toolUses` without `actions` or `names`, then `field name` and `matches`
+over the tool's name. The other history mechanisms read the same snapshot — `phase-order` relates
+two spawn ordinals with `ordered`, `turn-locality` keeps the user turns inside a time window
+(`userTexts → ageMs → filter lte`), and `stated-ground` requires a user turn matching a pattern; the
+last two are usually scoped on `command`, so that only the shell call they apply to is judged.
 
 **A caution on line anchors.** A declaration's `lines` step splits the text first, so `^` inside
 `keyByPattern` or `matches` after it is the start of a line. A pattern that stops mid-value — say at

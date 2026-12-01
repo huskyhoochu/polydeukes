@@ -254,6 +254,26 @@
         },
         "succeeded": {
           "type": "boolean"
+        },
+        "action": {
+          "description": "Host-neutral action kind filled by the adapter for known tools.",
+          "type": "string",
+          "enum": ["shell", "read", "edit", "spawn"]
+        },
+        "command": {
+          "description": "Command line executed when action is 'shell'.",
+          "type": "string"
+        },
+        "paths": {
+          "description": "File paths read or edited when action is 'read' or 'edit', in host spelling.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "role": {
+          "description": "Subagent role spawned when action is 'spawn'.",
+          "type": "string"
         }
       }
     }

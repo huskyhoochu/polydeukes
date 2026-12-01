@@ -479,9 +479,17 @@ fn run_step(step: &Step, items: Items) -> Result<Items, String> {
         Step::ToolUses {
             names,
             subagent_type,
+            actions,
         } => items
             .iter()
-            .flat_map(|entry| tool_uses(entry, names.as_deref(), subagent_type.as_deref()))
+            .flat_map(|entry| {
+                tool_uses(
+                    entry,
+                    names.as_deref(),
+                    subagent_type.as_deref(),
+                    actions.as_deref(),
+                )
+            })
             .collect(),
         Step::UserTexts(regex) => items
             .iter()
@@ -507,7 +515,12 @@ fn snapshot_lists(entry: &Item) -> Option<SnapshotLists<'_>> {
     Some((snapshot, messages, calls))
 }
 
-fn tool_uses(entry: &Item, names: Option<&[Value]>, subagent_type: Option<&str>) -> Items {
+fn tool_uses(
+    entry: &Item,
+    names: Option<&[Value]>,
+    subagent_type: Option<&str>,
+    actions: Option<&[String]>,
+) -> Items {
     let Some((_, _, calls)) = snapshot_lists(entry) else {
         return Vec::new();
     };
@@ -524,7 +537,26 @@ fn tool_uses(entry: &Item, names: Option<&[Value]>, subagent_type: Option<&str>)
                     == Some(kind)
             })
         })
-        .map(|call| item(js_string(call.get("index")), Some(call.clone())))
+        .filter(|call| {
+            actions.is_none_or(|actions| {
+                call.get("action")
+                    .and_then(Value::as_str)
+                    .is_some_and(|action| actions.iter().any(|allowed| allowed == action))
+            })
+        })
+        .map(|call| {
+            let mut call = call.clone();
+            // Without `actions` the step yields the call shape it had before the fields existed,
+            // so a declaration written against that shape keeps its verdict.
+            if actions.is_none()
+                && let Some(fields) = call.as_object_mut()
+            {
+                for key in ["action", "command", "paths", "role"] {
+                    fields.remove(key);
+                }
+            }
+            item(js_string(call.get("index")), Some(call))
+        })
         .collect()
 }
 

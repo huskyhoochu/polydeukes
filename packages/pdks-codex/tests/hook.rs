@@ -883,7 +883,7 @@ mod pre_tool_use {
         // reaches the IR, and an evidence path that is not the file itself.
         assert_eq!(
             ir["session"]["toolCalls"],
-            json!([{"name": SHELL_TOOL, "args": {"command": "pwd"}}])
+            json!([{"name": SHELL_TOOL, "args": {"command": "pwd"}, "action": "shell", "command": "pwd"}])
         );
         assert_eq!(
             ir["session"]["evidencePath"],
@@ -916,7 +916,7 @@ mod pre_tool_use {
         // main session and a subagent sharing one session_id.
         assert_eq!(
             agent_ir["session"]["toolCalls"],
-            json!([{"name": SHELL_TOOL, "args": {"command": "agent-cmd"}}])
+            json!([{"name": SHELL_TOOL, "args": {"command": "agent-cmd"}, "action": "shell", "command": "agent-cmd"}])
         );
         assert_eq!(
             agent_ir["session"]["evidencePath"],
@@ -933,7 +933,7 @@ mod pre_tool_use {
         let main_ir = sandbox.ir();
         assert_eq!(
             main_ir["session"]["toolCalls"],
-            json!([{"name": SHELL_TOOL, "args": {"command": "main-cmd"}}])
+            json!([{"name": SHELL_TOOL, "args": {"command": "main-cmd"}, "action": "shell", "command": "main-cmd"}])
         );
         assert_eq!(
             main_ir["session"]["evidencePath"],
@@ -1442,6 +1442,204 @@ mod precedent_round_trip {
             assert_eq!(
                 rows[0][2], "src/next.txt",
                 "{discipline_id}: rows: {rows:?}"
+            );
+        }
+    }
+}
+
+mod session_actions {
+    use super::*;
+
+    fn record_post(sandbox: &Sandbox, tool: &str, input: Value, success: Option<bool>) {
+        let judge = sandbox.judge("exit 2");
+        let mut payload = sandbox.post(tool, input);
+        if let Some(flag) = success {
+            payload["success"] = json!(flag);
+        }
+        let output = sandbox.hook(&judge, &payload.to_string());
+        assert_recorded_silently(sandbox, &output);
+    }
+
+    fn read_session_calls(sandbox: &Sandbox) -> Vec<Value> {
+        let judge = sandbox.judge("exit 0");
+        let output = sandbox.hook(&judge, &sandbox.pre());
+        assert_eq!(output.status.code(), Some(0), "stderr: {}", err(&output));
+        assert!(sandbox.judge_ran());
+        assert_eq!(sandbox.recorded("argv"), BASE_ARGV);
+        sandbox.ir()["session"]["toolCalls"]
+            .as_array()
+            .expect("session.toolCalls is an array")
+            .clone()
+    }
+
+    #[test]
+    fn post_tool_use_jsonl_stays_unchanged_and_bash_emits_shell_action() {
+        let sandbox = Sandbox::new();
+        record_post(&sandbox, SHELL_TOOL, json!({"command": "pnpm test"}), None);
+        record_post(
+            &sandbox,
+            PATCH_TOOL,
+            json!({"command": "*** Begin Patch\n*** Add File: x.txt\n+x\n*** End Patch"}),
+            Some(true),
+        );
+
+        let disk = fs::read_to_string(sandbox.evidence()).expect("the evidence file exists");
+        let disk_lines: Vec<Value> = disk
+            .lines()
+            .map(|line| serde_json::from_str(line).expect("evidence line is JSON"))
+            .collect();
+        assert_eq!(disk_lines.len(), 2);
+        for line in &disk_lines {
+            assert_eq!(line.get("kind"), Some(&json!("tool")));
+            for field in ["action", "command", "paths", "role"] {
+                assert_eq!(
+                    line.get(field),
+                    None,
+                    "on-disk JSONL must omit {field}: {line}"
+                );
+            }
+        }
+        assert_eq!(disk_lines[0].get("succeeded"), None);
+        assert_eq!(disk_lines[1].get("succeeded"), Some(&json!(true)));
+
+        let calls = read_session_calls(&sandbox);
+        assert_eq!(calls.len(), 2);
+        assert_eq!(calls[0].get("name"), Some(&json!(SHELL_TOOL)));
+        assert_eq!(calls[0].get("args"), Some(&json!({"command": "pnpm test"})));
+        assert_eq!(calls[0].get("action"), Some(&json!("shell")));
+        assert_eq!(calls[0].get("command"), Some(&json!("pnpm test")));
+        assert_eq!(calls[0].get("paths"), None);
+        assert_eq!(calls[0].get("role"), None);
+    }
+
+    #[test]
+    fn bash_with_missing_non_string_or_empty_command_keeps_action_and_omits_command() {
+        let sandbox = Sandbox::new();
+        let inputs = [json!({}), json!({"command": 123}), json!({"command": ""})];
+        for input in &inputs {
+            record_post(&sandbox, SHELL_TOOL, input.clone(), None);
+        }
+
+        let calls = read_session_calls(&sandbox);
+        assert_eq!(calls.len(), inputs.len());
+        for (index, input) in inputs.iter().enumerate() {
+            let entry = calls.get(index).expect("call entry exists");
+            assert_eq!(entry.get("action"), Some(&json!("shell")), "input: {input}");
+            assert_eq!(
+                entry.get("command"),
+                None,
+                "Bash must omit command for {input}: {entry}"
+            );
+        }
+    }
+
+    #[test]
+    fn apply_patch_extracts_unique_paths_in_appearance_order_without_touching_disk() {
+        let sandbox = Sandbox::new();
+        let patch = concat!(
+            "*** Begin Patch\n",
+            "*** Environment ID: env-1\n",
+            "*** Add File: a/new.txt\n",
+            "+*** Add File: fake.txt\n",
+            "+*** Move to: fake2.txt\n",
+            "*** Update File: b/mod.rs\n",
+            "*** Move to: b/renamed.rs\n",
+            "@@\n",
+            "-old\n",
+            "+new\n",
+            "*** Delete File: c/old.txt\n",
+            "*** Update File: a/new.txt\n",
+            "@@\n",
+            "*** Move to: ignored-late.txt\n",
+            "+tail\n",
+            "*** End Patch",
+        );
+        for missing in [
+            "a/new.txt",
+            "b/mod.rs",
+            "b/renamed.rs",
+            "c/old.txt",
+            "fake.txt",
+            "fake2.txt",
+            "ignored-late.txt",
+        ] {
+            assert!(!sandbox.root.join(missing).exists());
+        }
+
+        record_post(&sandbox, PATCH_TOOL, json!({"command": patch}), Some(true));
+
+        let calls = read_session_calls(&sandbox);
+        assert_eq!(calls.len(), 1);
+        assert_eq!(calls[0].get("name"), Some(&json!(PATCH_TOOL)));
+        assert_eq!(calls[0].get("action"), Some(&json!("edit")));
+        assert_eq!(
+            calls[0].get("paths"),
+            Some(&json!([
+                "a/new.txt",
+                "b/mod.rs",
+                "b/renamed.rs",
+                "c/old.txt"
+            ]))
+        );
+        assert_eq!(calls[0].get("command"), None);
+        assert_eq!(calls[0].get("role"), None);
+    }
+
+    #[test]
+    fn apply_patch_with_missing_invalid_or_malformed_command_keeps_action_and_omits_paths() {
+        let sandbox = Sandbox::new();
+        let inputs = [
+            json!({}),
+            json!({"command": 123}),
+            json!({"command": ""}),
+            json!({"command": "x"}),
+            json!({"command": "*** Begin Patch\n*** Update File: a.txt\n"}),
+            json!({"command": "*** Begin Patch\n*** End Patch"}),
+            json!({"command": "*** Begin Patch\n*** Update File: a.txt\n*** Move to:   \n@@\n+x\n*** End Patch"}),
+            json!({"command": "*** Begin Patch\n*** Add File: config/schema.json\nno-plus-prefix\n*** End Patch"}),
+            json!({"command": "*** Begin Patch\n*** Delete File: c/old.txt\n*** Move to: ignored-delete.txt\n*** End Patch"}),
+            json!({"command": "*** Begin Patch\n*** Update File: a.txt\n*** End of File\n*** End Patch"}),
+        ];
+        for input in &inputs {
+            record_post(&sandbox, PATCH_TOOL, input.clone(), None);
+        }
+
+        let calls = read_session_calls(&sandbox);
+        assert_eq!(calls.len(), inputs.len());
+        for (index, input) in inputs.iter().enumerate() {
+            let entry = calls.get(index).expect("call entry exists");
+            assert_eq!(entry.get("action"), Some(&json!("edit")), "input: {input}");
+            assert_eq!(
+                entry.get("paths"),
+                None,
+                "apply_patch must omit paths for {input}: {entry}"
+            );
+        }
+    }
+
+    #[test]
+    fn unknown_tool_omits_all_normalized_action_fields() {
+        let sandbox = Sandbox::new();
+        record_post(
+            &sandbox,
+            "mcp__context7__query-docs",
+            json!({"libraryId": "/rust-lang/rust", "query": "fs"}),
+            Some(true),
+        );
+
+        let calls = read_session_calls(&sandbox);
+        assert_eq!(calls.len(), 1);
+        assert_eq!(
+            calls[0].get("name"),
+            Some(&json!("mcp__context7__query-docs"))
+        );
+        assert_eq!(calls[0].get("succeeded"), Some(&json!(true)));
+        for field in ["action", "command", "paths", "role"] {
+            assert_eq!(
+                calls[0].get(field),
+                None,
+                "unknown tool must omit {field}: {}",
+                calls[0]
             );
         }
     }
