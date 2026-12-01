@@ -1,14 +1,11 @@
-# Milestone-gated release automation — the Forgejo rendering of
-# .github/workflows/release-please.yml (original rationale in that file's header:
-# ONE release PR, merging it IS milestone gate step ③, and the annotated-tag
-# replacement).
+# Milestone-gated release automation on Forgejo (ONE release PR; merging it IS milestone gate
+# step ③, followed by replacing the lightweight tag with an annotated one).
 #
-# This workflow ends at the annotated tag. The npm upload belongs to the GitHub
-# mirror: npm trusted publishing (OIDC, provenance) is a github.com property, so
-# .github/workflows/publish.yml runs there, dispatched on the release tag once the
-# mirror has it.
+# This workflow ends at the annotated tag. Registry uploads belong to the GitHub mirror: npm
+# trusted publishing (OIDC, provenance) is a github.com property, so .github/workflows/publish.yml
+# runs there, dispatched on the release tag once the mirror has it.
 #
-# Two deliberate differences from the GitHub file:
+# Two Forgejo-specific design choices:
 #
 # 1. The action is joaquinjsb/gitea-release-please-action — a release-please port that
 #    speaks the Gitea/Forgejo API (googleapis/release-please-action calls api.github.com
@@ -16,9 +13,9 @@
 #    to this instance through the runner's own context, so release-PR bodies and
 #    CHANGELOG commit links point here rather than github.com. The port pushes the
 #    release branch over git, hence the git-username/git-password pair.
-# 2. The annotated-tag replacement survives unchanged: the port also tags through the
-#    Releases API, which records no tagger, date, or message — the same degradation the
-#    GitHub file guards against (measured 2026-07-29 on v0.2.0).
+# 2. The port tags through the Releases API, which records no tagger, date, or message — so the
+#    final step force-replaces the lightweight tag with an annotated tag carrying the same
+#    metadata shape the original GitHub workflow protected (measured 2026-07-29 on v0.2.0).
 #
 # The action is consumed from a fork of the port (huskyhoochu/…) carrying one patch: the
 # existing-release-PR lookup matches on the head ref, because Forgejo answers GitHub's
@@ -72,28 +69,23 @@ jobs:
       # owner is this instance's (b95labs) while the copy of this repository a reader can
       # open is github.com/huskyhoochu/polydeukes — this instance answers on the tailnet
       # only. No input moves the owner, so the release branch is rewritten after the port
-      # has pushed it. The port rebuilds that branch only when the release notes change
-      # (`prs_created` is false on a run that leaves the PR as it was), so the rewrite runs
-      # on every push that did not cut a release and tolerates a missing branch; it is
-      # idempotent.
-      - name: Check out the release branch
-        id: release_branch
-        if: ${{ steps.release.outputs.release_created != 'true' }}
-        continue-on-error: true
-        uses: actions/checkout@v4
-        with:
-          ref: release-please--branches--main--components--polydeukes-monorepo
-
+      # pushes it. `prs_created` stays false when an existing release PR is updated, so the
+      # rewrite runs on every push that did not cut a release; a shallow fetch of the one branch
+      # keeps it cheap, and the rewrite is idempotent, so a failed earlier run heals on the next.
       - name: Point CHANGELOG links at the readable mirror
-        if: ${{ steps.release.outputs.release_created != 'true' && steps.release_branch.outcome == 'success' }}
+        if: ${{ steps.release.outputs.release_created != 'true' }}
+        env:
+          RELEASE_BRANCH: release-please--branches--main--components--polydeukes-monorepo
         run: |
           set -euo pipefail
+          git fetch --depth=1 origin "refs/heads/$RELEASE_BRANCH" || exit 0
+          git checkout -B "$RELEASE_BRANCH" FETCH_HEAD
           sed -i 's#https://github.com/b95labs/polydeukes#https://github.com/huskyhoochu/polydeukes#g' CHANGELOG.md
           if git diff --quiet; then exit 0; fi
           git config user.name 'forgejo-actions[bot]'
           git config user.email 'forgejo-actions@noreply.gem12'
           git commit -am 'chore(main): point CHANGELOG links at the readable mirror'
-          git push origin HEAD:release-please--branches--main--components--polydeukes-monorepo
+          git push origin "HEAD:refs/heads/$RELEASE_BRANCH"
 
       # Only runs on the push that merges a release PR; every other push stops above.
       - name: Check out for tag annotation

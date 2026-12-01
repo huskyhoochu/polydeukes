@@ -48,7 +48,8 @@ PRD that creates a package lists every item below as an acceptance criterion.
 
 A `members` entry in the root `Cargo.toml` (the workspace's `cargo fmt` and `clippy` steps then
 reach it), a `toml` entry in `release-please-config.json` `extra-files` (`$.package.version` of its
-`Cargo.toml`), a `cargo test -p <crate>` step in `.forgejo/workflows/ci.yml` after the build, and a
+`Cargo.toml`), test execution in `.forgejo/workflows/ci.yml`'s `rust` job
+(`scripts/run-rust-tests-parallel.mjs` for executable crates or `cargo test -p <crate>`), and a
 crates.io trusted publisher (repository `huskyhoochu/polydeukes`, workflow `publish.yml`) on the
 crate's settings page. The publisher can only be registered once the crate exists, so the first
 version is published by hand from the tagged tree with a `publish-new` token.

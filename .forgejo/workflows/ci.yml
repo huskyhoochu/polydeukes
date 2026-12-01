@@ -1,73 +1,124 @@
-# PR-time test gate — the Forgejo rendering of .github/workflows/ci.yml (same gate
-# sequence as publish.yml minus the upload; original rationale in that file's header).
+# PR-time test gate for Forgejo Actions.
 #
-# Two deliberate differences from the GitHub file. `runs-on: node-26` is this
-# instance's registered runner label (Node 26 preinstalled; setup-node only installs the
-# Node 24 that the last step runs the SDK contract on, the lowest Node sdk-ts supports).
-# pnpm comes from corepack reading the root manifest's pinned `packageManager` — the same
-# single source pnpm/action-setup reads on the GitHub side.
+# Runs as two parallel jobs matching this instance's `capacity: 2` self-hosted runner on
+# `runs-on: node-26` (Node 26 preinstalled; setup-node only installs Node 24 for the final
+# minimum-Node SDK contract check). pnpm is installed directly from the root manifest's pinned
+# `packageManager`.
 #
-# Forgejo reads workflows from the first directory it finds among .forgejo/, .gitea/,
-# and .github/ — this directory existing is what keeps the GitHub files from being
-# picked up here (they name a runner label this instance does not have).
+# Forgejo reads workflows from the first directory it finds among .forgejo/, .gitea/, and
+# .github/ — this directory existing is what keeps the GitHub files from being picked up here.
 name: test
 
 on:
   pull_request:
 
 jobs:
-  test:
+  rust:
     runs-on: node-26
-    env:
-      COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
     steps:
       - uses: actions/checkout@v4
-
-      # Node 25 and later no longer bundle corepack, so it is installed from npm first.
-      - run: npm install --global corepack && corepack enable
-
-      - run: pnpm install --frozen-lockfile
-
-      - run: pnpm turbo run build
-
-      - run: pnpm -r typecheck
-
-      - run: node packages/sdk-ts/scripts/generate-types.mjs --check
-
-      # A minimal stable toolchain is installed when the runner has no rustup, which the
-      # cargo build below and the clippy and rustfmt steps need.
-      - name: Install Rust when absent
-        run: |
-          command -v rustup >/dev/null || curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
-          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
-
-      # Built before the tests: the end-to-end tests of sdk-ts (`pnpm -r test`) and of the
-      # Rust SDK, and the Python and SDK-contract checks below, spawn target/debug/pdks.
-      - run: cargo build -p pdks -p pdks-memory
-
-      - run: pnpm -r test
 
       - run: node scripts/check-docs.mjs
 
       - run: node scripts/verify-recipes.mjs
 
-      # The Rust SDK is not a pnpm package, so `pnpm -r test` does not reach it.
+      - name: Cache Cargo registry
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+          key: cargo-registry-rust-${{ hashFiles('Cargo.lock') }}
+          restore-keys: |
+            cargo-registry-rust-
+
+      # A minimal stable toolchain with rustfmt and clippy is installed when the runner has no
+      # rustup; otherwise only the components missing from a preinstalled toolchain are added.
+      - name: Install Rust when absent
+        run: |
+          set -euo pipefail
+          if command -v rustup >/dev/null; then
+            rustup component add rustfmt clippy
+          else
+            curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal -c rustfmt -c clippy
+          fi
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+
+      - run: cargo fmt --all --check
+
+      - run: cargo clippy --workspace --all-targets -- -D warnings
+
+      # Compiles the four executable crates' test targets once, then runs all produced binaries
+      # concurrently so Cargo's package lock and independent timers do not stack serially.
+      - name: Run Rust executable crate tests in parallel
+        run: node scripts/run-rust-tests-parallel.mjs
+
+      # polydeukes-sdk is a library crate with doc-tests and spawns target/debug/pdks built above.
       - run: cargo test -p polydeukes-sdk
+
+  sdks-and-docs:
+    runs-on: node-26
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache pnpm store
+        uses: actions/cache@v4
+        with:
+          path: ~/.local/share/pnpm/store
+          key: pnpm-store-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: |
+            pnpm-store-
+
+      - name: Cache Cargo registry
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+          key: cargo-registry-sdks-${{ hashFiles('Cargo.lock') }}
+          restore-keys: |
+            cargo-registry-sdks-
+
+      - name: Cache uv packages and Python interpreters
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/uv
+            ~/.local/share/uv/python
+          key: uv-v1-${{ hashFiles('packages/sdk-python/uv.lock') }}
+          restore-keys: |
+            uv-v1-
+
+      - name: Install pinned pnpm when absent
+        run: |
+          set -euo pipefail
+          SPEC="$(node -p 'require("./package.json").packageManager.split("+")[0]')"
+          VERSION="${SPEC#pnpm@}"
+          [ "$(pnpm --version 2>/dev/null || true)" = "$VERSION" ] || npm install --global "$SPEC"
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm -r --if-present typecheck
+
+      - run: pnpm turbo run build
+
+      - name: Install Rust when absent
+        run: |
+          set -euo pipefail
+          command -v rustup >/dev/null || curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+
+      # Built before the tests: the end-to-end tests of sdk-ts (`pnpm -r test`) and the Python
+      # and SDK-contract checks below spawn target/debug/pdks (and pdks-memory via PATH).
+      - run: cargo build -p pdks -p pdks-memory
+
+      - run: pnpm -r test
 
       - uses: https://github.com/astral-sh/setup-uv@v10.3.0
         with:
           version: "0.13.1"
-
-      - run: rustup component add rustfmt clippy
-      - run: cargo fmt --all --check
-      - run: cargo clippy --workspace --all-targets -- -D warnings
-
-      # `cargo test -p pdks` runs every conformance/covenant case through
-      # scripts/verify-covenant-fixtures.mjs.
-      - run: cargo test -p pdks
-      - run: cargo test -p pdks-claude-code
-      - run: cargo test -p pdks-codex
-      - run: cargo test -p pdks-memory
 
       - run: uv sync --project packages/sdk-python --locked --python 3.14
 
@@ -82,9 +133,9 @@ jobs:
           --executable "$PWD/target/debug/pdks"
           --python 3.12 --python 3.14 --python 3.15
 
-      - name: Compare the three SDK process contracts
-        run: node scripts/verify-sdk-contract.mjs --executable "$PWD/target/debug/pdks"
-
+      # Runs generate-types.mjs --check, then verify-sdk-contract.mjs on Node 26 against the packed
+      # @polydeukes/sdk-ts tarball and unpacked polydeukes-sdk crate alongside the workspace Python
+      # SDK.
       - name: Verify isolated SDK distributions and TypeScript consumer types
         run: node scripts/verify-sdk-distributions.mjs --executable "$PWD/target/debug/pdks"
 

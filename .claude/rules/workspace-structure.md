@@ -120,10 +120,12 @@ hook runs without Node and the registration keeps working after an npm or pnpm u
 job runs after `rust-executables` and `release-assets` on `macos-latest`, `ubuntu-latest` and
 `ubuntu-24.04-arm`, sets up pnpm with `pnpm/action-setup`, downloads the archives from the tag's
 GitHub Release, packs the four packages and runs `scripts/verify-npm-packages.mjs`, which installs
-them into a fresh npm consumer and a fresh pnpm consumer and runs them. The `publish-npm-binaries`
-job runs after `npm-packages`, packs them from the same Release archives and runs
-`npm publish --provenance --access public` for each version the registry does not have, through npm
-trusted publishing registered for all four names.
+them into a fresh npm consumer and a fresh pnpm consumer and runs them. Its `ubuntu-latest` leg
+packs the four verified directories into `.tgz` tarballs (keeping POSIX execute bits across artifact
+transfer) and uploads them as the `npm-packages` artifact. The `publish-npm-binaries` job runs after
+`npm-packages`, downloads the `npm-packages` artifact and runs
+`npm publish --provenance --access public` on each missing version's tarball, through npm trusted
+publishing registered for all four names.
 
 `scripts/homebrew-formulae.mjs <version> <assets.json> <out-dir>` writes the four formulae of the
 tap `huskyhoochu/homebrew-polydeukes` (`pdks`, `pdks-claude-code`, `pdks-codex`, `pdks-memory`) from

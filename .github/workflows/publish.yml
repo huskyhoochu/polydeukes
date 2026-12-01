@@ -39,7 +39,7 @@ permissions:
 
 jobs:
   publish:
-    if: ${{ !inputs.python_only }}
+    needs: rust-executables
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -58,6 +58,11 @@ jobs:
         with:
           node-version: 26
 
+      - uses: actions/download-artifact@v8
+        with:
+          name: rust-x86_64-unknown-linux-musl
+          path: ${{ runner.temp }}/archive
+
       # Refuse a tree that is not exactly a release tag: a dispatch from a branch HEAD
       # would upload unreleased commits under the released version, and provenance would
       # sign the mismatch (PR #49 review).
@@ -67,34 +72,39 @@ jobs:
           TAG="$(git describe --tags --exact-match)"
           test "$TAG" = "v$(node -p 'require("./package.json").version')"
 
-      - run: pnpm install --frozen-lockfile
-
-      - run: pnpm turbo run build
-
-      - run: pnpm -r typecheck
-
-      # The end-to-end tests of sdk-ts spawn target/debug/pdks.
-      - run: cargo build -p pdks
-
-      # The documentation site is not published from here; CI runs its tests.
-      - run: pnpm -r --filter '!@polydeukes/documentation' test
-
+      # Commits made straight to main skip PR CI, so the tagged tree's docs are checked here.
       - run: node scripts/check-docs.mjs
 
       - run: node scripts/verify-recipes.mjs
 
+      - name: Unpack the executable
+        run: |
+          set -euo pipefail
+          VERSION="$(node -p 'require("./package.json").version')"
+          STEM="pdks-x86_64-unknown-linux-musl-v$VERSION"
+          tar -xzf "$RUNNER_TEMP/archive/$STEM.tar.gz" -C "$RUNNER_TEMP/archive"
+          echo "POLYDEUKES_E2E_PDKS=$RUNNER_TEMP/archive/$STEM/pdks" >> "$GITHUB_ENV"
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm -F @polydeukes/sdk-ts build
+
+      - run: pnpm -F @polydeukes/sdk-ts typecheck
+
+      - run: pnpm -F @polydeukes/sdk-ts test
+
       - run: pnpm -r publish --provenance --access public --no-git-checks
 
-  # The Rust SDK goes to crates.io from the same tag, and only after the npm upload above
-  # succeeded: a crates.io version cannot be taken back, and the crate is useless without the
-  # `polydeukes` it spawns.
+  # The Rust SDK goes to crates.io from the same tag after the release executables are built and
+  # tested across all targets: a crates.io version cannot be taken back, and the crate tests
+  # against the Linux x86_64 musl `pdks` executable produced by `rust-executables`.
   # Auth is crates.io trusted publishing: the crate's settings page names this repo and this
   # workflow file, and the action trades the job's OIDC token for a short-lived registry
   # token it revokes when the job ends. A crate that does not exist yet has no settings page,
   # so its first version is published by hand. crates.io refuses a version that is already
   # there, so the upload is skipped when the registry has it — a re-run publishes nothing twice.
   publish-crate:
-    needs: publish
+    needs: rust-executables
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -105,14 +115,24 @@ jobs:
         with:
           node-version: 26
 
+      - uses: actions/download-artifact@v8
+        with:
+          name: rust-x86_64-unknown-linux-musl
+          path: ${{ runner.temp }}/archive
+
       - name: Verify HEAD is exactly the tagged release
         run: |
           set -euo pipefail
           TAG="$(git describe --tags --exact-match)"
           test "$TAG" = "v$(node -p 'require("./package.json").version')"
 
-      # The crate's end-to-end test spawns the built `pdks`.
-      - run: cargo build -p pdks
+      - name: Unpack the executable
+        run: |
+          set -euo pipefail
+          VERSION="$(node -p 'require("./package.json").version')"
+          STEM="pdks-x86_64-unknown-linux-musl-v$VERSION"
+          tar -xzf "$RUNNER_TEMP/archive/$STEM.tar.gz" -C "$RUNNER_TEMP/archive"
+          echo "POLYDEUKES_E2E_PDKS=$RUNNER_TEMP/archive/$STEM/pdks" >> "$GITHUB_ENV"
 
       - run: cargo test -p polydeukes-sdk
 
@@ -186,7 +206,7 @@ jobs:
             scripts/pack-rust-executable.sh "$name" "$TARGET" "$VERSION" "target/$TARGET/release/$name" "$RUNNER_TEMP/rust"
           done
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: rust-${{ matrix.target }}
           path: ${{ runner.temp }}/rust/*
@@ -259,7 +279,7 @@ jobs:
         run: gh release download "$GITHUB_REF_NAME" --pattern '*.tar.gz' --dir archives
 
       # The Release must hold exactly the archives this run built and tested.
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: rust-*
           path: built
@@ -270,6 +290,24 @@ jobs:
       - run: node scripts/pack-npm-packages.mjs archives "$(node -p 'require("./package.json").version')" "$RUNNER_TEMP/npm"
 
       - run: node scripts/verify-npm-packages.mjs "$RUNNER_TEMP/npm"
+
+      # Pack into .tgz before uploading so POSIX execute bits on the bundled binaries survive
+      # GitHub artifact zipping across jobs.
+      - if: matrix.runner == 'ubuntu-latest'
+        name: Pack verified npm tarballs
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/npm-tarballs"
+          for dir in "$RUNNER_TEMP"/npm/*; do
+            npm pack "$dir" --pack-destination "$RUNNER_TEMP/npm-tarballs"
+          done
+
+      - if: matrix.runner == 'ubuntu-latest'
+        uses: actions/upload-artifact@v7
+        with:
+          name: npm-packages
+          path: ${{ runner.temp }}/npm-tarballs/*.tgz
+          if-no-files-found: error
 
   # Auth is npm trusted publishing (OIDC), registered for all four names. The upload is skipped
   # for a version the registry already has, so a re-run publishes only what is missing.
@@ -283,33 +321,25 @@ jobs:
         with:
           node-version: 26
 
-      - name: Download the Release archives
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: gh release download "$GITHUB_REF_NAME" --pattern '*.tar.gz' --dir archives
-
-      # The Release must hold exactly the archives this run built and tested.
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
-          pattern: rust-*
-          path: built
-          merge-multiple: true
-
-      - run: diff -r built archives
-
-      - run: node scripts/pack-npm-packages.mjs archives "$(node -p 'require("./package.json").version')" "$RUNNER_TEMP/npm"
+          name: npm-packages
+          path: ${{ runner.temp }}/npm-tarballs
 
       - name: Publish the versions the registry does not have yet
         run: |
           set -euo pipefail
-          for dir in "$RUNNER_TEMP"/npm/*; do
-            NAME="$(node -p "require('$dir/package.json').name")"
-            VERSION="$(node -p "require('$dir/package.json').version")"
+          shopt -s nullglob
+          tarballs=("$RUNNER_TEMP"/npm-tarballs/*.tgz)
+          test "${#tarballs[@]}" -eq 4
+          for tgz in "${tarballs[@]}"; do
+            PKG_JSON="$(tar -xOf "$tgz" package/package.json)"
+            NAME="$(printf '%s' "$PKG_JSON" | node -p 'JSON.parse(require("fs").readFileSync(0, "utf8")).name')"
+            VERSION="$(printf '%s' "$PKG_JSON" | node -p 'JSON.parse(require("fs").readFileSync(0, "utf8")).version')"
             STATUS="$(curl --retry 3 -sS -o /dev/null -w '%{http_code}' "https://registry.npmjs.org/$NAME/$VERSION")"
             case "$STATUS" in
               200) ;;
-              404) npm publish --provenance --access public "$dir" ;;
+              404) npm publish --provenance --access public "$tgz" ;;
               *) echo "Unexpected npm registry status $STATUS for $NAME" >&2; exit 1 ;;
             esac
           done
@@ -350,7 +380,7 @@ jobs:
       # The tap gets the files this job verified, not ones written again from a Release that a
       # later run may have replaced.
       - if: runner.os == 'Linux'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: homebrew-formulae
           path: ${{ runner.temp }}/formula/*.rb
@@ -372,7 +402,7 @@ jobs:
         with:
           node-version: 26
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: homebrew-formulae
           path: ${{ runner.temp }}/formula
@@ -428,7 +458,7 @@ jobs:
         run: gh release download "$GITHUB_REF_NAME" --pattern '*.tar.gz' --dir archives
 
       # The Release must hold exactly the archives this run built and tested.
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: rust-*
           path: built
@@ -443,7 +473,7 @@ jobs:
       # The same archives give byte-identical wheels on every leg, so the wheels this leg built
       # are the ones each platform verified.
       - if: matrix.runner == 'ubuntu-latest'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: pypi-wheels
           path: pypi-wheels/*.whl
@@ -459,7 +489,7 @@ jobs:
       contents: read
       id-token: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: pypi-wheels
           path: pypi-wheels
@@ -469,9 +499,11 @@ jobs:
           packages-dir: pypi-wheels/
           skip-existing: true
 
+  # `publish` uploads only `@polydeukes/sdk-ts` (not `pdks`), so `rust-executables` is the full
+  # release gate for `polydeukes-sdk` on PyPI.
   publish-python:
-    needs: [publish, rust-executables]
-    if: ${{ !cancelled() && ((needs.publish.result == 'success' && needs.rust-executables.result == 'success') || inputs.python_only) }}
+    needs: rust-executables
+    if: ${{ !cancelled() && (needs.rust-executables.result == 'success' || inputs.python_only) }}
     runs-on: ubuntu-latest
     environment: pypi
     permissions:
@@ -490,7 +522,7 @@ jobs:
         with:
           version: "0.13.1"
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         if: ${{ !inputs.python_only }}
         with:
           name: rust-x86_64-unknown-linux-musl
@@ -572,8 +604,9 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
+          pattern: rust-*
           path: assets
           merge-multiple: true
 
