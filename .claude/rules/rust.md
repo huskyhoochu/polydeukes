@@ -85,7 +85,12 @@ The one exception is the vendored `packages/pdks-memory/src/garu/` module, silen
 
 ## Shape of the code
 
-- No `async`, no threads, no `Rc`/`Arc`: one process judges one input and exits.
+- No `async`, no `Rc`/`Arc`, and no threads in `packages/pdks` or `packages/pdks-memory`: one
+  process judges one input and exits. Adapter crates (`packages/pdks-claude-code`,
+  `packages/pdks-codex`) may spawn one bounded reader thread via `std::thread::Builder::new().spawn`
+  solely to drain a child `pdks` process's `stderr` pipe inside the communication deadline (matching
+  `sdk-rust`), because `-Dunsafe_code` precludes raw non-blocking pipe syscalls in std Rust and
+  temp-file redirection adds filesystem failure modes on every hook call.
 - No trait with a single implementation, no builder for a struct literal, no module object for test
   injection.
 - `enum` instead of a `bool` parameter whose meaning is not obvious at the call site; named fields

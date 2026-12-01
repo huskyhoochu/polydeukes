@@ -3,7 +3,8 @@
 use std::io::{Read, Write};
 use std::path::Path;
 use std::process::{Child, Command, ExitCode, ExitStatus, Stdio};
-use std::thread::sleep;
+use std::sync::mpsc::{self, RecvTimeoutError};
+use std::thread::{self, sleep};
 use std::time::{Duration, Instant};
 
 use serde_json::json;
@@ -12,6 +13,15 @@ use crate::translate::translate;
 
 const DEADLINE: Duration = Duration::from_secs(10);
 const POLL: Duration = Duration::from_millis(5);
+
+fn write_stderr(text: &str) {
+    let mut stderr = std::io::stderr().lock();
+    #[expect(
+        clippy::let_underscore_must_use,
+        reason = "stderr delivery is best-effort; a closed or failing sink must not panic with exit 101"
+    )]
+    let _ = writeln!(stderr, "{text}");
+}
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Input {
@@ -43,7 +53,7 @@ pub fn run(root: &Path, pdks: &Path) -> ExitCode {
     match judge(pdks, root, &document, input) {
         Answer::Passed => ExitCode::SUCCESS,
         Answer::Advised(advice) => {
-            eprintln!("{advice}");
+            write_stderr(&advice);
             let payload = json!({
                 "hookSpecificOutput": {
                     "hookEventName": "PreToolUse",
@@ -59,12 +69,12 @@ pub fn run(root: &Path, pdks: &Path) -> ExitCode {
             ExitCode::SUCCESS
         }
         Answer::FailOpen(notice) => {
-            eprintln!("{notice}");
+            write_stderr(&notice);
             ExitCode::SUCCESS
         }
         Answer::Blocked(reason) => {
             if !reason.is_empty() {
-                eprintln!("{reason}");
+                write_stderr(&reason);
             }
             ExitCode::from(2)
         }
@@ -101,23 +111,55 @@ fn judge(pdks: &Path, root: &Path, document: &str, input: Input) -> Answer {
             ));
         }
     };
+    let started = Instant::now();
+    let (tx, rx) = mpsc::channel();
+    // Drain stderr concurrently so output past the OS pipe buffer cannot stall the child before
+    // exit; the reader detaches on timeout so a descendant keeping stderr open cannot extend it.
+    let mut stderr = if let Some(mut pipe) = child.stderr.take() {
+        if let Err(error) = thread::Builder::new().spawn(move || {
+            let mut bytes = Vec::new();
+            pipe.read_to_end(&mut bytes).ok();
+            tx.send(bytes).ok();
+        }) {
+            return stop(child, &error.to_string());
+        }
+        None
+    } else {
+        drop(tx);
+        Some(Vec::new())
+    };
     if let Some(mut stdin) = child.stdin.take() {
         // A judge that exits before reading closes the pipe; its status still decides.
         stdin.write_all(document.as_bytes()).ok();
     }
-    let started = Instant::now();
-    let status = loop {
-        match child.try_wait() {
-            Ok(Some(status)) => break status,
-            Ok(None) if started.elapsed() < DEADLINE => sleep(POLL),
-            Ok(None) => return stop(child, "process communication deadline timed out"),
-            Err(error) => return stop(child, &error.to_string()),
+    let mut status = None;
+    let (status, stderr) = loop {
+        let remaining = DEADLINE.saturating_sub(started.elapsed());
+        if remaining.is_zero() {
+            return stop(child, "process communication deadline timed out");
+        }
+        if status.is_none() {
+            match child.try_wait() {
+                Ok(next) => status = next,
+                Err(error) => return stop(child, &error.to_string()),
+            }
+        }
+        if let Some(exit_status) = status
+            && let Some(bytes) = stderr.take()
+        {
+            break (exit_status, bytes);
+        }
+        let wait = remaining.min(POLL);
+        if stderr.is_none() {
+            match rx.recv_timeout(wait) {
+                Ok(bytes) => stderr = Some(bytes),
+                Err(RecvTimeoutError::Timeout) => {}
+                Err(RecvTimeoutError::Disconnected) => stderr = Some(Vec::new()),
+            }
+        } else {
+            sleep(wait);
         }
     };
-    let mut stderr = Vec::new();
-    if let Some(mut pipe) = child.stderr.take() {
-        pipe.read_to_end(&mut stderr).ok();
-    }
     let stderr = String::from_utf8_lossy(&stderr).trim_end().to_owned();
     match status.code() {
         Some(0) if stderr.trim().is_empty() => Answer::Passed,

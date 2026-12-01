@@ -408,6 +408,97 @@ mod payload_extremes {
         assert_eq!(output.status.code(), Some(2), "stderr: {}", err(&output));
         assert!(err(&output).contains("early"), "stderr: {}", err(&output));
     }
+
+    fn large_stderr_payload() -> String {
+        let chunk = "diagnostic-line-0123456789abcdef0123456789abcdef\n";
+        let half = 100_000 / chunk.len() + 1;
+        let mut text = String::from("BEGIN_LARGE_STDERR\n");
+        for _ in 0..half {
+            text.push_str(chunk);
+        }
+        text.push_str("MIDDLE_LARGE_STDERR\n");
+        for _ in 0..half {
+            text.push_str(chunk);
+        }
+        text.push_str("END_LARGE_STDERR\n");
+        text
+    }
+
+    #[test]
+    fn a_judge_emitting_large_stderr_and_exiting_0_relays_all_bytes_within_deadline() {
+        let sandbox = Sandbox::new();
+        let payload_text = large_stderr_payload();
+        assert!(payload_text.len() >= 192 * 1024);
+        let stderr_file = sandbox.dir.join("large_stderr.txt");
+        fs::write(&stderr_file, &payload_text).expect("the stderr fixture file is writable");
+        let judge = sandbox.judge(&format!("cat '{}' >&2\nexit 0", stderr_file.display()));
+        let started = Instant::now();
+        let output = sandbox.hook(&judge, &sandbox.payload());
+        let expected = payload_text.trim_end();
+        // Catches: waiting for child exit before draining stderr, which deadlocks once the judge
+        // writes past the OS pipe buffer and causes a spurious timeout exit 2, or truncating the
+        // relayed stderr or additionalContext JSON.
+        assert!(started.elapsed() < Duration::from_secs(8));
+        assert_eq!(output.status.code(), Some(0), "stderr: {}", err(&output));
+        assert_eq!(err(&output).trim_end(), expected);
+        let stdout = out(&output);
+        assert!(
+            stdout.ends_with('\n'),
+            "stdout must end with a newline: {stdout:?}"
+        );
+        let line = stdout.trim_end_matches('\n');
+        assert!(
+            !line.contains('\n'),
+            "stdout must be a single JSON line: {stdout:?}"
+        );
+        let parsed: Value = serde_json::from_str(line).expect("stdout is valid JSON");
+        assert_eq!(
+            parsed,
+            json!({
+                "hookSpecificOutput": {
+                    "hookEventName": "PreToolUse",
+                    "additionalContext": expected,
+                }
+            })
+        );
+    }
+
+    #[test]
+    fn a_judge_emitting_large_stderr_and_exiting_2_relays_all_bytes_within_deadline() {
+        let sandbox = Sandbox::new();
+        let payload_text = large_stderr_payload();
+        assert!(payload_text.len() >= 192 * 1024);
+        let stderr_file = sandbox.dir.join("large_stderr.txt");
+        fs::write(&stderr_file, &payload_text).expect("the stderr fixture file is writable");
+        let judge = sandbox.judge(&format!("cat '{}' >&2\nexit 2", stderr_file.display()));
+        let started = Instant::now();
+        let output = sandbox.hook(&judge, &sandbox.payload());
+        let expected = payload_text.trim_end();
+        // Catches: pipe-buffer deadlock on a blocking judge emitting >128 KiB on stderr,
+        // replacing the judge's reason with a timeout message, or emitting stdout on exit 2.
+        assert!(started.elapsed() < Duration::from_secs(8));
+        assert_eq!(output.status.code(), Some(2), "stderr: {}", err(&output));
+        assert_eq!(err(&output).trim_end(), expected);
+        assert_eq!(out(&output), "");
+    }
+
+    #[test]
+    fn a_grandchild_holding_stderr_open_after_child_exit_still_hits_the_deadline() {
+        let sandbox = Sandbox::new();
+        let judge = sandbox.script("lingering", "sleep 15 </dev/null >/dev/null &\nexit 0");
+        let started = Instant::now();
+        let output = sandbox.hook(&judge, &sandbox.payload());
+        // Catches: blocking on stderr EOF outside the deadline loop when a grandchild keeps the
+        // stderr pipe open after the direct judge exits.
+        assert!(started.elapsed() < Duration::from_secs(13));
+        assert_eq!(output.status.code(), Some(2), "stderr: {}", err(&output));
+        assert!(
+            err(&output).contains("process communication deadline timed out"),
+            "stderr: {}",
+            err(&output)
+        );
+        assert_eq!(out(&output), "");
+    }
 }
 
 mod other_events {

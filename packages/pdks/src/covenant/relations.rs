@@ -3,6 +3,8 @@
 //! extraction supplied them. `empty`, `subset` and `ordered` are written directly; the other
 //! four are expansions over them.
 
+use std::collections::HashSet;
+
 use serde_json::Value;
 
 use super::extract::{Extractor, Item, Problem, canonical, comparator, js_string};
@@ -34,7 +36,7 @@ fn witness(entry: &Item) -> Witness {
 
 /// The `of` items whose value occurs nowhere in `within`, duplicates kept.
 fn subset(of: &[Item], within: &[Item]) -> Vec<Witness> {
-    let present: Vec<String> = within
+    let present: HashSet<String> = within
         .iter()
         .map(|entry| canonical(entry.value.as_ref()))
         .collect();
