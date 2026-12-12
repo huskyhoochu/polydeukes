@@ -18,14 +18,18 @@ Without an input-mode flag, stdin is the covenant input IR — the JSON document
 repository input schema (`toolCalls`, `subagentSpawns`, `userMessages`, and the two optional keys a
 host adds: `tools`, its tool roster, and `session`, the evidence a live agent session carries). With
 `--diff`, stdin is a unified diff and the command translates it into that IR first. `--enforce` is
-the observer's posture for the run and defaults to `advise`: every break lands as a row and exit 0.
-`--enforce block` makes a protected path or an entry set to `enforce: block` exit 2.
+the observer's posture for the run and defaults to `advise`: judged breaks normally land as rows and
+exit 0. `--enforce block` makes a protected path or an entry set to `enforce: block` exit 2.
 `--config-layer` names a [config layer](../configuration/index.md#config-layer) whose discipline
 lists are judged alongside the project's config; a relative path resolves against the working
 directory. `--telemetry-path` names the file this run's rows are appended to, ahead of
 `POLYDEUKES_TELEMETRY_PATH` and the config's `telemetry.logPath`. Each flag at most once, in any
 order, and a flag's value may not be empty or start with `--`; any other argument is a usage error.
 stdin is read to EOF.
+
+A session edit of the [delegated file](../configuration/index.md#delegation) is validated before
+judgment. A missing or invalid replacement exits 2 even with `--enforce advise`. A diff carries
+changed lines, so the loader reads the working tree for that surface.
 
 `--input-failure` lets an adapter report why it could not produce an observation. stdin is a JSON
 object with a non-empty string `reason`, such as `{"reason":"payload must be an object"}`. The

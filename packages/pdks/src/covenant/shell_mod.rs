@@ -4,10 +4,10 @@
 
 use super::bash_line::{SimpleCommand, Tokenized};
 use super::dispatch::{Judge, Registration, ShellCall};
-use super::mention::untokenizable_line_candidates;
-use super::mutation_rules::detect;
+use super::mention::{path_matches_protected, untokenizable_line_candidates};
+use super::mutation_rules::{delegated_writes, detect};
 use super::run_covenant::Judgment;
-use super::shell_path::{mentions_shell_path, shell_word_cwd};
+use super::shell_path::{mentions_shell_path, shell_path, shell_word_cwd};
 use super::transcript_mod::Transcript;
 
 /// What a shell line is compared with.
@@ -197,6 +197,34 @@ pub fn judge(
     let target = Target::Protected(protected_paths);
     let hit = judge_shell(&shell.lines, &target, cwd)?;
     Some((hit.entry.to_string(), Judgment::Broken(hit.reason)))
+}
+
+/// A delegated path may be mentioned freely. Only the detector's write operands
+/// need a full replacement that a shell call cannot provide.
+pub fn delegated_write(
+    shell: &ShellCall,
+    path: &str,
+    cwd: Option<&str>,
+    root: &str,
+) -> Option<Judgment> {
+    for found in shell
+        .lines
+        .iter()
+        .flat_map(|line| &line.commands)
+        .flat_map(delegated_writes)
+    {
+        let joined = shell_path(found.path, cwd);
+        if path_matches_protected(found.path, path)
+            || path_matches_protected(&joined, path)
+            || joined.starts_with('/') && path_matches_protected(&joined, &format!("{root}/{path}"))
+        {
+            return Some(Judgment::Broken(format!(
+                "{} targets delegated file {path} without a validated result",
+                found.rule
+            )));
+        }
+    }
+    None
 }
 
 pub fn registration(protected_paths: Vec<String>) -> Registration {

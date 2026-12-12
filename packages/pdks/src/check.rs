@@ -3,7 +3,7 @@
 //! The stages run in this order: settle the telemetry path and load the config, read the
 //! input, refuse a shape the judge cannot read, compare the protected state against the
 //! last baseline (session input only), judge every tool call, re-establish the baseline.
-//! A stage that cannot proceed fails closed with one `blocked` row.
+//! A stage that cannot proceed fails closed with one `blocked` row unless the destination conflicts with config.
 
 use std::collections::HashMap;
 use std::env;
@@ -17,7 +17,7 @@ use crate::baseline;
 use crate::core::config::{Config, DEFAULT_TELEMETRY_LOG_PATH, Entry, Surface, Witness};
 use crate::core::declaration::Binding;
 use crate::core::exit_codes::Exit;
-use crate::core::protocol::{Input, parse_input};
+use crate::core::protocol::{Input, ToolCall, parse_input};
 use crate::core::telemetry::{self, Event, iso_utc};
 use crate::core::transcript::{UserMessage, user_messages};
 use crate::covenant::discipline::{
@@ -25,13 +25,12 @@ use crate::covenant::discipline::{
 };
 use crate::covenant::dispatch::{Context, Registration, dispatch};
 use crate::covenant::extract::normalize;
+use crate::covenant::mention::mentions_path;
 use crate::covenant::run_covenant::{Attendance, Enforce, Verdict};
 use crate::covenant::ttl_witness::{TtlSpec, Valve, witness_expired_at};
 use crate::covenant::{self_mod, shell_mod, transcript_mod};
 use crate::diff::{self, STAGED_DELETE, STAGED_WRITE};
-use crate::load_config::{
-    LayerSource, discover_config_path, parse_config_source, parse_layer_source,
-};
+use crate::load_config::{self, Broken, LayerSource, discover_config_path};
 
 pub(crate) const TELEMETRY_ENV: &str = "POLYDEUKES_TELEMETRY_PATH";
 
@@ -52,27 +51,38 @@ pub struct CheckSpec<'a> {
     pub telemetry_path: Option<&'a Path>,
 }
 
-/// Where a config load stopped, which decides what can be said about repairing it.
-enum Stage {
-    Discovery,
-    Read,
-    Parse {
-        config_path: String,
-        source: String,
-        layer: Option<LayerSource>,
-    },
+struct Sources {
+    policy: LayerSource,
+    layer: Option<LayerSource>,
+}
+
+impl Sources {
+    fn load(
+        &self,
+        root: &Path,
+        post: Option<&str>,
+    ) -> Result<load_config::Loaded, load_config::Fault> {
+        load_config::load(
+            root,
+            &self.policy.source,
+            &self.policy.path,
+            self.layer.as_ref(),
+            post,
+        )
+    }
 }
 
 struct LoadFailure {
     error: String,
-    telemetry_path: PathBuf,
-    stage: Stage,
+    declared: Option<String>,
+    repair: Option<(Sources, Broken)>,
 }
 
 struct Settled {
     telemetry_path: PathBuf,
     config: Config,
-    config_path: String,
+    files: Sources,
+    delegated: Option<LayerSource>,
 }
 
 struct Tools {
@@ -124,58 +134,129 @@ fn telemetry_path(spec: &CheckSpec, log_path: &str) -> PathBuf {
         .unwrap_or_else(|| resolve_from(spec.root, log_path))
 }
 
-/// The provisional path is settled before the load so a config that never loads still has
-/// somewhere to write its blocked row.
-fn settle_config(spec: &CheckSpec) -> Result<Settled, Box<LoadFailure>> {
-    let provisional = telemetry_path(spec, DEFAULT_TELEMETRY_LOG_PATH);
-    let failure = |error: String, stage: Stage| {
-        Box::new(LoadFailure {
-            error,
-            telemetry_path: provisional.clone(),
-            stage,
-        })
-    };
-
-    let config_path =
-        discover_config_path(spec.root).map_err(|error| failure(error, Stage::Discovery))?;
-    let source = match fs::read(spec.root.join(&config_path)) {
-        Ok(bytes) => String::from_utf8_lossy(&bytes).into_owned(),
-        Err(error) => return Err(failure(error.to_string(), Stage::Read)),
-    };
-    let layer = match spec.config_layer {
-        Some(layer_path) => {
-            let path = resolve_from(spec.root, layer_path);
-            match fs::read(&path) {
-                Ok(bytes) => Some(LayerSource {
-                    source: String::from_utf8_lossy(&bytes).into_owned(),
-                    path: path.to_string_lossy().into_owned(),
-                }),
-                Err(error) => {
-                    let stage = Stage::Parse {
-                        config_path,
-                        source,
-                        layer: None,
-                    };
-                    return Err(failure(error.to_string(), stage));
+// Resolve links before subsequent ".." components, including links to a file
+// that append would create. canonicalize alone requires the final file to exist.
+fn destination(path: &Path, links: &mut usize, parents: &mut Vec<PathBuf>) -> Option<PathBuf> {
+    let mut resolved = PathBuf::new();
+    for component in path.components() {
+        match component {
+            Component::CurDir => {}
+            Component::ParentDir => {
+                // create_dir_all can create this directory even though ".." leaves it.
+                parents.push(resolved.clone());
+                resolved.pop();
+            }
+            Component::Normal(name) => {
+                resolved.push(name);
+                match fs::symlink_metadata(&resolved) {
+                    Ok(meta) if meta.is_symlink() => {
+                        *links = links.checked_sub(1)?;
+                        let target = fs::read_link(&resolved).ok()?;
+                        resolved.pop();
+                        resolved = destination(&resolved.join(target), links, parents)?;
+                    }
+                    Ok(_) => {}
+                    Err(error) if error.kind() == ErrorKind::NotFound => {}
+                    Err(_) => return None,
                 }
             }
+            other => resolved.push(other),
         }
-        None => None,
+    }
+    Some(resolved)
+}
+
+fn conflicts(spec: &CheckSpec, log: &Path, delegates: &[&str]) -> bool {
+    let mut parents = Vec::new();
+    let Some(log) = destination(&spec.root.join(log), &mut 40, &mut parents) else {
+        return true;
     };
-    match parse_config_source(&source, &config_path, layer.as_ref()) {
-        Ok(config) => Ok(Settled {
-            telemetry_path: telemetry_path(spec, &config.log_path),
-            config,
-            config_path,
-        }),
-        Err(error) => Err(failure(
+    let inputs = load_config::CONFIG_FILENAMES
+        .into_iter()
+        .chain(spec.config_layer)
+        .chain(delegates.iter().copied());
+    for name in inputs {
+        let Some(file) = destination(&resolve_from(spec.root, name), &mut 40, &mut Vec::new())
+        else {
+            return true;
+        };
+        // An invalid declaration can name an existing directory, even the root.
+        // Logging below it does not create or overwrite the declared path.
+        if log == file
+            || (!file.is_dir()
+                && (log.starts_with(&file)
+                    || parents.iter().any(|parent| parent.starts_with(&file))))
+            || (!log.is_dir() && file.starts_with(&log))
+        {
+            return true;
+        }
+        #[cfg(unix)]
+        if let (Ok(a), Ok(b)) = (fs::metadata(&log), fs::metadata(&file)) {
+            use std::os::unix::fs::MetadataExt;
+            if (a.dev(), a.ino()) == (b.dev(), b.ino()) {
+                return true;
+            }
+        }
+    }
+    false
+}
+
+fn unsafe_log() -> Exit {
+    eprintln!(
+        "covenant check failed closed: cannot separate telemetry path from configuration files — choose a distinct log file"
+    );
+    Exit::Blocked
+}
+
+fn settle_config(spec: &CheckSpec) -> Result<Settled, Box<LoadFailure>> {
+    let failure = |error: String| {
+        Box::new(LoadFailure {
             error,
-            Stage::Parse {
-                config_path,
-                source,
-                layer,
-            },
-        )),
+            declared: None,
+            repair: None,
+        })
+    };
+    let path = discover_config_path(spec.root).map_err(failure)?;
+    let read = |file: &Path| {
+        fs::read(file)
+            .map(|bytes| String::from_utf8_lossy(&bytes).into_owned())
+            .map_err(|error| error.to_string())
+    };
+    let source = read(&spec.root.join(&path)).map_err(failure)?;
+    let policy_failure = |error| {
+        let mut failed = failure(error);
+        failed.declared = load_config::declared_path(&source, &path);
+        failed
+    };
+    let layer = spec
+        .config_layer
+        .map(|argument| {
+            let file = resolve_from(spec.root, argument);
+            read(&file)
+                .map_err(policy_failure)
+                .map(|source| LayerSource {
+                    source,
+                    path: file.to_string_lossy().into_owned(),
+                })
+        })
+        .transpose()?;
+    let files = Sources {
+        policy: LayerSource { source, path },
+        layer,
+    };
+    match files.load(spec.root, None) {
+        Ok(loaded) => Ok(Settled {
+            telemetry_path: telemetry_path(spec, &loaded.config.log_path),
+            config: loaded.config,
+            delegated: loaded.delegated,
+            files,
+        }),
+        Err(fault) => {
+            let mut failed = failure(fault.message);
+            failed.declared = load_config::declared_path(&files.policy.source, &files.policy.path);
+            failed.repair = fault.broken.map(|broken| (files, broken));
+            Err(failed)
+        }
     }
 }
 
@@ -501,9 +582,10 @@ fn judge_input(
     let Settled {
         telemetry_path,
         config,
-        config_path,
+        files,
+        ..
     } = settled;
-
+    let config_path = &files.policy.path;
     // One valve for every registration: a witness is a session-wide permission a human
     // granted. It needs an attended session, since the valve reads human messages.
     let attended = session.filter(|_| spec.attendance == Attendance::Attended);
@@ -554,6 +636,7 @@ fn judge_input(
     };
 
     let context = Context {
+        delegated_path: settled.delegated.as_ref().map(|file| file.path.as_str()),
         enforce: spec.enforce,
         attendance: spec.attendance,
         valve: valve.as_ref(),
@@ -575,12 +658,7 @@ fn judge_input(
             .count();
         // A call no registration routed leaves no row of its own, so the runner writes its pass.
         if verdicts.is_empty() {
-            let subject = call
-                .args
-                .as_ref()
-                .and_then(|args| args.get("file_path"))
-                .and_then(Value::as_str)
-                .unwrap_or("-");
+            let subject = pass_subject(call, &context);
             telemetry::append(telemetry_path, Event::Passed, "covenant-check", subject);
         }
     }
@@ -605,117 +683,169 @@ fn judge_input(
     if blocked { Exit::Blocked } else { Exit::Uphold }
 }
 
-enum Repair {
-    Loads(Config),
-    Refused(String),
-    NotThisCall,
-}
-
-/// The config a single call would leave behind: exactly one call whose evidence modifies the
-/// discovered config file, starting from the bytes the loader read, with a `post` the loader
-/// accepts. Requiring the pre to be those bytes keeps a partial view of the file out.
-fn repairs(
-    input: &Input,
-    root: &Path,
-    config_path: &str,
-    source: &str,
-    layer: Option<&LayerSource>,
-) -> Repair {
-    let [call] = input.tool_calls.as_slice() else {
-        return Repair::NotThisCall;
-    };
-    let Some(change) = call.file_change.as_ref().and_then(Value::as_object) else {
-        return Repair::NotThisCall;
-    };
-    let targets_config = change.get("kind").and_then(Value::as_str) == Some("modify")
-        && change
-            .get("path")
+fn pass_subject<'a>(call: &'a ToolCall, context: &Context<'a>) -> &'a str {
+    // Some adapters supply only fileChange. Both forms must identify the same file.
+    if let Some(path) = context.delegated_path
+        && let Some(raw) = call
+            .file_change
+            .as_ref()
+            .and_then(|change| change.get("path"))
             .and_then(Value::as_str)
-            .and_then(|path| relativize_for_scope(path, root))
-            .is_some_and(|path| path == config_path)
-        && change.get("pre").and_then(Value::as_str) == Some(source);
-    let Some(post) = change
-        .get("post")
+        && relativize_for_scope(raw, context.supply.root).as_deref() == Some(path)
+    {
+        return path;
+    }
+    call.args
+        .as_ref()
+        .and_then(|args| args.get("file_path"))
         .and_then(Value::as_str)
-        .filter(|_| targets_config)
-    else {
-        return Repair::NotThisCall;
-    };
-    match (parse_config_source(post, config_path, layer), layer) {
-        (Ok(config), _) => Repair::Loads(config),
-        (Err(error), Some(layer)) => Repair::Refused(format!("with layer {}: {error}", layer.path)),
-        (Err(_), None) => Repair::NotThisCall,
-    }
+        .unwrap_or("-")
 }
 
-/// Whether an edit to the discovered config could be what makes this run load. With a layer,
-/// only when the layer loads on its own and the discovered file fails on its own too: a file
-/// that loads alone and clashes only with the layer is not the broken config the repair
-/// path exists for.
-fn repairs_the_config(
+/// Both preflight and recovery require the full replacement of the observed file.
+fn replacement<'a>(change: &'a Value, file: &LayerSource, root: &Path) -> Option<&'a str> {
+    if change.get("kind")?.as_str()? != "modify"
+        || relativize_for_scope(change.get("path")?.as_str()?, root)? != file.path
+        || change.get("pre")?.as_str()? != file.source
+    {
+        return None;
+    }
+    change.get("post")?.as_str()
+}
+
+/// Session edits are checked against the policy on disk, before dispatch can
+/// consult a witness or record a pass for any part of the call.
+fn validate_edits(
     spec: &CheckSpec,
-    config_path: &str,
-    source: &str,
-    layer: Option<&LayerSource>,
-) -> bool {
-    if spec.config_layer.is_none() {
-        return true;
+    settled: &Settled,
+    input: &Input,
+    tools: Option<&Tools>,
+) -> Result<(), String> {
+    let Some(file) = &settled.delegated else {
+        return Ok(());
+    };
+    let mut post = None;
+    let mut protected = false;
+    for call in &input.tool_calls {
+        if let Some(change) = &call.file_change
+            && let Some(raw) = change.get("path").and_then(Value::as_str)
+        {
+            if let Some(path) = relativize_for_scope(raw, spec.root)
+                && Path::new(&file.path).starts_with(&path)
+            {
+                if post.is_some() {
+                    return Err(format!(
+                        "multiple edits of {} require a single result",
+                        file.path
+                    ));
+                }
+                post = Some(replacement(change, file, spec.root).ok_or_else(|| {
+                    format!(
+                        "{} requires a complete edit from its current contents",
+                        file.path
+                    )
+                })?);
+            }
+        } else if tools.is_some_and(|tools| tools.mutating.contains(&call.name))
+            && call
+                .args
+                .as_ref()
+                .is_some_and(|args| mentions_path(args, &file.path))
+        {
+            return Err(format!("{} requires file-change evidence", file.path));
+        }
+        if call.file_change.is_some()
+            || tools.is_some_and(|tools| tools.mutating.contains(&call.name))
+        {
+            protected |= self_mod::judge(
+                call,
+                &settled.config.protected_paths,
+                &spec.root.to_string_lossy(),
+            )
+            .is_some();
+        }
     }
-    layer.is_some_and(|layer| parse_layer_source(layer).is_ok())
-        && parse_config_source(source, config_path, None).is_err()
+    if let Some(post) = post {
+        if protected {
+            return Err(format!(
+                "edit {} separately from protected files",
+                file.path
+            ));
+        }
+        settled
+            .files
+            .load(spec.root, Some(post))
+            .map_err(|fault| fault.message)?;
+    }
+    Ok(())
 }
 
-/// While the discovered config does not load there is no assembly to judge against, so the
-/// session surface admits one shape: a single call that rewrites that file into one that
-/// loads. It lands as one `advised` row naming the config path, so the next call's baseline
-/// comparison reads the change as explained. Everything else fails closed.
+/// A failed assembly never dispatches against a partial set of disciplines.
 fn settle_load_failure(spec: &CheckSpec, failure: &LoadFailure) -> Exit {
     let LoadFailure {
         error,
-        telemetry_path: provisional,
-        stage,
+        declared,
+        repair,
     } = failure;
-    let Stage::Parse {
-        config_path,
-        source,
-        layer,
-    } = stage
-    else {
-        return fail_closed(provisional, error, "", Exit::Blocked);
+    let mut delegates: Vec<&str> = declared.as_deref().into_iter().collect();
+    let blocked = |suffix: &str, names: &[&str]| {
+        let log = telemetry_path(spec, DEFAULT_TELEMETRY_LOG_PATH);
+        if conflicts(spec, &log, names) {
+            return unsafe_log();
+        }
+        fail_closed(&log, error, suffix, Exit::Blocked)
     };
-    if spec.mode == Mode::Diff || !repairs_the_config(spec, config_path, source, layer.as_ref()) {
-        return fail_closed(provisional, error, "", Exit::Blocked);
-    }
+    let Some((files, broken)) = repair.as_ref().filter(|_| spec.mode == Mode::Ir) else {
+        return blocked("", &delegates);
+    };
+    let target = match broken {
+        Broken::Root => &files.policy,
+        Broken::Delegated(file) => file,
+    };
+    let config_path = &target.path;
     let Ok(input) = read_input(spec) else {
-        return fail_closed(provisional, error, "", Exit::Blocked);
+        return blocked("", &delegates);
     };
-
-    match repairs(&input, spec.root, config_path, source, layer.as_ref()) {
-        Repair::Loads(config) => {
-            telemetry::append(
-                &telemetry_path(spec, &config.log_path),
-                Event::Advised,
-                "covenant-check",
-                config_path,
-            );
-            eprintln!(
-                "covenant check: {config_path} does not load ({error}) — this call rewrites it into one that does; advised, not judged"
-            );
-            Exit::Uphold
-        }
-        Repair::Refused(refusal) => {
-            let suffix = format!(
-                " — fix {config_path} in one Edit or Write whose result loads; every other call stays blocked until it does (this call's result does not load {refusal})"
-            );
-            fail_closed(provisional, error, &suffix, Exit::Blocked)
-        }
-        Repair::NotThisCall => {
-            let suffix = format!(
-                " — fix {config_path} in one Edit or Write whose result loads; every other call stays blocked until it does"
-            );
-            fail_closed(provisional, error, &suffix, Exit::Blocked)
+    let mut suffix = format!(
+        " — fix {config_path} in one Edit or Write whose result loads; every other call stays blocked until it does"
+    );
+    if let [call] = input.tool_calls.as_slice()
+        && let Some(change) = &call.file_change
+        && let Some(post) = replacement(change, target, spec.root)
+        && assert_judgeable_shape(&input, spec.attendance).is_ok()
+    {
+        let proposed = matches!(broken, Broken::Root)
+            .then(|| load_config::declared_path(post, config_path))
+            .flatten();
+        delegates.extend(proposed.as_deref());
+        let result = match broken {
+            Broken::Root => {
+                load_config::load(spec.root, post, config_path, files.layer.as_ref(), None)
+            }
+            Broken::Delegated(_) => files.load(spec.root, Some(post)),
+        };
+        match result {
+            Ok(loaded) => {
+                let log = telemetry_path(spec, &loaded.config.log_path);
+                if conflicts(spec, &log, &delegates) {
+                    return unsafe_log();
+                }
+                telemetry::append(&log, Event::Advised, "covenant-check", config_path);
+                eprintln!(
+                    "covenant check: {config_path} does not load ({error}) — this call rewrites it into one that does; advised, not judged"
+                );
+                return Exit::Uphold;
+            }
+            Err(fault) => {
+                suffix = format!(
+                    "{suffix} (this call's result does not load: {})",
+                    fault.message
+                );
+                return blocked(&suffix, &delegates);
+            }
         }
     }
+    blocked(&suffix, &delegates)
 }
 
 /// Judge one observation of the root exactly as the session surface would. An input with no
@@ -731,6 +861,10 @@ pub fn run_covenant_check(spec: &CheckSpec) -> Exit {
         Err(failure) => return settle_load_failure(spec, &failure),
     };
     let telemetry_path = &settled.telemetry_path;
+    let delegate = settled.delegated.as_ref().map(|file| file.path.as_str());
+    if conflicts(spec, telemetry_path, delegate.as_slice()) {
+        return unsafe_log();
+    }
 
     let input = match read_input(spec) {
         Ok(input) => input,
@@ -747,7 +881,11 @@ pub fn run_covenant_check(spec: &CheckSpec) -> Exit {
     if session.is_some() {
         baseline::compare(spec.root, telemetry_path, entries);
     }
-    let exit = if input.tool_calls.is_empty() {
+    let exit = if spec.mode == Mode::Ir
+        && let Err(error) = validate_edits(spec, &settled, &input, tools.as_ref())
+    {
+        fail_closed(telemetry_path, &error, "", Exit::Blocked)
+    } else if input.tool_calls.is_empty() {
         Exit::Uphold
     } else {
         judge_input(spec, &settled, &input, tools.as_ref(), session.as_ref())

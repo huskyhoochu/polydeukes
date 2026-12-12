@@ -14,6 +14,19 @@
       "type": "object",
       "additionalProperties": { "$ref": "#/$defs/languageProfile" }
     },
+    "delegation": {
+      "description": "An editable discipline file relative to the project root. Omit this declaration for strict operation.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode", "path"],
+      "properties": {
+        "mode": { "enum": ["review", "open"] },
+        "path": {
+          "type": "string",
+          "pattern": "^(?!\\s)(?!.*\\s$)(?!.*(?:^|/)(?:\\.{1,2}|\\.git)(?:/|$))[^/:\\\\\\u0000-\\u001f\\u007f-\\u009f]+(?:/[^/:\\\\\\u0000-\\u001f\\u007f-\\u009f]+)*$"
+        }
+      }
+    },
     "protectedPaths": {
       "description": "Raw protected path patterns — normalization happens at resolve time.",
       "type": "array",

@@ -140,3 +140,114 @@ pub fn detect_without_redirects(command: &SimpleCommand) -> Vec<Detected<'_>> {
     sed_in_place(command, &mut found);
     found
 }
+
+/// Delegated files allow mentions. Keep the extra destructive operands separate
+/// from the detectors that also supply evidence to ordinary disciplines.
+pub fn delegated_writes(command: &SimpleCommand) -> Vec<Detected<'_>> {
+    let mut found = detect(command);
+    let Some((head, args)) = command.words.split_first() else {
+        return found;
+    };
+    if head.opaque {
+        return found;
+    }
+    let (rule, args) = match command_basename(head) {
+        "rm" => ("rm", args),
+        "mv" => ("mv", args),
+        "cp" => ("cp", args),
+        "truncate" => ("truncate", args),
+        "dd" => {
+            for arg in args {
+                if !arg.opaque
+                    && let Some(path) = arg.text.strip_prefix("of=")
+                {
+                    found.push(Detected { rule: "dd", path });
+                }
+            }
+            return found;
+        }
+        "git" => {
+            let Some((verb, args)) = args.split_first() else {
+                return found;
+            };
+            let mut options = args.iter().take_while(|word| word.text != "--");
+            match verb.text.as_str() {
+                "rm" | "mv"
+                    if options.any(|word| {
+                        matches!(word.text.as_str(), "--cached" | "-n" | "--dry-run")
+                    }) =>
+                {
+                    return found;
+                }
+                "rm" => ("git rm", args),
+                "mv" => ("git mv", args),
+                "checkout" => {
+                    let mut paths = args.iter();
+                    if !paths.any(|word| word.text == "--") {
+                        return found;
+                    }
+                    found.extend(paths.filter(|word| !word.opaque).map(|word| Detected {
+                        rule: "git checkout",
+                        path: &word.text,
+                    }));
+                    return found;
+                }
+                _ => return found,
+            }
+        }
+        _ => return found,
+    };
+    file_operands(rule, args, &mut found);
+    found
+}
+
+fn file_operands<'a>(rule: &'static str, args: &'a [Word], found: &mut Vec<Detected<'a>>) {
+    let mut operands = args.iter();
+    let mut options = true;
+    let mut destination = None;
+    let mut explicit_destination = false;
+    while let Some(word) = operands.next() {
+        let text = word.text.as_str();
+        if options && text.starts_with('-') && text != "-" {
+            match (rule, text) {
+                (_, "--") => options = false,
+                ("truncate", "-s" | "--size" | "-r" | "--reference") => {
+                    operands.next();
+                }
+                ("cp" | "mv", "-t" | "--target-directory") => {
+                    explicit_destination = true;
+                    if let Some(dir) = operands.next()
+                        && !dir.opaque
+                    {
+                        found.push(Detected {
+                            rule,
+                            path: &dir.text,
+                        });
+                    }
+                }
+                ("cp" | "mv", flag) => {
+                    if let Some(dir) = flag
+                        .strip_prefix("--target-directory=")
+                        .or_else(|| flag.strip_prefix("-t"))
+                    {
+                        explicit_destination = true;
+                        if !word.opaque {
+                            found.push(Detected { rule, path: dir });
+                        }
+                    }
+                }
+                _ => {}
+            }
+            continue;
+        }
+        // An opaque destination still occupies the last position. Its source is read only.
+        if rule == "cp" {
+            destination = (!word.opaque).then_some(text);
+        } else if !word.opaque {
+            found.push(Detected { rule, path: text });
+        }
+    }
+    if !explicit_destination && let Some(path) = destination {
+        found.push(Detected { rule, path });
+    }
+}

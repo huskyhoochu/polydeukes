@@ -449,3 +449,35 @@ fn source_names_no_host() {
         }
     }
 }
+
+#[test]
+fn moving_a_discipline_and_back_preserves_registrations_and_user_files_on_init() {
+    // A rerun must neither reset the chosen mode nor replace either file.
+    for name in [CONFIG, CONFIG_YML, CONFIG_JSON] {
+        let tree = Sandbox::new();
+        let layer = r#"{"disciplines":[{"id":"draft-note","why":"keep","draft":true}]}"#;
+        let policy = r#""protectedPaths":["gate"],"adapters":{"team":{"keep":true}}"#;
+        let original = format!(
+            r#"{{{policy},"disciplines":[{{"id":"draft-note","why":"keep","draft":true}}]}}"#
+        );
+        tree.write(name, &original);
+        let expected = tree.pdks(&["explain"]);
+        assert_eq!(code(&expected), Some(0));
+        assert!(out(&expected).contains("draft-note"));
+        tree.write("team.yaml", layer);
+        for mode in ["review", "open", "strict"] {
+            let source = if mode == "strict" {
+                original.clone()
+            } else {
+                format!(r#"{{{policy},"delegation":{{"mode":"{mode}","path":"team.yaml"}}}}"#)
+            };
+            tree.write(name, &source);
+            assert_eq!(code(&tree.pdks(&["init"])), Some(0));
+            assert_eq!(tree.read(name), source);
+            assert_eq!(tree.read("team.yaml"), layer);
+            let result = tree.pdks(&["explain"]);
+            assert_eq!(code(&result), Some(0), "{}", err(&result));
+            assert_eq!(out(&result), out(&expected));
+        }
+    }
+}

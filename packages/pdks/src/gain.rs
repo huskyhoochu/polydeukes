@@ -238,7 +238,7 @@ fn load_config_context(root: &Path) -> Result<ConfigContext, String> {
         [only] => {
             let source = fs::read_to_string(root.join(only))
                 .map_err(|error| format!("failed to read {only}: {error}"))?;
-            let config = parse_config_source(&source, only, None)?;
+            let config = parse_config_source(root, &source, only)?;
             let configured_ids = config
                 .entries(Surface::Session)
                 .iter()

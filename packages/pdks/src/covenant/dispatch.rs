@@ -40,6 +40,7 @@ pub struct Context<'a> {
     pub attendance: Attendance,
     pub valve: Option<&'a Valve<'a>>,
     pub telemetry_path: &'a Path,
+    pub delegated_path: Option<&'a str>,
     pub shell_tools: &'a [String],
     pub command_args: &'a [String],
     pub supply: &'a discipline::Supply<'a>,
@@ -95,6 +96,7 @@ pub fn dispatch(
     for registration in registrations {
         // `None` as the judgment records a skip instead of judging.
         let mut enforce = context.enforce;
+        let mut valve = context.valve;
         let (subject, judgment): (String, Option<Judgment>) = match &registration.judge {
             Judge::SelfMod {
                 protected_paths,
@@ -113,12 +115,21 @@ pub fn dispatch(
                 (subject, Some(judgment))
             }
             Judge::ShellMod { protected_paths } => {
-                let Some((subject, judgment)) =
-                    shell_mod::judge(&call.name, &shell, protected_paths, call.cwd.as_deref())
-                else {
-                    continue;
-                };
-                (subject, Some(judgment))
+                if let Some(path) = context.delegated_path
+                    && let Some(judgment) =
+                        shell_mod::delegated_write(&shell, path, call.cwd.as_deref(), &root)
+                {
+                    enforce = Enforce::Block;
+                    valve = None;
+                    (path.to_owned(), Some(judgment))
+                } else {
+                    let Some((subject, judgment)) =
+                        shell_mod::judge(&call.name, &shell, protected_paths, call.cwd.as_deref())
+                    else {
+                        continue;
+                    };
+                    (subject, Some(judgment))
+                }
             }
             Judge::TranscriptMod(spec) => {
                 let Some(judgment) = transcript_mod::judge(spec, call, &shell) else {
@@ -159,7 +170,7 @@ pub fn dispatch(
                 &registration.label,
                 &subject,
                 enforce,
-                context.valve,
+                valve,
                 context.telemetry_path,
             ),
             None => record_skip(&registration.label, &subject, context.telemetry_path),

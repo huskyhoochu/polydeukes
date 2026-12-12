@@ -18,13 +18,17 @@ pdks covenant check [--diff | --input-failure] [--enforce advise|block] [--unatt
 문서(`toolCalls` · `subagentSpawns` · `userMessages`, 그리고 호스트가 더하는 선택 키 둘, 도구 명부
 `tools`와 살아 있는 에이전트 세션의 증거 `session`)입니다. `--diff`를 주면 stdin은 unified diff이고,
 명령이 먼저 그것을 IR로 번역합니다. `--enforce`는 이 실행의 관측자 자세이며 기본값은 `advise`입니다.
-기본값에서는 모든 위반이 행으로 기록되고 종료 코드 0입니다. `--enforce block`을 주면 보호 경로
+기본값에서 판정한 위반은 보통 행으로 기록되고 종료 코드 0입니다. `--enforce block`을 주면 보호 경로
 위반과 `enforce: block` 항목의 위반이 종료 코드 2가 됩니다. `--config-layer`는 프로젝트 설정과 함께
 판정할 규율 목록을 담은 [설정 층](../configuration/index.ko.md#config-layer)을 가리키며, 상대 경로는
 작업 디렉터리를 기준으로 해석합니다. `--telemetry-path`는 이 실행의 행을 덧붙일 파일을 가리키며,
 `POLYDEUKES_TELEMETRY_PATH`와 설정의 `telemetry.logPath`보다 앞섭니다. 플래그는 각각 한 번씩, 순서는
 무관하고, 플래그의 값은 비어 있거나 `--`로 시작할 수 없습니다. 그 밖의 인자는 사용법 오류입니다.
 stdin은 EOF까지 읽습니다.
+
+세션에서 [위임 파일](../configuration/index.ko.md#delegation)을 편집하면 판정 전에 검증합니다. 결과
+전문이 없거나 유효하지 않으면 `--enforce advise`에서도 종료 코드 2입니다. 변경 집합 표면의 diff는
+변경된 줄을 담으므로 로더는 작업 트리의 설정을 읽습니다.
 
 `--input-failure`는 어댑터가 관측을 만들지 못한 사유를 전달합니다. stdin은 비어 있지 않은 문자열
 `reason`을 가진 JSON 객체입니다. 예를 들면 `{"reason":"payload must be an object"}`입니다. 명령은

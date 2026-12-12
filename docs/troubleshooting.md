@@ -42,6 +42,13 @@ touches the config together with another file, or one whose evidence does not st
 on disk. The change-set surface has no such path: a commit that repairs the config is a human's
 commit, made from a terminal that can see the error.
 
+If only the [delegated file](./reference/configuration/index.md#delegation) fails validation, the
+single edit must repair that file. Rewriting the root stays blocked. Restore a missing file from
+version control in your terminal. Resolve path errors and duplicate IDs between files there too. If
+both files are damaged, restore the delegated file first. Ask the caller to correct an invalid
+external layer. Run `pdks explain`, then repeat the check with the same layer. Load failures use the
+default log unless a flag or environment variable selects another path.
+
 <a id="codex-witness"></a>
 ## Codex witness
 

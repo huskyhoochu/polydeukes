@@ -113,6 +113,12 @@ Every judgment — passed, blocked, witnessed, advised, or skipped — appends o
 fail-open by design: a logging failure never changes a verdict. The path itself is still validated
 at load time — an empty or whitespace-only `logPath` is rejected.
 
+Choose a separate log file for `pdks covenant check`. Before writing a row, including on a load
+failure or repair, the command checks the selected path against root config names, the declared
+delegate and any `--config-layer` file. It follows symbolic links and checks hard links on Unix. If
+it cannot establish that the paths are separate, it exits 2 and writes no row. Change the flag,
+environment variable or configured path that selected the log and retry.
+
 <a id="witness"></a>
 ## `witness`
 
@@ -332,6 +338,51 @@ sessionDisciplines: # the session surface only — reads command
 
 Moving an entry between lists is the whole edit: the entry's body is unchanged by the move, and the
 loader is what says whether the new place is the right one.
+
+<a id="delegation"></a>
+### `delegation`
+
+Keep policy and any disciplines that must stay in force in the protected root config. To let an
+agent edit other disciplines, create `disciplines.yaml` in the project root with `disciplines: []`.
+From your terminal, move the entries you want to delegate into the corresponding lists there and add
+this declaration to the root config.
+
+```yaml
+delegation: { mode: review, path: disciplines.yaml }
+```
+
+Both fields are required. Without the declaration the installation stays strict. The two accepted
+modes, `review` and `open`, currently perform the same validation.
+**An agent can weaken or remove a
+delegated discipline without a warning.**
+To return to strict or downgrade the executable, move the entries back and remove the declaration.
+Check the result with `pdks explain`.
+
+Use a project-relative regular file with no links in its path. Avoid absolute paths, empty, `.` or
+`..` components, surrounding whitespace, control characters, colons, backslashes, Git metadata, root
+config names, protected paths, the baseline, the log and the external layer. The file accepts only
+`disciplines`, `sessionDisciplines` and an optional string `$schema`. Each list runs in root,
+delegated, then external layer order. IDs must be unique across both lists and all files. Both
+judgment surfaces, `explain` and `gain` read the delegated file automatically. The protected list,
+baseline coverage and log location still come from the root.
+
+Session edits use the configuration on disk. A single edit of the delegated file must supply its
+current text and a complete replacement that loads with the other files. The new entries take effect
+on the next call. A witness cannot authorize an invalid replacement, deletion of the file or a
+combined edit with protected files. Shell reads, `git add` and commit messages may name the
+delegated file.
+
+In both modes the session blocks detected writes through redirects, `tee` and `sed -i`. It also
+checks literal operands of direct commands against the file and its parent directories. These
+include `rm` (including `rm -rf`), either end of `mv`, `git rm`, `git mv`, paths after `--` in
+`git checkout`, the destination of `cp`, files sized by `truncate` and `dd of=…`. A copy into a
+parent directory can be blocked even if it would create a different file. Reading the file with `cp`
+or `dd if=…` alone is allowed.
+
+The check compares paths as written and relative to the reported working directory. It can miss
+writes through scripts, expansions, other command forms or a directory change within the line. The
+next load detects an invalid or missing file. Restore a missing file from your terminal. See
+[config recovery](../../troubleshooting.md#invalid-config).
 
 <a id="config-layer"></a>
 ### A config layer

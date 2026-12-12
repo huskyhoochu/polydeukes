@@ -172,7 +172,7 @@ fn render_surface(
 pub fn explain(root: &Path) -> Result<String, String> {
     let config_path = discover_config_path(root)?;
     let source = fs::read(root.join(&config_path)).map_err(|error| error.to_string())?;
-    let config = parse_config_source(&String::from_utf8_lossy(&source), &config_path, None)?;
+    let config = parse_config_source(root, &String::from_utf8_lossy(&source), &config_path)?;
 
     let session = assemble(
         root,

@@ -11,7 +11,8 @@ pub const DISCIPLINE_LISTS: [&str; 2] = ["disciplines", "sessionDisciplines"];
 
 const LAYER_LISTS: &str = "a config layer carries only disciplines, sessionDisciplines";
 
-const TOP_LEVEL_KEYS: [&str; 8] = [
+const TOP_LEVEL_KEYS: [&str; 9] = [
+    "delegation",
     "$schema",
     "protectedPaths",
     "adapters",
@@ -21,6 +22,43 @@ const TOP_LEVEL_KEYS: [&str; 8] = [
     "sessionDisciplines",
     "witness",
 ];
+
+/// The absence of this declaration keeps all disciplines in the protected root.
+pub enum Delegation {
+    Review(String),
+    Open(String),
+}
+
+impl Delegation {
+    pub fn path(&self) -> &str {
+        match self {
+            Self::Review(path) | Self::Open(path) => path,
+        }
+    }
+}
+
+fn validate_delegation(value: &Value) -> Result<Delegation, String> {
+    let fields = value.as_object().ok_or("delegation must be an object")?;
+    reject_unknown_keys(fields, &["mode", "path"], "delegation")?;
+    let path = fields
+        .get("path")
+        .and_then(Value::as_str)
+        .ok_or("delegation.path must be a string")?;
+    if js_trim(path) != path
+        || path.contains(['\\', ':'])
+        || path.chars().any(char::is_control)
+        || path
+            .split('/')
+            .any(|part| matches!(part, "" | "." | ".." | ".git"))
+    {
+        return Err("delegation.path must name a project-relative file without empty, dot or .git components".into());
+    }
+    match fields.get("mode").and_then(Value::as_str) {
+        Some("review") => Ok(Delegation::Review(path.to_owned())),
+        Some("open") => Ok(Delegation::Open(path.to_owned())),
+        _ => Err("delegation.mode must be 'review' or 'open'".into()),
+    }
+}
 
 pub struct Witness {
     pub token: String,
@@ -54,6 +92,7 @@ pub enum Surface {
 /// neither. The session's entries are `disciplines` then `sessionDisciplines`; the change-set
 /// surface's are `disciplines`.
 pub struct Config {
+    pub delegation: Option<Delegation>,
     pub protected_paths: Vec<String>,
     pub log_path: String,
     pub witness: Option<Witness>,
@@ -155,6 +194,10 @@ pub fn define_config(config: &Value) -> Result<Config, String> {
         return Err(list_problems(&problems));
     }
     Ok(Config {
+        delegation: config
+            .get("delegation")
+            .map(validate_delegation)
+            .transpose()?,
         protected_paths,
         log_path: log_path.unwrap_or_else(|| DEFAULT_TELEMETRY_LOG_PATH.to_string()),
         witness,
