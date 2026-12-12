@@ -1,0 +1,23 @@
+{
+  "description": "A deletion among unchanged drafts is advised even when another file blocks the same diff.",
+  "args": ["--diff", "--enforce", "block"],
+  "tree": {
+    "polydeukes.config.yaml": {
+      "delegation": {
+        "mode": "review",
+        "path": "team.yaml"
+      },
+      "protectedPaths": ["hook"]
+    },
+    "team.yaml": "disciplines:\n  - {id: keep, why: owner, draft: true}\n  - {id: last, why: owner, draft: true}\n"
+  },
+  "stdin": "--- a/team.yaml\n+++ b/team.yaml\n@@ -2,3 +2,2 @@\n   - {id: keep, why: owner, draft: true}\n-  - {id: lost, why: owner, draft: true}\n   - {id: last, why: owner, draft: true}\n--- a/hook\n+++ b/hook\n@@ -1 +1 @@\n-old\n+new\n",
+  "expect": {
+    "exit": 2,
+    "stderr": ["delegation-review", "lost", "hook"],
+    "rows": [
+      ["advised", "delegation-review", "team.yaml", "[{\"id\":\"lost\",\"kind\":\"deleted\"}]"],
+      ["blocked", "self-mod", "hook"]
+    ]
+  }
+}

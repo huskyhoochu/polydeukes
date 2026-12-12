@@ -193,11 +193,20 @@ pub fn define_config(config: &Value) -> Result<Config, String> {
     if !problems.is_empty() {
         return Err(list_problems(&problems));
     }
+    let delegation = config
+        .get("delegation")
+        .map(validate_delegation)
+        .transpose()?;
+    if matches!(delegation, Some(Delegation::Review(_)))
+        && seen_ids.iter().any(|id| id == super::review::LABEL)
+    {
+        return Err(format!(
+            "{} is reserved in review mode",
+            super::review::LABEL
+        ));
+    }
     Ok(Config {
-        delegation: config
-            .get("delegation")
-            .map(validate_delegation)
-            .transpose()?,
+        delegation,
         protected_paths,
         log_path: log_path.unwrap_or_else(|| DEFAULT_TELEMETRY_LOG_PATH.to_string()),
         witness,

@@ -19,10 +19,14 @@ Adapters are optional installations. See [installation](../../how-to/install.md)
 <a id="init-common"></a>
 ## Project configuration
 
-Creates `polydeukes.config.yaml` and the `.polydeukes/` entry in `.gitignore`. Existing
-configuration is preserved; multiple config candidates are refused. The starter has witness settings
-and empty discipline lists. Adapter init adds host protection paths; the loader automatically
-protects the configuration file it loaded.
+A new project starts in [review mode](../configuration/index.md#delegation). Commit both
+`polydeukes.config.yaml` (protected policy, witness settings and commented examples) and
+`disciplines.yaml` (an empty list the agent can edit). Adapter init protects its registrations. Init
+adds `.polydeukes/` to `.gitignore`.
+
+An existing YAML, YML or JSON root keeps its mode and contents. Multiple roots fail. If only
+`disciplines.yaml` exists, init stops before creating policy. Inspect that file and move it aside
+before retrying, or write the root yourself and select the file explicitly.
 
 <a id="init-claude-code"></a>
 ## claude-code

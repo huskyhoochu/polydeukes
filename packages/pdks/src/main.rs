@@ -9,6 +9,7 @@ mod explain;
 mod gain;
 mod init;
 mod load_config;
+mod staged;
 
 use std::env;
 use std::ffi::OsString;
@@ -21,7 +22,7 @@ use covenant::run_covenant::{Attendance, Enforce};
 
 const BUILTINS: [&str; 5] = ["explain", "init", "docs", "covenant", "gain"];
 
-const USAGE: &str = "usage: pdks covenant check [--diff | --input-failure] [--enforce advise|block] [--unattended] [--config-layer <path>] [--telemetry-path <path>] | pdks covenant test <config> <id> <cases.json> | pdks explain | pdks init | pdks gain [--since <duration|timestamp>] [--json] | pdks --version | pdks docs [topic | search <query> | show <document-id>] | pdks <extension> [args...]";
+const USAGE: &str = "usage: pdks covenant check [--diff | --input-failure] [--enforce advise|block] [--unattended] [--config-layer <path>] [--telemetry-path <path>] | pdks covenant validate --staged | pdks covenant test <config> <id> <cases.json> | pdks explain | pdks init | pdks gain [--since <duration|timestamp>] [--json] | pdks --version | pdks docs [topic | search <query> | show <document-id>] | pdks <extension> [args...]";
 
 struct Flags {
     mode: Mode,
@@ -202,6 +203,16 @@ fn main() -> ExitCode {
                 }
                 Err(reason) => emit("covenant test", Err(reason)),
             };
+        }
+        Some([command, subcommand, flag])
+            if command == "covenant" && subcommand == "validate" && flag == "--staged" =>
+        {
+            return emit(
+                "covenant validate --staged",
+                env::current_dir()
+                    .map_err(|error| error.to_string())
+                    .and_then(|root| staged::validate(&root)),
+            );
         }
         Some([command, subcommand, flags @ ..])
             if command == "covenant" && subcommand == "check" =>

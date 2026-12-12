@@ -31,6 +31,12 @@ A session edit of the [delegated file](../configuration/index.md#delegation) is 
 judgment. A missing or invalid replacement exits 2 even with `--enforce advise`. A diff carries
 changed lines, so the loader reads the working tree for that surface.
 
+For a delegated file, review reconstructs the change by matching the patch against the working copy
+in reverse or forward order. If neither side matches, weakening diagnostics can be incomplete. To
+validate the staged configuration itself, run `pdks covenant validate --staged` before the diff
+check in your [Git hook](../../how-to/git-hooks.md#validate-staged). This separate command requires
+the repository root, accepts only `--staged` and writes no verdict rows.
+
 `--input-failure` lets an adapter report why it could not produce an observation. stdin is a JSON
 object with a non-empty string `reason`, such as `{"reason":"payload must be an object"}`. The
 command prints that reason once, records one `blocked covenant-check` row, and exits `3` without

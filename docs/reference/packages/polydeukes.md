@@ -12,14 +12,15 @@ npm package is named `polydeukes`; consumers run the `pdks` command. See
 <a id="polydeukes-bin"></a>
 ## Commands
 
-| Command                      | Purpose                 |
-| ---------------------------- | ----------------------- |
-| `pdks init`                  | Project configuration   |
-| `pdks explain`               | Assembled registrations |
-| `pdks covenant check`        | Input IR on stdin       |
-| `pdks covenant check --diff` | Unified diff on stdin   |
-| `pdks docs`                  | Embedded documentation  |
-| `pdks --version`             | Executable version      |
+| Command                           | Purpose                       |
+| --------------------------------- | ----------------------------- |
+| `pdks init`                       | Project configuration         |
+| `pdks explain`                    | Assembled registrations       |
+| `pdks covenant check`             | Input IR on stdin             |
+| `pdks covenant check --diff`      | Unified diff on stdin         |
+| `pdks covenant validate --staged` | Validate staged configuration |
+| `pdks docs`                       | Embedded documentation        |
+| `pdks --version`                  | Executable version            |
 
 See the [command references](../../README.md#reference-cli) for arguments and exit codes.
 

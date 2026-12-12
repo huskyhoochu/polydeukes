@@ -80,6 +80,27 @@ pub fn parse_config_source(root: &Path, source: &str, config_path: &str) -> Resu
         .map_err(|fault| fault.message)
 }
 
+/// Where the delegated file's text comes from.
+enum Origin<'a> {
+    /// The working tree, or a proposed replacement for it.
+    Disk(Option<&'a str>),
+    /// Git index blobs: no filesystem inspection of the delegated path.
+    Index(&'a dyn Fn(&str) -> Result<String, String>),
+}
+
+/// The assembly of root and delegated text that `read` supplies from the Git index. The
+/// delegated path is judged by its lexical overlaps only.
+pub(crate) fn load_staged(
+    root: &Path,
+    source: &str,
+    config_path: &str,
+    read: &dyn Fn(&str) -> Result<String, String>,
+) -> Result<Config, String> {
+    assemble(root, source, config_path, None, &Origin::Index(read))
+        .map(|loaded| loaded.config)
+        .map_err(|fault| fault.message)
+}
+
 /// A proposed replacement supplies only the delegated text. The root and external
 /// layer are the snapshots read before the call.
 pub fn load(
@@ -88,6 +109,16 @@ pub fn load(
     config_path: &str,
     layer: Option<&LayerSource>,
     replacement: Option<&str>,
+) -> Result<Loaded, Fault> {
+    assemble(root, source, config_path, layer, &Origin::Disk(replacement))
+}
+
+fn assemble(
+    root: &Path,
+    source: &str,
+    config_path: &str,
+    layer: Option<&LayerSource>,
+    origin: &Origin,
 ) -> Result<Loaded, Fault> {
     let external = layer.map(parse_layer_source).transpose()?;
     let root_fault = |message| Fault {
@@ -103,10 +134,13 @@ pub fn load(
     let mut delegated = None;
     if let Some(declaration) = &config.delegation {
         let path = declaration.path();
-        let file = delegated_file(root, path, &config, config_path, layer)?;
-        let source = match replacement {
-            Some(post) => post.to_owned(),
-            None => fs::read_to_string(file).map_err(|error| format!("{path}: {error}"))?,
+        let file = delegated_file(root, path, &config, config_path, layer, origin)?;
+        let source = match origin {
+            Origin::Index(read) => read(path)?,
+            Origin::Disk(Some(post)) => (*post).to_owned(),
+            Origin::Disk(None) => {
+                fs::read_to_string(file).map_err(|error| format!("{path}: {error}"))?
+            }
         };
         let candidate = LayerSource {
             source,
@@ -157,27 +191,38 @@ fn delegated_file(
     config: &Config,
     config_path: &str,
     layer: Option<&LayerSource>,
+    origin: &Origin,
 ) -> Result<PathBuf, String> {
+    let staged = matches!(origin, Origin::Index(_));
     let mut file = root.to_path_buf();
     for part in path.split('/') {
         file.push(part);
+        if staged {
+            continue;
+        }
         let meta = fs::symlink_metadata(&file)
             .map_err(|error| format!("delegation.path {path}: {error}"))?;
         if meta.is_symlink() {
             return Err(format!("delegation.path {path} contains a symbolic link"));
         }
     }
-    let meta = fs::metadata(&file).map_err(|error| format!("{path}: {error}"))?;
-    if !meta.is_file() {
-        return Err(format!("delegation.path {path} must name a regular file"));
-    }
-    #[cfg(unix)]
-    if std::os::unix::fs::MetadataExt::nlink(&meta) != 1 {
-        return Err(format!("delegation.path {path} has multiple links"));
+    if !staged {
+        let meta = fs::metadata(&file).map_err(|error| format!("{path}: {error}"))?;
+        if !meta.is_file() {
+            return Err(format!("delegation.path {path} must name a regular file"));
+        }
+        #[cfg(unix)]
+        if std::os::unix::fs::MetadataExt::nlink(&meta) != 1 {
+            return Err(format!("delegation.path {path} has multiple links"));
+        }
     }
     let overlaps = |entry: &str| {
         let other = resolve_from(root, entry);
-        let resolved = other.canonicalize().unwrap_or(other);
+        let resolved = if staged {
+            other
+        } else {
+            other.canonicalize().unwrap_or(other)
+        };
         file.starts_with(&resolved) || resolved.starts_with(&file)
     };
     if CONFIG_FILENAMES.contains(&path)
@@ -200,7 +245,7 @@ fn delegated_file(
 }
 
 /// A layer's text parsed and validated on its own, the layer's path on any error.
-fn parse_layer_source(layer: &LayerSource) -> Result<Map<String, Value>, String> {
+pub(crate) fn parse_layer_source(layer: &LayerSource) -> Result<Map<String, Value>, String> {
     let parsed = parse_text(&layer.source, &layer.path)?;
     define_config_layer(&parsed)
         .map_err(|message| format!("invalid config layer in {}: {message}", layer.path))

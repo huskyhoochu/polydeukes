@@ -30,6 +30,12 @@ stdin은 EOF까지 읽습니다.
 전문이 없거나 유효하지 않으면 `--enforce advise`에서도 종료 코드 2입니다. 변경 집합 표면의 diff는
 변경된 줄을 담으므로 로더는 작업 트리의 설정을 읽습니다.
 
+선택한 변경 집합과 작업 트리에서 전후 문맥이 맞는 위임 파일은 패치를 역방향이나 순방향으로 적용해
+비교합니다. 어느 쪽도 일치하지 않으면 약화 진단이 제한될 수 있습니다. 스테이징한 설정 자체를
+검증하려면 [Git 훅](../../how-to/git-hooks.ko.md#validate-staged)에서 diff 검사 전에
+`pdks covenant validate --staged`를 실행하세요. 이 명령은 Git 저장소 루트에서 `--staged`만 받으며
+판정 행을 쓰지 않습니다.
+
 `--input-failure`는 어댑터가 관측을 만들지 못한 사유를 전달합니다. stdin은 비어 있지 않은 문자열
 `reason`을 가진 JSON 객체입니다. 예를 들면 `{"reason":"payload must be an object"}`입니다. 명령은
 사유를 한 번 출력하고 `blocked covenant-check` 행 하나를 기록하며, 호출을 판정하지 않고 종료 코드

@@ -19,9 +19,14 @@ pdks-codex init
 <a id="init-common"></a>
 ## 프로젝트 설정
 
-생성하는 것은 `polydeukes.config.yaml`과 `.gitignore`의 `.polydeukes/` 항목입니다. 기존 설정은
-유지합니다. 설정 후보가 여러 개면 거부합니다. 생성 설정에는 증인 설정과 빈 규율 목록이 있습니다.
-실제 보호 대상은 어댑터 init이 추가하며, 로더는 읽은 설정 파일을 자동으로 보호합니다.
+새 프로젝트는 [검토 모드(review)](../configuration/index.ko.md#delegation)로 시작합니다. 보호된
+정책과 증인 설정, 주석 예시가 있는 `polydeukes.config.yaml`과 에이전트가 편집할 수 있는 빈 목록
+`disciplines.yaml`을 함께 커밋하세요. 어댑터 init은 등록 파일을 보호합니다. init은 `.gitignore`에
+`.polydeukes/`를 추가합니다.
+
+기존 YAML·YML·JSON 루트의 모드와 내용은 유지합니다. 루트가 여러 개면 거부합니다.
+`disciplines.yaml`만 이미 있으면 정책을 만들기 전에 멈춥니다. 내용을 확인하고 파일을 옮긴 뒤 다시
+실행하거나, 루트를 직접 작성해 해당 파일을 명시하세요.
 
 <a id="init-claude-code"></a>
 ## claude-code

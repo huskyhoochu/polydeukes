@@ -40,6 +40,26 @@ the path, plus an advisory summary line. Appending `--enforce block` made `pdks`
 failed, no commit was created, and one `blocked` row was written. With only unprotected files staged
 and `--enforce block`, the run exited 0 and wrote one `passed` row.
 
+<a id="validate-staged"></a>
+### Validate the staged configuration
+
+To reject a broken configuration even when your working copy loads, use this optional Bash
+pre-commit hook from the repository root. Add the hook path to `protectedPaths` yourself.
+
+```sh
+#!/usr/bin/env bash
+set -eo pipefail
+pdks covenant validate --staged
+git diff --cached --no-color --no-ext-diff --no-textconv --src-prefix=a/ --dst-prefix=b/ | pdks covenant check --diff
+```
+
+Validation reads regular blobs from the active Git index, prints the root and delegated paths and
+object IDs on success, and exits 2 on errors including missing, linked or conflicting configuration.
+It writes no verdict and reads no external layer. The second command still judges source changes
+with working-tree policy. If you remove a delegated discipline in both places, its block no longer
+applies to that commit. In review mode the log names the deleted ID. If you stage the removal but
+restore the working copy, the source still faces that discipline.
+
 <a id="without-a-hook"></a>
 ## Without a hook
 

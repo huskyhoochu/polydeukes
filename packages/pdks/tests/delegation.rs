@@ -86,25 +86,88 @@ impl Sandbox {
     }
 
     fn check(&self, flags: &[&str], input: &str, exit: i32) -> Vec<[String; 3]> {
+        self.check_with_stderr(flags, input, exit).0
+    }
+
+    fn check_with_stderr(
+        &self,
+        flags: &[&str],
+        input: &str,
+        exit: i32,
+    ) -> (Vec<[String; 3]>, String) {
         let log = self.0.join(LOG);
         if log.exists() {
             fs::remove_file(&log).expect("clear previous telemetry");
         }
         let mut args = vec!["covenant", "check", "--enforce", "block"];
         args.extend_from_slice(flags);
-        assert_eq!(self.run(&args, input, exit), "");
+        let (stdout, stderr) = self.invoke(&args, input, exit, None);
+        assert!(stdout.is_empty(), "{stdout}");
         let contents = match fs::read_to_string(log) {
             Ok(contents) => contents,
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => String::new(),
             Err(error) => unreachable!("read telemetry: {error}"),
         };
-        contents
+        let rows = contents
             .lines()
             .map(|line| {
                 let mut fields = line.split('\t').skip(1);
                 std::array::from_fn(|_| fields.next().expect("telemetry field").to_owned())
             })
-            .collect()
+            .collect();
+        (rows, stderr)
+    }
+
+    fn git(&self, args: &[&str]) -> String {
+        let output = Command::new("git")
+            .args([
+                "-c",
+                "user.name=Test",
+                "-c",
+                "user.email=test@example.com",
+                "-c",
+                "commit.gpgsign=false",
+            ])
+            .args(args)
+            .current_dir(&self.0)
+            .output()
+            .expect("start Git");
+        assert_eq!(
+            output.status.code(),
+            Some(0),
+            "git {args:?}: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        String::from_utf8(output.stdout).expect("UTF-8 Git output")
+    }
+
+    fn assert_review(&self, path: &str, stderr: &str, expected: &[(&str, &str)]) {
+        let log = fs::read_to_string(self.0.join(LOG)).expect("read telemetry");
+        let prefix = format!("\tadvised\tdelegation-review\t{path}\t");
+        let mut details = log.lines().filter_map(|line| line.split_once(&prefix));
+        let first = details.next();
+        assert!(
+            first.is_some(),
+            "missing delegation-review telemetry in {log}"
+        );
+        let (_, detail) = first.expect("delegation-review telemetry");
+        assert!(details.next().is_none(), "{log}");
+        let detail: Vec<Value> =
+            serde_json::from_str(detail).expect("review detail is a JSON array");
+        assert_eq!(detail.len(), expected.len(), "{detail:?}");
+
+        let mut lines = stderr
+            .lines()
+            .filter(|line| line.contains("delegation-review"));
+        let line = lines.next().expect("delegation-review stderr line");
+        assert!(line.contains(path) && lines.next().is_none(), "{stderr}");
+        for (id, kind) in expected {
+            assert!(
+                detail.contains(&json!({"id": id, "kind": kind})),
+                "{detail:?}"
+            );
+            assert!(line.contains(id) && line.contains(kind), "{line}");
+        }
     }
 
     fn load_fault(&self, flags: &[&str], input: &str) {
@@ -153,6 +216,114 @@ fn session(calls: &[Value]) -> String {
 fn edit(path: &str, pre: &str, post: &str) -> Value {
     json!({"name": "Edit", "args": {"file_path": path},
         "fileChange": {"kind": "modify", "path": path, "pre": pre, "post": post}})
+}
+
+fn blocking_discipline(id: &str) -> Value {
+    let mut entry = layer(id)
+        .pointer("/disciplines/0")
+        .expect("fixture discipline")
+        .clone();
+    entry
+        .as_object_mut()
+        .expect("discipline object")
+        .insert("enforce".into(), json!("block"));
+    entry
+}
+
+#[test]
+fn session_review_reports_each_weakened_id_once_and_open_passes() {
+    // The draft also loses block enforcement, so its single detail tests priority.
+    let path = "team/checks.yaml";
+    let mut explicit = blocking_discipline("explicit");
+    explicit
+        .as_object_mut()
+        .expect("discipline object")
+        .insert("enforce".into(), json!("advise"));
+    let implicit = layer("implicit");
+    let implicit = implicit
+        .pointer("/disciplines/0")
+        .expect("fixture discipline");
+    let before = json!({"disciplines": [
+        blocking_discipline("deleted"), blocking_discipline("drafted"),
+        blocking_discipline("explicit"), blocking_discipline("implicit"),
+        {"id": "retained", "why": "review later", "draft": true}
+    ]})
+    .to_string();
+    let after = json!({"disciplines": [
+        {"id": "drafted", "why": "retained as a draft", "draft": true}, explicit, implicit,
+        {"id": "retained", "why": "reworded", "draft": true}
+    ]})
+    .to_string();
+
+    for mode in ["open", "review"] {
+        let repo = Sandbox::new();
+        repo.root(mode, path);
+        repo.write(path, &before);
+        let input = session(&[edit(path, &before, &after)]);
+        let (rows, stderr) = repo.check_with_stderr(&[], &input, 0);
+        if mode == "review" {
+            assert_eq!(rows, [["advised", "delegation-review", path]]);
+            repo.assert_review(
+                path,
+                &stderr,
+                &[
+                    ("deleted", "deleted"),
+                    ("drafted", "draft"),
+                    ("explicit", "lowered"),
+                    ("implicit", "lowered"),
+                ],
+            );
+        } else {
+            assert_eq!(rows, [["passed", "covenant-check", path]]);
+            assert!(!stderr.contains("delegation-review"), "{stderr}");
+        }
+    }
+}
+
+#[test]
+fn diff_reviews_staged_deletion_and_judges_sources_using_the_worktree() {
+    // The same patch reports the same deletion with either worktree version, but only the
+    // original worktree discipline blocks the staged source. The third version tests full context.
+    let repo = Sandbox::new();
+    repo.git(&["init", "-q"]);
+    repo.root("review", DELEGATE);
+    let before =
+        serde_json::to_string_pretty(&json!({"disciplines": [blocking_discipline("no-db-files")]}))
+            .expect("serialize delegate fixture")
+            + "\n";
+    let after = "{\"disciplines\":[]}\n";
+    repo.write(DELEGATE, &before);
+    repo.git(&["add", "--", ROOT, DELEGATE]);
+    repo.git(&["commit", "-qm", "baseline"]);
+    repo.write(DELEGATE, after);
+    repo.write("data.db", "x\n");
+    repo.git(&["add", "--", DELEGATE, "data.db"]);
+    let diff = repo.git(&["diff", "--cached", "--no-ext-diff", "--unified=999"]);
+    let diverged = before.replace("no-db-files", "worktree-db-files");
+
+    for (worktree, expected_block) in [
+        (before.as_str(), Some("no-db-files")),
+        (after, None),
+        (diverged.as_str(), Some("worktree-db-files")),
+    ] {
+        repo.write(DELEGATE, worktree);
+        let (rows, stderr) = repo.check_with_stderr(
+            &["--diff"],
+            &diff,
+            if expected_block.is_some() { 2 } else { 0 },
+        );
+        repo.assert_review(DELEGATE, &stderr, &[("no-db-files", "deleted")]);
+        let mut expected = vec![["advised", "delegation-review", DELEGATE]];
+        if let Some(id) = expected_block {
+            expected.push(["blocked", id, "data.db"]);
+        } else {
+            expected.push(["passed", "covenant-check", "data.db"]);
+        }
+        assert_eq!(rows.len(), expected.len(), "{rows:?}");
+        for row in expected {
+            assert!(rows.contains(&row.map(str::to_owned)), "{rows:?}");
+        }
+    }
 }
 
 #[test]
@@ -647,4 +818,54 @@ fn telemetry_protects_strict_policy_and_external_layer() {
     repo.write(EXTERNAL, "{}");
     repo.collision(&["--config-layer", EXTERNAL], &input, Some(EXTERNAL));
     repo.check(&["--config-layer", EXTERNAL], &input, 0);
+}
+
+#[test]
+fn review_runs_after_validation_and_the_next_call_reads_the_new_level() {
+    let repo = Sandbox::new();
+    repo.root("review", DELEGATE);
+    let before = json!({"disciplines":[blocking_discipline("db")]}).to_string();
+    let after = layer("db").to_string();
+    repo.write(DELEGATE, &before);
+    let source = session(&[edit("data.db", "old", "next")]);
+    assert_eq!(
+        repo.check(&["--unattended"], &source, 2),
+        [["blocked", "db", "data.db"]]
+    );
+    let lower = edit(DELEGATE, &before, &after);
+    repo.load_fault(&[], &session(&[lower.clone(), edit("gate", "old", "new")]));
+    repo.write(EXTERNAL, &layer("clash").to_string());
+    repo.load_fault(
+        &["--config-layer", EXTERNAL],
+        &session(&[edit(DELEGATE, &before, &layer("clash").to_string())]),
+    );
+    assert_eq!(
+        repo.check(&[], &session(&[lower]), 0),
+        [["advised", "delegation-review", DELEGATE]]
+    );
+    repo.write(DELEGATE, &after);
+    assert_eq!(
+        repo.check(&["--unattended"], &source, 0),
+        [["advised", "db", "data.db"]]
+    );
+}
+
+#[test]
+fn diff_distinguishes_addition_deletion_and_unavailable_context() {
+    let repo = Sandbox::new();
+    repo.root("review", DELEGATE);
+    let draft = "disciplines: [{id: note, why: idea, draft: true}]";
+    repo.write(DELEGATE, draft);
+    let added = format!("--- /dev/null\n+++ b/{DELEGATE}\n@@ -0,0 +1 @@\n+{draft}\n");
+    assert_eq!(
+        repo.check(&["--diff"], &added, 0),
+        [["passed", "covenant-check", DELEGATE]]
+    );
+    let deleted = format!("--- a/{DELEGATE}\n+++ /dev/null\n@@ -1 +0,0 @@\n-{draft}\n");
+    let (_, stderr) = repo.check_with_stderr(&["--diff"], &deleted, 0);
+    repo.assert_review(DELEGATE, &stderr, &[("note", "deleted")]);
+    let patch = format!("--- a/{DELEGATE}\n+++ b/{DELEGATE}\n@@ -7 +7 @@\n-old\n+new\n");
+    let (rows, stderr) = repo.check_with_stderr(&["--diff"], &patch, 0);
+    assert_eq!(rows, [["passed", "covenant-check", DELEGATE]]);
+    assert!(stderr.contains("delegation-review unavailable"));
 }

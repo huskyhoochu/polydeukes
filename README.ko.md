@@ -36,6 +36,10 @@ Claude Code를 다시 열거나 Codex `/hooks`에서 승인한 뒤 실제 호출
 
 ### 2. 첫 규율 설정하기
 
+신규 설치에서는 루트 설정과 `disciplines.yaml`을 함께 커밋하세요. 에이전트가 관리할 규율은
+[위임 파일](./docs/reference/configuration/index.ko.md#delegation)에 둡니다. 아래 예시는 소유자가
+관리하는 루트 규율입니다.
+
 생성된 `polydeukes.config.yaml`을 편집기에서 여세요. `protectedPaths`와 `witness` 설정은 유지하세요.
 사람의 메시지를 공급하는 세션에서는 보호 경로나 `block`으로 설정한 규율이 호출을 차단할 때 사람이
 최상위 `witness` 토큰으로 증인 밸브(witness valve)를 열어 호출을 허용할 수 있습니다. 로그에는 이

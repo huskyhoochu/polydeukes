@@ -15,9 +15,11 @@ use serde_json::{Map, Value};
 
 use crate::baseline;
 use crate::core::config::{Config, DEFAULT_TELEMETRY_LOG_PATH, Entry, Surface, Witness};
+use crate::core::config::{Delegation, define_config};
 use crate::core::declaration::Binding;
 use crate::core::exit_codes::Exit;
 use crate::core::protocol::{Input, ToolCall, parse_input};
+use crate::core::review::{self, Weakening};
 use crate::core::telemetry::{self, Event, iso_utc};
 use crate::core::transcript::{UserMessage, user_messages};
 use crate::covenant::discipline::{
@@ -260,7 +262,7 @@ fn settle_config(spec: &CheckSpec) -> Result<Settled, Box<LoadFailure>> {
     }
 }
 
-fn read_input(spec: &CheckSpec) -> Result<Input, String> {
+fn read_input(spec: &CheckSpec, patch: Option<&mut diff::Patch>) -> Result<Input, String> {
     match spec.mode {
         Mode::Ir => parse_input(spec.stdin),
         Mode::InputFailure => {
@@ -275,7 +277,7 @@ fn read_input(spec: &CheckSpec) -> Result<Input, String> {
                 None => Err("input failure reason must be a non-empty string".to_string()),
             }
         }
-        Mode::Diff => diff::translate(spec.stdin),
+        Mode::Diff => diff::translate(spec.stdin, patch),
     }
 }
 
@@ -578,6 +580,7 @@ fn judge_input(
     input: &Input,
     tools: Option<&Tools>,
     session: Option<&Session>,
+    changes_to_review: &[Weakening],
 ) -> Exit {
     let Settled {
         telemetry_path,
@@ -657,8 +660,13 @@ fn judge_input(
             .filter(|verdict| verdict.event == Event::Advised)
             .count();
         // A call no registration routed leaves no row of its own, so the runner writes its pass.
-        if verdicts.is_empty() {
-            let subject = pass_subject(call, &context);
+        let subject = pass_subject(call, &context);
+        if !changes_to_review.is_empty()
+            && call.file_change.is_some()
+            && Some(subject) == context.delegated_path
+        {
+            record_review(telemetry_path, subject, changes_to_review);
+        } else if verdicts.is_empty() {
             telemetry::append(telemetry_path, Event::Passed, "covenant-check", subject);
         }
     }
@@ -681,6 +689,18 @@ fn judge_input(
         eprintln!("covenant advisory: {advised_count} verdict(s) recorded as advised, {outcome}");
     }
     if blocked { Exit::Blocked } else { Exit::Uphold }
+}
+
+fn record_review(log: &Path, subject: &str, changes: &[Weakening]) {
+    let detail = Value::Array(
+        changes
+            .iter()
+            .map(|change| serde_json::json!({"id": change.id, "kind": change.kind.as_str()}))
+            .collect(),
+    )
+    .to_string();
+    telemetry::append_witnesses(log, Event::Advised, review::LABEL, subject, &detail);
+    eprintln!("{} {subject} {detail}", review::LABEL);
 }
 
 fn pass_subject<'a>(call: &'a ToolCall, context: &Context<'a>) -> &'a str {
@@ -720,9 +740,9 @@ fn validate_edits(
     settled: &Settled,
     input: &Input,
     tools: Option<&Tools>,
-) -> Result<(), String> {
+) -> Result<Vec<Weakening>, String> {
     let Some(file) = &settled.delegated else {
-        return Ok(());
+        return Ok(Vec::new());
     };
     let mut post = None;
     let mut protected = false;
@@ -772,12 +792,43 @@ fn validate_edits(
                 file.path
             ));
         }
-        settled
+        let proposed = settled
             .files
             .load(spec.root, Some(post))
             .map_err(|fault| fault.message)?;
+        if matches!(settled.config.delegation, Some(Delegation::Review(_))) {
+            return Ok(review::weakenings(&settled.config, &proposed.config));
+        }
     }
-    Ok(())
+    Ok(Vec::new())
+}
+
+/// The patch supplies the compared versions. Only the working copy supplies policy
+/// for dispatch, even when an entry disappears from the staged file.
+fn review_diff(
+    spec: &CheckSpec,
+    settled: &Settled,
+    patch: &diff::Patch,
+) -> Result<Vec<Weakening>, String> {
+    let Some(file) = &settled.delegated else {
+        return Ok(Vec::new());
+    };
+    let Some((pre, post)) = patch.versions(&file.source) else {
+        if patch.has_edits() {
+            return Err("patch context differs from both sides of the working copy".into());
+        }
+        return Ok(Vec::new());
+    };
+    let lists = load_config::parse_layer_source(&LayerSource {
+        source: pre,
+        path: file.path.clone(),
+    })?;
+    let before = define_config(&Value::Object(lists))?;
+    let after = settled
+        .files
+        .load(spec.root, Some(if post.is_empty() { "{}" } else { &post }))
+        .map_err(|fault| fault.message)?;
+    Ok(review::weakenings(&before, &after.config))
 }
 
 /// A failed assembly never dispatches against a partial set of disciplines.
@@ -803,7 +854,7 @@ fn settle_load_failure(spec: &CheckSpec, failure: &LoadFailure) -> Exit {
         Broken::Delegated(file) => file,
     };
     let config_path = &target.path;
-    let Ok(input) = read_input(spec) else {
+    let Ok(input) = read_input(spec, None) else {
         return blocked("", &delegates);
     };
     let mut suffix = format!(
@@ -866,7 +917,11 @@ pub fn run_covenant_check(spec: &CheckSpec) -> Exit {
         return unsafe_log();
     }
 
-    let input = match read_input(spec) {
+    let mut patch = match &settled.config.delegation {
+        Some(Delegation::Review(path)) if spec.mode == Mode::Diff => Some(diff::Patch::new(path)),
+        _ => None,
+    };
+    let input = match read_input(spec, patch.as_mut()) {
         Ok(input) => input,
         Err(error) => return fail_closed(telemetry_path, &error, "", Exit::InputUnreadable),
     };
@@ -881,14 +936,30 @@ pub fn run_covenant_check(spec: &CheckSpec) -> Exit {
     if session.is_some() {
         baseline::compare(spec.root, telemetry_path, entries);
     }
-    let exit = if spec.mode == Mode::Ir
-        && let Err(error) = validate_edits(spec, &settled, &input, tools.as_ref())
-    {
-        fail_closed(telemetry_path, &error, "", Exit::Blocked)
-    } else if input.tool_calls.is_empty() {
-        Exit::Uphold
+    let review = if spec.mode == Mode::Ir {
+        validate_edits(spec, &settled, &input, tools.as_ref())
+    } else if let Some(patch) = patch {
+        Ok(review_diff(spec, &settled, &patch).unwrap_or_else(|error| {
+            eprintln!(
+                "delegation-review unavailable: {}",
+                error.lines().next().unwrap_or_default()
+            );
+            Vec::new()
+        }))
     } else {
-        judge_input(spec, &settled, &input, tools.as_ref(), session.as_ref())
+        Ok(Vec::new())
+    };
+    let exit = match review {
+        Err(error) => fail_closed(telemetry_path, &error, "", Exit::Blocked),
+        Ok(_) if input.tool_calls.is_empty() => Exit::Uphold,
+        Ok(changes) => judge_input(
+            spec,
+            &settled,
+            &input,
+            tools.as_ref(),
+            session.as_ref(),
+            &changes,
+        ),
     };
     if session.is_some() {
         #[expect(

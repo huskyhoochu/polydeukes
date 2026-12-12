@@ -351,20 +351,29 @@ this declaration to the root config.
 delegation: { mode: review, path: disciplines.yaml }
 ```
 
-Both fields are required. Without the declaration the installation stays strict. The two accepted
-modes, `review` and `open`, currently perform the same validation.
-**An agent can weaken or remove a
-delegated discipline without a warning.**
-To return to strict or downgrade the executable, move the entries back and remove the declaration.
-Check the result with `pdks explain`.
+Both fields are required. New projects created by `pdks init` start in `review`. An existing root
+without this declaration stays strict, including after another init. In your terminal, switch
+between `review` and `open` by changing only `mode`. To return to strict or downgrade, move the
+entries back and remove the declaration. Check each transition with `pdks explain`.
+
+In `review`, removing an ID, changing a declaration to a draft or lowering `block` to explicit or
+implicit `advise` records one `advised delegation-review` row per edit or diff. Look for the
+relative path and a JSON array such as `[{"id":"db","kind":"lowered"}]` in the log, even if your
+host hides stderr. A rename removes the old ID. Changes to scope or wording alone produce no
+warning. The advisory itself exits 0 even with `--enforce block`. In `open` the same validation
+applies without this advisory.
+**In either mode an agent can weaken a delegated block and retry
+the same action.**
+Keep durable blocks in the root.
 
 Use a project-relative regular file with no links in its path. Avoid absolute paths, empty, `.` or
 `..` components, surrounding whitespace, control characters, colons, backslashes, Git metadata, root
-config names, protected paths, the baseline, the log and the external layer. The file accepts only
-`disciplines`, `sessionDisciplines` and an optional string `$schema`. Each list runs in root,
-delegated, then external layer order. IDs must be unique across both lists and all files. Both
-judgment surfaces, `explain` and `gain` read the delegated file automatically. The protected list,
-baseline coverage and log location still come from the root.
+config names, protected paths, the baseline, the log and the external layer. Review mode reserves
+the ID `delegation-review` for diagnostics. The file accepts only `disciplines`,
+`sessionDisciplines` and an optional string `$schema`. Each list runs in root, delegated, then
+external layer order. IDs must be unique across both lists and all files. Both judgment surfaces,
+`explain` and `gain` read the delegated file automatically. The protected list, baseline coverage
+and log location still come from the root.
 
 Session edits use the configuration on disk. A single edit of the delegated file must supply its
 current text and a complete replacement that loads with the other files. The new entries take effect

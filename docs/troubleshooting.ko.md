@@ -48,6 +48,10 @@
 복원합니다. 외부 층 오류는 호출자에게 수정을 요청하세요. `pdks explain`을 실행한 뒤 같은 외부 층으로
 다시 검사합니다. 로드 실패는 플래그나 환경 변수로 경로를 지정하지 않으면 기본 로그에 기록합니다.
 
+`pdks explain`이 성공하고 `pdks covenant validate --staged`가 실패하면 `git diff --cached`와
+`git diff`를 비교하세요. 지목된 파일을 고치고 원하는 내용을 스테이징한 뒤 두 명령을 다시 실행하세요.
+작업 트리만 깨졌다면 그 파일을 고친 뒤 diff 검사를 다시 실행합니다.
+
 <a id="codex-witness"></a>
 ## Codex 증인
 

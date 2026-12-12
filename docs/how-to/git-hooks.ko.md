@@ -41,6 +41,25 @@ diff에는 판정할 것이 없으므로 명령은 종료 코드 0을 냅니다.
 실패했고, 커밋을 만들지 않고 `blocked` 행 하나를 기록했습니다. 보호하지 않은 파일만 스테이징하고
 `--enforce block`으로 실행하면 종료 코드 0과 `passed` 행 하나를 남겼습니다.
 
+<a id="validate-staged"></a>
+### 스테이징한 설정 검증하기
+
+작업 트리만 정상인 경우에도 깨진 설정의 커밋을 막으려면 저장소 루트에서 다음 Bash 사전 커밋 훅을
+사용하세요. 훅 경로는 직접 `protectedPaths`에 넣으세요.
+
+```sh
+#!/usr/bin/env bash
+set -eo pipefail
+pdks covenant validate --staged
+git diff --cached --no-color --no-ext-diff --no-textconv --src-prefix=a/ --dst-prefix=b/ | pdks covenant check --diff
+```
+
+검증은 현재 Git 인덱스의 일반 파일 객체를 읽고 성공하면 루트와 위임 파일의 경로와 객체 ID를
+출력합니다. 설정 누락·링크·충돌 등 오류가 있으면 종료 코드 2입니다. 판정 행을 쓰지 않으며 외부 층을
+읽지 않습니다. 두 번째 명령은 작업 트리의 정책으로 소스 변경을 판정합니다. 양쪽에서 위임 규율을
+삭제하면 그 커밋에 해당 차단은 적용되지 않습니다. 검토 모드에서는 로그에 삭제한 ID가 남습니다.
+삭제를 스테이징하고 작업 트리만 복원하면 해당 규율로 소스를 판정합니다.
+
 <a id="without-a-hook"></a>
 ## 훅 없이 실행하기
 

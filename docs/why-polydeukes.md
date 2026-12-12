@@ -68,6 +68,10 @@ See [the memory walkthrough](./how-to/use-memory.md).
 ### Shared covenants
 
 A covenant is a promise the developer accepts too, not a restriction imposed only on an AI.
+Delegation lets an agent maintain everyday disciplines without editing the policy that gives it that
+permission. Keep a discipline in the protected root when the agent must not be able to relax it
+after a block.
+
 Configured protection applies to the observed action, regardless of who initiated it. It does not
 prevent every possible edit outside connected surfaces. Protecting the discovered config file is a
 built-in behavior; protecting other source files depends on the configured paths.

@@ -157,27 +157,180 @@ fn number(text: &str) -> Option<(usize, &str)> {
     Some((digits.parse().unwrap_or(usize::MAX), rest))
 }
 
-/// A line count that is `,N` or, when omitted, 1.
-fn count(text: &str) -> Option<(usize, &str)> {
-    match text.strip_prefix(',') {
-        Some(rest) => number(rest),
-        None => Some((1, text)),
+struct Range {
+    start: usize,
+    count: usize,
+}
+
+fn range(text: &str) -> Option<(Range, &str)> {
+    let (line, rest) = number(text)?;
+    let (count, rest) = match rest.strip_prefix(',') {
+        Some(rest) => number(rest)?,
+        None => (1, rest),
+    };
+    // An empty range names the line before the insertion point.
+    let start = if count == 0 {
+        line
+    } else {
+        line.saturating_sub(1)
+    };
+    Some((Range { start, count }, rest))
+}
+
+fn read_hunk(line: &str) -> Option<(Range, Range)> {
+    let (old, rest) = range(line.strip_prefix("@@ -")?)?;
+    let (new, rest) = range(rest.strip_prefix(" +")?)?;
+    rest.starts_with(" @@").then_some((old, new))
+}
+
+struct Lines {
+    start: usize,
+    text: Vec<String>,
+}
+
+struct Hunk {
+    old: Lines,
+    new: Lines,
+}
+
+/// Context is needed only for the delegated file. The IR still carries only changed lines.
+pub struct Patch<'a> {
+    path: &'a str,
+    hunks: Vec<Hunk>,
+}
+
+impl<'a> Patch<'a> {
+    pub fn new(path: &'a str) -> Self {
+        Self {
+            path,
+            hunks: Vec::new(),
+        }
+    }
+
+    fn capture(&mut self, block: &Block, old: &Range, new: &Range) -> Option<&mut Hunk> {
+        let named = block.new_path.as_ref().or(block.old_path.as_ref());
+        let path = match named {
+            Some(Side::Path(path)) => path,
+            Some(Side::DevNull) => match block.old_path.as_ref()? {
+                Side::Path(path) => path,
+                Side::DevNull => return None,
+            },
+            None => &block.header_paths.as_ref()?.1,
+        };
+        if path != self.path || block.old_path == Some(Side::DevNull) || block.new_file {
+            return None;
+        }
+        self.hunks.push(Hunk {
+            old: Lines {
+                start: old.start,
+                text: Vec::new(),
+            },
+            new: Lines {
+                start: new.start,
+                text: Vec::new(),
+            },
+        });
+        self.hunks.last_mut()
+    }
+
+    pub fn has_edits(&self) -> bool {
+        !self.hunks.is_empty()
+    }
+
+    /// A staged deletion can leave the original file in the working tree. Prefer
+    /// the longer matching side when a pure insertion or deletion matches both.
+    pub fn versions(&self, worktree: &str) -> Option<(String, String)> {
+        let disk: Vec<_> = worktree.split_terminator('\n').collect();
+        let apply = |sides: fn(&Hunk) -> (&Lines, &Lines)| {
+            let mut cursor = 0;
+            let mut result = Vec::new();
+            for hunk in &self.hunks {
+                let (from, to) = sides(hunk);
+                result.extend_from_slice(disk.get(cursor..from.start)?);
+                cursor = from.start.checked_add(from.text.len())?;
+                if result.len() != to.start || disk.get(from.start..cursor)? != from.text {
+                    return None;
+                }
+                result.extend(to.text.iter().map(String::as_str));
+            }
+            result.extend_from_slice(disk.get(cursor..)?);
+            Some(result.join("\n"))
+        };
+        if self.hunks.is_empty() {
+            return None;
+        }
+        let forward = apply(|h| (&h.old, &h.new));
+        let reverse = apply(|h| (&h.new, &h.old));
+        match (forward, reverse) {
+            (Some(post), Some(pre)) if post.len() < pre.len() => Some((worktree.into(), post)),
+            (_, Some(pre)) => Some((pre, worktree.into())),
+            (Some(post), _) => Some((worktree.into(), post)),
+            (None, None) => {
+                let [hunk] = self.hunks.as_slice() else {
+                    return None;
+                };
+                (hunk.old.start == 0 && hunk.new.start == 0)
+                    .then(|| (hunk.old.text.join("\n"), hunk.new.text.join("\n")))
+            }
+        }
     }
 }
 
-/// The old and new line counts a hunk header declares, or `None` when the line is not one.
-fn read_hunk_counts(line: &str) -> Option<(usize, usize)> {
-    let (_, rest) = number(line.strip_prefix("@@ -")?)?;
-    let (old, rest) = count(rest)?;
-    let (_, rest) = number(rest.strip_prefix(" +")?)?;
-    let (new, rest) = count(rest)?;
-    rest.starts_with(" @@").then_some((old, new))
+fn consume_hunk<'a>(
+    lines: &mut std::iter::Peekable<impl Iterator<Item = &'a str>>,
+    block: &mut Block,
+    mut capture: Option<&mut Hunk>,
+    mut old_left: usize,
+    mut new_left: usize,
+) -> Result<(), String> {
+    while old_left > 0 || new_left > 0 {
+        let body = match lines.next() {
+            Some(body) if !(body.is_empty() && lines.peek().is_none()) => body,
+            _ => {
+                return Err("unified diff: hunk ends before its declared lines".to_string());
+            }
+        };
+        if body.starts_with('\\') {
+            continue;
+        }
+        // A line the declared counts have no room for is a malformed hunk: judging the
+        // lines that fit and dropping the rest would be an observation smaller than
+        // the input, so the whole run fails closed instead.
+        if let Some(added) = body.strip_prefix('+')
+            && new_left > 0
+        {
+            if let Some(h) = &mut capture {
+                h.new.text.push(added.to_owned());
+            }
+            block.added.push(added.to_string());
+            new_left -= 1;
+        } else if let Some(removed) = body.strip_prefix('-')
+            && old_left > 0
+        {
+            if let Some(h) = &mut capture {
+                h.old.text.push(removed.to_owned());
+            }
+            block.removed.push(removed.to_string());
+            old_left -= 1;
+        } else if (body.starts_with(' ') || body.is_empty()) && old_left > 0 && new_left > 0 {
+            if let Some(h) = &mut capture {
+                let context = body.strip_prefix(' ').unwrap_or(body);
+                h.old.text.push(context.to_owned());
+                h.new.text.push(context.to_owned());
+            }
+            old_left -= 1;
+            new_left -= 1;
+        } else {
+            return Err(format!("unified diff: unknown hunk line: {body}"));
+        }
+    }
+    Ok(())
 }
 
 /// Split the text into file blocks, reading hunk bodies by the line counts their headers
 /// declare. The counts keep a removed `-- note` line (which reads as `--- note`) from being
 /// taken for a new file header: header lines are only recognised outside a hunk.
-fn parse_blocks(text: &str) -> Result<Vec<Block>, String> {
+fn parse_blocks(text: &str, mut patch: Option<&mut Patch>) -> Result<Vec<Block>, String> {
     let mut lines = text.split('\n').peekable();
     let mut blocks: Vec<Block> = Vec::new();
     let mut current: Option<Block> = None;
@@ -226,44 +379,17 @@ fn parse_blocks(text: &str) -> Result<Vec<Block>, String> {
             continue;
         }
 
-        if let Some((mut old_left, mut new_left)) = read_hunk_counts(line) {
+        if let Some((old, new)) = read_hunk(line) {
             let block = current.get_or_insert_default();
             if (block.old_path.is_none() || block.new_path.is_none())
                 && block.header_paths.is_none()
             {
                 return Err(format!("unified diff: hunk with no file header: {line}"));
             }
-            while old_left > 0 || new_left > 0 {
-                let body = match lines.next() {
-                    Some(body) if !(body.is_empty() && lines.peek().is_none()) => body,
-                    _ => {
-                        return Err("unified diff: hunk ends before its declared lines".to_string());
-                    }
-                };
-                if body.starts_with('\\') {
-                    continue;
-                }
-                // A line the declared counts have no room for is a malformed hunk: judging the
-                // lines that fit and dropping the rest would be an observation smaller than
-                // the input, so the whole run fails closed instead.
-                if let Some(added) = body.strip_prefix('+')
-                    && new_left > 0
-                {
-                    block.added.push(added.to_string());
-                    new_left -= 1;
-                } else if let Some(removed) = body.strip_prefix('-')
-                    && old_left > 0
-                {
-                    block.removed.push(removed.to_string());
-                    old_left -= 1;
-                } else if (body.starts_with(' ') || body.is_empty()) && old_left > 0 && new_left > 0
-                {
-                    old_left -= 1;
-                    new_left -= 1;
-                } else {
-                    return Err(format!("unified diff: unknown hunk line: {body}"));
-                }
-            }
+            let capture = patch
+                .as_deref_mut()
+                .and_then(|p| p.capture(block, &old, &new));
+            consume_hunk(&mut lines, block, capture, old.count, new.count)?;
             continue;
         }
 
@@ -360,8 +486,8 @@ fn block_tool_calls(block: &Block) -> Result<Vec<ToolCall>, String> {
 
 /// Translate a unified diff into the input IR: one tool call per file block in input order (a
 /// rename is two, the deletion first), and no actor, because a diff proves no author.
-pub fn translate(text: &str) -> Result<Input, String> {
-    let blocks = parse_blocks(text)?;
+pub fn translate(text: &str, review: Option<&mut Patch>) -> Result<Input, String> {
+    let blocks = parse_blocks(text, review)?;
     // Text that is not blank yet contains no recognised block (a colored diff, a pager
     // banner) must not translate to "nothing staged": an empty observation is a pass, and
     // this input may describe a whole commit.

@@ -36,6 +36,10 @@ follow the [migration guide](./docs/how-to/migrate-to-rust.md).
 
 ### 2. Configure your first discipline
 
+On a new installation, commit both the root config and `disciplines.yaml`. Put entries the agent can
+maintain in the [delegated file](./docs/reference/configuration/index.md#delegation). The example
+below stays in the owner-managed root.
+
 Open the generated `polydeukes.config.yaml` in your editor. Keep the generated `protectedPaths` and
 `witness` settings. In a session that supplies human messages, a person can use the top-level
 `witness` token to allow a call blocked by a protected path or by a discipline set to `block`. The

@@ -49,6 +49,10 @@ both files are damaged, restore the delegated file first. Ask the caller to corr
 external layer. Run `pdks explain`, then repeat the check with the same layer. Load failures use the
 default log unless a flag or environment variable selects another path.
 
+If `pdks explain` succeeds but `pdks covenant validate --staged` fails, compare `git diff --cached`
+with `git diff`. Correct the named file, stage the intended version and rerun both commands. If only
+the working copy is broken, repair it before retrying the diff check.
+
 <a id="codex-witness"></a>
 ## Codex witness
 

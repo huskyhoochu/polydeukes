@@ -43,6 +43,10 @@ witness:
   token: 'pdks witness'
   ttlMinutes: 10
 
+# Agents can edit the delegated list and weaken its blocks. Keep lasting blocks here.
+# To return to strict, move entries here and remove this declaration.
+delegation: { mode: review, path: disciplines.yaml }
+
 # The disciplines you judge by, and the two rungs one climbs — shown as two entries so each
 # rung is a line you can copy. Uncomment to start; ids must stay distinct.
 #
@@ -102,14 +106,19 @@ pub fn init(root: &Path) -> Result<String, String> {
     if let [existing] = found.as_slice() {
         report.push(format!("skipped {existing} (already present)\n"));
     } else {
-        let name = CONFIG_FILENAMES[0];
-        OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .open(root.join(name))
-            .and_then(|mut file| file.write_all(GENERATED_CONFIG.as_bytes()))
-            .map_err(|error| error.to_string())?;
-        report.push(format!("created {name}\n"));
+        // Create the empty list exclusively before granting permission to edit it.
+        for (name, contents) in [
+            ("disciplines.yaml", "disciplines: []\n"),
+            (CONFIG_FILENAMES[0], GENERATED_CONFIG),
+        ] {
+            OpenOptions::new()
+                .write(true)
+                .create_new(true)
+                .open(root.join(name))
+                .and_then(|mut file| file.write_all(contents.as_bytes()))
+                .map_err(|error| format!("{name}: {error}"))?;
+            report.push(format!("created {name}\n"));
+        }
     }
 
     let path = root.join(GITIGNORE);

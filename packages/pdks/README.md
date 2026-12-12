@@ -40,6 +40,8 @@ The built executable is `target/release/pdks`.
   unified diff with `--diff`. `--input-failure` accepts a producer failure. Choose at most one of
   those two flags. Optional flags are `--enforce advise|block` (default `advise`), `--unattended`,
   `--config-layer <path>`, and `--telemetry-path <path>`.
+- [`pdks covenant validate --staged`](../../docs/how-to/git-hooks.md#validate-staged) validates the
+  configuration in the Git index.
 - [`pdks init`](../../docs/reference/cli/init.md#init-common) creates project configuration and adds
   the telemetry directory to `.gitignore`.
 - [`pdks explain`](../../docs/reference/cli/explain.md) prints the assembled registrations.
