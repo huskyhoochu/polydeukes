@@ -1,6 +1,7 @@
 mod baseline;
 mod cases;
 mod check;
+mod compare;
 mod core;
 mod covenant;
 mod diff;
@@ -22,7 +23,7 @@ use covenant::run_covenant::{Attendance, Enforce};
 
 const BUILTINS: [&str; 5] = ["explain", "init", "docs", "covenant", "gain"];
 
-const USAGE: &str = "usage: pdks covenant check [--diff | --input-failure] [--enforce advise|block] [--unattended] [--config-layer <path>] [--telemetry-path <path>] | pdks covenant validate --staged | pdks covenant test <config> <id> <cases.json> | pdks explain | pdks init | pdks gain [--since <duration|timestamp>] [--json] | pdks --version | pdks docs [topic | search <query> | show <document-id>] | pdks <extension> [args...]";
+const USAGE: &str = "usage: pdks covenant check [--diff | --input-failure] [--enforce advise|block] [--unattended] [--config-layer <path>] [--telemetry-path <path>] | pdks covenant validate --staged | pdks covenant compare (--staged | --worktree) [--cases <id> <cases.json>] | pdks covenant test <config> <id> <cases.json> | pdks explain | pdks init | pdks gain [--since <duration|timestamp>] [--json] | pdks --version | pdks docs [topic | search <query> | show <document-id>] | pdks <extension> [args...]";
 
 struct Flags {
     mode: Mode,
@@ -184,6 +185,11 @@ fn main() -> ExitCode {
         }
         Some([command, rest @ ..]) if command == "gain" => {
             return emit("gain", gain::run(rest));
+        }
+        Some([command, subcommand, rest @ ..])
+            if command == "covenant" && subcommand == "compare" =>
+        {
+            return emit("covenant compare", compare::run(rest));
         }
         Some([command, subcommand, config, id, cases])
             if command == "covenant" && subcommand == "test" =>

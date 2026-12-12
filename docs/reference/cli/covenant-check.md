@@ -343,6 +343,67 @@ an old line shown only as context is absent from `pre`. Adding its twin then tri
   exits `3` (including draft and session-only entries). Both errors print a reason on stderr and
   leave stdout empty.
 
+<a id="covenant-compare"></a>
+## Compare discipline changes in Git
+
+At the repository root, use `pdks covenant compare --staged` for HEAD → index or
+`pdks covenant compare --worktree` for index → working tree. Each side uses its own root config and
+delegated file. The command leaves the index, configuration and telemetry untouched.
+
+Try this in the scratch directory from [the local example](#covenant-test), with the same `id`,
+`before.yaml`, `candidate.yaml` and `cases.json`. The setup creates a local commit.
+
+```sh
+git init -q
+cp before.yaml polydeukes.config.yaml
+git add polydeukes.config.yaml
+pdks covenant compare --staged
+git -c user.name=Example -c user.email=example@example.invalid commit -qm initial
+cp candidate.yaml polydeukes.config.yaml
+pdks covenant compare --worktree --cases "$id" cases.json
+git add polydeukes.config.yaml
+pdks covenant compare --staged --cases "$id" cases.json
+pdks covenant compare --worktree
+```
+
+The first comparison reports `added` because HEAD is empty before the first commit. The next two
+report `raised`. In both, `keep` stays `passed` and the other three cases change from `advised` to
+`blocked`. The last comparison returns `"changes":[]`.
+
+The top-level `authority` appears only when delegation starts, ends or changes path or mode. A side
+without delegation is `null`. This comparison works even with empty discipline lists. For example,
+staging a change from `one.yaml` to `two.yaml` with identical entries gives this report.
+
+```json
+{
+  "before": "HEAD",
+  "after": "index",
+  "changes": [],
+  "authority": {
+    "before": { "mode": "review", "path": "one.yaml" },
+    "after": { "mode": "review", "path": "two.yaml" }
+  }
+}
+```
+
+Each changed discipline ID has one row in `changes`.
+
+- A row's `authority` gives the old and new owner (`root`, `review` or `open`) when it changes.
+  Moving an unchanged entry can produce `"authority":["root","review"]` with `"kinds":[]`.
+- `kinds` marks additions and deletions with `added` and `deleted`. A rename produces both. `draft`
+  and `activated` mark transitions into and out of draft status. `raised` and `lowered` describe
+  enforcement changes. Omitted enforcement means `advise`. A changed explanation, including a
+  draft's, produces `why` without printing the text.
+- A list change (`list`) or changed declaration field such as `scope` or `extract` carries
+  `unknown-impact`. A changed regular expression alone tells you nothing about which edits will
+  pass. Optional `--cases <id> <cases.json>` shows only the supplied edits, in order. Each row gives
+  `name`, `expected`, `before` and `after`. A missing active shared entry on one side gives `null`.
+
+A missing root on one side counts as an empty list. Exit `0` means the comparison succeeded, even if
+expectations differ. Exit `2` leaves stdout empty and reports an error on stderr for invalid input,
+Git errors, missing configs on both sides, an ID unavailable on both sides with `--cases`, or a
+reported ID, case name or delegation path containing either side’s witness token.
+
 <a id="covenant-check-see-also"></a>
 ## See also
 

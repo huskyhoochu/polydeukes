@@ -95,10 +95,8 @@ pub(crate) fn load_staged(
     source: &str,
     config_path: &str,
     read: &dyn Fn(&str) -> Result<String, String>,
-) -> Result<Config, String> {
-    assemble(root, source, config_path, None, &Origin::Index(read))
-        .map(|loaded| loaded.config)
-        .map_err(|fault| fault.message)
+) -> Result<Loaded, String> {
+    assemble(root, source, config_path, None, &Origin::Index(read)).map_err(|fault| fault.message)
 }
 
 /// A proposed replacement supplies only the delegated text. The root and external
@@ -253,7 +251,7 @@ pub(crate) fn parse_layer_source(layer: &LayerSource) -> Result<Map<String, Valu
 
 /// YAML 1.2 core schema semantics, as config data: `on` and `yes` stay strings, a duplicate
 /// key and an unrecognized tag are errors, and `<<` is an ordinary key.
-fn parse_text(source: &str, path: &str) -> Result<Value, String> {
+pub(crate) fn parse_text(source: &str, path: &str) -> Result<Value, String> {
     let options = serde_saphyr::options! {
         strict_booleans: true,
         reject_unsupported_tags: true,

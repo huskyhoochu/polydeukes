@@ -374,3 +374,312 @@ fn file_bindings_use_the_edit_without_reading_the_tree() {
         &json!([row("other", "skipped", "skipped", true)]),
     );
 }
+
+impl Sandbox {
+    fn git(&self, args: &[&str]) {
+        let out = Command::new("git")
+            .args([
+                "-c",
+                "user.name=Test",
+                "-c",
+                "user.email=test@example.invalid",
+            ])
+            .args(args)
+            .current_dir(&self.0)
+            .env_remove("GIT_INDEX_FILE")
+            .output()
+            .expect("git starts");
+        assert!(out.status.success(), "{out:?}");
+    }
+
+    fn compare(&self, args: &[&str], code: i32) -> Value {
+        let out = Command::new(env!("CARGO_BIN_EXE_pdks"))
+            .args(["covenant", "compare"])
+            .args(args)
+            .current_dir(&self.0)
+            .env_remove("GIT_INDEX_FILE")
+            .output()
+            .expect("pdks starts");
+        assert_eq!(out.status.code(), Some(code), "{out:?}");
+        assert!(!String::from_utf8_lossy(&out.stderr).contains("private-token"));
+        if code == 2 {
+            assert_error(&out, 2, "compare");
+            return Value::Null;
+        }
+        assert!(out.stderr.is_empty(), "{out:?}");
+        serde_json::from_slice(&out.stdout).expect("JSON summary")
+    }
+}
+
+#[test]
+fn compares_only_the_selected_git_states_without_writing_or_echoing_config() {
+    let repo = Sandbox::new();
+    repo.compare(&["--staged"], 2);
+    repo.git(&["init"]);
+    repo.compare(&["--worktree"], 2);
+    let root = format!("witness: {{token: private-token, ttlMinutes: 3}}\n{SET_CONFIG}");
+    repo.write(CONFIG, &root);
+    repo.git(&["add", CONFIG]);
+    assert_eq!(
+        repo.compare(&["--staged"], 0),
+        json!({"before":"HEAD","after":"index","changes":[{"id":ID,"kinds":["added"]}]})
+    );
+    repo.git(&["commit", "-m", "initial"]);
+    assert_eq!(
+        repo.compare(&["--staged"], 0)
+            .get("changes")
+            .expect("changes"),
+        &json!([])
+    );
+    repo.write(CONFIG, &root.replace("enforce: advise", "enforce: block"));
+    repo.git(&["add", CONFIG]);
+    repo.write(CONFIG, "witness: { token: private-token,");
+    repo.compare(&["--worktree"], 2);
+    fs::create_dir(repo.0.join(".polydeukes")).expect("state");
+    repo.write(".polydeukes/roi.log", "original");
+    let read = |path: &str| fs::read(repo.0.join(path)).expect("fixture");
+    let index = read(".git/index");
+    let cases = ["--staged", "--cases", ID, CASES];
+    repo.write(CASES, "[]");
+    repo.compare(&cases, 2);
+    repo.write(
+        CASES,
+        &json!([
+            edit("keep", PATH, PRE, "passed"),
+            edit("add", PATH, "// TODO: new", "advised")
+        ])
+        .to_string(),
+    );
+    assert_eq!(
+        repo.compare(&cases, 0),
+        json!({"before":"HEAD","after":"index","changes":[{"id":ID,"kinds":["raised"]}],"cases":[
+            {"name":"keep","expected":"passed","before":"passed","after":"passed"},
+            {"name":"add","expected":"advised","before":"advised","after":"blocked"}
+        ]})
+    );
+    repo.write(CONFIG, &root);
+    assert_eq!(
+        repo.compare(&["--worktree"], 0),
+        json!({"before":"index","after":"worktree","changes":[{"id":ID,"kinds":["lowered"]}]})
+    );
+    assert_eq!(read(CONFIG), root.as_bytes());
+    assert_eq!(read(".git/index"), index);
+    assert_eq!(read(".polydeukes/roi.log"), b"original");
+    repo.write(CONFIG, "[");
+    repo.git(&["add", CONFIG]);
+    repo.write(CONFIG, &root);
+    repo.compare(&["--staged"], 2);
+    repo.compare(&["--worktree"], 2);
+}
+
+#[test]
+fn separates_authority_from_content_and_preserves_review_categories() {
+    let repo = Sandbox::new();
+    repo.git(&["init"]);
+    repo.write(CONFIG, SET_CONFIG);
+    repo.git(&["add", CONFIG]);
+    let delegated = "delegation: {mode: review, path: entries.yaml}";
+    repo.write(CONFIG, delegated);
+    repo.write("entries.yaml", SET_CONFIG);
+    let changes = || {
+        repo.compare(&["--worktree"], 0)
+            .get("changes")
+            .expect("changes")
+            .clone()
+    };
+    assert_eq!(
+        changes(),
+        json!([{"id":ID,"kinds":[],"authority":["root","review"]}])
+    );
+    repo.git(&["add", CONFIG, "entries.yaml"]);
+    repo.write(CONFIG, SET_CONFIG);
+    assert_eq!(
+        changes(),
+        json!([{"id":ID,"kinds":[],"authority":["review","root"]}])
+    );
+    repo.write(CONFIG, delegated);
+    for (updated, expected) in [
+        (
+            SET_CONFIG.replace("Resolve TODOs", "Explain"),
+            json!(["why"]),
+        ),
+        (SET_CONFIG.replace("enforce: advise", ""), json!([])),
+        (
+            format!(
+                "disciplines: [{{id: {ID}, draft: true, why: Resolve TODOs before adding source lines.}}]"
+            ),
+            json!(["draft"]),
+        ),
+        (
+            SET_CONFIG.replace("^src/", "^app/"),
+            json!(["scope", "unknown-impact"]),
+        ),
+        (
+            SET_CONFIG.replace(".*TODO.*", ".*FIXME.*"),
+            json!(["extract", "unknown-impact"]),
+        ),
+        (
+            SET_CONFIG
+                .replace("disciplines:", "sessionDisciplines:")
+                .replace("target.path", "command"),
+            json!(["list", "scope", "unknown-impact"]),
+        ),
+    ] {
+        repo.write("entries.yaml", &updated);
+        let want = if expected == json!([]) {
+            json!([])
+        } else {
+            json!([{"id":ID,"kinds":expected}])
+        };
+        assert_eq!(changes(), want, "{updated}");
+    }
+    repo.write("entries.yaml", &SET_CONFIG.replace(ID, "renamed"));
+    assert_eq!(
+        changes(),
+        json!([{"id":ID,"kinds":["deleted"]},{"id":"renamed","kinds":["added"]}])
+    );
+    repo.write("entries.yaml", "[");
+    repo.compare(&["--worktree"], 2);
+}
+
+#[test]
+fn resolves_each_git_delegation_and_runs_cases_only_on_active_entries() {
+    let repo = Sandbox::new();
+    repo.git(&["init"]);
+    repo.write(CONFIG, "delegation: {mode: review, path: one.yaml}");
+    repo.write(
+        "one.yaml",
+        &format!("disciplines: [{{id: {ID}, draft: true, why: later}}]"),
+    );
+    repo.git(&["add", CONFIG, "one.yaml"]);
+    repo.git(&["commit", "-m", "draft"]);
+    repo.write(CONFIG, "delegation: {mode: open, path: two.yaml}");
+    repo.write("two.yaml", SET_CONFIG);
+    repo.git(&["add", CONFIG, "two.yaml"]);
+    repo.write("one.yaml", "[");
+    repo.write("two.yaml", "[");
+    repo.write(
+        CASES,
+        &json!([edit("keep", PATH, PRE, "passed")]).to_string(),
+    );
+    assert_eq!(
+        repo.compare(&["--staged", "--cases", ID, CASES], 0),
+        json!({
+            "before":"HEAD","after":"index",
+            "authority":{"before":{"mode":"review","path":"one.yaml"},"after":{"mode":"open","path":"two.yaml"}},
+            "changes":[{"id":ID,"kinds":["activated","why"],"authority":["review","open"]}],
+            "cases":[{"name":"keep","expected":"passed","before":null,"after":"passed"}]
+        })
+    );
+    repo.compare(&["--staged", "--cases", "missing", CASES], 2);
+    fs::remove_file(repo.0.join(CONFIG)).expect("remove root");
+    assert_eq!(
+        repo.compare(&["--worktree", "--cases", ID, CASES], 0),
+        json!({
+            "before":"index","after":"worktree","changes":[{"id":ID,"kinds":["deleted"]}],
+            "authority":{"before":{"mode":"open","path":"two.yaml"},"after":null},
+            "cases":[{"name":"keep","expected":"passed","before":"passed","after":null}]
+        })
+    );
+}
+
+#[test]
+fn refuses_to_print_a_witness_token_reused_as_an_id_or_case_name() {
+    let repo = Sandbox::new();
+    repo.git(&["init"]);
+    let config = format!("witness: {{token: private-token, ttlMinutes: 3}}\n{SET_CONFIG}");
+    repo.write(CONFIG, &config.replace(ID, "private-token"));
+    repo.compare(&["--worktree"], 2);
+    repo.write(CONFIG, &config);
+    repo.write(
+        CASES,
+        &json!([edit("private-token", PATH, PRE, "passed")]).to_string(),
+    );
+    repo.compare(&["--worktree", "--cases", ID, CASES], 2);
+}
+
+#[test]
+fn reports_delegation_paths_without_inventing_discipline_changes() {
+    let repo = Sandbox::new();
+    repo.git(&["init"]);
+    let root = |path: &str| format!("delegation: {{mode: review, path: {path}}}");
+    repo.write(CONFIG, &root("one.yaml"));
+    repo.write("one.yaml", SET_CONFIG);
+    repo.git(&["add", CONFIG, "one.yaml"]);
+    repo.git(&["commit", "-m", "first"]);
+    repo.write(CONFIG, &root("two.yaml"));
+    repo.write("two.yaml", SET_CONFIG);
+    repo.git(&["add", CONFIG, "two.yaml"]);
+    repo.write(CONFIG, &root("one.yaml"));
+    let read = |path: &str| fs::read(repo.0.join(path)).expect("fixture");
+    let files = || [CONFIG, "one.yaml", "two.yaml", ".git/index"].map(read);
+    let original = files();
+    for (flag, from, to, old, new) in [
+        ("--staged", "HEAD", "index", "one.yaml", "two.yaml"),
+        ("--worktree", "index", "worktree", "two.yaml", "one.yaml"),
+    ] {
+        assert_eq!(
+            repo.compare(&[flag], 0),
+            json!({
+                "before":from,"after":to,"changes":[],
+                "authority":{"before":{"mode":"review","path":old},"after":{"mode":"review","path":new}}
+            })
+        );
+    }
+    assert_eq!(files(), original);
+    assert!(!repo.0.join(".polydeukes/roi.log").exists());
+}
+
+#[test]
+fn compares_empty_delegations_even_without_ids() {
+    let repo = Sandbox::new();
+    repo.git(&["init"]);
+    repo.write("empty.yaml", "disciplines: []");
+    let review = json!({"mode":"review","path":"empty.yaml"});
+    let open = json!({"mode":"open","path":"empty.yaml"});
+    for (before, after) in [
+        (Value::Null, review.clone()),
+        (review, open.clone()),
+        (open, Value::Null),
+    ] {
+        let root = |layer: &Value| {
+            if layer.is_null() {
+                "{}".into()
+            } else {
+                format!("delegation: {layer}")
+            }
+        };
+        repo.write(CONFIG, &root(&before));
+        repo.git(&["add", CONFIG, "empty.yaml"]);
+        assert_eq!(
+            repo.compare(&["--worktree"], 0),
+            json!({"before":"index","after":"worktree","changes":[]})
+        );
+        repo.write(CONFIG, &root(&after));
+        assert_eq!(
+            repo.compare(&["--worktree"], 0),
+            json!({
+                "before":"index","after":"worktree","changes":[],
+                "authority":{"before":before,"after":after}
+            })
+        );
+    }
+}
+
+#[test]
+fn refuses_either_witness_in_the_opposite_delegation_path() {
+    let repo = Sandbox::new();
+    repo.git(&["init"]);
+    let secret = "witness: {token: private-token, ttlMinutes: 3}";
+    let path = "delegation: {mode: review, path: prefix-private-token.yaml}";
+    repo.write("prefix-private-token.yaml", "disciplines: []");
+    repo.write(CONFIG, secret);
+    repo.git(&["add", CONFIG]);
+    repo.git(&["commit", "-m", "initial"]);
+    repo.write(CONFIG, path);
+    repo.git(&["add", CONFIG, "prefix-private-token.yaml"]);
+    repo.write(CONFIG, secret);
+    repo.compare(&["--staged"], 2);
+    repo.compare(&["--worktree"], 2);
+    assert!(!repo.0.join(".polydeukes/roi.log").exists());
+}

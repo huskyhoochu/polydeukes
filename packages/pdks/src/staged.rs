@@ -4,7 +4,7 @@
 use std::path::Path;
 use std::process::Command;
 
-use crate::load_config::{CONFIG_FILENAMES, load_staged};
+use crate::load_config::{CONFIG_FILENAMES, Loaded, load_staged};
 
 struct Entry {
     path: String,
@@ -78,35 +78,84 @@ fn blob(root: &Path, entry: &Entry) -> Result<String, String> {
     String::from_utf8(bytes).map_err(|error| format!("{} is not UTF-8 text: {error}", entry.path))
 }
 
-/// Validate the staged root and delegated file; the report lists each index path and object ID.
-pub(crate) fn validate(root: &Path) -> Result<String, String> {
+fn check_root(root: &Path) -> Result<(), String> {
     if !git(root, &["rev-parse", "--show-prefix"])?
         .trim_ascii()
         .is_empty()
     {
         return Err("run it from the project root".into());
     }
-    // Resolve both names from one snapshot, even if another process stages a change.
-    let listing = git(root, &["ls-files", "--stage", "-z"])?;
+    Ok(())
+}
+
+pub(crate) struct Snapshot {
+    pub loaded: Loaded,
+    pub source: String,
+    pub path: String,
+    report: String,
+}
+
+pub(crate) fn index(root: &Path) -> Result<Option<Snapshot>, String> {
+    check_root(root)?;
+    snapshot(root, &git(root, &["ls-files", "--stage", "-z"])?)
+}
+
+pub(crate) fn head(root: &Path) -> Result<Option<Snapshot>, String> {
+    // An unborn branch has a symbolic HEAD but no corresponding ref. A missing object
+    // in an existing tree must still fail the comparison.
+    let revision = git(root, &["rev-parse", "--revs-only", "HEAD"])?;
+    if revision.is_empty() {
+        git(root, &["symbolic-ref", "HEAD"])?;
+        return Ok(None);
+    }
+    let oid = std::str::from_utf8(&revision).map_err(|e| e.to_string())?;
+    // Match ls-files --stage's record shape, including the stage-zero field.
+    let listing = git(
+        root,
+        &[
+            "ls-tree",
+            "-r",
+            "-z",
+            "--format=%(objectmode) %(objectname) 0%x09%(path)",
+            oid.trim(),
+        ],
+    )?;
+    snapshot(root, &listing)
+}
+
+fn snapshot(root: &Path, listing: &[u8]) -> Result<Option<Snapshot>, String> {
     let mut roots = Vec::new();
     for name in CONFIG_FILENAMES {
-        roots.extend(indexed(&listing, name)?);
+        roots.extend(indexed(listing, name)?);
     }
     let config = match roots.as_slice() {
         [only] => only,
-        [] => return Err("no Polydeukes config in the Git index".into()),
+        [] => return Ok(None),
         _ => return Err("more than one Polydeukes config in the Git index".into()),
     };
     let delegated = |path: &str| {
-        indexed(&listing, path)?
+        indexed(listing, path)?
             .ok_or_else(|| format!("delegation.path {path} is not in the Git index"))
     };
-    let loaded = load_staged(root, &blob(root, config)?, &config.path, &|path| {
+    let source = blob(root, config)?;
+    let loaded = load_staged(root, &source, &config.path, &|path| {
         blob(root, &delegated(path)?)
     })?;
     let mut report = config.line();
-    if let Some(declaration) = loaded.delegation {
+    if let Some(declaration) = &loaded.config.delegation {
         report.push_str(&delegated(declaration.path())?.line());
     }
-    Ok(report)
+    Ok(Some(Snapshot {
+        loaded,
+        source,
+        path: config.path.clone(),
+        report,
+    }))
+}
+
+/// List the validated index paths and object IDs.
+pub(crate) fn validate(root: &Path) -> Result<String, String> {
+    index(root)?
+        .map(|snapshot| snapshot.report)
+        .ok_or_else(|| "no Polydeukes config in the Git index".into())
 }

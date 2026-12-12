@@ -329,6 +329,67 @@ pdks covenant test candidate.yaml "$id" cases.json
   사례가 유효해도 `disciplines`에 해당 ID의 활성 규율이 없으면(초안·세션 전용 등) `3`입니다. 두 오류
   모두 표준 오류에 이유를 쓰고 표준 출력은 비워 둡니다.
 
+<a id="covenant-compare"></a>
+## Git에서 규율 변경 비교하기
+
+저장소 최상위에서 `pdks covenant compare --staged`로 HEAD와 인덱스를,
+`pdks covenant compare --worktree`로 인덱스와 작업 트리를 비교합니다. 양쪽은 각 시점의 루트 설정과
+위임 파일을 사용합니다. 명령은 인덱스와 설정, 운영 로그를 그대로 둡니다.
+
+[로컬 예제](#covenant-test)의 임시 디렉터리에서 같은 `id`, `before.yaml`, `candidate.yaml`,
+`cases.json`을 사용하세요. 준비 과정에서 로컬 커밋을 하나 만듭니다.
+
+```sh
+git init -q
+cp before.yaml polydeukes.config.yaml
+git add polydeukes.config.yaml
+pdks covenant compare --staged
+git -c user.name=Example -c user.email=example@example.invalid commit -qm initial
+cp candidate.yaml polydeukes.config.yaml
+pdks covenant compare --worktree --cases "$id" cases.json
+git add polydeukes.config.yaml
+pdks covenant compare --staged --cases "$id" cases.json
+pdks covenant compare --worktree
+```
+
+첫 커밋 전에는 HEAD가 비어 있어 첫 비교에 `added`가 나옵니다. 다음 두 비교에는 `raised`가 나옵니다.
+두 번 모두 `keep`은 `passed`를 유지하고 나머지 세 사례는 `advised`에서 `blocked`로 바뀝니다. 마지막
+비교는 `"changes":[]`를 반환합니다.
+
+위임을 추가하거나 없애거나 경로 또는 모드를 바꾸면 최상위 `authority`에 전후 설정이 나옵니다. 위임이
+없는 쪽은 `null`입니다. 위임 파일이 비어 있어도 비교합니다. 예를 들어 같은 규율을 담은
+`one.yaml`에서 `two.yaml`로 위임 경로만 바꾸고 스테이징하면 다음 결과가 나옵니다.
+
+```json
+{
+  "before": "HEAD",
+  "after": "index",
+  "changes": [],
+  "authority": {
+    "before": { "mode": "review", "path": "one.yaml" },
+    "after": { "mode": "review", "path": "two.yaml" }
+  }
+}
+```
+
+`changes`에는 바뀐 규율 ID마다 한 행이 있습니다.
+
+- 행의 `authority`는 같은 ID의 관리 권한(`root`, `review`, `open`)이 바뀔 때 전후 값을 순서대로
+  표시합니다. 규율을 그대로 옮기면 `"authority":["root","review"]`와 함께 `"kinds":[]`가 나옵니다.
+- `kinds`는 추가와 삭제를 `added`와 `deleted`로 표시합니다. 이름을 바꾸면 삭제와 추가가 나옵니다.
+  초안 전환과 활성화는 `draft`와 `activated`, 강제 수준 상향과 하향은 `raised`와 `lowered`입니다.
+  강제 수준을 생략하면 `advise`입니다. 초안도 설명이 바뀌면 `why`로 표시하며 본문은 출력하지
+  않습니다.
+- 목록(`list`)이나 `scope`, `extract` 같은 선언 필드가 바뀌면 영향 미확정(`unknown-impact`)입니다.
+  정규식 변경만으로 어떤 수정이 통과할지 알 수 없습니다. 선택 인자 `--cases <id> <cases.json>`은
+  입력한 사례에 한해 순서대로 이름(`name`), 기대(`expected`), 전후 판정 결과(`before`, `after`)를
+  보여 줍니다. 한쪽에 활성 일반 규율이 없으면 그쪽은 `null`입니다.
+
+한쪽에 루트 설정이 없으면 빈 목록으로 봅니다. 기대와 달라도 비교가 끝나면 종료 코드는 `0`입니다.
+잘못된 입력, Git 오류, 양쪽 모두 설정이 없는 경우, `--cases`의 ID가 양쪽 모두 비활성 또는 부재인
+경우, 출력할 ID·사례명·위임 경로에 어느 한쪽의 증인 토큰이 든 경우에는 표준 출력을 비우고 표준
+오류에 이유를 쓰며 `2`로 종료합니다.
+
 <a id="covenant-check-see-also"></a>
 ## 같이 보기
 

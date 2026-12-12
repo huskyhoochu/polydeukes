@@ -111,21 +111,8 @@ pub fn run(config_path: &str, id: &str, cases_path: &str) -> Result<Outcome, Str
     }
     let root = std::env::current_dir().map_err(|error| error.to_string())?;
     let config = parse_config_source(&root, &read(config_path)?, config_path)?;
-    let fields: Vec<Map<String, Value>> = serde_json::from_str(&read(cases_path)?)
-        .map_err(|error| format!("{cases_path}: {error}"))?;
-    if fields.is_empty() {
-        return Err("expected at least one case".into());
-    }
-    let mut names = HashSet::new();
-    let mut cases = Vec::new();
-    for (index, fields) in fields.iter().enumerate() {
-        let case =
-            Case::parse(fields, &root).map_err(|error| format!("case {}: {error}", index + 1))?;
-        if !names.insert(case.name) {
-            return Err(format!("duplicate case name '{}'", case.name));
-        }
-        cases.push(case);
-    }
+    let fields = read_cases(cases_path)?;
+    let cases = parse_cases(&fields, &root)?;
     // The change-set roster contains exactly the active entries from disciplines.
     let Some(entry) = config
         .entries(Surface::ChangeSet)
@@ -146,4 +133,47 @@ pub fn run(config_path: &str, id: &str, cases_path: &str) -> Result<Outcome, Str
         report: format!("{}\n", Value::Array(rows)),
         matched,
     })
+}
+
+fn read_cases(path: &str) -> Result<Vec<Map<String, Value>>, String> {
+    serde_json::from_str(&read(path)?).map_err(|error| format!("{path}: {error}"))
+}
+
+fn parse_cases<'a>(fields: &'a [Map<String, Value>], root: &Path) -> Result<Vec<Case<'a>>, String> {
+    if fields.is_empty() {
+        return Err("expected at least one case".into());
+    }
+    let mut names = HashSet::new();
+    let mut cases = Vec::new();
+    for (index, fields) in fields.iter().enumerate() {
+        let case =
+            Case::parse(fields, root).map_err(|error| format!("case {}: {error}", index + 1))?;
+        if !names.insert(case.name) {
+            return Err(format!("duplicate case name '{}'", case.name));
+        }
+        cases.push(case);
+    }
+    Ok(cases)
+}
+
+pub(crate) fn compare(
+    root: &Path,
+    before: &crate::core::config::Config,
+    after: &crate::core::config::Config,
+    id: &str,
+    path: &str,
+) -> Result<Value, String> {
+    let find = |entry: &&Entry| entry.id == id;
+    let old = before.entries(Surface::ChangeSet).iter().find(find);
+    let new = after.entries(Surface::ChangeSet).iter().find(find);
+    if old.is_none() && new.is_none() {
+        return Err("no active shared entry on either side".into());
+    }
+    let fields = read_cases(path)?;
+    let mut rows = Vec::new();
+    for case in parse_cases(&fields, root)? {
+        let actual = |entry: &Entry| case.actual(entry, root);
+        rows.push(json!({"name":case.name,"expected":case.expected,"before":old.map(actual),"after":new.map(actual)}));
+    }
+    Ok(Value::Array(rows))
 }

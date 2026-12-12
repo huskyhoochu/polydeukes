@@ -42,6 +42,9 @@ The built executable is `target/release/pdks`.
   `--config-layer <path>`, and `--telemetry-path <path>`.
 - [`pdks covenant validate --staged`](../../docs/how-to/git-hooks.md#validate-staged) validates the
   configuration in the Git index.
+- [`pdks covenant compare`](../../docs/reference/cli/covenant-check.md#covenant-compare) compares
+  staged or working-tree changes to disciplines and delegation and can replay local cases on both
+  versions.
 - [`pdks init`](../../docs/reference/cli/init.md#init-common) creates project configuration and adds
   the telemetry directory to `.gitignore`.
 - [`pdks explain`](../../docs/reference/cli/explain.md) prints the assembled registrations.
