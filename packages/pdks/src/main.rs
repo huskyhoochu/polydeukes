@@ -1,4 +1,5 @@
 mod baseline;
+mod cases;
 mod check;
 mod core;
 mod covenant;
@@ -20,7 +21,7 @@ use covenant::run_covenant::{Attendance, Enforce};
 
 const BUILTINS: [&str; 5] = ["explain", "init", "docs", "covenant", "gain"];
 
-const USAGE: &str = "usage: pdks covenant check [--diff | --input-failure] [--enforce advise|block] [--unattended] [--config-layer <path>] [--telemetry-path <path>] | pdks explain | pdks init | pdks gain [--since <duration|timestamp>] [--json] | pdks --version | pdks docs [topic | search <query> | show <document-id>] | pdks <extension> [args...]";
+const USAGE: &str = "usage: pdks covenant check [--diff | --input-failure] [--enforce advise|block] [--unattended] [--config-layer <path>] [--telemetry-path <path>] | pdks covenant test <config> <id> <cases.json> | pdks explain | pdks init | pdks gain [--since <duration|timestamp>] [--json] | pdks --version | pdks docs [topic | search <query> | show <document-id>] | pdks <extension> [args...]";
 
 struct Flags {
     mode: Mode,
@@ -182,6 +183,25 @@ fn main() -> ExitCode {
         }
         Some([command, rest @ ..]) if command == "gain" => {
             return emit("gain", gain::run(rest));
+        }
+        Some([command, subcommand, config, id, cases])
+            if command == "covenant" && subcommand == "test" =>
+        {
+            return match cases::run(config, id, cases) {
+                Ok(cases::Outcome::Compared { report, matched }) => {
+                    let status = emit("covenant test", Ok(report));
+                    if status == ExitCode::SUCCESS && !matched {
+                        ExitCode::FAILURE
+                    } else {
+                        status
+                    }
+                }
+                Ok(cases::Outcome::Unavailable) => {
+                    eprintln!("pdks covenant test: no active entry '{id}' in disciplines");
+                    ExitCode::from(3)
+                }
+                Err(reason) => emit("covenant test", Err(reason)),
+            };
         }
         Some([command, subcommand, flags @ ..])
             if command == "covenant" && subcommand == "check" =>

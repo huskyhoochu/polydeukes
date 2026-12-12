@@ -9,7 +9,7 @@ use super::run_covenant::{Attendance, Enforce, Judgment, Verdict, record_skip, r
 use super::transcript_mod::TranscriptMod;
 use super::ttl_witness::Valve;
 use super::{discipline, self_mod, shell_mod, transcript_mod};
-use crate::core::config::{Entry, Level};
+use crate::core::config::Entry;
 use crate::core::declaration::Scope;
 use crate::core::protocol::ToolCall;
 
@@ -127,13 +127,12 @@ pub fn dispatch(
                 (spec.subject().to_string(), Some(judgment))
             }
             Judge::Discipline(entry) => {
-                let Some((subject, judgment)) = discipline::judge(entry, call, &shell, context)
+                let Some((subject, judgment)) =
+                    discipline::judge(entry, call, &shell, context.supply, context.attendance)
                 else {
                     continue;
                 };
-                if entry.level == Level::Advise {
-                    enforce = Enforce::Advise;
-                }
+                enforce = enforce.for_entry(entry.level);
                 (subject, Some(judgment))
             }
             Judge::DisciplineSkip(scope) => {

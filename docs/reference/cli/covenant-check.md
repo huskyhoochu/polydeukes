@@ -82,6 +82,9 @@ judgment exactly as the session surface does.
 <a id="diff-translation"></a>
 ## How a diff becomes the IR
 
+To try the Quick Start TODO discipline on full files, see
+[local cases and candidate settings](#covenant-test).
+
 One `toolCall` per file block, in input order. The tool name is `staged-write` for a creation or
 modification and `staged-delete` for a deletion; `args.file_path` is the repo-relative path with one
 `a/` or `b/` prefix stripped and quoted paths unescaped.
@@ -229,6 +232,106 @@ See [Run the change-set check from git](../../how-to/git-hooks.md) for hook tool
 
 Another program embeds the judgment by spawning `pdks covenant check` and writing its input IR or
 diff to that process's stdin; the exit code is the verdict.
+
+<a id="covenant-test"></a>
+## Test a declaration with local cases
+
+Run `pdks covenant test <config> <id> <cases.json>` to try one active entry from `disciplines`. The
+command validates the named config and judges only that entry. It leaves settings, logs and the
+baseline untouched.
+
+In an empty directory, save the two blocks as `before.yaml` and `cases.json`. If you already added
+the Quick Start discipline or uncommented the generated example, you can copy
+`polydeukes.config.yaml` to `before.yaml` instead. Check that the key captures the whole line with
+`(.*TODO.*)` and that `onlyIn` has `count: true`.
+
+```yaml
+disciplines:
+  - id: no-new-todo-lines
+    enforce: advise
+    declare:
+      mechanism: added-only
+      scope: { source: target.path, include: ["^src/"] }
+      supply: { pre: empty, post: empty }
+      extract:
+        before:
+          - { op: source, of: pre }
+          - { op: lines }
+          - { op: keyByPattern, re: "(.*TODO.*)" }
+        after:
+          - { op: source, of: post }
+          - { op: lines }
+          - { op: keyByPattern, re: "(.*TODO.*)" }
+        added:
+          - { op: onlyIn, of: after, notIn: before, count: true }
+      relate:
+        - id: nothing-added
+          relation: { op: empty, of: added }
+          message: "Resolve this TODO: {value}"
+```
+
+```json
+[
+  {
+    "name": "keep",
+    "path": "src/example.rs",
+    "pre": "TODO A",
+    "post": "TODO A",
+    "expected": "passed"
+  },
+  {
+    "name": "repeat",
+    "path": "src/example.rs",
+    "pre": "TODO A",
+    "post": "TODO A\nTODO A",
+    "expected": "advised"
+  },
+  {
+    "name": "replace",
+    "path": "src/example.rs",
+    "pre": "TODO A",
+    "post": "TODO B",
+    "expected": "advised"
+  },
+  {
+    "name": "add",
+    "path": "src/example.rs",
+    "pre": "TODO A",
+    "post": "TODO A\nTODO B",
+    "expected": "advised"
+  }
+]
+```
+
+These commands assume a single advisory entry as shown above. If you uncommented the `pdks init`
+example, use `id=no-todo-in-shipped-code` on the first line.
+
+```sh
+id=no-new-todo-lines
+pdks covenant test before.yaml "$id" cases.json
+sed 's/^    enforce: advise$/    enforce: block/' before.yaml > candidate.yaml
+pdks covenant test candidate.yaml "$id" cases.json
+```
+
+The first run exits `0`. The results match the expectations of `passed` for `keep` and `advised` for
+`repeat`, `replace` and `add`. The candidate exits `1` because those last three results change to
+`blocked`. Both runs print a JSON array on stdout in input order. Compare rows by name, for example
+`{"name":"add","expected":"advised","actual":"blocked","match":false}`.
+
+**Without counting.** Each case supplies the full file before and after one session edit. If you
+remove `count: true`, `repeat` passes because the key already exists in `pre`. With `check --diff`,
+an old line shown only as context is absent from `pre`. Adding its twin then triggers advice.
+
+- Supply a nonempty array with exactly the five string fields shown. Names must be unique and
+  nonblank. Use a file path relative to the working directory. The target file can be imaginary.
+- The observer uses `block`. The entry controls whether a break is `advised` or `blocked`. Only the
+  declaration's own witness can yield `witnessed`. A file binding for the target reads `post`. Other
+  files and session history are absent. A missing source can yield `skipped` or `blocked` under the
+  supply policy. Use `passed` for an upheld judgment and `unmatched` for an edit outside scope.
+- Exit `0` means all expectations match, `1` means at least one differs. Invalid input or a read
+  error exits `2`. A valid config and case file with no active entry of that ID in `disciplines`
+  exits `3` (including draft and session-only entries). Both errors print a reason on stderr and
+  leave stdout empty.
 
 <a id="covenant-check-see-also"></a>
 ## See also

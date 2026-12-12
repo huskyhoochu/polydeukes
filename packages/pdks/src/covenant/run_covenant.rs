@@ -4,6 +4,7 @@
 use std::path::Path;
 
 use super::ttl_witness::Valve;
+use crate::core::config::Level;
 use crate::core::telemetry::{self, Event};
 
 /// Whether a person takes part in the call; `session.userMessages` is read as human
@@ -19,6 +20,15 @@ pub enum Attendance {
 pub enum Enforce {
     Advise,
     Block,
+}
+
+impl Enforce {
+    pub fn for_entry(self, level: Level) -> Self {
+        match level {
+            Level::Advise => Self::Advise,
+            Level::Block => self,
+        }
+    }
 }
 
 pub enum Judgment {
@@ -53,6 +63,29 @@ impl Verdict {
     }
 }
 
+impl Judgment {
+    /// Translate before recording so a local case can use the same verdict without a log.
+    pub fn verdict(&self, enforce: Enforce, valve: Option<&Valve>) -> Verdict {
+        let event = match self {
+            Self::Upheld => Event::Passed,
+            Self::SupplyPass | Self::Unobserved => Event::Skipped,
+            Self::Broken(_) | Self::Declared { .. } if enforce == Enforce::Advise => Event::Advised,
+            Self::Declared { opens: true, .. } => Event::Witnessed,
+            Self::Broken(_) | Self::Declared { .. } | Self::Unjudgeable(_) => {
+                if valve.is_some_and(Valve::opens) {
+                    Event::Witnessed
+                } else {
+                    Event::Blocked
+                }
+            }
+        };
+        Verdict {
+            event,
+            valve_refused: event == Event::Blocked && valve.is_some(),
+        }
+    }
+}
+
 /// The order is judge, translate, valve: only a break that would block is put to the valve,
 /// and what remains is recorded once, so a witnessed break leaves no `blocked` row.
 pub fn run_covenant(
@@ -63,50 +96,26 @@ pub fn run_covenant(
     valve: Option<&Valve>,
     telemetry_path: &Path,
 ) -> Verdict {
-    let (reason, witnesses, declared_opens, enforce) = match judgment {
-        Judgment::Upheld => {
-            telemetry::append(telemetry_path, Event::Passed, label, subject);
-            return Verdict {
-                event: Event::Passed,
-                valve_refused: false,
-            };
-        }
+    let verdict = judgment.verdict(enforce, valve);
+    let event = verdict.event;
+    match judgment {
+        Judgment::Upheld => telemetry::append(telemetry_path, event, label, subject),
         Judgment::SupplyPass => {
             telemetry::append_skipped(telemetry_path, label, subject, "supply-pass");
-            return Verdict {
-                event: Event::Skipped,
-                valve_refused: false,
-            };
         }
         Judgment::Unobserved => return record_skip(label, subject, telemetry_path),
-        Judgment::Broken(reason) => (reason, None, false, enforce),
-        Judgment::Declared {
-            reason,
-            witnesses,
-            opens,
-        } => (reason, Some(witnesses), *opens, enforce),
-        Judgment::Unjudgeable(reason) => (reason, None, false, Enforce::Block),
-    };
-    let mut valve_refused = false;
-    let event = match enforce {
-        Enforce::Advise => Event::Advised,
-        Enforce::Block if declared_opens || valve.is_some_and(Valve::opens) => Event::Witnessed,
-        Enforce::Block => {
-            valve_refused = valve.is_some();
-            Event::Blocked
+        Judgment::Broken(reason) | Judgment::Unjudgeable(reason) => {
+            eprintln!("{reason}");
+            telemetry::append(telemetry_path, event, label, subject);
         }
-    };
-    eprintln!("{reason}");
-    match witnesses {
-        Some(witnesses) => {
+        Judgment::Declared {
+            reason, witnesses, ..
+        } => {
+            eprintln!("{reason}");
             telemetry::append_witnesses(telemetry_path, event, label, subject, witnesses);
         }
-        None => telemetry::append(telemetry_path, event, label, subject),
     }
-    Verdict {
-        event,
-        valve_refused,
-    }
+    verdict
 }
 
 /// A registration with nothing to judge records the no-op: there is no verdict to relax, so

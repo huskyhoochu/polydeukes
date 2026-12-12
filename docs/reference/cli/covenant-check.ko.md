@@ -78,6 +78,8 @@ diff 형식은 VCS 중립입니다. git · jj · hg · 손으로 쓴 `diff -u`�
 <a id="diff-translation"></a>
 ## diff가 IR이 되는 방식
 
+빠른 시작의 TODO 규율을 파일 전체로 시험하려면 [로컬 사례와 후보 설정](#covenant-test)을 보세요.
+
 파일 블록 하나가 `toolCall` 하나가 되며 입력 순서를 지킵니다. 도구 이름은 생성·수정이
 `staged-write`, 삭제가 `staged-delete`입니다. `args.file_path`는 저장소 기준 상대 경로이며 `a/` 또는
 `b/` 접두 한 단계를 벗기고 따옴표 경로는 이스케이프를 풉니다.
@@ -219,6 +221,103 @@ git diff --cached --no-color --no-ext-diff --no-textconv --src-prefix=a/ --dst-p
 
 다른 프로그램에서 판정을 쓰려면 `pdks covenant check`를 실행하고 그 프로세스의 표준 입력에 입력
 IR이나 diff를 씁니다. 종료 코드가 판정 결과입니다.
+
+<a id="covenant-test"></a>
+## 로컬 사례로 선언 검증하기
+
+`pdks covenant test <config> <id> <cases.json>`으로 `disciplines`에서 활성 규율 하나를 시험합니다.
+명시한 설정을 검증하고 해당 항목만 판정합니다. 설정, 로그, 기준선은 그대로 유지합니다.
+
+빈 디렉터리에 아래 두 블록을 각각 `before.yaml`과 `cases.json`으로 저장합니다. 빠른 시작의 규율을
+추가했거나 생성된 예제의 주석을 해제했다면 `polydeukes.config.yaml`을 `before.yaml`로 복사해도
+됩니다. 이때 키가 줄 전체인 `(.*TODO.*)`이고 `onlyIn`에 `count: true`가 있는지 확인합니다.
+
+```yaml
+disciplines:
+  - id: no-new-todo-lines
+    enforce: advise
+    declare:
+      mechanism: added-only
+      scope: { source: target.path, include: ["^src/"] }
+      supply: { pre: empty, post: empty }
+      extract:
+        before:
+          - { op: source, of: pre }
+          - { op: lines }
+          - { op: keyByPattern, re: "(.*TODO.*)" }
+        after:
+          - { op: source, of: post }
+          - { op: lines }
+          - { op: keyByPattern, re: "(.*TODO.*)" }
+        added:
+          - { op: onlyIn, of: after, notIn: before, count: true }
+      relate:
+        - id: nothing-added
+          relation: { op: empty, of: added }
+          message: "Resolve this TODO: {value}"
+```
+
+```json
+[
+  {
+    "name": "keep",
+    "path": "src/example.rs",
+    "pre": "TODO A",
+    "post": "TODO A",
+    "expected": "passed"
+  },
+  {
+    "name": "repeat",
+    "path": "src/example.rs",
+    "pre": "TODO A",
+    "post": "TODO A\nTODO A",
+    "expected": "advised"
+  },
+  {
+    "name": "replace",
+    "path": "src/example.rs",
+    "pre": "TODO A",
+    "post": "TODO B",
+    "expected": "advised"
+  },
+  {
+    "name": "add",
+    "path": "src/example.rs",
+    "pre": "TODO A",
+    "post": "TODO A\nTODO B",
+    "expected": "advised"
+  }
+]
+```
+
+아래 명령은 예제의 권고 항목 하나만 있는 파일을 기준으로 합니다. `pdks init`의 주석을 해제한 예제를
+쓴다면 첫 줄을 `id=no-todo-in-shipped-code`로 바꿉니다.
+
+```sh
+id=no-new-todo-lines
+pdks covenant test before.yaml "$id" cases.json
+sed 's/^    enforce: advise$/    enforce: block/' before.yaml > candidate.yaml
+pdks covenant test candidate.yaml "$id" cases.json
+```
+
+첫 실행은 `keep`이 `passed`, `repeat`·`replace`·`add`가 `advised`로 기대와 일치해 종료 코드가
+`0`입니다. 후보 파일에서는 뒤의 세 판정 결과가 `blocked`로 바뀌어 종료 코드가 `1`입니다. 두 실행
+모두 입력 순서대로 JSON 배열을 표준 출력에 씁니다. 사례명으로 행을 대조합니다.
+`{"name":"add","expected":"advised","actual":"blocked","match":false}`
+
+**개수를 세지 않는 경우.** 각 사례는 세션 편집 전후의 파일 전체를 공급합니다. `count: true`를 빼면
+`repeat`는 `pre`에 이미 같은 키가 있어 통과합니다. `check --diff`에서는 기존 줄이 문맥에만 있으면
+`pre`에 들어가지 않아 같은 줄을 추가하면 권고가 나옵니다.
+
+- 배열에 사례를 하나 이상 넣고 예제의 문자열 필드 다섯 개만 사용합니다. 이름은 서로 달라야 하며
+  공백만으로 지을 수 없습니다. 파일 경로는 현재 디렉터리 기준 상대 경로입니다. 파일은 없어도 됩니다.
+- 관찰자의 강제 수준은 `block`입니다. 위반 시 규율의 강제 수준에 따라 `advised` 또는 `blocked`가
+  됩니다. 선언 자체의 증인만 `witnessed`를 낼 수 있습니다. 대상 파일 바인딩은 `post`를 읽습니다.
+  다른 파일과 세션 이력은 공급하지 않습니다. 소스가 없으면 공급 정책에 따라 `skipped`나 `blocked`가
+  나올 수 있습니다. 판정을 받고 지나가면 `passed`, 범위 밖이면 `unmatched`입니다.
+- 모두 일치하면 종료 코드가 `0`, 하나라도 다르면 `1`입니다. 입력이나 읽기 오류는 `2`입니다. 설정과
+  사례가 유효해도 `disciplines`에 해당 ID의 활성 규율이 없으면(초안·세션 전용 등) `3`입니다. 두 오류
+  모두 표준 오류에 이유를 쓰고 표준 출력은 비워 둡니다.
 
 <a id="covenant-check-see-also"></a>
 ## 같이 보기

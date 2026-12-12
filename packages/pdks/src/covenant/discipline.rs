@@ -4,7 +4,7 @@ use std::path::Path;
 use serde_json::{Map, Value};
 
 use super::declare::{self, Break, Verdict, scope_matches};
-use super::dispatch::{Context, Judge, Registration, ShellCall};
+use super::dispatch::{Judge, Registration, ShellCall};
 use super::extract::World;
 use super::mention::{join_under, rooted_segments};
 use super::relations::{Side, Witness};
@@ -233,14 +233,15 @@ pub fn judge(
     entry: &Entry,
     call: &ToolCall,
     shell: &ShellCall,
-    context: &Context,
+    supply: &Supply,
+    attendance: Attendance,
 ) -> Option<(String, Judgment)> {
     let declaration = &entry.declaration;
-    let (path, world) = world_of(declaration, call, shell, context.supply)?;
-    let unattended = context.attendance == Attendance::Unattended;
+    let (path, world) = world_of(declaration, call, shell, supply)?;
+    let unattended = attendance == Attendance::Unattended;
     let judgment = match declare::judge(declaration, &world) {
         Verdict::OutOfScope => return None,
-        _ if unobserved_on(context.supply.surface, declaration) => Judgment::Unobserved,
+        _ if unobserved_on(supply.surface, declaration) => Judgment::Unobserved,
         _ if unattended && declaration.body_reads_user_texts() => Judgment::Unobserved,
         Verdict::Pass => Judgment::Upheld,
         Verdict::SupplyPass => Judgment::SupplyPass,
