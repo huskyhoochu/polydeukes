@@ -61,8 +61,8 @@ witness:
 #   # Promoted to a judgment. Advise is the default — recorded as `advised`, never stops
 #   # the call — so this line is optional; it is written here to show the rung.
 #   #
-#   # The declaration keys each side's matched lines by the matched text and breaks on what
-#   # the edit ADDED, so occurrences already in the tree are forgiven.
+#   # Each TODO line is a key after trimming its leading and trailing whitespace. The check
+#   # reports extra copies of a line and new wording. Keeping a TODO as-is passes.
 #   - id: 'no-todo-in-shipped-code'
 #     why: 'a TODO nobody owns is a decision deferred out of sight'
 #     declare:
@@ -73,17 +73,17 @@ witness:
 #         before:
 #           - { op: 'source', of: 'pre' }
 #           - { op: 'lines' }
-#           - { op: 'keyByPattern', re: '(TODO)' }
+#           - { op: 'keyByPattern', re: '(.*TODO.*)' }
 #         after:
 #           - { op: 'source', of: 'post' }
 #           - { op: 'lines' }
-#           - { op: 'keyByPattern', re: '(TODO)' }
+#           - { op: 'keyByPattern', re: '(.*TODO.*)' }
 #         added:
 #           - { op: 'onlyIn', of: 'after', notIn: 'before', count: true }
 #       relate:
 #         - id: 'nothing-added'
 #           relation: { op: 'empty', of: 'added' }
-#           message: 'adds {key}: {value}'
+#           message: 'Resolve this TODO: {value}'
 #     enforce: advise
 #   # The promotion — change `enforce: advise` to `enforce: block`. Block is your choice,
 #   # never the default.

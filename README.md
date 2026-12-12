@@ -4,9 +4,8 @@
 
 [![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/huskyhoochu/polydeukes)
 
-> A development _discipline_ framework for building alongside an AI coding partner. Deterministic
-> covenants, a verifiable work ledger, a local memory graph, and adversarial verification — on one
-> thin core.
+> A development _discipline_ framework for working with an AI coding partner. Check agent edits and
+> Git diffs against declared covenants, and find decisions and evidence in local project memory.
 
 <a id="quick-start"></a>
 ## Quick start
@@ -38,8 +37,14 @@ follow the [migration guide](./docs/how-to/migrate-to-rust.md).
 ### 2. Configure your first discipline
 
 Open the generated `polydeukes.config.yaml` in your editor. Keep the generated `protectedPaths` and
-`witness` blocks. Add this `disciplines` list, or append the entry to your existing list. It reports
-newly added lines containing `TODO` in `src/`:
+`witness` settings. In a session that supplies human messages, a person can use the top-level
+`witness` token to allow a call blocked by a protected path or by a discipline set to `block`. The
+log records that decision as `witnessed`.
+
+Add this `disciplines` list, or append the entry to your existing list. You can also uncomment the
+generated example instead. Its active ID is `no-todo-in-shipped-code`. Use that ID in place of
+`no-new-todo-lines` below. Both examples report increases in the number of copies of each `TODO`
+line under `src/`.
 
 ```yaml
 disciplines:
@@ -60,20 +65,24 @@ disciplines:
           - { op: "lines" }
           - { op: "keyByPattern", re: "(.*TODO.*)" }
         added:
-          - { op: "onlyIn", of: "after", notIn: "before" }
+          - { op: "onlyIn", of: "after", notIn: "before", count: true }
       relate:
         - id: "nothing-added"
           relation: { op: "empty", of: "added" }
           message: "Resolve this TODO: {value}"
 ```
 
-Unchanged TODO lines are allowed; repeating an identical existing line is also treated as already
-present. `advise` reports a violation and lets work continue. Choose `enforce: block` when you want
-the entry to stop a session call. Diff checks also need `--enforce block` to stop on a blocking
-entry.
+The comparison uses the whole line after trimming leading and trailing whitespace. An edit that
+leaves existing TODOs alone passes this check. Duplicating a TODO line, rewording it, or adding a
+different TODO produces an advisory. For file modifications, the
+[diff check](./docs/reference/cli/covenant-check.md#diff-translation) compares the removed and added
+lines. A session edit compares the full before and after text.
+
+`advise` records the violation and lets work continue. Choose `enforce: block` to stop a violating
+session call. Add `--enforce block` to the diff command to enforce blocking entries there too.
 
 The config file itself is protected during agent sessions. Edit it yourself, or use the
-[witness
+[witness valve
 procedure](./docs/how-to/connect-surfaces.md#witness-and-recovery)
 for an intentional agent edit. In Claude Code, the installed `discipline-draft` skill can help turn
 a problem you describe into an entry.
@@ -88,7 +97,8 @@ git diff HEAD | pdks covenant check --diff
 `explain` should list `no-new-todo-lines` as `declare` on both surfaces. To see a violation, add a
 new `// TODO: quick-start check` line to a tracked file under `src/`, then rerun the diff command.
 Expect a diagnostic naming the discipline, an `advised` row in `.polydeukes/roi.log`, and exit code 0.
-Remove the line and rerun; that diagnostic should disappear.
+The log's `witnesses` list contains the line that broke the discipline. Remove the added line and
+rerun to confirm the diagnostic disappears.
 
 Continue with [more discipline examples](./docs/how-to/write-disciplines.md),
 [pre-commit
@@ -128,6 +138,12 @@ behind it are in [`STORY.md`](./STORY.md).
 The design starts from AI development tooling embedded in a real production monorepo, and from an
 analysis of whether that tooling can be extracted into a general discipline framework.
 
+<a id="roadmap"></a>
+## Roadmap
+
+The roadmap includes a verifiable work ledger and adversarial verification. The
+[design overview](./docs/why-polydeukes.md#what-remains-a-plan) describes those plans.
+
 <a id="thin-core-and-packages"></a>
 ## Executables and SDKs
 
@@ -146,7 +162,7 @@ analysis of whether that tooling can be extracted into a general discipline fram
 
 Adapters supply observed evidence; the judge compares it with declared promises. Missing evidence is
 made visible in the result. The [design explanation](./docs/why-polydeukes.md) describes observation
-boundaries, witnesses, and the choice between advice and blocking.
+boundaries, the witness valve, and the choice between advice and blocking.
 
 <a id="documents"></a>
 ## Documents

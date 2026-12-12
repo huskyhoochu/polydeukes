@@ -34,12 +34,11 @@ it.
 - **It does not prove a written explanation is true.** The config's `why` text is not executed. Use
   human review to assess the explanation. See
   [what the config executes](./concepts/judgment.md#declarations).
-- **It does not yet provide a verifiable work ledger or adversarial verification.** The
-  [README tagline](../README.md) names both; the design explanation places both on the roadmap, not
-  among shipped components ([what remains a plan](./why-polydeukes.md#what-remains-a-plan)). In a
-  ledger, passed checks, not the worker's report, show work is done; in adversarial verification,
-  checks test each other's results instead of a self-report. Today, code review and CI records do
-  that job. The judgment log (`.polydeukes/roi.log`) is not that ledger.
+
+The [roadmap](../README.md#roadmap) includes a verifiable work ledger and adversarial verification.
+A ledger uses check results to establish that work is complete. Adversarial verification uses checks
+that test each other's results. Today, code review and CI records provide evidence of completed
+work. The judgment log (`.polydeukes/roi.log`) records individual covenant verdicts.
 
 <a id="fits"></a>
 ## When Polydeukes fits

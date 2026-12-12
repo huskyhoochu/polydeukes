@@ -6,7 +6,7 @@
 
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Output};
+use std::process::{Command, Output, Stdio};
 use std::sync::atomic::{AtomicU32, Ordering};
 
 const CONFIG: &str = "polydeukes.config.yaml";
@@ -322,12 +322,9 @@ fn generated_config_explains_and_carries_no_host_text() {
     }
 }
 
-#[test]
-fn generated_ladder_uncomments_into_one_declaration_and_one_draft() {
-    // Catches: a ladder whose comment stripping yields invalid YAML, or a rung count that drifts
-    // (the promotion note must stay a comment after stripping).
-    let sandbox = Sandbox::new();
-    sandbox.pdks(&["init"]);
+fn enable_generated_ladder(sandbox: &Sandbox) {
+    let init = sandbox.pdks(&["init"]);
+    assert_eq!(code(&init), Some(0), "stderr: {}", err(&init));
     let text = sandbox.read(CONFIG);
     let start = text
         .find("# disciplines:")
@@ -350,7 +347,13 @@ fn generated_ladder_uncomments_into_one_declaration_and_one_draft() {
             ladder.join("\n")
         ),
     );
+}
 
+#[test]
+fn generated_ladder_uncomments_into_one_declaration_and_one_draft() {
+    // The promotion note must stay a comment after stripping.
+    let sandbox = Sandbox::new();
+    enable_generated_ladder(&sandbox);
     let output = sandbox.pdks(&["explain"]);
 
     assert_eq!(code(&output), Some(0), "stderr: {}", err(&output));
@@ -361,6 +364,46 @@ fn generated_ladder_uncomments_into_one_declaration_and_one_draft() {
         .expect("a tally line exists");
     assert!(session.contains("declare 1"), "{session}");
     assert!(session.contains("draft 1"), "{session}");
+}
+
+#[test]
+fn generated_todo_discipline_reports_rewording_and_an_excess_copy() {
+    let sandbox = Sandbox::new();
+    enable_generated_ladder(&sandbox);
+    let header = "diff --git a/src/example.ts b/src/example.ts\n\
+                  --- a/src/example.ts\n\
+                  +++ b/src/example.ts\n";
+    let cases = [
+        (
+            "@@ -1 +1 @@\n-// TODO: old wording\n+// TODO: new wording\n",
+            "// TODO: new wording",
+        ),
+        (
+            "@@ -1 +1,2 @@\n-// TODO: repeat\n+// TODO: repeat\n+// TODO: repeat\n",
+            "// TODO: repeat",
+        ),
+    ];
+    for (hunk, line) in cases {
+        sandbox.write("change.diff", &format!("{header}{hunk}"));
+        let input = fs::File::open(sandbox.dir.join("change.diff")).expect("the diff exists");
+        let output = Command::new(env!("CARGO_BIN_EXE_pdks"))
+            .args(["covenant", "check", "--diff"])
+            .current_dir(&sandbox.dir)
+            .stdin(Stdio::from(input))
+            .output()
+            .expect("the pdks executable starts");
+        let diagnostic = err(&output);
+        assert_eq!(code(&output), Some(0), "{diagnostic}");
+        assert!(
+            diagnostic.contains("discipline 'no-todo-in-shipped-code'"),
+            "{diagnostic}"
+        );
+        assert_eq!(diagnostic.matches(line).count(), 1, "{diagnostic}");
+        assert!(
+            diagnostic.contains("1 verdict(s) recorded as advised"),
+            "{diagnostic}"
+        );
+    }
 }
 
 #[test]

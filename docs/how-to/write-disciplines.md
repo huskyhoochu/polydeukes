@@ -67,15 +67,14 @@ cd pdks-request-example
 git init
 ```
 
-Save the complete YAML below as `polydeukes.config.yaml` in this example project. Do not save it
-over an existing project's configuration: this YAML carries no `protectedPaths` and no `witness`
-block, so replacing a generated config removes the witness valve.
+Save the complete YAML below as `polydeukes.config.yaml` in the example project.
 
-In an existing project, put only the discipline entry under the existing `disciplines:` key and do
-not copy the `telemetry:` block. Adjust the `include` and `exclude` paths to that project's wrapper
-file, and change both `re` values in `before` and `after` to the same pattern for its direct-call
-syntax. Rewrite `id` and `why` in that project's terms too. The configuration is protected in agent
-sessions, so make this edit yourself from your terminal, as described in the
+In an existing project, copy only the discipline entry under `disciplines:`. Keep your existing
+telemetry and protection settings, including the top-level `witness` for the human witness valve.
+Adjust the `include` and `exclude` paths to that project's wrapper file, and change both `re` values
+in `before` and `after` to the same pattern for its direct-call syntax. Rewrite `id` and `why` in
+that project's terms too. The configuration is protected in agent sessions, so make this edit
+yourself from your terminal, as described in the
 [first-judgment tutorial](../tutorials/first-judgment.md).
 
 ```yaml
@@ -116,7 +115,8 @@ violations are recorded as advice.
 `include` selects TypeScript paths under `src/`; `exclude` leaves the wrapper itself out of scope.
 `pre` and `post` supply the content before and after the change, and `lines` splits each into lines.
 `keyByPattern` keeps matching lines, uses capture group 1 of the first match as the key (`fetch(`),
-and retains the line as the value. It keeps only the first match on a line.
+and retains the line as the value. It keeps only the first match on a line. Every matching line
+shares the `fetch(` key here, so replacing one such line with another keeps the count the same.
 
 `onlyIn` selects items from `after` by comparing their keys with `before`. With `count: true`, it
 keeps the excess number of items for a key: if `before` has one matching line and `after` has two,
@@ -210,6 +210,12 @@ passed	requests-go-through-the-client	src/orders.ts
 passed	covenant-check	src/http/client.ts
 ```
 
+The `witnesses` array in the advisory row contains the extracted item that broke the relation. The
+top-level [human witness valve](../concepts/judgment.md#enforcement-and-witness) uses the `witness`
+token. In sessions with human evidence, a person can use it to allow a call blocked by a protected
+path or by a discipline with `enforce: block`. This example stays `advised` even when the valve is
+open.
+
 The repaired change has a `passed` row for this discipline. The out-of-scope change has only a
 general `covenant-check` row; it does not demonstrate that this discipline passed.
 
@@ -223,9 +229,8 @@ The YAML below is a complete configuration file. Save it as `polydeukes.config.y
 example project, created by running `git init` in a new directory. The
 [request wrapper example](#added-line-check) provides the project creation commands.
 
-Do not save this YAML over an existing project's configuration. In an existing project, copy only
-the discipline entry under the existing `disciplines:` key. This YAML carries no `protectedPaths`
-and no `witness` block, so replacing a generated config removes the witness valve.
+In an existing project, copy only the discipline entry under `disciplines:` to keep the project's
+telemetry and protection settings.
 
 If you continue in the preceding section's example project, you can add this entry below that
 section's entry.
@@ -305,8 +310,8 @@ This example keeps content consistent across three or more files.
 
 `equal` compares two extractions. For three or more files, build the union of every file's keys and
 require each file to contain it: one `subset` per file. `onlyIn` adds only the keys the union does
-not hold yet, so a key present in several files is still one witness per file that lacks it. The
-recipe relies on `flattenKeys` giving each item its dot path as both key and value: `onlyIn`
+not hold yet, so a key present in several files is still one violating element per file that lacks
+it. The recipe relies on `flattenKeys` giving each item its dot path as both key and value: `onlyIn`
 compares keys and `subset` compares values. An extraction whose keys differ from its values, such as
 `lines` (keyed by line number), cannot use it.
 
@@ -382,8 +387,8 @@ unchanged. The rule itself and the error shapes are in
 [the configuration
 reference](../reference/configuration/index.md#placement-rule).
 
-Include the `witness` block's sources when choosing a list. If its `extract` reads the transcript,
-the whole entry belongs in `sessionDisciplines`.
+If the declaration has its own `witness` block, include that valve's sources when choosing a list.
+If its `extract` reads the transcript, put the whole entry in `sessionDisciplines`.
 
 <a id="posture"></a>
 ## Posture on an unattended real-time surface
@@ -398,10 +403,9 @@ level based on observations from that loop.
 
 **Return diagnostics to the caller.** `checkCovenant` returns `{ verdict: 'blocked', reason }` with
 the judge's stderr, or `{ verdict: 'upheld', advisories }` with the advisory output of an exit-0
-run. The SDK accepts no separate witness argument. The caller decides whether to send diagnostics to
-the model, record them in an issue or log, and retry or stop. An advisory reaches the model only if
-the caller forwards it. See the [SDK reference](../reference/packages/sdk-ts.md#verdicts) for the
-return types.
+run. The caller decides whether to send diagnostics to the model, record them in an issue or log,
+and retry or stop. An advisory reaches the model only if the caller forwards it. See the
+[SDK reference](../reference/packages/sdk-ts.md#verdicts) for the return types.
 
 The SDK defaults to `enforce: 'block'` for the whole run. At that level, protected paths and entries
 with `enforce: block` can stop the call; other discipline violations remain `advised`. The three

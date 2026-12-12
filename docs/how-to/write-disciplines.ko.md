@@ -63,16 +63,14 @@ cd pdks-request-example
 git init
 ```
 
-아래 전체 YAML을 이 예제 프로젝트의 `polydeukes.config.yaml`로 저장합니다. 기존 프로젝트의 설정을
-덮어쓰지 마세요. 이 YAML에는 `protectedPaths`와 `witness` 블록이 없으므로, 생성된 설정을 이 내용으로
-교체하면 증인 밸브가 사라집니다.
+아래 전체 YAML을 이 예제 프로젝트의 `polydeukes.config.yaml`로 저장합니다.
 
-기존 프로젝트에서는 규율 항목만 기존 `disciplines:` 키 아래에 넣고 `telemetry:` 블록은 복사하지
-않습니다. 프로젝트의 래퍼 파일에 맞게 `include`와 `exclude` 경로를 조정하고, `before`와 `after`의 두
-`re` 값을 해당 프로젝트의 직접 호출 문법에 맞는 동일한 패턴으로 바꿉니다. `id`와 `why`도 프로젝트의
-용어로 다시 씁니다. 설정은 에이전트 세션에서 보호되므로,
-[첫 판정 튜토리얼](../tutorials/first-judgment.ko.md)의 설명대로 사용자가 터미널에서 직접
-편집합니다.
+기존 프로젝트에서는 규율 항목만 `disciplines:` 아래에 넣습니다. 사람이 여는 최상위 증인 밸브
+설정(`witness`)을 비롯해 기존 보호 설정과 텔레메트리 설정을 유지합니다. 프로젝트의 래퍼 파일에 맞게
+`include`와 `exclude` 경로를 조정하고, `before`와 `after`의 두 `re` 값을 해당 프로젝트의 직접 호출
+문법에 맞는 동일한 패턴으로 바꿉니다. `id`와 `why`도 프로젝트의 용어로 다시 씁니다. 설정은 에이전트
+세션에서 보호되므로, [첫 판정 튜토리얼](../tutorials/first-judgment.ko.md)의 설명대로 사용자가
+터미널에서 직접 편집합니다.
 
 ```yaml
 telemetry:
@@ -112,7 +110,8 @@ disciplines:
 `include`는 `src/` 아래 TypeScript 경로를 선택하고, `exclude`는 래퍼 자체를 관측 범위에서
 제외합니다. `pre`와 `post`는 변경 전후 내용을 공급하고, `lines`는 각각을 줄로 나눕니다.
 `keyByPattern`은 패턴에 맞는 줄을 남기고, 첫 번째 일치의 캡처 그룹 1을 키(`fetch(`)로 사용하며, 그
-줄을 값으로 유지합니다. 한 줄에서는 첫 번째 일치만 남깁니다.
+줄을 값으로 유지합니다. 한 줄에서는 첫 번째 일치만 남깁니다. 이 예제에서 일치하는 줄은 모두
+`fetch(`를 키로 쓰므로, 한 줄을 다른 일치하는 줄로 바꿔도 등장 횟수는 같습니다.
 
 `onlyIn`은 `after` 항목의 키를 `before`와 비교해 항목을 선택합니다. `count: true`이면 같은 키의 항목
 중 초과한 수만큼 남깁니다. `before`에 일치하는 줄이 하나, `after`에 둘이면 `added`에 하나가
@@ -207,6 +206,11 @@ passed	requests-go-through-the-client	src/orders.ts
 passed	covenant-check	src/http/client.ts
 ```
 
+권고 행의 `witnesses` 배열에는 비교 조건을 만족하지 않는 원소가 담깁니다. 최상위
+[증인 밸브](../concepts/judgment.ko.md#enforcement-and-witness)는 `witness` 토큰을 사용합니다.
+사람의 증거를 공급하는 세션에서는 보호 경로나 `enforce: block`인 규율이 차단한 호출을 사람이 이
+토큰으로 허용할 수 있습니다. 이 예제의 판정 결과는 밸브가 열려 있어도 `advised`입니다.
+
 수정한 변경에는 이 규율의 `passed` 행이 있습니다. 관측 범위 밖 변경에는 일반 `covenant-check` 행만
 있으며, 이 규율의 판정을 받고 지나갔다는 증거가 되지 않습니다.
 
@@ -220,9 +224,7 @@ passed	covenant-check	src/http/client.ts
 `polydeukes.config.yaml`로 저장합니다. 예제 프로젝트를 만드는 명령은
 [요청 래퍼 예제](#added-line-check)에 있습니다.
 
-기존 프로젝트의 설정을 덮어쓰지 마세요. 기존 프로젝트에서는 규율 항목만 기존 `disciplines:` 아래에
-넣습니다. 이 YAML에는 `protectedPaths`와 `witness` 블록이 없으므로, 생성된 설정 위에 그대로 저장하면
-증인 밸브가 사라집니다.
+기존 프로젝트에서는 규율 항목만 `disciplines:` 아래에 넣어 텔레메트리와 보호 설정을 유지합니다.
 
 앞 절의 예제 프로젝트를 이어서 쓴다면 앞 절의 항목 아래에 이 항목을 추가해도 됩니다.
 
@@ -301,10 +303,10 @@ git restore -- locales/en.json locales/ko.json
 
 `equal`은 추출 결과 두 개를 비교합니다. 파일이 셋 이상이면 모든 파일의 키를 모은 합집합을 만들고,
 파일마다 `subset` 하나로 그 합집합을 모두 가지고 있는지 확인합니다. `onlyIn`은 합집합에 아직 없는
-키만 더하므로, 여러 파일에 있는 키도 그 키가 빠진 파일마다 증인 1건으로 나옵니다. 이 방법은
-`flattenKeys`가 각 항목의 키와 값에 같은 점 경로를 싣는다는 점에 기댑니다. `onlyIn`은 키를 비교하고
-`subset`은 값을 비교하기 때문입니다. 줄 번호를 키로 삼는 `lines`처럼 키와 값이 다른 추출에는 이
-방법을 쓸 수 없습니다.
+키만 더하므로, 여러 파일에 있는 키도 그 키가 빠진 파일마다 비교 조건을 만족하지 않는 원소 한 건으로
+나옵니다. 이 방법은 `flattenKeys`가 각 항목의 키와 값에 같은 점 경로를 싣는다는 점에 기댑니다.
+`onlyIn`은 키를 비교하고 `subset`은 값을 비교하기 때문입니다. 줄 번호를 키로 삼는 `lines`처럼 키와
+값이 다른 추출에는 이 방법을 쓸 수 없습니다.
 
 `ko`·`en`·`fr` 세 파일이라면 위 예제의 `locale-key-parity` 항목을 다음으로 바꿉니다.
 `supply: 'error'`는 없는 파일을 거부하므로, 위 절차를 실행하기 전에 같은 키를 가진
@@ -374,8 +376,8 @@ git restore -- locales/en.json locales/ko.json
 항목과 그 항목이 읽는 통로와 가야 할 목록을 함께 대므로, 본문을 그대로 옮기면 됩니다. 규칙 자체와
 오류 모양은 [설정 참조](../reference/configuration/index.ko.md#placement-rule)에 있습니다.
 
-목록을 고를 때는 `witness` 블록의 소스도 포함합니다. 그 블록의 `extract`가 대화 기록을 읽으면 항목
-전체를 `sessionDisciplines`에 적습니다.
+선언에 자체 `witness` 블록이 있다면 그 밸브의 소스도 목록을 고를 때 포함합니다. 그 블록의
+`extract`가 대화 기록을 읽으면 항목 전체를 `sessionDisciplines`에 적습니다.
 
 <a id="posture"></a>
 ## 무인 실시간 표면의 기본 자세
@@ -390,10 +392,9 @@ git restore -- locales/en.json locales/ko.json
 
 **진단을 호출자에게 돌려줍니다.** `checkCovenant`는 판정기의 stderr를 담은
 `{ verdict: 'blocked', reason }` 또는 종료 코드 0인 실행의 권고를 담은
-`{ verdict: 'upheld', advisories }`를 반환합니다. SDK는 별도의 증인 인자를 받지 않습니다. 호출자는
-진단을 모델에게 전달할지, 이슈나 로그에 기록할지, 재시도하거나 중단할지 정합니다. 권고도 호출자가
-전달해야 모델이 읽을 수 있습니다. 반환 타입은
-[SDK 참조](../reference/packages/sdk-ts.ko.md#verdicts)에 있습니다.
+`{ verdict: 'upheld', advisories }`를 반환합니다. 호출자는 진단을 모델에게 전달할지, 이슈나 로그에
+기록할지, 재시도하거나 중단할지 정합니다. 권고도 호출자가 전달해야 모델이 읽을 수 있습니다. 반환
+타입은 [SDK 참조](../reference/packages/sdk-ts.ko.md#verdicts)에 있습니다.
 
 SDK는 실행 전체에 기본값 `enforce: 'block'`을 적용합니다. 이 수준에서는 보호 경로와 `enforce: block`
 항목이 호출을 멈출 수 있고, 나머지 규율 위반은 `advised`로 기록됩니다. 세 에이전트 어댑터도 같은

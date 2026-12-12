@@ -2,9 +2,8 @@
 
 **English** · [한국어](./judgment.ko.md)
 
-Polydeukes checks a declared practice against evidence a connected surface supplies. It does not
-infer that a practice was followed merely because an agent says so. A passing result is bounded by
-the files, calls, and history actually observed.
+Polydeukes checks a declared practice against evidence from a connected surface. A passing result
+covers the files, calls, and history that surface observed.
 
 For the complete syntax of relations and extraction steps, see the
 [Declaration language
@@ -21,9 +20,8 @@ A **surface** determines when evidence is gathered:
 - The session surface observes a supported host's tool call before it runs.
 - The change-set surface observes staged changes, working-tree changes, or a revision range.
 
-Installing the package is not the same as connecting a surface. Instructions an agent reads are not
-automatic interception of its tools. Use a supported integration and verify an actual call. See
-[connect the surfaces](../how-to/connect-surfaces.md).
+Connect a surface through a supported integration, then confirm it observes an actual call or diff.
+See [connect the surfaces](../how-to/connect-surfaces.md).
 
 <a id="declarations"></a>
 ## Declarations and their limits
@@ -52,8 +50,9 @@ added direct requests and also covers locale key comparison and a promise the en
 <a id="relations"></a>
 ## Seven relations
 
-Relations return a list of elements for which the comparison fails. An empty list means the relation
-holds; it is not the same as the `empty` relation's requirement.
+A relation returns the elements for which its comparison fails. The judgment log calls these
+elements `witnesses`. An empty witness list means the relation holds. For the `empty` relation
+specifically, that happens when its input has no items.
 
 | Relation    | Requirement                                                          |
 | ----------- | -------------------------------------------------------------------- |
@@ -81,8 +80,8 @@ mechanism.
 `controlled-vocabulary`, `naming`, `added-only`, `one-way-marker`, `scoped-valve`, and
 `forbidden-command` are the closed catalog.
 
-`scoped-valve` requires its own witness block; `naming` scopes on `target.path`; `forbidden-command`
-scopes on `command`. See the
+`scoped-valve` requires a declaration-level `witness` block; `naming` scopes on `target.path`;
+`forbidden-command` scopes on `command`. See the
 [configuration
 reference](../reference/configuration/index.md#disciplines)
 for syntax and extraction steps.
@@ -104,15 +103,18 @@ column to record it. An `advised` or `skipped` observation may exit 0; that does
 the practice was followed. An empty observation set establishes nothing about other files.
 
 <a id="enforcement-and-witness"></a>
-## Enforcement and witness
+## Enforcement and the witness valve
 
 Discipline entries default to `advise`. Promote an entry with `enforce: block` only after checking
 both its violating and valid cases. The change-set surface's level and an entry's level compose:
 **the lenient side wins**. Setting only the surface to `block` does not promote every entry.
 Protection of the judging chain is separate from ordinary discipline entries.
 
-The meta-covenant witness valve never opens on an `--unattended` call (the SDK's IR verb). The
-witness valve is consulted after a blocking judgment, never instead of judgment. Session and commit
-witnesses have different delivery mechanisms and evidence. A commit prompt cannot approve a pending
-session call. See [witness and recovery](../how-to/connect-surfaces.md#witness-and-recovery) and
+The top-level `witness` setting configures the human witness valve. In a session that supplies human
+evidence, a person can use the token to allow a call blocked by a protected path or by an ordinary
+discipline with `enforce: block`. The row records `witnessed` and retains the discipline's offending
+items in `witnesses`. The change-set command returns an exit code to Git or CI. On an `--unattended`
+call, including SDK calls, the human witness valve stays closed. A declaration's own `witness` block
+evaluates evidence for that discipline's valve. See
+[witness and recovery](../how-to/connect-surfaces.md#witness-and-recovery) and
 [troubleshooting](../troubleshooting.md).

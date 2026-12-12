@@ -4,8 +4,8 @@
 
 [![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/huskyhoochu/polydeukes)
 
-> AI 코딩 파트너와 함께 개발하기 위한 규율(discipline) 프레임워크. 결정론적 약속(covenant) · 검증
-> 가능한 작업 기록 · 로컬 기억(memory) 그래프 · 적대적 검증을 얇은 코어 하나 위에 올립니다.
+> AI 코딩 파트너와 함께 개발하기 위한 규율(discipline) 프레임워크입니다. 선언한 약속(covenant)에
+> 따라 에이전트의 편집과 Git diff를 검사하고, 로컬 프로젝트 기억(memory)에서 결정과 근거를 찾습니다.
 
 <a id="quick-start"></a>
 ## 빠른 시작 (Quick start)
@@ -36,9 +36,14 @@ Claude Code를 다시 열거나 Codex `/hooks`에서 승인한 뒤 실제 호출
 
 ### 2. 첫 규율 설정하기
 
-생성된 `polydeukes.config.yaml`을 편집기에서 여세요. 생성된 `protectedPaths`와 `witness` 블록은
-유지하세요. 아래 `disciplines` 목록을 추가하거나, 이미 목록이 있다면 항목만 덧붙이세요. `src/`에
-새로 추가되는 줄에 `TODO`가 있으면 알려 줍니다.
+생성된 `polydeukes.config.yaml`을 편집기에서 여세요. `protectedPaths`와 `witness` 설정은 유지하세요.
+사람의 메시지를 공급하는 세션에서는 보호 경로나 `block`으로 설정한 규율이 호출을 차단할 때 사람이
+최상위 `witness` 토큰으로 증인 밸브(witness valve)를 열어 호출을 허용할 수 있습니다. 로그에는 이
+판정 결과가 `witnessed`로 기록됩니다.
+
+아래 `disciplines` 목록을 추가하거나, 이미 목록이 있다면 항목만 덧붙이세요. 생성된 예제의 주석을
+해제해도 됩니다. 이 경우 아래의 `no-new-todo-lines` 대신 활성 규율 ID인 `no-todo-in-shipped-code`를
+사용하세요. 두 예제 모두 `src/`에서 같은 `TODO` 줄의 등장 횟수가 늘어나면 알려 줍니다.
 
 ```yaml
 disciplines:
@@ -59,20 +64,24 @@ disciplines:
           - { op: "lines" }
           - { op: "keyByPattern", re: "(.*TODO.*)" }
         added:
-          - { op: "onlyIn", of: "after", notIn: "before" }
+          - { op: "onlyIn", of: "after", notIn: "before", count: true }
       relate:
         - id: "nothing-added"
           relation: { op: "empty", of: "added" }
           message: "이 TODO를 해결하세요: {value}"
 ```
 
-변경하지 않은 TODO 줄은 허용하며, 기존 줄을 똑같이 반복해도 이미 있는 줄로 취급합니다. `advise`는
-위반을 알리고 작업을 계속 진행합니다. 해당 항목으로 세션 호출을 중단하려면 `enforce: block`을
-선택하세요. diff 판정에서 차단 항목으로 작업을 중단하려면 명령에도 `--enforce block`이 필요합니다.
+앞뒤 공백을 제거한 줄 전체를 비교합니다. 기존 TODO를 그대로 둔 편집은 이 약속을 지킵니다. 같은 줄을
+복제하거나, 문구를 바꾸거나, 다른 TODO 줄을 추가하면 권고를 기록합니다. 파일 수정 시
+[diff 검사](./docs/reference/cli/covenant-check.ko.md#diff-translation)는 삭제한 줄과 추가한 줄을
+비교합니다. 세션 편집은 변경 전후 파일 내용 전체를 비교합니다.
+
+`advise`는 위반을 기록하고 작업을 계속 진행합니다. 위반한 세션 호출을 멈추려면 `enforce: block`을
+선택하세요. diff 검사에서도 차단 항목을 적용하려면 명령에 `--enforce block`을 붙이세요.
 
 설정 파일 자체도 에이전트 세션에서 보호됩니다. 직접 편집하거나, 에이전트에게 의도적인 편집을 맡길
 때는
-[증인
+[증인 밸브
 절차](./docs/how-to/connect-surfaces.ko.md#witness-and-recovery)를
 따르세요. Claude Code에서는 설치된 `discipline-draft` 스킬에 문제를 설명하면 규율 항목 작성을
 도와줍니다.
@@ -87,7 +96,8 @@ git diff HEAD | pdks covenant check --diff
 `explain`은 두 표면 모두에서 `no-new-todo-lines`를 `declare`로 표시해야 합니다. 위반을 확인하려면
 `src/` 아래 Git이 추적 중인 파일에 `// TODO: quick-start check` 줄을 새로 추가하고 diff 명령을 다시
 실행하세요. 규율 이름이 담긴 진단 메시지, `.polydeukes/roi.log`의 `advised` 행, 종료 코드 0을 확인할
-수 있습니다. 추가한 줄을 지우고 다시 실행하면 해당 진단 메시지가 사라져야 합니다.
+수 있습니다. 로그의 `witnesses` 목록에 규율을 어긴 줄이 담깁니다. 추가한 줄을 지우고 다시 실행해
+진단 메시지가 사라지는지 확인하세요.
 
 이어서 [다른 규율 예제](./docs/how-to/write-disciplines.ko.md),
 [pre-commit
@@ -129,6 +139,12 @@ AI에게 똑같이 적용되는 공유된 약속입니다. 이름의 유래와 �
 설계는 실제 운영 중인 모노레포의 AI 개발 장치에서 출발했습니다. 그 장치를 범용 규율 프레임워크로
 분리할 수 있는지 분석한 결과가 청사진의 바탕이 되었습니다.
 
+<a id="roadmap"></a>
+## 로드맵
+
+검증 가능한 작업 장부(ledger)와 적대적 검증은 로드맵에 있습니다.
+[설계 설명](./docs/why-polydeukes.ko.md#what-remains-a-plan)에서 계획을 확인할 수 있습니다.
+
 <a id="thin-core-and-packages"></a>
 ## 실행 파일과 SDK
 
@@ -146,7 +162,7 @@ AI에게 똑같이 적용되는 공유된 약속입니다. 이름의 유래와 �
 ## 설계 원칙
 
 어댑터가 관측 증거를 공급하고 판정기는 선언된 약속과 비교합니다. 증거가 없으면 그 한계를 결과로
-드러냅니다. [설계 설명](./docs/why-polydeukes.ko.md)은 관측 경계, 증인, 조언과 차단의 이유를
+드러냅니다. [설계 설명](./docs/why-polydeukes.ko.md)은 관측 경계, 증인 밸브, 권고와 차단의 이유를
 설명합니다.
 
 <a id="documents"></a>
