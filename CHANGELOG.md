@@ -9,6 +9,22 @@ This project is **alpha**. Releases are tagged by release-please, and the first 
 publication lands with v0.3.0; the design docs remain the source of truth for
 everything not yet implemented.
 
+## [0.28.0](https://github.com/huskyhoochu/polydeukes/compare/v0.27.0...v0.28.0) (2026-12-15)
+
+
+### Features
+
+* **cli:** compare staged and working-tree disciplines with local cases ([#421](https://github.com/huskyhoochu/polydeukes/issues/421)) ([b70048c](https://github.com/huskyhoochu/polydeukes/commit/b70048cbd141ec5e3b0f61a13e9f92d384c6fa6a))
+* **config:** load delegated disciplines under protected project policy ([#419](https://github.com/huskyhoochu/polydeukes/issues/419)) ([bac345b](https://github.com/huskyhoochu/polydeukes/commit/bac345be80437e8f9d9b6ad5c25aae48d9d108af))
+* **config:** review delegated changes and validate staged policy ([#420](https://github.com/huskyhoochu/polydeukes/issues/420)) ([0dfb9bf](https://github.com/huskyhoochu/polydeukes/commit/0dfb9bfce9b054371708cee5c88cc3306b3f2ffe))
+* **covenant:** normalize session tool calls into host-neutral action fields ([#401](https://github.com/huskyhoochu/polydeukes/issues/401)) ([57a4c9d](https://github.com/huskyhoochu/polydeukes/commit/57a4c9db6e49a3cd92e22726a3d34725f034b8e9))
+* **covenant:** test a declaration against local edit cases ([#416](https://github.com/huskyhoochu/polydeukes/issues/416)) ([dbb8ba5](https://github.com/huskyhoochu/polydeukes/commit/dbb8ba5bbc8dcfdef1665e5e9469558ddab3dd5c))
+
+
+### Bug Fixes
+
+* **init:** align the TODO starter discipline with the quick start ([#417](https://github.com/huskyhoochu/polydeukes/issues/417)) ([f297620](https://github.com/huskyhoochu/polydeukes/commit/f297620b5ae401f9f50c02543eeef8efc5e9da05))
+
 ## [0.27.0](https://github.com/huskyhoochu/polydeukes/compare/v0.26.0...v0.27.0) (2026-12-01)
 
 
