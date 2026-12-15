@@ -9,6 +9,13 @@
 <a id="no-config"></a>
 ## 설정 파일이 없을 때
 
+설정 파일이 없으면 `pdks explain`은 stderr 첫 줄에 다음 메시지를 출력하고 종료 코드 2를 반환합니다.
+`<project-root>`는 실행한 디렉터리의 절대 경로를 대신한 자리표시자이며, 나머지는 출력 그대로입니다.
+
+```text
+pdks explain: no Polydeukes config found in <project-root> — expected one of: polydeukes.config.yaml, polydeukes.config.yml, polydeukes.config.json
+```
+
 프로젝트 루트 바로 아래에 `polydeukes.config.yaml`, `polydeukes.config.yml`,
 `polydeukes.config.json` 중 하나도 없으면 설정이 필요한 명령은 종료 코드 2를 반환합니다. Git에서
 원래 파일을 복원하세요. 새 프로젝트라면 `pdks init`, `pdks-claude-code init`, `pdks-codex init`로
@@ -18,11 +25,26 @@
 <a id="multiple-config"></a>
 ## 설정 파일이 여러 개일 때
 
+`polydeukes.config.yaml`과 `polydeukes.config.json`이 함께 있으면 `pdks explain`은 stderr 첫 줄에
+다음 메시지를 출력하고 종료 코드 2를 반환합니다. 디렉터리의 절대 경로만 `<project-root>`로
+바꿨습니다.
+
+```text
+pdks explain: ambiguous Polydeukes config in <project-root> — found polydeukes.config.yaml and polydeukes.config.json; keep exactly one
+```
+
 오류 메시지에 중복된 파일명이 나옵니다. 필요한 내용을 합친 뒤 허용되는 파일명 하나만 남기세요.
 로더는 어느 파일을 사용할지 임의로 선택하지 않습니다. 정리한 뒤 `pdks explain`을 다시 실행합니다.
 
 <a id="invalid-config"></a>
 ## 설정 오류
+
+`polydeukes.config.yaml`의 최상위 항목이 `unknown: true` 하나이면 `pdks explain`은 stderr 첫 줄에
+다음 메시지를 출력하고 종료 코드 2를 반환합니다. 바꾼 부분 없이 출력 그대로입니다.
+
+```text
+pdks explain: invalid config in polydeukes.config.yaml: unknown key 'unknown' in config
+```
 
 구문이나 스키마 오류가 있으면 종료 코드 2와 함께 파일명을 알립니다. 스키마 오류는 문제가 있는 필드도
 알려 줍니다. 잘못된 YAML, 사용자 정의 태그, 알 수 없는 필드를 고치세요. YAML 태그는 파서가 실행할 수

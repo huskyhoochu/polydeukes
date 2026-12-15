@@ -9,6 +9,13 @@ judging packages, provided its own installed documentation bundle is intact.
 <a id="no-config"></a>
 ## No config found
 
+With no config file, `pdks explain` prints this first line on stderr and exits 2. Here,
+`<project-root>` replaces the run's absolute directory path; the rest is verbatim.
+
+```text
+pdks explain: no Polydeukes config found in <project-root> — expected one of: polydeukes.config.yaml, polydeukes.config.yml, polydeukes.config.json
+```
+
 Commands that need configuration exit 2 when none of `polydeukes.config.yaml`,
 `polydeukes.config.yml`, or `polydeukes.config.json` exists directly at the project root. Restore
 the intended file from Git, or use `pdks init` / `pdks-claude-code init` / `pdks-codex init` for a
@@ -17,11 +24,25 @@ new project. Then run `pdks explain`. No configuration means no silent default p
 <a id="multiple-config"></a>
 ## More than one config file
 
+With both `polydeukes.config.yaml` and `polydeukes.config.json` present, `pdks explain` prints this
+first line on stderr and exits 2. Only the absolute directory path is replaced by `<project-root>`.
+
+```text
+pdks explain: ambiguous Polydeukes config in <project-root> — found polydeukes.config.yaml and polydeukes.config.json; keep exactly one
+```
+
 An ambiguity error names the competing files. Merge their intended contents and retain exactly one
 accepted filename. The loader will not choose one on your behalf. Retry `pdks explain`.
 
 <a id="invalid-config"></a>
 ## Invalid config
+
+With `unknown: true` as the only top-level entry in `polydeukes.config.yaml`, `pdks explain` prints
+this first line on stderr and exits 2. This message is verbatim, with no substitutions.
+
+```text
+pdks explain: invalid config in polydeukes.config.yaml: unknown key 'unknown' in config
+```
 
 Parsing or schema failures exit 2 and name the file; schema errors also identify the offending
 field. Repair invalid YAML, custom tags, or unknown fields. Custom YAML tags are rejected even if

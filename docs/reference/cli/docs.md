@@ -40,6 +40,10 @@ Each result includes the document and section IDs, a title, a raw-text excerpt, 
 path, a score, and a complete `pdks docs show` command. Higher scores come first; ties use ASCII
 document ID and section ID order. Scores are ranking values, not confidence measures.
 
+`pdks docs search` matches literal substrings without stripping Korean particles. A query such as
+`증인을` matches sections containing that form, but not sections containing only `증인`. If results
+are sparse, remove the particle and search for `증인`.
+
 <a id="show"></a>
 ## Show a document or section
 
@@ -52,6 +56,28 @@ pdks docs show write-disciplines --lang ko --section added-line-check
 anchor and ends before the next same-level or higher-level heading and its anchor. Child sections
 are included. Headings inside fenced code are content, not boundaries. IDs are stable across English
 and Korean even when their titles differ.
+
+To turn a source path into a document ID, start with its path relative to `docs/` and remove `.md`
+or `.ko.md`. For `tutorials/` and `how-to/`, use the filename alone. For `reference/cli/`, prefix
+the filename with `cli-`; for recipe files under `recipes/`, use `recipe-`; for
+`reference/packages/`, use `package-`. Other paths, including index pages, have explicit catalog
+IDs: `reference/configuration/index.md`, for example, is `configuration`.
+
+Examples:
+
+| Source path                             | Command                            |
+| --------------------------------------- | ---------------------------------- |
+| `docs/tutorials/first-judgment.md`      | `pdks docs show first-judgment`    |
+| `docs/how-to/write-disciplines.md`      | `pdks docs show write-disciplines` |
+| `docs/reference/cli/docs.md`            | `pdks docs show cli-docs`          |
+| `docs/recipes/pnpm-only.md`             | `pdks docs show recipe-pnpm-only`  |
+| `docs/reference/packages/core.md`       | `pdks docs show package-core`      |
+| `docs/reference/configuration/index.md` | `pdks docs show configuration`     |
+
+To find IDs available in your installation, run `pdks docs search <query>`: each result shows
+`document-id#section-id` and a ready-to-run `pdks docs show` command; JSON output uses `documentId`.
+`pdks docs show` accepts only IDs registered in [the catalog](../../catalog.json) for documents
+bundled in the installed executable. For the Korean mirror, keep the same ID and add `--lang ko`.
 
 <a id="json"></a>
 ## JSON output

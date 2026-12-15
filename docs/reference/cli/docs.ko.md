@@ -39,6 +39,10 @@ pdks docs search --diff --json
 있습니다. 점수가 높은 결과부터 나열하고, 동점이면 문서 ID와 절 ID의 ASCII 순서를 따릅니다. 점수는
 순위를 정하는 값이지 답변의 신뢰도가 아닙니다.
 
+`pdks docs search`는 한국어 조사를 떼지 않고 검색어를 글자 그대로 부분 문자열로 맞춥니다. `증인을`로
+검색하면 그 형태가 들어 있는 절을 찾으며, `증인`만 들어 있는 절은 찾지 못합니다. 결과가 적으면
+조사를 떼고 `증인`으로 검색하세요.
+
 <a id="show"></a>
 ## 문서나 절 조회
 
@@ -50,6 +54,28 @@ pdks docs show write-disciplines --lang ko --section added-line-check
 `show`는 생성한 답변이 아니라 Markdown 원문을 반환합니다. 절은 명시한 앵커에서 시작해 다음 같은 수준
 또는 상위 수준의 제목과 그 앵커 직전에 끝납니다. 하위 절은 포함합니다. 코드 블록 안의 제목은 경계가
 아니라 본문입니다. 제목이 달라도 영어와 한국어의 ID는 같습니다.
+
+소스 경로에서 문서 ID를 얻으려면 `docs/` 기준 상대 경로에서 `.md` 또는 `.ko.md`를 뗍니다.
+`tutorials/`와 `how-to/`에서는 파일명만 쓰고, `reference/cli/`에서는 파일명 앞에 `cli-`,
+`recipes/`의 레시피 파일에는 `recipe-`, `reference/packages/`에서는 `package-`를 붙입니다. 색인
+페이지를 비롯한 나머지 경로는 카탈로그에 명시한 ID를 씁니다. 예를 들어
+`reference/configuration/index.md`의 ID는 `configuration`입니다.
+
+예시:
+
+| 소스 경로                               | 명령                               |
+| --------------------------------------- | ---------------------------------- |
+| `docs/tutorials/first-judgment.md`      | `pdks docs show first-judgment`    |
+| `docs/how-to/write-disciplines.md`      | `pdks docs show write-disciplines` |
+| `docs/reference/cli/docs.md`            | `pdks docs show cli-docs`          |
+| `docs/recipes/pnpm-only.md`             | `pdks docs show recipe-pnpm-only`  |
+| `docs/reference/packages/core.md`       | `pdks docs show package-core`      |
+| `docs/reference/configuration/index.md` | `pdks docs show configuration`     |
+
+설치 환경에서 쓸 수 있는 ID는 `pdks docs search <검색어>`로 확인합니다. 각 결과에는
+`문서-ID#절-ID`와 바로 실행할 수 있는 `pdks docs show` 명령이 나오며, JSON 출력에서는 `documentId`를
+씁니다. `pdks docs show`는 [카탈로그](../../catalog.json)에 등록된 ID 중 설치된 실행 파일에 동봉된
+문서의 ID만 받습니다. 한국어 문서도 같은 ID에 `--lang ko`를 붙여 조회합니다.
 
 <a id="json"></a>
 ## JSON 출력
