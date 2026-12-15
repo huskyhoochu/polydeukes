@@ -7,9 +7,11 @@
 // records its argv, working directory and stdin in a directory outside the project root, so a
 // file left inside the root is always something the adapter wrote.
 
+#[cfg(not(target_os = "macos"))]
 use std::ffi::OsStr;
 use std::fs;
 use std::io::Write;
+#[cfg(not(target_os = "macos"))]
 use std::os::unix::ffi::OsStrExt;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
@@ -712,25 +714,32 @@ mod session_end {
         for name in &kept_names {
             fs::write(sessions_dir.join(name), &line).expect("the extra file is writable");
         }
-        let non_utf8 = sessions_dir.join(OsStr::from_bytes(&[
-            0xff, b'.', b'j', b's', b'o', b'n', b'l',
-        ]));
-        fs::write(&non_utf8, &line).expect("the non-utf8 file is writable");
+        #[cfg(not(target_os = "macos"))]
+        let non_utf8 = {
+            let path = sessions_dir.join(OsStr::from_bytes(&[
+                0xff, b'.', b'j', b's', b'o', b'n', b'l',
+            ]));
+            fs::write(&path, &line).expect("the non-utf8 file is writable");
+            path
+        };
         let output = sandbox.hook(&judge, &sandbox.base("SessionEnd").to_string());
         // Catches: deleting by prefix alone without checking the exact `-<64-lowercase-hex>.jsonl`
-        // subagent file shape or crashing on non-UTF-8 directory entries.
+        // subagent file shape or crashing on non-UTF-8 directory entries (non-macOS; APFS rejects
+        // non-UTF-8 filenames with EILSEQ).
         assert_recorded_silently(&sandbox, &output);
         assert!(!sandbox.evidence().exists());
         assert!(!sandbox.agent_evidence_for(SESSION, "a1").exists());
+        #[cfg(not(target_os = "macos"))]
         assert!(non_utf8.is_file());
         for name in &kept_names {
             assert!(sessions_dir.join(name).is_file(), "kept: {name}");
         }
+        let expected_kept = kept_names.len() + usize::from(!cfg!(target_os = "macos"));
         assert_eq!(
             fs::read_dir(&sessions_dir)
                 .expect("the directory is readable")
                 .count(),
-            kept_names.len() + 1
+            expected_kept
         );
     }
 
