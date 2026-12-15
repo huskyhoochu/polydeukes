@@ -1057,3 +1057,188 @@ fn crlf_logs_invalid_utf8_and_unreadable_paths_preserve_invariants() {
     assert_eq!(out(&out_cfg), "");
     assert_ne!(err(&out_cfg).trim(), "");
 }
+
+#[test]
+fn advisory_coverage_distinguishes_trackable_share_from_followup_pass_rate() {
+    let sandbox = Sandbox::new();
+    let mut rows = vec![
+        (
+            "2026-12-01T00:00:01.000Z",
+            "advised",
+            "path-rule",
+            "src/a.rs",
+            None,
+        ),
+        (
+            "2026-12-01T00:00:02.000Z",
+            "passed",
+            "path-rule",
+            "src/a.rs",
+            None,
+        ),
+        (
+            "2026-12-01T00:00:03.000Z",
+            "advised",
+            "path-rule",
+            "src/b.rs",
+            None,
+        ),
+        (
+            "2026-12-01T00:00:04.000Z",
+            "passed",
+            "path-rule",
+            "src/b.rs",
+            None,
+        ),
+        (
+            "2026-12-01T00:00:05.000Z",
+            "advised",
+            "path-rule",
+            "src/c.rs",
+            None,
+        ),
+    ];
+    for idx in 0..7 {
+        rows.push((
+            match idx {
+                0 => "2026-12-01T00:00:06.000Z",
+                1 => "2026-12-01T00:00:07.000Z",
+                2 => "2026-12-01T00:00:08.000Z",
+                3 => "2026-12-01T00:00:09.000Z",
+                4 => "2026-12-01T00:00:10.000Z",
+                5 => "2026-12-01T00:00:11.000Z",
+                _ => "2026-12-01T00:00:12.000Z",
+            },
+            "advised",
+            "shell-rule",
+            "-",
+            None,
+        ));
+    }
+    sandbox.write(DEFAULT_LOG, &build_tsv_rows(&rows));
+
+    let json_out = sandbox.pdks_with_env(&["gain", "--json"], &[(TELEMETRY_ENV, None)]);
+    assert_eq!(code(&json_out), Some(0), "stderr: {}", err(&json_out));
+    let json = parse_json(&json_out);
+    assert_eq!(as_u64(&json, "schemaVersion"), 1);
+    let cons = field(&json, "advisoryConsumption");
+    assert_eq!(as_u64(cons, "advised"), 10);
+    assert_eq!(as_u64(cons, "trackable"), 3);
+    assert_eq!(as_u64(cons, "consumed"), 2);
+    assert_eq!(as_u64(cons, "unconsumed"), 1);
+    assert_eq!(as_u64(cons, "untrackable"), 7);
+    assert_eq!(field(cons, "trackableRate").as_f64(), Some(0.3));
+    assert_eq!(field(cons, "rate").as_f64(), Some(0.6667));
+
+    let text_out = sandbox.pdks_with_env(&["gain"], &[(TELEMETRY_ENV, None)]);
+    assert_eq!(code(&text_out), Some(0), "stderr: {}", err(&text_out));
+    let stdout = out(&text_out);
+    assert!(
+        stdout.contains("advisory consumption: tracked 3/10 (30.0%) · pass 2/3 (66.7%), 1 unconsumed, 7 untrackable"),
+        "stdout: {stdout}"
+    );
+    assert!(
+        stdout.contains("tracked 3/3 (100.0%) · pass 2/3 (66.7%), 1 unconsumed, 0 untrackable"),
+        "stdout: {stdout}"
+    );
+    assert!(
+        stdout.contains("tracked 0/7 (0.0%) · pass 0/0 (n/a), 0 unconsumed, 7 untrackable"),
+        "stdout: {stdout}"
+    );
+}
+
+#[test]
+fn advisory_coverage_boundaries_mark_zero_denominators_as_undefined_in_json_and_text() {
+    let check =
+        |log: &str, expected_tracked: Option<f64>, expected_pass: Option<f64>, needle: &str| {
+            let sandbox = Sandbox::new();
+            sandbox.write(DEFAULT_LOG, log);
+            let json =
+                parse_json(&sandbox.pdks_with_env(&["gain", "--json"], &[(TELEMETRY_ENV, None)]));
+            let cons = field(&json, "advisoryConsumption");
+            assert_eq!(field(cons, "trackableRate").as_f64(), expected_tracked);
+            assert_eq!(field(cons, "rate").as_f64(), expected_pass);
+            let text = out(&sandbox.pdks_with_env(&["gain"], &[(TELEMETRY_ENV, None)]));
+            assert!(text.contains(needle), "stdout: {text}");
+        };
+
+    // 1. Empty log: both denominators are 0 -> JSON null, text "no telemetry collected".
+    check("", None, None, "no telemetry collected");
+
+    // 2. Non-empty log with 0 advisories: both denominators are 0 -> JSON null, text n/a.
+    check(
+        &tsv_row(
+            "2026-12-01T00:00:01.000Z",
+            "passed",
+            "clean-rule",
+            "src/a.rs",
+        ),
+        None,
+        None,
+        "tracked 0/0 (n/a) · pass 0/0 (n/a), 0 unconsumed, 0 untrackable",
+    );
+
+    // 3. All untrackable: trackableRate = 0.0, rate = null / n/a.
+    check(
+        &[
+            tsv_row("2026-12-01T00:00:01.000Z", "advised", "shell-rule", "-"),
+            tsv_row("2026-12-01T00:00:02.000Z", "advised", "shell-rule", "-"),
+        ]
+        .concat(),
+        Some(0.0),
+        None,
+        "tracked 0/2 (0.0%) · pass 0/0 (n/a), 0 unconsumed, 2 untrackable",
+    );
+
+    // 4. All trackable: trackableRate = 1.0, rate = 0.75.
+    check(
+        &[
+            tsv_row(
+                "2026-12-01T00:00:01.000Z",
+                "advised",
+                "path-rule",
+                "src/a.rs",
+            ),
+            tsv_row(
+                "2026-12-01T00:00:02.000Z",
+                "passed",
+                "path-rule",
+                "src/a.rs",
+            ),
+            tsv_row(
+                "2026-12-01T00:00:03.000Z",
+                "advised",
+                "path-rule",
+                "src/b.rs",
+            ),
+            tsv_row(
+                "2026-12-01T00:00:04.000Z",
+                "passed",
+                "path-rule",
+                "src/b.rs",
+            ),
+            tsv_row(
+                "2026-12-01T00:00:05.000Z",
+                "advised",
+                "path-rule",
+                "src/c.rs",
+            ),
+            tsv_row(
+                "2026-12-01T00:00:06.000Z",
+                "passed",
+                "path-rule",
+                "src/c.rs",
+            ),
+            tsv_row(
+                "2026-12-01T00:00:07.000Z",
+                "advised",
+                "path-rule",
+                "src/d.rs",
+            ),
+        ]
+        .concat(),
+        Some(1.0),
+        Some(0.75),
+        "tracked 4/4 (100.0%) · pass 3/4 (75.0%), 1 unconsumed, 0 untrackable",
+    );
+}

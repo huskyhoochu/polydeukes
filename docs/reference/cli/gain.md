@@ -56,7 +56,11 @@ Relative paths are resolved against the current working directory.
   - Rows without a target (`subject == "-"`, such as shell-only disciplines) are never counted as
     consumed; they are reported separately under `untrackable` so unrelated shell passes do not
     inflate consumption.
+  - `trackableRate` is `trackable / advised` (rounded to 4 decimals), or `null` when `advised == 0`.
   - `rate` is `consumed / trackable` (rounded to 4 decimals), or `null` when `trackable == 0`.
+  - In text mode, both ratios appear side by side
+    (`tracked <trackable>/<advised> (<pct|n/a>) · pass <consumed>/<trackable> (<pct|n/a>)`) so
+    follow-up pass rate is always read alongside how much of the advisory stream was trackable.
 - **Discipline ordering**: sorted by `(blocked + advised)` descending, then `total` descending, then
   `label` ascending.
 - **Dead disciplines (`deadDisciplines`)**: active configured entries (`disciplines` +
@@ -91,6 +95,7 @@ Relative paths are resolved against the current working directory.
   "advisoryConsumption": {
     "advised": 10,
     "trackable": 6,
+    "trackableRate": 0.6,
     "consumed": 4,
     "unconsumed": 2,
     "untrackable": 4,
@@ -110,6 +115,7 @@ Relative paths are resolved against the current working directory.
       "advisoryConsumption": {
         "advised": 3,
         "trackable": 3,
+        "trackableRate": 1.0,
         "consumed": 2,
         "unconsumed": 1,
         "untrackable": 0,

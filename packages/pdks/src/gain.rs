@@ -99,28 +99,37 @@ impl ConsumptionTracker {
         self.trackable - self.consumed
     }
 
+    fn trackable_rate(&self) -> Option<f64> {
+        rounded_ratio(self.trackable, self.advised)
+    }
+
     fn rate(&self) -> Option<f64> {
-        if self.trackable == 0 {
-            None
-        } else {
-            #[expect(
-                clippy::cast_precision_loss,
-                reason = "telemetry row counts fit within f64 exact integer range"
-            )]
-            let raw = self.consumed as f64 / self.trackable as f64;
-            Some((raw * 10_000.0).round() / 10_000.0)
-        }
+        rounded_ratio(self.consumed, self.trackable)
     }
 
     fn to_json(&self) -> Value {
         json!({
             "advised": self.advised,
             "trackable": self.trackable,
+            "trackableRate": self.trackable_rate(),
             "consumed": self.consumed,
             "unconsumed": self.unconsumed(),
             "untrackable": self.untrackable,
             "rate": self.rate(),
         })
+    }
+}
+
+fn rounded_ratio(numerator: u64, denominator: u64) -> Option<f64> {
+    if denominator == 0 {
+        None
+    } else {
+        #[expect(
+            clippy::cast_precision_loss,
+            reason = "telemetry row counts fit within f64 exact integer range"
+        )]
+        let raw = numerator as f64 / denominator as f64;
+        Some((raw * 10_000.0).round() / 10_000.0)
     }
 }
 
@@ -385,13 +394,20 @@ fn render_json(report: &Report) -> Result<String, String> {
         .map_err(|error| error.to_string())
 }
 
-fn format_consumption_summary(tracker: &ConsumptionTracker) -> String {
-    let rate = tracker.rate().map_or_else(
+fn format_percent(ratio: Option<f64>) -> String {
+    ratio.map_or_else(
         || "n/a".to_string(),
-        |ratio| format!("{:.1}%", ratio * 100.0),
-    );
+        |value| format!("{:.1}%", value * 100.0),
+    )
+}
+
+fn format_consumption_summary(tracker: &ConsumptionTracker) -> String {
+    let coverage = format_percent(tracker.trackable_rate());
+    let pass = format_percent(tracker.rate());
     format!(
-        "{}/{} ({rate}), {} unconsumed, {} untrackable",
+        "tracked {}/{} ({coverage}) · pass {}/{} ({pass}), {} unconsumed, {} untrackable",
+        tracker.trackable,
+        tracker.advised,
         tracker.consumed,
         tracker.trackable,
         tracker.unconsumed(),

@@ -52,7 +52,12 @@ pdks gain [--since <duration|timestamp>] [--json]
     `passed` 행이 나오면 대기 중인 `advised` 건수가 모두 `consumed`로 전환됩니다.
   - 대상 경로가 없는 행(`subject == "-"`, 예: 셸 전용 규율)은 무관한 후속 통과로 소비율이 부풀려지지
     않도록 `untrackable`로 별도 집계하며 `consumed`에 포함하지 않습니다.
+  - `trackableRate`는 `trackable / advised`(소수점 4자리 반올림)이며, `advised == 0`이면
+    `null`입니다.
   - `rate`는 `consumed / trackable`(소수점 4자리 반올림)이며, `trackable == 0`이면 `null`입니다.
+  - 텍스트 출력에서는 추적 범위(`tracked <trackable>/<advised> (<비율|n/a>)`)와 후속
+    통과율(`pass <consumed>/<trackable> (<비율|n/a>)`)을 나란히 보여 주어, 추적 불가 권고가 많은
+    경우에도 전체 범위를 함께 읽을 수 있습니다.
 - **규율 정렬 순서**: `(blocked + advised)` 내림차순 → `total` 내림차순 → `label` 오름차순.
 - **미발화 규율 (`deadDisciplines`)**: 설정의 활성 규율(`disciplines` + `sessionDisciplines`,
   `draft: true` 제외) 중 기간 내 행이 0건인 ID를 설정 순서대로 나열합니다.
@@ -85,6 +90,7 @@ pdks gain [--since <duration|timestamp>] [--json]
   "advisoryConsumption": {
     "advised": 10,
     "trackable": 6,
+    "trackableRate": 0.6,
     "consumed": 4,
     "unconsumed": 2,
     "untrackable": 4,
@@ -104,6 +110,7 @@ pdks gain [--since <duration|timestamp>] [--json]
       "advisoryConsumption": {
         "advised": 3,
         "trackable": 3,
+        "trackableRate": 1.0,
         "consumed": 2,
         "unconsumed": 1,
         "untrackable": 0,
