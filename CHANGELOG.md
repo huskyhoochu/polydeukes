@@ -9,6 +9,13 @@ This project is **alpha**. Releases are tagged by release-please, and the first 
 publication lands with v0.3.0; the design docs remain the source of truth for
 everything not yet implemented.
 
+## [0.28.2](https://github.com/huskyhoochu/polydeukes/compare/v0.28.1...v0.28.2) (2026-12-15)
+
+
+### Bug Fixes
+
+* **codex:** skip non-UTF-8 filename creation on macOS APFS in hook test ([#430](https://github.com/huskyhoochu/polydeukes/issues/430)) ([cc17ff8](https://github.com/huskyhoochu/polydeukes/commit/cc17ff82d5d5041a028bf6dd34805d6278079d66))
+
 ## [0.28.1](https://github.com/huskyhoochu/polydeukes/compare/v0.28.0...v0.28.1) (2026-12-15)
 
 
