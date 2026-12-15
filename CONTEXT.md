@@ -1,8 +1,9 @@
 # Polydeukes
 
 A development discipline framework for building alongside an AI coding partner. This file defines
-the concepts; `.claude/rules/domain-terms.md` maps them to packages, keys and symbols and enforces
-the words.
+the concepts; `_docs/knowledge/foundation.adr.korean-canon-and-vocabulary` (via `pdks-memory show`)
+maps them to packages, keys, and symbols, and `covenant-vocabulary` in `polydeukes.config.yaml`
+judges the words.
 
 ## Framework
 

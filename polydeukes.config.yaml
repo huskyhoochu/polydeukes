@@ -230,7 +230,7 @@ disciplines:
         allowed:
           - { op: "source", of: "tiers" }
           - { op: "lines" }
-          - { op: "keyByPattern", re: '^\| `(\w+)` \|' }
+          - { op: "keyByPattern", re: '^\| `(\w+)`\s*\|' }
       relate:
         - id: "tier-listed"
           relation: { op: "implies", of: "named", requires: "allowed" }
@@ -458,19 +458,19 @@ sessionDisciplines:
           - { op: "toolUses", names: ["Bash"] }
           - { op: "filter", when: [{ field: "succeeded", eq: true }] }
           - { op: "select", path: "args.command" }
-          - { op: "matches", re: '\bpdks[- ]memory show\b.*\bcovenant\.(dev-log|research)\.' }
+          - { op: "matches", re: '\bpdks[- ]memory show\b.*\bcovenant\.(adr|dev-log|research)\.' }
         fileReads:
           - { op: "source", of: "session" }
           - { op: "toolUses", names: ["Read"] }
           - { op: "filter", when: [{ field: "succeeded", eq: true }] }
           - { op: "select", path: "args.file_path" }
-          - { op: "matches", re: '\bcovenant\.(dev-log|research)\.' }
+          - { op: "matches", re: '\bcovenant\.(adr|dev-log|research)\.' }
         reads:
           - { op: "union", of: ["shellReads", "fileReads"] }
       relate:
         - id: "read-first"
           relation: { op: "nonEmpty", of: "reads" }
-          message: "no successful read of a covenant.dev-log or covenant.research entry precedes this edit"
+          message: "no successful read of a covenant.adr, covenant.dev-log, or covenant.research entry precedes this edit"
   - id: "core-needs-knowledge-read"
     why: "the judge's core module holds the declaration grammar and config loading every judgment runs on, so a change made without its recorded boundaries reaches every discipline before it is noticed."
     declare:

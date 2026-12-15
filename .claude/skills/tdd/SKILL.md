@@ -9,54 +9,29 @@ argument: "<feature-description> | audit <path-or-glob>"
 
 # TDD cycle
 
-Phase order: PRE-FLIGHT → RED → AUDIT → GREEN → REVIEW → VALIDATE. `audit <path-or-glob>` enters at
-AUDIT and ends after DELETEs land.
+Phases: **PRE-FLIGHT → RED → AUDIT → GREEN → REVIEW → VALIDATE**. `audit <path-or-glob>` enters at
+AUDIT and stops after DELETEs land.
 
-## Runner
+Invoke the three workers (`tdd-test-writer`, `tdd-test-auditor`, `tdd-implementer` in
+`.claude/agents/`) on the execution tier per `.claude/rules/model-tiers.md`.
 
-RED, AUDIT, and GREEN use the Agent tool with `subagent_type` set to `tdd-test-writer`,
-`tdd-test-auditor`, and `tdd-implementer`, respectively, and `model: "sonnet"` for each call. The
-role files name no model; an explicit call model selects the worker because a spawn without one
-lands on the session default, `opus`.
+1. **PRE-FLIGHT (main session):** Search the touched area, symbols, and ticket ID via
+   `./target/release/pdks-memory search` / `show`, read the PRD, and check current docs for any
+   external library API. Ground findings in this session's tool output.
+2. **RED (`tdd-test-writer`):** Pass the PRD spec, schemas/types, and existing test helpers (do not
+   pass the implementation). First-run passes are valid when behavior already holds.
+3. **AUDIT (`tdd-test-auditor`):** Classify every test as `P0`, `P1`, or `DELETE` and report
+   coverage gaps. The main session applies DELETEs without asking and reports the pruned summary.
+4. **GREEN (`tdd-implementer`):** Pass the surviving tests and source tree; implement the minimum
+   code that passes without modifying test files.
+5. **REVIEW (main session):** Check naming, duplication, alignment after deletions, and PRD
+   invariants no test enforces. Rerun touched tests after edits.
+6. **VALIDATE (main session):**
+   - Rust: `cargo test -p <crate>`, `cargo fmt --all --check`,
+     `cargo clippy -p <crate> --all-targets -- -D warnings`.
+   - sdk-ts: `cargo build -p pdks`, `pnpm -F @polydeukes/sdk-ts test`,
+     `pnpm -F @polydeukes/sdk-ts typecheck`, `pnpm check`.
+   - Focused runs: `cargo test -p <crate> --test <target> [filter]` or
+     `pnpm -F <pkg> exec vitest run <path>`.
 
-## PRE-FLIGHT — main session
-
-Before RED, search the task area and identifiers the cycle will touch (symbol, file, config key,
-ticket ID) with `./target/release/pdks-memory search`, open hits with
-`./target/release/pdks-memory show <section id>`, read the PRD, and consult current library
-documentation when an external library API is involved. State what was found from this session's
-tool output.
-
-## RED
-
-Give `tdd-test-writer` the PRD spec, types/schema, and existing test helpers. Tests that pass on
-first run are acceptable when behavior already holds.
-
-## AUDIT
-
-Give `tdd-test-auditor` the test paths to classify each test P0 / P1 / DELETE and report coverage
-gaps. The main session applies every DELETE without asking, then reports the table and what it
-removed. This precedes GREEN so the implementer writes no code for a test that will not survive.
-
-## GREEN
-
-Give `tdd-implementer` the surviving tests and source tree; it writes the minimum code that passes
-them.
-
-## REVIEW — main session
-
-Review naming and duplication in code and tests, test-implementation alignment after deletions, and
-PRD invariants no test enforces. Preserve behavior; rerun touched tests after edits.
-
-## VALIDATE — main session
-
-- Rust: `cargo test -p <crate>`, `cargo fmt --all --check`,
-  `cargo clippy -p <crate> --all-targets -- -D warnings`.
-- sdk-ts: `cargo build -p pdks`, `pnpm -F @polydeukes/sdk-ts test`,
-  `pnpm -F @polydeukes/sdk-ts typecheck`, `pnpm check`.
-
-Diagnose failures and return them to the owning phase. After VALIDATE passes, invoke `/post-task`
-for the closing checks. Focused runs during RED/GREEN/REVIEW:
-
-- Rust: `cargo test -p <crate> --test <target> [filter]`.
-- TypeScript: `pnpm -F <pkg> exec vitest run <path>`; sdk-ts e2e requires `cargo build -p pdks`.
+Return any failure to its owning phase. After VALIDATE passes, run `/post-task`.

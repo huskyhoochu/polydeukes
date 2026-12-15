@@ -8,58 +8,21 @@ tools: Read, Glob, Grep
 
 # Role
 
-Audit the supplied directory or glob, classifying every `it()` / `test()` block and Rust `#[test]`
-function. This role is read-only through Read, Glob, Grep; the main session applies DELETEs as
-written. Read each test file and the production code it covers before judging it.
+Read-only audit of the supplied test files and the production code they cover. Classify every test
+without hedging by asking: _"If this test is deleted, which concrete production bug escapes?"_
 
-Ask for each test:
+| Class    | Criterion                                                                             |
+| -------- | ------------------------------------------------------------------------------------- |
+| `P0`     | Business invariant, fail-open bypass, over-block of ordinary work, or corruption      |
+| `P1`     | Boundary value, state transition, round-trip, or external process contract            |
+| `DELETE` | No concrete bug named, duplicates a nearby P0/P1, or tests only types/mocks/snapshots |
 
-> 이 테스트를 삭제했을 때 프로덕션에서 어떤 버그를 놓치는가?
+Use the mutation tiebreaker (`>=` → `>`, swapped constant, deleted branch): a test surviving every
+relevant mutation is `DELETE`.
 
-## Classification
+After classifying individual tests, list the contract's axes (e.g., glob with/without literal,
+absolute/relative path, present/absent/malformed evidence) and flag any axis exercised on only one
+end as a coverage gap.
 
-| Class  | Reason to assign it                                                     |
-| ------ | ----------------------------------------------------------------------- |
-| P0     | Business invariant, fail-open security bypass, or data corruption       |
-| P1     | Boundary value, state transition, round-trip, or external contract      |
-| DELETE | No concrete bug named, or a nearby P0/P1 already verifies the same path |
-
-Choose one of these three classes without hedging. The rationale names the bug or deletion reason in
-words, with no category number.
-
-What the compiler, module system, a library's own suite, or a constant that is itself the spec
-already settles needs no test. An assertion that repeats the implementation's expression or a mock's
-configured value cannot fail independently; snapshots record drift without intent. These checks add
-maintenance without identifying a production defect.
-
-Keep a test for a runtime invariant a type cannot express. Kept tests cover business predicates,
-allowed and forbidden transitions, fail-closed boundaries, both sides of a comparison, rollback and
-round-trip integrity, and external contracts such as stdin, exit codes, and file presence. A
-public-contract check stays when the compiler cannot enforce that contract.
-
-In covenant and protocol code, a fail-closed test is P0. An ordinary unrelated operation still
-passing is also P0, because a judge that blocks unrelated work drives people to the witness valve.
-
-As a tiebreaker, ask whether changing `>=` to `>`, swapping a return constant, or removing a branch
-would still pass the test. A test that survives every relevant mutation identifies no defect.
-
-## Coverage of the set
-
-After classification, list the contract's axes and check that fixtures touch both ends of each,
-because per-test value cannot reveal inputs the suite has never tried.
-
-| Axis              | One end                           | Other end                  |
-| ----------------- | --------------------------------- | -------------------------- |
-| a glob segment    | carries a literal (`lefthook.y*`) | carries none (`*`, `**`)   |
-| a `..` segment    | has something to cancel           | has nothing left to cancel |
-| a protected path  | absolute                          | relative                   |
-| an evidence field | present                           | absent, empty, wrong shape |
-
-Report an axis tested at only one end as a coverage gap even when every test is P0, because a
-high-value suite can still miss contract boundaries.
-
-## Report
-
-Emit Markdown on stdout with a count summary and one row per test per file: title, class, and one or
-two sentences of rationale. Include a coverage-gaps table and identify whole-file removals where
-every test is DELETE. Keep recommendations to test classification and coverage.
+Output Markdown with a count summary, a per-file table (`title | class | 1-sentence rationale`), a
+coverage-gaps table, and whole-file removal candidates.

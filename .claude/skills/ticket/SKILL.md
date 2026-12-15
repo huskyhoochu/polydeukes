@@ -9,105 +9,61 @@ argument: "<ticket-id> (e.g. CORE-03)"
 
 # Ticket loop
 
-This loop serves ticket work; chores and documentation edits commit to `main`, with `/post-task` for
-substantial work. The phase order is PRE → BRANCH → WORK → POST-TASK → PR → MERGE → ARCHIVE.
+Phases: **PRE → BRANCH → WORK → POST-TASK → PR → MERGE → ARCHIVE**. Chores and doc edits commit
+directly to `main` (with `/post-task` for substantial work).
 
 ## PRE
 
-Confirm an open Forgejo issue on `b95labs/polydeukes` whose title starts with the ID and whose
-body-named dependencies are all closed. Otherwise report the condition and stop. Read the issue body
-(including 검증기준 and its why) and milestone description for the goal and Exit Criteria. If the
-work exceeds one verifiable PRD, propose separate issues. For a new package or crate, read
-`.claude/rules/new-package-checklist.md` and make each registration an acceptance criterion, because
-that rule otherwise loads only for paths workers write.
-
-Build once with `cargo build --release -p pdks-memory`, then run
-`./target/release/pdks-memory search '<area keywords>'`,
-`./target/release/pdks-memory obligations <ID>`, and `./target/release/pdks-memory search <ID>`.
-Open hits with `./target/release/pdks-memory show <section id>`; include or explicitly exclude every
-hit in the PRD scope. Read `_docs/knowledge/foundation.research.first-principles-prd.md` in full
-before writing the PRD; a session discipline checks this read. Candidate requirements name who asked
-for them; delete the rest.
-
-Write `_docs/prd/<ID>.md` in the shape of archived `*.prd.*` files, with the frontmatter specified
-by `_docs/knowledge/foundation.adr.knowledge-format.md`: `scope`, `type: prd`, `title` equal to the
-H1, `tags`, `created_at` with UTC offset, and `status: draft`. Use relative markdown links, an
-`in-progress` status line, and goal / scope / contract / acceptance criteria / invariants /
-follow-ups sections. Record one release impact in the status block (`patch`, `minor`, `breaking`,
-`none`) and a one-sentence reason based on the largest shipped effect. The owner approves the PRD
-before code work.
+1. Verify an open Forgejo issue on `b95labs/polydeukes` starting with `<ID>` whose dependencies are
+   closed; otherwise stop and report. Read the issue body and its milestone Exit Criteria.
+2. Build `pdks-memory` once (`cargo build --release -p pdks-memory`), then query `search <area>`,
+   `obligations <ID>`, and `search <ID>`. Open hits with `show <id>` and account for each in the
+   PRD. Read `_docs/knowledge/foundation.research.first-principles-prd.md` in full (checked by a
+   session discipline). For a new package/crate, also read
+   `_docs/knowledge/foundation.adr.repo-workspace-and-release#new-package-checklist`.
+3. Write `_docs/prd/<ID>.md` with OKF frontmatter (`scope`, `type: prd`, `title` = H1, `tags`,
+   `created_at`, `status: draft`), relative links, status line (`in-progress`), release impact
+   (`patch` | `minor` | `breaking` | `none` + one-sentence reason), and goal / scope / contract /
+   acceptance criteria / invariants / follow-ups. Wait for owner approval before code work.
 
 ## BRANCH
 
-From up-to-date `main`, run `git checkout -b feat/<id>` with a lowercase ID and move the Plane item
-to `In Progress`.
+From up-to-date `main`, run `git checkout -b feat/<lowercase-id>` and move the Plane item to
+`In Progress` (endpoints in `AGENTS.local.md`).
 
 ## WORK
 
-Invoke `tdd` with the PRD and proceed after VALIDATE passes. Knowledge documents besides the PRD
-carry `ticket: <ID>` in frontmatter; `pdks-memory` reads that key. Tick each acceptance criterion
-when a run proves it and name that run on the same line; ticking later from recollection is a
-self-report.
+Run `/tdd` with the approved PRD and proceed after VALIDATE passes. Any extra knowledge doc written
+in this loop carries `ticket: <ID>` in frontmatter. Tick each acceptance criterion only when a run
+proves it, naming that run on the same line.
 
 ## POST-TASK
 
-Invoke `post-task` and proceed when its `### Post-task` block is emitted.
+Run `/post-task` and proceed once its `### Post-task` block is emitted.
 
 ## PR
 
-Use the release-impact type in the branch commit and PR title:
+Commit and open the Forgejo PR (`POST /repos/b95labs/polydeukes/pulls`, base `main`) using the
+release-impact commit type (`patch` → `fix`, `minor` → `feat`, `breaking` → `<type>!`, `none` →
+`docs`/`test`/`ci`/`build`/`chore`).
 
-| Release impact | Commit type                                                                      |
-| -------------- | -------------------------------------------------------------------------------- |
-| `patch`        | `fix`                                                                            |
-| `minor`        | `feat`                                                                           |
-| `breaking`     | Accurate type with `!`; `BREAKING CHANGE:` body when migration needs explanation |
-| `none`         | `docs` / `test` / `ci` / `build` / `chore`                                       |
+Dispatch independent read-only cross-model reviews to the **other two model families** per
+`.claude/rules/model-tiers.md`, passing the PRD invariants and three review constraints:
+1. Findings must name a code path or enumerated list (infinite-space samples remain hypotheses).
+2. Findings must state the cost of the fix to an end user.
+3. Reviewers are read-only and run built binaries only against external fixture trees.
 
-Push the branch and use `curl` for `POST /repos/b95labs/polydeukes/pulls`, with JSON keys `head`,
-`base`, `title`, `body` and base `main`; API base URL and token access are in `AGENTS.local.md`. Run
-independent cross-model PR reviews on the **other two model families** (per
-`.claude/rules/model-tiers.md` `Cross-model PR review` — e.g. Gemini implementation → Claude +
-Codex; Claude implementation → Gemini + Codex; Codex implementation → Claude + Gemini), via T3 Code
-`delegate_task` (`role: "review"`) or the host's cross-provider dispatch, passing the PRD invariants
-and these three constraints:
+Triage findings against the PRD; push accepted fixes after VALIDATE passes.
 
-- A finding names a code path or enumerated list; sampling an infinite input space remains a
-  hypothesis until a measured instance exists.
-- A finding states what its fix costs the person who installed the product, because the disciplines
-  are self-imposed.
-- Finders and verifiers read only and run the built executable only against a fixture tree they
-  create, outside this working tree.
+## MERGE & ARCHIVE
 
-Judge findings against the PRD text; accepted fixes become follow-up commits that pass VALIDATE and
-are pushed.
+Wait for owner merge approval. Ensure the squash title carries the release-impact type, squash
+merge, delete remote/local branches, and pull `main`.
 
-## MERGE
-
-Report the PR state and wait for the owner's merge decision. On approval, ensure the squash title
-carries the release-impact type: release-please reads only the commit landing on `main`. Squash
-merge, delete remote and local branches, and run `git checkout main && git pull --ff-only`.
-
-## ARCHIVE
-
-At merge time, close the Forgejo issue with a comment naming the PR and squash commit, and comment
-on open issues the work changed. Close an `ISSUE-<n>` ticket's GitHub report separately with its
-shipping version. Reconcile every acceptance-criteria box and doc-disposition item in both PRD and
-issue body: tick with its proving run or edit, or leave unticked with a stated destination. Move
-`_docs/prd/<ID>.md` to `_docs/knowledge/<scope>.prd.<name>.md`; set the status line to `done` with
-merge date and PR number, delete `status: draft`, preserve other frontmatter, and add the entry
-under its scope in `_docs/knowledge/index.md`. Archived PRDs are immutable. Run
-`git -C _docs add -A && git -C _docs commit && git -C _docs push`, because `_docs/` is its own git
-repository, a Forgejo wiki clone, and unpushed knowledge exists on one machine. Report issues the
-merge unblocked, move those with all dependencies closed from `Backlog` to `Todo`, and confirm this
-ticket reached `Done`.
-
-## Trackers
-
-Plane POLY modules are GENERAL (mainline), ISSUE (GitHub reports), DOCS (documentation), CANDIDATE
-(`candidate`, `conditional` and `friction` issues and tickets waiting on a start condition), and
-LEDGER / VERIFY / DEFINITION (optional milestones). Stages are `Backlog` while a dependency is open,
-`Todo` once all close, `In Progress` from BRANCH, and `Done` when the issue closes;
-optional-milestone modules stay in `Backlog` until the module starts. New issues use
-`<ID> · <one verb sentence>` and are placed in their module by hand; module and stage REST paths are
-in `AGENTS.local.md`.
+At merge time:
+1. Close the Forgejo issue with the PR and squash commit; close any linked GitHub `ISSUE-<n>`
+   separately with its shipping version. Reconcile every AC box in the PRD and issue.
+2. Move `_docs/prd/<ID>.md` to `_docs/knowledge/<scope>.prd.<name>.md`, set status to `done` with
+   merge date and PR number, remove `status: draft`, and register it in `_docs/knowledge/index.md`.
+   Commit and push `_docs` (`git -C _docs add -A && git -C _docs commit && git -C _docs push`).
+3. Move newly unblocked Plane items from `Backlog` to `Todo` and confirm this ticket is `Done`.
