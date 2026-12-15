@@ -28,6 +28,14 @@ collapsed into 판정, and `gate` was spelled three ways), so the mapping is fix
 | assembly               | 조립           | Always as 조립 단계 or 조립이 만드는 표.                                                                                |
 | head (of a shell line) | 첫 낱말        | 머리 is undefined in Korean; say what it is.                                                                            |
 | domain (of a check)    | 관측 범위      | Never 정의역 — that is the mathematical sense.                                                                          |
+| advise (enforce level) | 권고           | Keep the verdict `advised` in code notation. Use 조언 only for advice unrelated to the enforce level.                   |
+| mechanism              | 메커니즘       | First mention per document may gloss as 메커니즘(mechanism). Never 기전.                                                |
+
+**Product and host names use Latin script:** Polydeukes, Claude Code, Codex. The mythological
+figure's name is 폴리데우케스 in Korean, including sentences explaining the product name's origin.
+
+**Public prose uses 합니다 for statements and 하세요 for instructions to the reader.** Never use the
+하십시오 or 한다 styles in public prose.
 
 **Verbs carry facts, so one English verb maps to several Korean ones.**
 

@@ -44,7 +44,7 @@
 5. 실제 연결할 [표면](../concepts/judgment.ko.md#terms)에서 같은 검사를 합니다. 세션 편집은 파일
    전체의 변경 전후 내용을 `pre`와 `post`로 공급합니다. diff 입력의 수정은 변경 구간의 `-`와 `+`
    줄만 공급합니다([diff 변환](../reference/cli/covenant-check.ko.md#diff-translation) 참고).
-6. 일상 작업에서 조언을 관찰한 뒤 필요한 항목의 강제 수준을 올립니다.
+6. 일상 작업에서 권고를 관찰한 뒤 필요한 항목의 강제 수준을 올립니다.
 
 [아래 요청 래퍼 예제](#added-line-check)는 위반, 수정한 변경, 관측 범위 밖 변경을 실행합니다.
 

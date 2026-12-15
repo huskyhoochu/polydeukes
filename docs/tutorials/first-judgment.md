@@ -2,8 +2,7 @@
 
 **English** · [한국어](./first-judgment.ko.md)
 
-Use an empty example project to check protected and ordinary writes. Claude Code is needed for live
-session observations, but not for the direct probes below.
+Use an empty example project to check protected and ordinary writes.
 
 <a id="claude-code"></a>
 
@@ -33,7 +32,10 @@ pdks-claude-code init
 
 The installer creates starter configuration, `.claude/settings.json` registrations, documentation
 discovery, the `discipline-draft` skill, and a telemetry ignore entry. Existing settings and other
-handlers are preserved. Send an observation of a proposed settings write:
+handlers are preserved.
+
+The JSON below imitates the event Claude Code sends before writing `.claude/settings.json`. Send it
+to the adapter to check how the installed judge handles that request:
 
 ```sh
 printf '%s\n' '{"hook_event_name":"PreToolUse","tool_name":"Write","tool_input":{"file_path":".claude/settings.json","content":"{}"}}' \
@@ -42,9 +44,10 @@ printf 'exit=%s\n' "$?"
 tail -n 5 .polydeukes/roi.log
 ```
 
-Expect `exit=2`, a diagnostic naming the protected path on stderr, and a `blocked` row in the log.
-This command only asks for a judgment. It does **not** perform the proposed write, so the settings
-file stays unchanged and there is no destructive edit to undo.
+Look for `blocked` in the log: the judge refused the protected write. Expect `exit=2` and a
+diagnostic naming the protected path on stderr. This command only asks for a judgment. It does
+**not** perform the proposed write, so the settings file stays unchanged and there is no destructive
+edit to undo.
 
 Repeat with a path outside the protection list:
 
@@ -58,9 +61,10 @@ tail -n 5 .polydeukes/roi.log
 Expect `exit=0` and a `passed` row for this starter configuration. Again, no file is written. You
 have checked both a blocked and an allowed observation using the installed judge.
 
-Open Claude Code in this project to use the same hook on actual tool calls. Ask it to create an
-ordinary text file, then confirm that a new row appears in `.polydeukes/roi.log`. The direct probe
-above does not prove that a particular host session loaded its hook registration.
+Claude Code is needed for live session observations, but not for the direct probes above. Open
+Claude Code in this project to use the same hook on actual tool calls. Ask it to create an ordinary
+text file, then confirm that a new row appears in `.polydeukes/roi.log`. The direct probe above does
+not prove that a particular host session loaded its hook registration.
 
 **Before the first config edit:** the loader automatically protects the discovered config file, even
 though it is not written in `protectedPaths`. For an intentional session edit, read `witness.token`

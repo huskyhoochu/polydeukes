@@ -2,14 +2,13 @@
 
 [English](./first-judgment.md) · **한국어**
 
-새 예제 프로젝트에서 보호·일반 쓰기를 판정합니다. 직접 검사는 Claude Code 없이도 실행되며, 실제 세션
-관측에는 해당 호스트가 필요합니다.
+새 예제 프로젝트에서 보호된 파일과 일반 파일에 대한 쓰기 요청을 판정합니다.
 
 <a id="claude-code"></a>
 
-## 클로드 코드 연동 설치와 첫 쓰기 요청 검사
+## Claude Code 연동 설치와 첫 쓰기 요청 검사
 
-기존에 보호 중인 프로젝트 밖에서, 자신의 터미널로 다음 명령을 실행합니다.
+이미 보호된 프로젝트가 아닌 곳에서, 자신의 터미널로 다음 명령을 실행하세요.
 
 ```sh
 mkdir pdks-example
@@ -17,7 +16,7 @@ cd pdks-example
 git init
 ```
 
-두 실행 파일 `pdks`와 `pdks-claude-code`가 이미 `PATH`에 있으면 이 블록은 건너뜁니다. 다른 설치
+두 실행 파일 `pdks`와 `pdks-claude-code`가 이미 `PATH`에 있으면 이 블록은 건너뛰세요. 다른 설치
 경로(crates.io, npm, PyPI)는 [설치 안내의 경로 절](../how-to/install.ko.md#routes)을 보세요.
 
 ```sh
@@ -25,15 +24,17 @@ brew install huskyhoochu/polydeukes/pdks
 brew install huskyhoochu/polydeukes/pdks-claude-code
 ```
 
-이제 통합을 등록합니다.
+이제 Claude Code 연동을 등록하세요.
 
 ```sh
 pdks-claude-code init
 ```
 
-설치기는 초기 설정·`.claude/settings.json` 등록·문서 안내·`discipline-draft` 스킬·telemetry ignore
-항목을 만듭니다. 기존 설정과 다른 handler를 보존합니다. 아래 명령으로 설정 파일 쓰기를 관측해
-봅니다.
+설치기는 초기 설정, `.claude/settings.json`의 훅 등록, 문서 안내, `discipline-draft` 스킬을 만들고
+텔레메트리 파일을 Git 추적에서 제외하도록 설정합니다. 기존 설정과 다른 훅 처리 항목도 그대로 둡니다.
+
+아래 JSON은 Claude Code가 `.claude/settings.json`에 쓰기 전에 보내는 이벤트를 흉내 냅니다. 이 입력을
+어댑터에 보내 설치한 판정기가 해당 요청을 어떻게 처리하는지 확인하세요.
 
 ```sh
 printf '%s\n' '{"hook_event_name":"PreToolUse","tool_name":"Write","tool_input":{"file_path":".claude/settings.json","content":"{}"}}' \
@@ -42,13 +43,11 @@ printf 'exit=%s\n' "$?"
 tail -n 5 .polydeukes/roi.log
 ```
 
-예상 결과는 `exit=2`입니다. stderr에는 보호 경로를 지목한 메시지가 나오고, 로그에는 `blocked` 행이
-남습니다. 이 명령은 판정만 요청하며
-**실제로 파일을
-쓰지 않습니다**.
-설정 파일은 그대로이므로 되돌릴 변경도 없습니다.
+로그에서 `blocked`를 찾으세요. 보호된 파일에 대한 쓰기 요청을 차단했다는 뜻입니다. 종료 코드는
+`exit=2`이며, stderr에는 보호 경로를 알려 주는 메시지가 나옵니다. 이 명령은 판정만 요청하며
+**실제로 파일을 쓰지 않습니다**. 설정 파일은 그대로이므로 되돌릴 변경도 없습니다.
 
-이번에는 보호 목록 밖의 경로로 같은 검사를 합니다.
+이번에는 보호 목록 밖의 경로로 같은 검사를 하세요.
 
 ```sh
 printf '%s\n' '{"hook_event_name":"PreToolUse","tool_name":"Write","tool_input":{"file_path":"example.txt","content":"hello"}}' \
@@ -60,8 +59,9 @@ tail -n 5 .polydeukes/roi.log
 초기 설정에서는 `exit=0`과 `passed` 행이 나와야 합니다. 이 명령도 파일을 쓰지는 않습니다. 설치된
 판정기로 차단할 요청과 허용할 요청을 각각 확인한 것입니다.
 
-실제 도구 호출에 훅을 적용하려면 이 프로젝트에서 Claude Code를 엽니다. 일반 텍스트 파일을 만들도록
-요청한 뒤 `.polydeukes/roi.log`에 새 행이 생기는지 확인합니다. 앞의 직접 호출 검사만으로는 특정
+앞의 직접 검사는 Claude Code 없이도 실행되지만, 실제 세션을 관측하려면 Claude Code가 필요합니다.
+실제 도구 호출에 훅을 적용하려면 이 프로젝트에서 Claude Code를 여세요. 일반 텍스트 파일을 만들도록
+요청한 뒤 `.polydeukes/roi.log`에 새 행이 생기는지 확인하세요. 앞의 직접 호출 검사만으로는 특정
 호스트 세션이 훅 등록을 읽었다고 판단할 수 없습니다.
 
 **처음 설정을 바꾸기 전에 확인하세요.** 로더는 발견한 설정 파일을 자동으로 보호합니다.

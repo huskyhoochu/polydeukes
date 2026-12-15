@@ -5,9 +5,6 @@
 Polydeukes is a development discipline framework for building alongside an AI coding partner. Choose
 a guide for your task below.
 
-
-<a id="여기서-시작하십시오"></a>
-
 <a id="start-here"></a>
 ## Get started
 
@@ -121,11 +118,11 @@ tool for your check.
 <a id="two-surfaces"></a>
 ### Two surfaces
 
-| Surface     | Judges                                                             | Wired by                                                       | For                                    |
-| ----------- | ------------------------------------------------------------------ | -------------------------------------------------------------- | -------------------------------------- |
-| **Session** | A tool call, before it runs                                        | `pdks-claude-code init` or `pdks-codex init`                   | A project developed with an AI partner |
-| **Commit**  | A unified diff on stdin — staged, the working tree, or a ref range | A pre-commit hook piping `git diff --cached`, or run on demand | A human developing alone, and CI       |
+| Surface        | Judges                                                             | Wired by                                                       | For                                    |
+| -------------- | ------------------------------------------------------------------ | -------------------------------------------------------------- | -------------------------------------- |
+| **Session**    | A tool call, before it runs                                        | `pdks-claude-code init` or `pdks-codex init`                   | A project developed with an AI partner |
+| **Change-set** | A unified diff on stdin — staged, the working tree, or a ref range | A pre-commit hook piping `git diff --cached`, or run on demand | A human developing alone, and CI       |
 
-The commit judge also answers on demand: `git diff HEAD | pdks covenant check --diff` after a task,
-`git diff main...HEAD | …` before a PR. Same verdict a commit would receive, delivered as an exit
-code with no prompt — the gate is whatever consumes that code.
+The change-set surface also answers on demand: `git diff HEAD | pdks covenant check --diff` after a
+task, `git diff main...HEAD | …` before a PR. Same verdict a commit would receive, delivered as an
+exit code with no prompt — the gate is whatever consumes that code.

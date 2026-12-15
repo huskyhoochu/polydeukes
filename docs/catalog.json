@@ -351,7 +351,7 @@
       },
       "ko": {
         "path": "README.ko.md",
-        "title": "폴리데우케스 문서",
+        "title": "Polydeukes 문서",
         "summary": "작업에 맞는 안내와 참조 문서를 고릅니다."
       }
     },
@@ -369,7 +369,7 @@
       "ko": {
         "path": "tutorials/first-judgment.ko.md",
         "title": "설치하고 첫 판정 확인하기",
-        "summary": "클로드 코드 연동을 설치하고 첫 판정 결과를 확인합니다.",
+        "summary": "Claude Code 연동을 설치하고 첫 판정 결과를 확인합니다.",
         "terms": ["클로드", "코드", "설치"]
       }
     },
@@ -450,7 +450,7 @@
       },
       "ko": {
         "path": "troubleshooting.ko.md",
-        "title": "폴리데우케스 문제 해결",
+        "title": "Polydeukes 문제 해결",
         "summary": "설정 오류, 컴파일할 수 없는 선언, 증인 제한의 원인을 확인합니다."
       }
     },
@@ -595,7 +595,7 @@
       "ko": {
         "path": "reference/declaration-language/index.ko.md",
         "title": "선언 언어 참조",
-        "summary": "모든 소스, 추출 단계, 조합 연산, 관계, 기전의 문법과 제약을 조회합니다."
+        "summary": "모든 소스, 추출 단계, 조합 연산, 관계, 메커니즘의 문법과 제약을 조회합니다."
       }
     },
     {
@@ -772,7 +772,7 @@
       },
       "ko": {
         "path": "why-polydeukes.ko.md",
-        "title": "왜 폴리데우케스인가?",
+        "title": "왜 Polydeukes인가?",
         "summary": "개발 규율 프레임워크의 동기와 설계를 읽습니다."
       }
     },
@@ -805,7 +805,7 @@
       },
       "ko": {
         "path": "how-to/install.ko.md",
-        "title": "폴리데우케스 설치",
+        "title": "Polydeukes 설치",
         "summary": "패키지 관리자를 선택하고 판정기와 선택 확장을 설치한 뒤 확인합니다."
       }
     },

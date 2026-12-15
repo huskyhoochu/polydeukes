@@ -138,7 +138,7 @@ export const copy: { en: LandingCopy; ko: LandingCopy } = {
     navGithub: 'GitHub에서 Polydeukes 보기',
     heroTitle: '에이전트가 똑똑해지는 만큼, 하네스도 함께 진화해야 합니다.',
     heroLede:
-      'Polydeukes에서는 하네스를 코드로 개발하지 않고 설정 파일에 규율(discipline)로 선언합니다. 유형화된 어휘 하나로 적고 스키마로 검증합니다. 호스트의 훅이 호출을 판정해 같은 입력에 같은 결과를 내고, 규율은 설정 항목 그대로 다른 저장소에 옮겨 쓸 수 있습니다.',
+      'Polydeukes에서는 하네스를 코드로 작성하지 않고 설정 파일에 규율(discipline)로 선언합니다. 타입이 정해진 공통 어휘로 작성하고 스키마로 검증합니다. 호스트의 훅이 각 호출을 판정하며, 같은 입력에는 같은 결과를 냅니다. 규율을 선언한 설정 항목은 다른 저장소에도 복사해 쓸 수 있습니다.',
     copyLabel: '설치 명령 복사하기',
     copiedLabel: '명령을 복사했습니다',
     heroDocsLink: '문서로 시작하기',

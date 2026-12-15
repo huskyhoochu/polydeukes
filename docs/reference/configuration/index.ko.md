@@ -4,7 +4,7 @@
 
 `polydeukes.config.yaml`의 설정 키를 절별로 설명합니다. 설정 파일의 역할, 파일을 찾지 못했을 때의
 동작, 편집기 연결 방법은
-[폴리데우케스
+[Polydeukes
 설정하기](../../how-to/configure-project.ko.md)에
 있고, 규율이 발동할 때 판정이 어떤 모습인지는 같은 문서의
 [권고와 차단 중
@@ -612,17 +612,17 @@ stdin으로 무엇을 하는지는 판정하지 않습니다. 그 데이터가 �
 한 종류의 에이전트 스폰을 고를 때는 `actions: ["spawn"]` 뒤에 `role` 위의 `filter`를 씁니다(기존
 `subagentType`은 `args.subagent_type`을 읽는 하위 호환용으로 남아 있습니다). `action`이 붙지 않는
 MCP 도구나 호스트 고유 도구 이름을 고를 때는 `actions`와 `names`를 생략한 `toolUses` 뒤에
-`field name`과 도구 이름 위의 `matches`를 둡니다. 다른 이력 기전도 같은 스냅샷을 읽습니다.
+`field name`과 도구 이름 위의 `matches`를 둡니다. 다른 이력 메커니즘도 같은 스냅샷을 읽습니다.
 `phase-order`는 스폰 순번 둘을 `ordered`로 잇고, `turn-locality`는 시간 창 안의 사용자 턴만
 남기며(`userTexts → ageMs → filter lte`), `stated-ground`는 패턴에 맞는 사용자 턴을 요구합니다. 뒤의
 둘은 보통 `command`에 범위를 걸어, 자기가 지키는 셸 호출만 판정되게 합니다.
 
-**줄 앵커에 주의하십시오.** 선언의 `lines` 단계가 텍스트를 먼저 나누므로, 그 뒤의 `keyByPattern`이나
+**줄 앵커에 주의하세요.** 선언의 `lines` 단계가 텍스트를 먼저 나누므로, 그 뒤의 `keyByPattern`이나
 `matches` 안의 `^`는 줄의 시작입니다. 값의 중간에서 끊기는 패턴, 이를테면 버전의 첫 숫자에서 멈추는
 패턴은 `4.0.5`와 `4.0.6`을 같은 키로 만들어서, 버전을 올려도 `added-only` 차집합에 항목이 추가되지
 않아 변경을 탐지하지 못합니다. 변할 수 있는 값 전체가 패턴에 포함되도록 작성하세요. 두 실패 모두
 컴파일되고 판정도 돌아가며 결과는 `passed`이니, 새 항목은 실제 파일과 현실적인 편집을 상대로
-측정하십시오.
+측정하세요.
 
 **증인과 선행 증거는 다릅니다.** 선행 증거를 찾는 패턴은 실제로 요구한 작업과 단순한 언급을 구별해야
 합니다. 세션 증거는 AI 자신의 표면에 있으므로 위조를 막지 못합니다. 이 설계는 검사를 만족시키는 가장
@@ -652,7 +652,7 @@ MCP 도구나 호스트 고유 도구 이름을 고를 때는 `actions`와 `name
         message: "{value} is outside data/"
 ```
 
-이 저장소의 실제 설정에서는 같은 기전에 `.polydeukes/` 경로를 사용하며, 항목 ID는
+이 저장소의 실제 설정에서는 같은 메커니즘에 `.polydeukes/` 경로를 사용하며, 항목 ID는
 `sqlite-only-under-polydeukes`입니다.
 
 관측 하나가 **세계(world)** 하나로 판정되며 소스 이름은 일곱입니다. `target.path`(저장소 상대 경로),
@@ -682,7 +682,7 @@ post를 읽고, diff 수정의 post는 추가 줄뿐이므로 변경 집합에�
 `sessionDisciplines`에 적혀 있습니다. 일곱째 고정 이름 `actor`는 관측의 주체(actor)입니다.
 서브에이전트 안에서는 `{ agentType }`, 주 세션에서는 `{}`, 표면이 주체를 증명하지 못하면(변경 집합
 표면) 없습니다. `{ op: 'source', of: 'actor' }` 뒤에 `agentType`을 `select`해 읽고, `producer-owned`
-· `actor-scope` 기전이 요구하는 `actor` 축을 유도합니다. 이 저장소의 라이브 설정은 각 하나씩
+· `actor-scope` 메커니즘이 요구하는 `actor` 축을 유도합니다. 이 저장소의 라이브 설정은 각 하나씩
 싣습니다(`tests-are-the-writers`, `commits-come-from-the-main-session`). `supply`의 키는 고정 소스
 일곱이나 선언 자신의 `sources` 이름이어야 하고, 그 밖의 키는 거부됩니다. 변경이 지니지 않은 소스는
 없는 것이고, 그것이 무슨 뜻인지는 선언의 `supply` 블록이 적습니다. `error`(기본값)는 호출을 판정

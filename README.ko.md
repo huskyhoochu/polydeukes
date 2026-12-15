@@ -17,8 +17,8 @@ brew install huskyhoochu/polydeukes/pdks
 brew install huskyhoochu/polydeukes/pdks-claude-code
 ```
 
-첫 명령은 Rust 판정기, 둘째는 선택 설치 Claude Code 어댑터입니다. Codex는 `pdks-codex`, 프로젝트
-기억(memory)은 `pdks-memory`를 각각 설치합니다.
+첫 명령은 Rust 판정기를, 둘째 명령은 선택 확장인 Claude Code 어댑터를 설치합니다. Codex는
+`pdks-codex`, 프로젝트 기억(memory)은 `pdks-memory`를 각각 설치합니다.
 
 ### 1. 에이전트 연결
 
@@ -111,7 +111,7 @@ git diff HEAD | pdks covenant check --diff
 <a id="status-and-cli"></a>
 ## 현재 상태와 CLI
 
-Rust 본체와 세 선택 확장, TypeScript·Rust·Python SDK를 제공합니다. 판정은 기본적으로 조언을
+Rust 본체와 선택 확장 세 개, TypeScript·Rust·Python SDK를 제공합니다. 판정은 기본적으로 권고를
 기록하며, 작성자가 규율별로 차단을 선택합니다. 설정과 등록 경로의 보호는 별도로 동작합니다.
 
 ```sh
@@ -152,15 +152,15 @@ AI에게 똑같이 적용되는 공유된 약속입니다. 이름의 유래와 �
 <a id="thin-core-and-packages"></a>
 ## 실행 파일과 SDK
 
-| Component                | Role                                                |
-| ------------------------ | --------------------------------------------------- |
-| `pdks`                   | Configuration, judgment, explanation, embedded docs |
-| `pdks-claude-code`       | Claude Code 이벤트 번역과 훅 등록                   |
-| `pdks-codex`             | Codex 이벤트 번역, 도구 이력, 훅 등록               |
-| `pdks-memory`            | 현재 마크다운 조회, 링크와 로컬 사용 이력           |
-| `@polydeukes/sdk-ts`     | TypeScript 프로세스 클라이언트                      |
-| `polydeukes-sdk` (crate) | Rust 프로세스 클라이언트                            |
-| `polydeukes-sdk` (PyPI)  | Python 프로세스 클라이언트                          |
+| 구성 요소                | 역할                                      |
+| ------------------------ | ----------------------------------------- |
+| `pdks`                   | 설정, 판정, 설명, 내장 문서               |
+| `pdks-claude-code`       | Claude Code 이벤트 번역과 훅 등록         |
+| `pdks-codex`             | Codex 이벤트 번역, 도구 이력, 훅 등록     |
+| `pdks-memory`            | 현재 마크다운 조회, 링크와 로컬 사용 이력 |
+| `@polydeukes/sdk-ts`     | TypeScript 프로세스 클라이언트            |
+| `polydeukes-sdk` (crate) | Rust 프로세스 클라이언트                  |
+| `polydeukes-sdk` (PyPI)  | Python 프로세스 클라이언트                |
 
 <a id="design-blueprint"></a>
 ## 설계 원칙
@@ -178,32 +178,32 @@ AI에게 똑같이 적용되는 공유된 약속입니다. 이름의 유래와 �
 <a id="tutorials-and-guides"></a>
 ### 튜토리얼과 가이드
 
-| 문서                                                                           | 내용                                                                               |
-| ------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------- |
-| [`docs/tutorials/first-judgment.ko.md`](./docs/tutorials/first-judgment.ko.md) | 첫 눈에 보이는 판정 — 설치하고 Claude Code를 배선한 뒤 보호된 편집이 판정되는 모습 |
-| [`docs/how-to/connect-surfaces.ko.md`](./docs/how-to/connect-surfaces.ko.md)   | 세션과 변경 집합 표면 연결, Codex 포함                                             |
-| [`docs/how-to/configure-project.ko.md`](./docs/how-to/configure-project.ko.md) | 프로젝트 파일, IDE 지원, advise와 block                                            |
-| [`docs/how-to/write-disciplines.ko.md`](./docs/how-to/write-disciplines.ko.md) | 추가된 줄 검사로 시작하는 실전 선언 예제                                           |
-| [`docs/troubleshooting.ko.md`](./docs/troubleshooting.ko.md)                   | fail-closed 상태, 증인 밸브, 텔레메트리 로그                                       |
+| 문서                                                                           | 내용                                                                           |
+| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------ |
+| [`docs/tutorials/first-judgment.ko.md`](./docs/tutorials/first-judgment.ko.md) | 첫 판정 확인 — 설치하고 Claude Code를 연결한 뒤 보호된 파일의 편집 요청을 판정 |
+| [`docs/how-to/connect-surfaces.ko.md`](./docs/how-to/connect-surfaces.ko.md)   | 세션과 변경 집합 표면 연결, Codex 포함                                         |
+| [`docs/how-to/configure-project.ko.md`](./docs/how-to/configure-project.ko.md) | 프로젝트 파일, IDE 지원, advise와 block                                        |
+| [`docs/how-to/write-disciplines.ko.md`](./docs/how-to/write-disciplines.ko.md) | 추가된 줄 검사로 시작하는 실전 선언 예제                                       |
+| [`docs/troubleshooting.ko.md`](./docs/troubleshooting.ko.md)                   | fail-closed 상태, 증인 밸브, 텔레메트리 로그                                   |
 
 <a id="reference-layer"></a>
 ### 레퍼런스
 
-| 문서                                                                                                   | 내용                                                            |
-| ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------- |
-| [`docs/reference/configuration/index.ko.md`](./docs/reference/configuration/index.ko.md)               | 설정 레퍼런스 — 모든 키와 각 키의 규칙·함정                     |
-| [`docs/reference/declaration-language/index.ko.md`](./docs/reference/declaration-language/index.ko.md) | 선언 언어 참조 — 모든 소스, 추출 단계, 관계, 기전의 문법과 제약 |
-| [`docs/reference/packages/polydeukes.ko.md`](./docs/reference/packages/polydeukes.ko.md)               | 패키지 레퍼런스 — 서브커맨드와 종료 코드, 패키지 계약           |
+| 문서                                                                                                   | 내용                                                                |
+| ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------- |
+| [`docs/reference/configuration/index.ko.md`](./docs/reference/configuration/index.ko.md)               | 설정 레퍼런스 — 모든 키와 각 키의 규칙·함정                         |
+| [`docs/reference/declaration-language/index.ko.md`](./docs/reference/declaration-language/index.ko.md) | 선언 언어 참조 — 모든 소스, 추출 단계, 관계, 메커니즘의 문법과 제약 |
+| [`docs/reference/packages/polydeukes.ko.md`](./docs/reference/packages/polydeukes.ko.md)               | 패키지 레퍼런스 — 서브커맨드와 종료 코드, 패키지 계약               |
 
 <a id="why-and-the-journal"></a>
 ### 배경과 릴리스
 
-| 문서                                                                    | 내용                                                                                        |
-| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| [Polydeukes 소개 글](https://funes-days.com/dev/polydeukes-open-source) | 개발자가 funes-days 블로그에 쓴 프로젝트 소개                                               |
-| [`STORY.md`](./STORY.md)                                                | 이름의 유래와 설계 철학 (창업자 서사)                                                       |
-| [`docs/why-polydeukes.ko.md`](./docs/why-polydeukes.ko.md)              | 왜 폴리데우케스인가? — 설계 백서. 원칙과 그 원칙을 만든 실패담, 그리고 각각을 결론지은 측정 |
-| [`CHANGELOG.md`](./CHANGELOG.md)                                        | 마일스톤별 릴리스 노트                                                                      |
+| 문서                                                                    | 내용                                                                                     |
+| ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| [Polydeukes 소개 글](https://funes-days.com/dev/polydeukes-open-source) | 개발자가 funes-days 블로그에 쓴 프로젝트 소개                                            |
+| [`STORY.md`](./STORY.md)                                                | 이름의 유래와 설계 철학 (창업자 서사)                                                    |
+| [`docs/why-polydeukes.ko.md`](./docs/why-polydeukes.ko.md)              | 왜 Polydeukes인가? — 설계 백서. 원칙과 그 원칙을 만든 실패 사례, 각 결정을 뒷받침한 측정 |
+| [`CHANGELOG.md`](./CHANGELOG.md)                                        | 마일스톤별 릴리스 노트                                                                   |
 
 <a id="license"></a>
 ## 라이선스

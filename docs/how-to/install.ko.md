@@ -1,4 +1,4 @@
-# 폴리데우케스 설치
+# Polydeukes 설치
 
 [English](./install.md) · **한국어**
 
@@ -47,7 +47,8 @@ brew install huskyhoochu/polydeukes/pdks-codex
 brew install huskyhoochu/polydeukes/pdks-memory
 ```
 
-확장 formula는 판정기에 의존합니다. 설치만으로 프로젝트 훅이 등록되지는 않습니다.
+확장의 Homebrew 패키지 정의(formula)는 판정기를 의존성으로 지정합니다. 설치만으로 프로젝트 훅이
+등록되지는 않습니다.
 
 <a id="cargo"></a>
 ### crates.io
@@ -67,8 +68,8 @@ cargo install --locked pdks-memory
 ```
 
 Cargo의 bin 디렉터리를 PATH에 넣습니다. cargo-binstall을 사용한다면 `cargo binstall pdks`로 대상
-릴리스 압축본을 받을 수 있습니다. 확장 이름도 같은 명령으로 설치합니다. 다른 대상에서는 소스 빌드로
-대체할 수 있습니다.
+릴리스 압축본을 받을 수 있습니다. 확장 이름도 같은 명령으로 설치합니다. 미리 빌드한 실행 파일이 없는
+환경에서는 소스에서 빌드할 수 있습니다.
 
 <a id="npm"></a>
 ### npm 또는 pnpm

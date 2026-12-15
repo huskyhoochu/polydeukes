@@ -1,11 +1,9 @@
-# 폴리데우케스 문서
+# Polydeukes 문서
 
 [English](./README.md) · **한국어**
 
-폴리데우케스는 AI 코딩 파트너와 함께 개발하기 위한 규율(discipline) 프레임워크입니다. 아래에서
-하려는 작업에 맞는 안내를 선택하세요.
-
-<a id="여기서-시작하십시오"></a>
+Polydeukes는 AI 코딩 파트너와 함께 개발하기 위한 규율(discipline) 프레임워크입니다. 아래에서 하려는
+작업에 맞는 안내를 선택하세요.
 
 <a id="start-here"></a>
 ## 시작
@@ -68,7 +66,7 @@
 ### 선언 언어
 
 [선언 언어 참조](./reference/declaration-language/index.ko.md)에서 소스, 추출 단계, 조합 연산, 관계,
-기전의 전체 문법과 제약을 확인합니다.
+메커니즘의 전체 문법과 제약을 확인합니다.
 
 <a id="reference-packages"></a>
 ### 패키지
@@ -77,8 +75,8 @@
 | -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
 | [`polydeukes` (`pdks` CLI)](./reference/packages/polydeukes.ko.md)   | 패키지 계약과 그 안에 있는 판정기. 서브커맨드는 [`reference/cli/`](./reference/cli/covenant-check.ko.md) |
 | [입력 IR / 스키마](./reference/packages/core.ko.md)                  | 프로토콜, 입력 IR, 설정 스키마, 텔레메트리                                                               |
-| [`pdks-claude-code`](./reference/packages/adapter-claude-code.ko.md) | Claude Code 세션 표면입니다. 훅 페이로드에서 입력 IR로                                                   |
-| [`pdks-codex`](./reference/packages/adapter-codex.ko.md)             | Codex 세션 표면입니다. 훅 페이로드에서 입력 IR로, 패치가 건드리는 파일마다 원소 하나                     |
+| [`pdks-claude-code`](./reference/packages/adapter-claude-code.ko.md) | Claude Code 세션 표면. 훅 페이로드를 입력 IR로 변환                                                      |
+| [`pdks-codex`](./reference/packages/adapter-codex.ko.md)             | Codex 세션 표면. 패치로 바뀌는 파일마다 원소 하나를 만들어 훅 페이로드를 입력 IR로 변환                  |
 | [`@polydeukes/sdk-ts`](./reference/packages/sdk-ts.ko.md)            | TypeScript에서 판정기를 호출하고 결과를 처리하는 방법                                                    |
 | [`pdks-memory`](./reference/packages/memory.ko.md)                   | 현재 마크다운에서 답을 계산하는 선택 확장입니다                                                          |
 
@@ -99,7 +97,7 @@ SDK](./reference/packages/sdk-python.ko.md)
 <a id="shape-of-the-thing"></a>
 ### 한 페이지로 보는 구조
 
-폴리데우케스는 개발자나 AI 에이전트가 하려는 일을 판정하고 결과를 기록합니다. 기본값으로는 작업을
+Polydeukes는 개발자나 AI 에이전트가 하려는 일을 판정하고 결과를 기록합니다. 기본값으로는 작업을
 차단하지 않습니다. 설계의 바탕은 다음 세 가지입니다.
 
 **약속(covenant)은 합의한 개발 관행을 검사합니다.** 같은 규율을 사람과 AI의 작업에 적용하며, 이
@@ -118,11 +116,12 @@ SDK](./reference/packages/sdk-python.ko.md)
 <a id="two-surfaces"></a>
 ### 두 표면
 
-| 표면     | 판정 대상                                                 | 배선 방법                                                                     | 대상                               |
-| -------- | --------------------------------------------------------- | ----------------------------------------------------------------------------- | ---------------------------------- |
-| **세션** | 도구 호출, 실행되기 전에                                  | `pdks-claude-code init` 또는 `pdks-codex init`                                | AI 파트너와 함께 개발하는 프로젝트 |
-| **커밋** | stdin의 unified diff — 스테이징 영역, 작업 트리, ref 범위 | `git diff --cached`를 파이프로 넘기는 pre-commit 훅, 또는 필요할 때 직접 실행 | 혼자 개발하는 사람, 그리고 CI      |
+| 표면          | 판정 대상                                                 | 연결 방법                                                                     | 대상                               |
+| ------------- | --------------------------------------------------------- | ----------------------------------------------------------------------------- | ---------------------------------- |
+| **세션**      | 도구 호출, 실행되기 전에                                  | `pdks-claude-code init` 또는 `pdks-codex init`                                | AI 파트너와 함께 개발하는 프로젝트 |
+| **변경 집합** | stdin의 unified diff — 스테이징 영역, 작업 트리, ref 범위 | `git diff --cached`를 파이프로 넘기는 pre-commit 훅, 또는 필요할 때 직접 실행 | 혼자 개발하는 사람, 그리고 CI      |
 
-커밋 판정기는 필요할 때 직접 실행할 수도 있습니다. 작업 후에는
+변경 집합 표면은 필요할 때 직접 실행할 수도 있습니다. 작업 후에는
 `git diff HEAD | pdks covenant check --diff`, PR 전에는 `git diff main...HEAD | …`를 사용합니다.
-같은 판정 기준을 종료 코드로 답하며 묻지 않습니다. 관문은 그 코드를 소비하는 쪽입니다.
+커밋할 때와 같은 판정 결과를 확인 질문 없이 종료 코드로 반환합니다. 이 코드를 받아 처리하는 도구가
+작업을 계속할지 결정합니다.
