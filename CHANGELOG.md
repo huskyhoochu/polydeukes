@@ -9,6 +9,13 @@ This project is **alpha**. Releases are tagged by release-please, and the first 
 publication lands with v0.3.0; the design docs remain the source of truth for
 everything not yet implemented.
 
+## [0.28.1](https://github.com/huskyhoochu/polydeukes/compare/v0.28.0...v0.28.1) (2026-12-15)
+
+
+### Bug Fixes
+
+* **covenant:** resolve symlinked root ancestors when matching delegated paths ([#428](https://github.com/huskyhoochu/polydeukes/issues/428)) ([c49ea4e](https://github.com/huskyhoochu/polydeukes/commit/c49ea4e594c672e5ee1c3aa4828761e0a9a12ba4))
+
 ## [0.28.0](https://github.com/huskyhoochu/polydeukes/compare/v0.27.0...v0.28.0) (2026-12-15)
 
 
