@@ -1,5 +1,5 @@
 use std::collections::HashMap;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use serde_json::{Map, Value};
 
@@ -31,14 +31,43 @@ fn relative_to(root: &str, path: &str) -> String {
         .join("/")
 }
 
+/// Canonicalize the longest existing prefix of an absolute path, preserving any
+/// non-existent tail components. Used when a symlinked ancestor (such as `/var`
+/// -> `/private/var` on macOS) separates a caller's path spelling from `root`.
+pub fn canonicalize_existing_prefix(path: &Path) -> Option<PathBuf> {
+    let mut tail = Vec::new();
+    let mut current = path;
+    loop {
+        if let Ok(resolved) = std::fs::canonicalize(current) {
+            let mut out = resolved;
+            for part in tail.into_iter().rev() {
+                out.push(part);
+            }
+            return Some(out);
+        }
+        let name = current.file_name()?;
+        tail.push(name);
+        current = current.parent()?;
+    }
+}
+
 /// The repo-relative spelling of a path, or `None` when it names the root itself or resolves
 /// outside it (its first segment is exactly `..`).
 pub fn relativize_for_scope(file_path: &str, root: &Path) -> Option<String> {
-    let relative = if file_path.starts_with('/') {
+    let mut relative = if file_path.starts_with('/') {
         relative_to(&root.to_string_lossy(), file_path)
     } else {
         normalize_relative(file_path)
     };
+    if file_path.starts_with('/')
+        && relative.split('/').next() == Some("..")
+        && let (Some(canon_root), Some(canon_file)) = (
+            canonicalize_existing_prefix(root),
+            canonicalize_existing_prefix(Path::new(file_path)),
+        )
+    {
+        relative = relative_to(&canon_root.to_string_lossy(), &canon_file.to_string_lossy());
+    }
     let outside = relative.split('/').next() == Some("..");
     let root_itself = matches!(relative.trim_end_matches('/'), "" | ".");
     (!root_itself && !outside).then_some(relative)

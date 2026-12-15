@@ -869,3 +869,42 @@ fn diff_distinguishes_addition_deletion_and_unavailable_context() {
     assert_eq!(rows, [["passed", "covenant-check", DELEGATE]]);
     assert!(stderr.contains("delegation-review unavailable"));
 }
+
+#[cfg(unix)]
+#[test]
+fn symlinked_root_alias_still_matches_delegate_edits_and_shell_writes() {
+    use std::os::unix::fs::symlink;
+
+    let repo = Sandbox::new();
+    let path = "team/checks.yaml";
+    repo.write(path, "{}");
+    repo.root("review", path);
+
+    let alias_parent = Sandbox::new();
+    let alias_root = alias_parent.0.join("alias-root");
+    symlink(&repo.0, &alias_root).expect("create symlinked root alias");
+
+    let valid_via_alias = json!({
+        "name": "Edit",
+        "fileChange": {"kind": "modify", "path": alias_root.join(path), "pre": "{}", "post": "{}"}
+    });
+    assert_eq!(
+        repo.check(&[], &session(&[valid_via_alias]), 0),
+        [["passed", "covenant-check", path]]
+    );
+
+    let broken_via_alias = json!({
+        "name": "Edit",
+        "fileChange": {"kind": "modify", "path": alias_root.join(path), "pre": "{}", "post": BROKEN}
+    });
+    repo.load_fault(&[], &session(&[broken_via_alias]));
+
+    let shell_rm = session(&[json!({
+        "name": "Bash",
+        "args": {"command": format!("rm -rf {}/team", alias_root.display())}
+    })]);
+    assert_eq!(
+        repo.check(&[], &shell_rm, 2),
+        [["blocked", "shell-mod", path]]
+    );
+}
