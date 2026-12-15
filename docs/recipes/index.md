@@ -46,6 +46,11 @@ Which host supplies the evidence a recipe reads is on the
   Needs: npm dependencies and earlier calls with success status. Surface: Session (earlier calls).
   Default: advises. Values to change: manifest paths and documentation-tool pattern.
 
+- [Check for a documentation lookup before adding a new package import](./new-imports-follow-a-docs-lookup.md)
+  Needs: JavaScript or TypeScript files, before/after content and earlier context7 calls with
+  success status. Surface: Session (edits and earlier calls). Default: advises. Values to change:
+  source paths and lookup patterns.
+
 <a id="keep-files-consistent"></a>
 ## Keep files consistent
 

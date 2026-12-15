@@ -1,0 +1,49 @@
+{
+  "description": "A created file importing a package advises.",
+  "args": [],
+  "tree": {
+    "polydeukes.config.yaml": "sessionDisciplines:\n  - id: \"new-imports-follow-a-docs-lookup\"\n    why: \"A package imported into a file for the first time is read from its current documentation, not recalled from training data.\"\n    declare:\n      mechanism: \"scoped-valve\"\n      scope:\n        source: \"target.path\"\n        include: ['\\.[cm]?[jt]sx?$']\n      sources: { session: { transcript: true } }\n      supply: { pre: \"empty\", post: \"empty\", session: \"pass\" }\n      extract:\n        before:\n          - { op: \"source\", of: \"pre\" }\n          - { op: \"lines\" }\n          - { op: \"matches\", re: '^(?!//|/\\*|\\*)' }\n          - {\n              op: \"keyByPattern\",\n              re: '(?:\\bfrom\\s*|\\brequire\\s*\\(\\s*|\\bimport\\s*\\(?\\s*)[\"'']((?:@[A-Za-z0-9._-]+/)?[A-Za-z0-9][A-Za-z0-9._-]*)(?:/[^\"'']*)?[\"'']',\n            }\n        after:\n          - { op: \"source\", of: \"post\" }\n          - { op: \"lines\" }\n          - { op: \"matches\", re: '^(?!//|/\\*|\\*)' }\n          - {\n              op: \"keyByPattern\",\n              re: '(?:\\bfrom\\s*|\\brequire\\s*\\(\\s*|\\bimport\\s*\\(?\\s*)[\"'']((?:@[A-Za-z0-9._-]+/)?[A-Za-z0-9][A-Za-z0-9._-]*)(?:/[^\"'']*)?[\"'']',\n            }\n        added:\n          - { op: \"onlyIn\", of: \"after\", notIn: \"before\" }\n        resolveCalls:\n          - { op: \"source\", of: \"session\" }\n          - { op: \"toolUses\" }\n          - { op: \"filter\", when: [{ field: \"succeeded\", eq: true }] }\n          - { op: \"field\", name: \"name\" }\n          - { op: \"matches\", re: \"context7.*__resolve-library-id$\" }\n        resolveNames:\n          - { op: \"source\", of: \"session\" }\n          - { op: \"toolUses\" }\n          - { op: \"filter\", when: [{ field: \"succeeded\", eq: true }] }\n          - { op: \"select\", path: \"args.libraryName\" }\n        resolved:\n          - { op: \"intersect\", of: [\"resolveNames\", \"resolveCalls\"] }\n          - { op: \"keyByPattern\", re: \"^(.+)$\" }\n        queryCalls:\n          - { op: \"source\", of: \"session\" }\n          - { op: \"toolUses\" }\n          - { op: \"filter\", when: [{ field: \"succeeded\", eq: true }] }\n          - { op: \"field\", name: \"name\" }\n          - { op: \"matches\", re: \"context7.*__query-docs$\" }\n        queryIds:\n          - { op: \"source\", of: \"session\" }\n          - { op: \"toolUses\" }\n          - { op: \"filter\", when: [{ field: \"succeeded\", eq: true }] }\n          - { op: \"select\", path: \"args.libraryId\" }\n        queried:\n          - { op: \"intersect\", of: [\"queryIds\", \"queryCalls\"] }\n          - { op: \"keyByPattern\", re: \"^(?:.*/)?([^/]+)$\" }\n        lookups:\n          - { op: \"union\", of: [\"resolved\", \"queried\"] }\n      relate:\n        - id: \"lookup-precedes-import\"\n          relation: { op: \"implies\", of: \"added\", requires: \"lookups\" }\n          message: \"imports {key} for the first time in this file with no successful context7 lookup for it earlier in the session\"\n      witness:\n        relate:\n          - id: \"lookup-precedes-import-valve\"\n            relation: { op: \"implies\", of: \"added\", requires: \"lookups\" }\n            message: \"imports {key} for the first time in this file with no successful context7 lookup for it earlier in the session\"\n",
+    ".polydeukes/baseline.json": "{\"entries\":{}}\n"
+  },
+  "stdin": {
+    "toolCalls": [
+      {
+        "name": "Edit",
+        "args": {
+          "file_path": "src/db/client.ts"
+        },
+        "fileChange": {
+          "kind": "create",
+          "path": "src/db/client.ts",
+          "post": "import { drizzle } from \"drizzle-orm\";\nimport { env } from \"../env\";\n\nexport const connectionString = env.DATABASE_URL;\nexport const db = drizzle(connectionString);\n"
+        }
+      }
+    ],
+    "subagentSpawns": [],
+    "userMessages": [],
+    "tools": {
+      "mutating": ["Edit", "MultiEdit", "Write", "NotebookEdit"],
+      "shell": ["Bash"],
+      "commandArgs": ["command"]
+    },
+    "session": {
+      "userMessages": [],
+      "toolCalls": []
+    }
+  },
+  "expect": {
+    "exit": 0,
+    "stderr": [
+      "discipline 'new-imports-follow-a-docs-lookup' broken on src/db/client.ts: imports drizzle-orm for the first time in this file with no successful context7 lookup for it earlier in the session",
+      "covenant advisory: 1 verdict(s) recorded as advised, not blocked"
+    ],
+    "rows": [
+      [
+        "advised",
+        "new-imports-follow-a-docs-lookup",
+        "src/db/client.ts",
+        "[{\"id\":\"lookup-precedes-import\",\"witnesses\":[{\"key\":\"drizzle-orm\",\"value\":\"import { drizzle } from \\\"drizzle-orm\\\";\"}],\"total\":1}]"
+      ]
+    ]
+  }
+}

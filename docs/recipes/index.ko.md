@@ -46,6 +46,10 @@
   필요한 조건: npm 의존성과 성공 여부가 담긴 이전 호출. 표면: 세션(이전 호출). 기본 강제 수준: 권고.
   수정할 값: 매니페스트 경로와 문서 조회 도구 패턴.
 
+- [새 패키지를 import하기 전에 문서 조회 확인하기](./new-imports-follow-a-docs-lookup.ko.md) 필요한
+  조건: JavaScript나 TypeScript 파일, 편집 전후 내용과 성공 여부가 담긴 이전 context7 호출. 표면:
+  세션(편집과 이전 호출). 기본 강제 수준: 권고. 수정할 값: 소스 경로와 조회 패턴.
+
 <a id="keep-files-consistent"></a>
 ## 파일 사이의 일치 지키기
 

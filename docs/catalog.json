@@ -36,7 +36,7 @@
     {
       "id": "recipe-internal-modules-stay-internal",
       "category": "recipes",
-      "order": 14,
+      "order": 15,
       "bundled": true,
       "en": {
         "path": "recipes/internal-modules-stay-internal.md",
@@ -90,7 +90,7 @@
     {
       "id": "recipe-file-names-follow-the-convention",
       "category": "recipes",
-      "order": 15,
+      "order": 16,
       "bundled": true,
       "en": {
         "path": "recipes/file-names-follow-the-convention.md",
@@ -108,7 +108,7 @@
     {
       "id": "recipe-document-read-before-edit",
       "category": "recipes",
-      "order": 19,
+      "order": 20,
       "bundled": true,
       "en": {
         "path": "recipes/document-read-before-edit.md",
@@ -144,7 +144,7 @@
     {
       "id": "recipe-tests-are-the-writers",
       "category": "recipes",
-      "order": 20,
+      "order": 21,
       "bundled": true,
       "en": {
         "path": "recipes/tests-are-the-writers.md",
@@ -270,7 +270,7 @@
     {
       "id": "recipe-no-new-banned-words",
       "category": "recipes",
-      "order": 10,
+      "order": 11,
       "bundled": true,
       "en": {
         "path": "recipes/no-new-banned-words.md",
@@ -288,7 +288,7 @@
     {
       "id": "recipe-changelog-keeps-every-release",
       "category": "recipes",
-      "order": 11,
+      "order": 12,
       "bundled": true,
       "en": {
         "path": "recipes/changelog-keeps-every-release.md",
@@ -306,7 +306,7 @@
     {
       "id": "recipe-schema-enums-agree",
       "category": "recipes",
-      "order": 12,
+      "order": 13,
       "bundled": true,
       "en": {
         "path": "recipes/schema-enums-agree.md",
@@ -324,7 +324,7 @@
     {
       "id": "recipe-docs-stay-bilingual",
       "category": "recipes",
-      "order": 13,
+      "order": 14,
       "bundled": true,
       "en": {
         "path": "recipes/docs-stay-bilingual.md",
@@ -862,7 +862,7 @@
     {
       "id": "recipe-comments-stay-short",
       "category": "recipes",
-      "order": 16,
+      "order": 17,
       "bundled": true,
       "en": {
         "path": "recipes/comments-stay-short.md",
@@ -880,7 +880,7 @@
     {
       "id": "recipe-migrations-are-generated",
       "category": "recipes",
-      "order": 17,
+      "order": 18,
       "bundled": true,
       "en": {
         "path": "recipes/migrations-are-generated.md",
@@ -898,7 +898,7 @@
     {
       "id": "recipe-packages-meet-at-the-entry-point",
       "category": "recipes",
-      "order": 18,
+      "order": 19,
       "bundled": true,
       "en": {
         "path": "recipes/packages-meet-at-the-entry-point.md",
@@ -911,6 +911,30 @@
         "title": "패키지 진입점 아래 경로의 import 막기",
         "summary": "패키지 진입점 아래 경로나 두 단계 위의 상대 경로를 가리키는 import의 추가를 차단합니다.",
         "terms": ["레시피", "패키지", "import", "진입점"]
+      }
+    },
+    {
+      "id": "recipe-new-imports-follow-a-docs-lookup",
+      "category": "recipes",
+      "order": 10,
+      "bundled": true,
+      "en": {
+        "path": "recipes/new-imports-follow-a-docs-lookup.md",
+        "title": "Check for a documentation lookup before adding a new package import",
+        "summary": "For JavaScript or TypeScript files, check for a successful context7 lookup for each newly imported package.",
+        "terms": [
+          "recipes",
+          "imports",
+          "context7",
+          "scoped-valve",
+          "new-imports-follow-a-docs-lookup"
+        ]
+      },
+      "ko": {
+        "path": "recipes/new-imports-follow-a-docs-lookup.ko.md",
+        "title": "새 패키지를 import하기 전에 문서 조회 확인하기",
+        "summary": "JavaScript나 TypeScript 파일에 새로 import하는 패키지마다 성공한 context7 조회가 있는지 확인합니다.",
+        "terms": ["레시피", "import", "context7", "문서 조회", "new-imports-follow-a-docs-lookup"]
       }
     }
   ],
