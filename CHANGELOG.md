@@ -9,13 +9,13 @@ This project is **alpha**. Releases are tagged by release-please, and the first 
 publication lands with v0.3.0; the design docs remain the source of truth for
 everything not yet implemented.
 
-## [0.29.0](https://github.com/b95labs/polydeukes/compare/v0.28.2...v0.29.0) (2026-12-16)
+## [0.29.0](https://github.com/huskyhoochu/polydeukes/compare/v0.28.2...v0.29.0) (2026-12-16)
 
 
 ### Features
 
-* **cli:** show advisory tracking coverage alongside follow-up pass rate in pdks gain ([#432](https://github.com/b95labs/polydeukes/issues/432)) ([3224e84](https://github.com/b95labs/polydeukes/commit/3224e849edd2a13b41f119450fa1eb37c85c5183))
-* **covenant:** mark session breaks caused by a call with no success record ([#435](https://github.com/b95labs/polydeukes/issues/435)) ([697c6ac](https://github.com/b95labs/polydeukes/commit/697c6ac67a8bf7d39301be47835dd2e3a57d505c)), closes [#408](https://github.com/b95labs/polydeukes/issues/408)
+* **cli:** show advisory tracking coverage alongside follow-up pass rate in pdks gain ([#432](https://github.com/huskyhoochu/polydeukes/issues/432)) ([3224e84](https://github.com/huskyhoochu/polydeukes/commit/3224e849edd2a13b41f119450fa1eb37c85c5183))
+* **covenant:** mark session breaks caused by a call with no success record ([#435](https://github.com/huskyhoochu/polydeukes/issues/435)) ([697c6ac](https://github.com/huskyhoochu/polydeukes/commit/697c6ac67a8bf7d39301be47835dd2e3a57d505c)), closes [#408](https://github.com/huskyhoochu/polydeukes/issues/408)
 
 ## [0.28.2](https://github.com/huskyhoochu/polydeukes/compare/v0.28.1...v0.28.2) (2026-12-15)
 
