@@ -1,0 +1,16 @@
+{
+  "extends": ["//"],
+  "tasks": {
+    "build": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/docs/**",
+        "$TURBO_ROOT$/conformance/covenant/recipes/comments-stay-short/narrating-comment-run-advised.json",
+        "$TURBO_ROOT$/conformance/covenant/recipes/dependency-edits-follow-lookups/hono-upgrade-without-lookups-advised.json",
+        "$TURBO_ROOT$/conformance/covenant/recipes/migrations-are-generated/edited-migration-blocked.json",
+        "$TURBO_ROOT$/conformance/covenant/recipes/packages-meet-at-the-entry-point/deep-import-into-other-package-blocked.json"
+      ],
+      "outputs": ["dist/**", "src/generated/**"]
+    }
+  }
+}

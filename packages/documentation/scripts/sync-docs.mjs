@@ -166,11 +166,21 @@ function wrapTabs(body, doc, docPath) {
   ].join('');
 }
 
-/** Writes one translated document with catalog-sourced frontmatter. */
+/** Link text of the footer that points a rendered page at its raw Markdown and `/llms.txt`. */
+const RAW_LABELS = { en: 'Markdown source', ko: 'Markdown 원문' };
+
+/**
+ * Writes one translated document with catalog-sourced frontmatter, and returns the entry that
+ * the raw-Markdown and `llms.txt` endpoints read from `src/generated/raw-docs.json`.
+ */
 async function emit(doc, locale, translation) {
   const source = await readFile(join(DOCS_ROOT, translation.path), 'utf8');
+  // Astro derives a route from the file path with github-slugger, which drops the dots in
+  // names like `v0.7`; the sidebar and rewritten links keep them, so the route is set here.
+  const route = toSitePath(translation.path, locale).replace(/^\/|\/$/g, '');
   const transformed = transform(source, translation.path);
-  const body = doc.tabs ? wrapTabs(transformed, doc, translation.path) : transformed;
+  const wrapped = doc.tabs ? wrapTabs(transformed, doc, translation.path) : transformed;
+  const body = `${wrapped.trimEnd()}\n\n[${RAW_LABELS[locale]}](/${route}.md) · [llms.txt](/llms.txt)\n`;
   const extension = doc.tabs ? '.mdx' : '.md';
   const slug = translation.path
     .replace(/\.ko\.md$/, '.md')
@@ -179,9 +189,6 @@ async function emit(doc, locale, translation) {
   const outPath =
     locale === 'en' ? join(OUT_ROOT, 'docs', slug) : join(OUT_ROOT, locale, 'docs', slug);
   const updated = await lastCommitDate(translation.path);
-  // Astro derives a route from the file path with github-slugger, which drops the dots in
-  // names like `v0.7`; the sidebar and rewritten links keep them, so the route is set here.
-  const route = toSitePath(translation.path, locale).replace(/^\/|\/$/g, '');
   const frontmatter = [
     '---',
     `title: ${yamlString(translation.title)}`,
@@ -196,6 +203,13 @@ async function emit(doc, locale, translation) {
 
   await mkdir(dirname(outPath), { recursive: true });
   await writeFile(outPath, frontmatter + body, 'utf8');
+  return {
+    locale,
+    route,
+    file: relative(PACKAGE_ROOT, join(DOCS_ROOT, translation.path)),
+    title: translation.title,
+    summary: translation.summary,
+  };
 }
 
 /**
@@ -250,9 +264,10 @@ const catalog = JSON.parse(await readFile(join(DOCS_ROOT, 'catalog.json'), 'utf8
 const documents = [...catalog.documents].sort((a, b) => a.order - b.order);
 
 await rm(OUT_ROOT, { recursive: true, force: true });
+const rawDocs = [];
 for (const doc of documents) {
   for (const locale of ['en', 'ko']) {
-    if (doc[locale]) await emit(doc, locale, doc[locale]);
+    if (doc[locale]) rawDocs.push(await emit(doc, locale, doc[locale]));
   }
 }
 
@@ -261,6 +276,12 @@ await mkdir(join(PACKAGE_ROOT, 'src/generated'), { recursive: true });
 await writeFile(
   join(PACKAGE_ROOT, 'src/generated/sidebar.json'),
   `${JSON.stringify(sidebar, null, 2)}\n`,
+  'utf8',
+);
+
+await writeFile(
+  join(PACKAGE_ROOT, 'src/generated/raw-docs.json'),
+  `${JSON.stringify(rawDocs, null, 2)}\n`,
   'utf8',
 );
 

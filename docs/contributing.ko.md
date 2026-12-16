@@ -46,9 +46,12 @@ H2/H3마다 안정 ID가 필요합니다. H1은 문서 제목이지 절이 아�
 <a id="website"></a>
 ## 문서 웹사이트
 
-`packages/documentation`은 `bundled: false`를 포함한 모든 카탈로그 항목으로 웹사이트를 만듭니다.
-`sync-docs.mjs`가 gitignore 대상인 `src/content/docs/`와 `src/generated/sidebar.json`을 생성합니다.
-편집은 `docs/`의 원본에서 하세요. 생성 파일은 다음 빌드에서 교체됩니다.
+`packages/documentation`은 `bundled: false`를 포함한 모든 카탈로그 항목으로 웹사이트를 만듭니다. 각
+페이지에서 마크다운 원문과 두 언어의 문서 목록인 `/llms.txt`로 이동할 수 있습니다. 주소 끝의
+슬래시를 `.md`로 바꾸면 원문이 열립니다. 예를 들어 `/ko/docs/`의 원문은 `/ko/docs.md`입니다. 사이트
+빌드는 `docs/`의 변경을 추적합니다. 동기화 스크립트가 `src/content/docs/`,
+`src/generated/sidebar.json`, `src/generated/raw-docs.json`을 다시 생성하므로 `docs/`의 원본을
+편집하세요.
 
 카탈로그 항목에는 문서에서 서로 이웃한 절의 앵커 이름 목록인 `tabs`를 넣을 수 있습니다. 웹사이트는
 이 절들을 제목이 붙은 하나의 탭 그룹으로 표시하고, `pdks docs`와 마크다운 원본은 절로 표시합니다.

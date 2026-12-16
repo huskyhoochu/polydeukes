@@ -561,3 +561,51 @@ describe('rebuilt landing pages', () => {
     });
   });
 });
+
+describe('raw Markdown and llms.txt', () => {
+  const docsRoot = fileURLToPath(new URL('../../../docs/', import.meta.url));
+  const documents = JSON.parse(readFileSync(join(docsRoot, 'catalog.json'), 'utf8')).documents;
+  // `docs/how-to/install` for a page served at /docs/how-to/install/; the home page is `docs`.
+  const routeOf = (doc, lang) => {
+    const slug = doc[lang].path.replace(/(\.ko)?\.md$/, '').replace(/(^|\/)(README|index)$/, '');
+    return `${lang === 'ko' ? 'ko/docs' : 'docs'}${slug ? `/${slug}` : ''}`;
+  };
+  const pages = documents.flatMap((doc) =>
+    ['en', 'ko'].map((lang) => ({ doc, lang, route: routeOf(doc, lang) })),
+  );
+  it('the catalog lists documents in both languages', () => {
+    // Without this the loops below would define no test and the suite would pass over nothing.
+    assert.ok(documents.length > 0);
+    assert.ok(documents.every((d) => d.en && d.ko));
+  });
+
+  for (const { doc, lang, route } of pages) {
+    it(`${doc.id} [${lang}] serves /${route}.md byte-for-byte equal to its source`, () => {
+      // Catches a raw copy that was reformatted, truncated, or left out of the build.
+      assert.ok(existsSync(join(dist, `${route}.md`)), `dist/${route}.md exists`);
+      const built = readFileSync(join(dist, `${route}.md`));
+      assert.ok(built.equals(readFileSync(join(docsRoot, doc[lang].path))), 'bytes differ');
+    });
+
+    it(`${doc.id} [${lang}] HTML links its own raw Markdown and /llms.txt`, () => {
+      // Catches a page that links another page's raw file, or none, so an agent cannot find the source.
+      const hrefs = tags(read(`${route}/index.html`), 'a').map((tag) => attr(tag, 'href'));
+      for (const target of [`/${route}.md`, '/llms.txt'])
+        assert.ok(
+          hrefs.some((h) => h === target || h === `${origin}${target}`),
+          `no link to ${target}`,
+        );
+    });
+  }
+
+  it('lists each translation exactly once with its title, absolute URL and summary', () => {
+    const entries = read('llms.txt')
+      .split('\n')
+      .filter((line) => line.startsWith('- '));
+    const expected = pages.map(
+      ({ doc, lang, route }) =>
+        `- [${doc[lang].title}](${origin}/${route}.md): ${doc[lang].summary}`,
+    );
+    assert.deepEqual(entries.sort(), expected.sort());
+  });
+});

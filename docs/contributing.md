@@ -49,9 +49,10 @@ Do not add a `docs/*.md` file that the catalog does not name.
 ## Documentation website
 
 `packages/documentation` builds the website from every catalog entry, including `bundled: false`.
-Its `sync-docs.mjs` script creates the ignored `src/content/docs/` tree and
-`src/generated/sidebar.json`. Edit the originals under `docs/`; the next build replaces generated
-files.
+Each page links to the original Markdown and to `/llms.txt`, which lists both languages. Replace the
+final slash with `.md` to get the source (for example, `/docs/` becomes `/docs.md`). The site build
+tracks changes under `docs/`. The sync script regenerates `src/content/docs/`,
+`src/generated/sidebar.json` and `src/generated/raw-docs.json`. Edit the originals under `docs/`.
 
 A catalog entry may carry `tabs`, a list of anchor names of adjacent sections in that document. The
 website shows those sections as one group of tabs labelled by their headings, while `pdks docs` and
