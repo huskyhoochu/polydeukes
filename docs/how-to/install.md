@@ -25,6 +25,10 @@ pdks --version
 
 For extensions and other package managers, see the route sections below.
 
+`pdks --version` identifies the judge. To check the Claude Code adapter, use your package manager
+(for Homebrew, `brew list --versions pdks-claude-code`). `pdks-claude-code --version` prints usage
+and exits 2.
+
 <a id="routes"></a>
 ## Installation routes
 

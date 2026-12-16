@@ -23,7 +23,8 @@ pdks-claude-code init
 판정기·어댑터·루트의 절대 경로를 등록하며 다른 핸들러와 설정을 유지합니다. 위치가 바뀌면 다시
 실행하세요.
 
-프로젝트를 다시 열고 실제 호출의 telemetry를 확인하세요. 증인 밸브 지원은
+훅은 즉시 적용될 수 있습니다. 현재 세션에서 다음 호출의 텔레메트리를 확인하세요. 기록이 없으면
+프로젝트를 다시 열고 다시 확인하세요. 증인 밸브 지원은
 [사람 증거 행](../reference/host-support.ko.md#human-evidence)을 참고하세요.
 
 [등록 상세](../reference/cli/init.ko.md#init-claude-code)

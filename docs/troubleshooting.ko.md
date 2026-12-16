@@ -37,7 +37,11 @@ pdks explain: ambiguous Polydeukes config in <project-root> — found polydeukes
 로더는 어느 파일을 사용할지 임의로 선택하지 않습니다. 정리한 뒤 `pdks explain`을 다시 실행합니다.
 
 <a id="invalid-config"></a>
-## 설정 오류
+## 설정 오류를 고치고 다시 로드하는 방법
+
+세션 훅은 도구 호출을 실행하기 전에 검사합니다. 설정을 불러오지 못하면 `pdks docs`도 차단될 수
+있습니다. 세션 밖의 터미널에서 이 절을 읽고 파일을 고친 뒤 `pdks explain`을 다시 실행하세요. 다음
+호출에서 저장한 설정을 읽습니다.
 
 `polydeukes.config.yaml`의 최상위 항목이 `unknown: true` 하나이면 `pdks explain`은 stderr 첫 줄에
 다음 메시지를 출력하고 종료 코드 2를 반환합니다. 바꾼 부분 없이 출력 그대로입니다.
@@ -122,6 +126,23 @@ pdks explain: invalid config in polydeukes.config.yaml: unknown key 'unknown' in
 판정은 기본적으로 `.polydeukes/roi.log`에 추가됩니다. `telemetry.logPath`로 위치를 바꿀 수 있습니다.
 로그 쓰기에 실패하더라도 판정 결과는 바뀌지 않습니다. 종료 코드 0은 작업을 계속해도 된다는 뜻이지
 모든 규율을 지켰다는 뜻은 아닙니다.
+
+편집한 파일이 규율의 범위 밖이어도 `passed covenant-check` 행이 남을 수 있습니다. 세션에서 호출에
+대한 개별 판정이 없을 때 이 행을 기록합니다. 특정 규율이 적용됐는지 확인하려면 그 규율의 레이블을
+찾으세요. 일반적인 편집에서는 호스트가 보낸 `file_path`를 그대로 써서 절대 경로가 찍힐 수 있습니다.
+규율 행에는 프로젝트 기준 상대 경로가 찍힐 수 있습니다. 셸 호출처럼 호스트가 `file_path`를 제공하지
+않으면 `passed covenant-check` 행의 대상 열에 `-`가 표시됩니다.
+
+`unattributed baseline`은 대상 열을 확인하세요. 첫 실행에 기준 상태가 없으면 기준 파일 자체가 표시될
+수 있습니다. 보호 파일이 표시됐다면 기준 상태 이후의 변경을 설명할 판정을 찾지 못했다는 뜻입니다. 이
+행으로는 누가 변경했는지 알 수 없습니다.
+
+<a id="shell-mod"></a>
+## 읽기 명령이 차단되는 이유
+
+`without read-only proof`는 `shell-mod`가 명령에서 보호 경로를 발견했지만 읽기만 한다고 확인할 수
+없었다는 뜻입니다. `cat`, `grep`, `git diff`도 보호 경로를 언급하면 차단될 수 있습니다. 세션 밖의
+본인 터미널에서 파일을 확인하세요.
 
 <a id="opening-a-blocked-call"></a>
 ## 차단된 호출을 증언으로 허용하기

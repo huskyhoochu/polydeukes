@@ -22,7 +22,8 @@ uses `pdks-codex`; project memory uses `pdks-memory`. Each is installed separate
 
 ### 1. Connect your agent
 
-Run from your project root in your own terminal:
+Run from your project root. On a fresh project you can ask the agent to run `init`. If an existing
+hook blocks setup, run it yourself in a terminal outside the agent session.
 
 ```sh
 pdks-claude-code init
@@ -30,20 +31,28 @@ pdks-claude-code init
 # pdks-codex init
 ```
 
-Reopen Claude Code, or approve Codex hooks through `/hooks`, then verify a real call in
-`.polydeukes/roi.log`. For Git diff checks alone, run `pdks init`. Existing installations should
-follow the [migration guide](./docs/how-to/migrate-to-rust.md).
+Claude Code hooks can take effect in the current session immediately after `init`. Check the next
+tool call in `.polydeukes/roi.log`. If no row appears, reopen the project and try again. In Codex,
+approve hooks through `/hooks` before checking. For Git diff checks alone, run `pdks init`. Existing
+installations should follow the [migration guide](./docs/how-to/migrate-to-rust.md).
 
 ### 2. Configure your first discipline
 
-On a new installation, commit both the root config and `disciplines.yaml`. Put entries the agent can
-maintain in the [delegated file](./docs/reference/configuration/index.md#delegation). The example
-below stays in the owner-managed root.
+For the first commit, stage the root config and `disciplines.yaml` together and commit them yourself
+outside the agent session. Once hooks are active, `shell-mod` can block even `git add` for the
+untracked root config. Put entries the agent can maintain in the
+[delegated file](./docs/reference/configuration/index.md#delegation). The example below stays in the
+owner-managed root.
 
 Open the generated `polydeukes.config.yaml` in your editor. Keep the generated `protectedPaths` and
 `witness` settings. In a session that supplies human messages, a person can use the top-level
 `witness` token to allow a call blocked by a protected path or by a discipline set to `block`. The
 log records that decision as `witnessed`.
+
+If the config fails to load, the hook can block even `pdks docs`. From your terminal, run
+`pdks docs show troubleshooting --section invalid-config`. In the session, a single Edit can
+[repair the config](./docs/troubleshooting.md#invalid-config) if it changes only that file, starts
+from its current contents and produces a valid configuration.
 
 Add this `disciplines` list, or append the entry to your existing list. You can also uncomment the
 generated example instead. Its active ID is `no-todo-in-shipped-code`. Use that ID in place of

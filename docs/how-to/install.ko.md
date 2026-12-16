@@ -25,6 +25,10 @@ pdks --version
 
 확장 설치와 다른 패키지 관리자를 사용하는 방법은 아래 설치 경로를 참고하세요.
 
+`pdks --version`은 판정기 버전을 표시합니다. Claude Code 어댑터 버전은 설치한 패키지 관리자로
+확인하세요. Homebrew에서는 `brew list --versions pdks-claude-code`를 실행합니다.
+`pdks-claude-code --version`은 사용법을 출력하고 종료 코드 2를 반환합니다.
+
 <a id="routes"></a>
 ## 설치 경로
 

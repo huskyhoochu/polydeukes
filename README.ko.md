@@ -22,7 +22,8 @@ brew install huskyhoochu/polydeukes/pdks-claude-code
 
 ### 1. 에이전트 연결
 
-소유자 터미널에서 프로젝트 루트로 이동해 실행합니다.
+프로젝트 루트에서 실행하세요. 새 프로젝트에서는 에이전트에게 `init`을 맡겨도 됩니다. 기존 훅이
+설치를 차단하면 에이전트 세션 밖의 터미널에서 직접 실행하세요.
 
 ```sh
 pdks-claude-code init
@@ -30,15 +31,23 @@ pdks-claude-code init
 # pdks-codex init
 ```
 
-Claude Code를 다시 열거나 Codex `/hooks`에서 승인한 뒤 실제 호출의 `.polydeukes/roi.log`를
-확인합니다. Git diff만 검사한다면 `pdks init`을 실행하세요. 기존 설치에는
+Claude Code에서는 `init` 직후 현재 세션에서도 훅이 적용될 수 있습니다. 다음 도구 호출이
+`.polydeukes/roi.log`에 남는지 확인하세요. 행이 없으면 프로젝트를 다시 열고 시도하세요. Codex에서는
+`/hooks`에서 승인한 뒤 확인하세요. Git diff만 검사한다면 `pdks init`을 실행하세요. 기존 설치에는
 [이행 안내](./docs/how-to/migrate-to-rust.ko.md)를 적용합니다.
 
 ### 2. 첫 규율 설정하기
 
-신규 설치에서는 루트 설정과 `disciplines.yaml`을 함께 커밋하세요. 에이전트가 관리할 규율은
+첫 커밋은 에이전트 세션 밖의 터미널에서 루트 설정과 `disciplines.yaml`을 함께 스테이징하고 직접
+커밋하세요. 훅이 활성화되면 아직 추적하지 않는 루트 설정의 `git add`도 `shell-mod`가 차단할 수
+있습니다. 에이전트가 관리할 규율은
 [위임 파일](./docs/reference/configuration/index.ko.md#delegation)에 둡니다. 아래 예시는 소유자가
 관리하는 루트 규율입니다.
+
+설정을 불러오지 못하면 훅이 `pdks docs`까지 차단할 수 있습니다. 본인 터미널에서
+`pdks docs show troubleshooting --lang ko --section invalid-config`를 실행하세요. 세션에서는 현재
+디스크 내용에서 시작해 설정 파일 하나만 유효한 상태로 바꾸는 Edit 한 번으로
+[설정을 복구](./docs/troubleshooting.ko.md#invalid-config)할 수 있습니다.
 
 생성된 `polydeukes.config.yaml`을 편집기에서 여세요. `protectedPaths`와 `witness` 설정은 유지하세요.
 사람의 메시지를 공급하는 세션에서는 보호 경로나 `block`으로 설정한 규율이 호출을 차단할 때 사람이

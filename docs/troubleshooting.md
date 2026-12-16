@@ -35,7 +35,11 @@ An ambiguity error names the competing files. Merge their intended contents and 
 accepted filename. The loader will not choose one on your behalf. Retry `pdks explain`.
 
 <a id="invalid-config"></a>
-## Invalid config
+## Invalid config — how to reload after a repair
+
+The session hook checks each tool call before it runs. If configuration fails to load, even
+`pdks docs` can be blocked. Read this section from a terminal outside the session, repair the file
+and retry `pdks explain`. The next call reads the saved configuration.
 
 With `unknown: true` as the only top-level entry in `polydeukes.config.yaml`, `pdks explain` prints
 this first line on stderr and exits 2. This message is verbatim, with no substitutions.
@@ -120,6 +124,23 @@ protected-path probe. [First judgment](./tutorials/first-judgment.md) explains b
 Judgments append telemetry at `.polydeukes/roi.log` unless `telemetry.logPath` changes the location.
 Logging is fail-open: a write failure does not alter the verdict. Exit 0 means the operation may
 continue, not that every discipline passed.
+
+A `passed covenant-check` row can appear even when the edited file is outside a discipline's scope.
+The session writes this row when no individual verdict was recorded for the call. To check whether a
+discipline applied, look for its own label. For an ordinary edit, the fallback row uses the host's
+`file_path`, which can be absolute. Discipline rows can use project-relative paths. A dash (`-`) in
+the fallback row means the host supplied no `file_path`, as with a shell call.
+
+For `unattributed baseline`, check the target. The baseline file itself can appear on the first run
+when no snapshot exists. A protected file means its state changed since the snapshot and the
+comparison found no judgment to account for it. The row does not identify who changed it.
+
+<a id="shell-mod"></a>
+## Why a read command can be blocked
+
+`without read-only proof` means `shell-mod` found a protected path in the command and could not
+establish that the command only reads it. Mentioning the path can trigger this even with `cat`,
+`grep` or `git diff`. Inspect the file in your own terminal outside the session.
 
 <a id="opening-a-blocked-call"></a>
 ## Opening a blocked call

@@ -25,7 +25,8 @@ Install the judge and the chosen adapter using the [installation guide](./instal
 the project root. Registration pins the absolute judge, adapter, and project-root paths while
 preserving other handlers and settings. Rerun after moving them.
 
-Reopen the project and check telemetry for an actual call. See the
+Check the next call in the current session. Hooks can take effect immediately. If no telemetry
+appears, reopen the project and check again. See the
 [human evidence row](../reference/host-support.md#human-evidence) for witness valve support.
 
 [Registration details](../reference/cli/init.md#init-claude-code)
