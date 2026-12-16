@@ -91,6 +91,8 @@ Read [the judgment model and observation limits](./concepts/judgment.md) to unde
 disciplines can establish, and the [design explanation](./why-polydeukes.md) for the project's
 design rationale.
 
+[Project memory](./concepts/memory.md) explains which changes your teammates can see.
+
 <a id="the-shape-of-the-thing-in-one-page"></a>
 
 <a id="shape-of-the-thing"></a>

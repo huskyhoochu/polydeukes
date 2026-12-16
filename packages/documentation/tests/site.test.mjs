@@ -332,7 +332,7 @@ describe('sidebar', () => {
       'migrate-to-rust',
       'contributing-docs',
     ]);
-    assert.deepEqual(idsIn('reading'), ['concepts', 'why-polydeukes']);
+    assert.deepEqual(idsIn('reading'), ['concepts', 'project-memory', 'why-polydeukes']);
   });
 
   it('the documentation home sections are the catalog categories, in order, in both languages', () => {

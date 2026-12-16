@@ -471,6 +471,22 @@
       }
     },
     {
+      "id": "project-memory",
+      "category": "reading",
+      "order": 7,
+      "bundled": true,
+      "en": {
+        "path": "concepts/memory.md",
+        "title": "How project memory works",
+        "summary": "See which edits a query reads and what teammates share through Git."
+      },
+      "ko": {
+        "path": "concepts/memory.ko.md",
+        "title": "프로젝트 기억은 어떻게 작동하는가",
+        "summary": "질의에 반영되는 편집 내용과 Git으로 팀에 공유하는 내용을 구분합니다."
+      }
+    },
+    {
       "id": "cli-covenant-check",
       "category": "reference",
       "order": 7,
