@@ -95,6 +95,7 @@
 <td>
 성공한 이전 호출만 세는 항목은 이 필드가 없는 도구에서 해당 호출을 찾지 못하며, 다른 허용 도구가
 <code>succeeded: true</code>를 공급하지 않는 한 범위 안의 호출에서 위반합니다.
+성공 여부가 기록되지 않은 호출을 성공으로 세면 항목을 충족하는 경우 이유에 <code>an earlier call has no success record from this host; counted as successful, it would satisfy this entry</code>를 덧붙이고 기록 행의 각 객체에 <code>"evidence":"success-unknown"</code>을 붙입니다.
 </td>
 </tr>
 <tr>
@@ -118,6 +119,7 @@
 제공되지 않는 액션을 거르는 항목은 그 액션에 대해 빈 목록을 봅니다. <code>precedent</code>는
 <code>shell</code> 같은 다른 경로가 조건을 채우지 않는 한 위반하며(강제 수준에 따라 권고 또는 차단),
 <code>scoped-valve</code>는 경계 호출을 찾지 못합니다.
+공급되지 않은 액션은 호출이 없는 경우와 구분할 수 없어 이 설명이 붙지 않습니다.
 </td>
 </tr>
 <tr>

@@ -337,10 +337,9 @@ discipline 'new-imports-follow-a-docs-lookup' broken on src/db/schema.ts: import
 discipline 'new-imports-follow-a-docs-lookup' broken on src/db/types.ts: imports drizzle-orm for the first time in this file with no successful context7 lookup for it earlier in the session — why: A package imported into a file for the first time is read from its current documentation, not recalled from training data.
 ```
 
-`src/db/client.ts`에서는 실패한 조회, `succeeded`가 없는 조회, `zod` 조회, `Drizzle ORM`을 쓴
-resolve 호출, 이름에 `context7`이 없는 서버의 조회, 예전 `get-library-docs` 호출이 각각 첫 실행과
-같은 `advised` 진단을 내며 종료 코드는 0입니다. 같은 패키지 import를 담은 파일을 새로 만들어도
-권고합니다.
+`src/db/client.ts`에서는 실패한 조회, `zod` 조회, `Drizzle ORM`을 쓴 resolve 호출, 이름에
+`context7`이 없는 서버의 조회, 예전 `get-library-docs` 호출이 각각 첫 실행과 같은 `advised` 진단을
+내며 종료 코드는 0입니다. 같은 패키지 import를 담은 파일을 새로 만들어도 권고합니다.
 
 `libraryName: "drizzle-orm"`인 `resolve-library-id`만 성공하거나,
 `libraryId: "/drizzle-team/drizzle-orm"`인 `query-docs`만 성공해도 `passed`를 기록합니다. 출력 없이
@@ -434,6 +433,18 @@ pdks explain
 어댑터를 연결하고 실제 context7 조회 뒤에 새 패키지 import를 추가하세요. `.polydeukes/roi.log`에서
 이 항목의 행을 확인하세요. [표면 연결하기](../how-to/connect-surfaces.ko.md)를 참고하세요.
 
+일치하는 이전 호출에 `succeeded`가 없으면 다음 표준 오류와 기록 필드(타임스탬프 제외)를 남깁니다.
+판정은 `advised`, 종료 코드는 0입니다.
+
+```text
+discipline 'new-imports-follow-a-docs-lookup' broken on src/db/client.ts: imports drizzle-orm for the first time in this file with no successful context7 lookup for it earlier in the session — an earlier call has no success record from this host; counted as successful, it would satisfy this entry — why: A package imported into a file for the first time is read from its current documentation, not recalled from training data.
+covenant advisory: 1 verdict(s) recorded as advised, not blocked
+```
+
+```text
+advised	new-imports-follow-a-docs-lookup	src/db/client.ts	[{"id":"lookup-precedes-import","witnesses":[{"key":"drizzle-orm","value":"import { drizzle } from \"drizzle-orm\";"}],"total":1,"evidence":"success-unknown"}]
+```
+
 <a id="change-it"></a>
 ## 바꿔 쓰기
 
@@ -454,6 +465,13 @@ pdks explain
 
 <a id="limits"></a>
 ## 한계
+
+호스트가 이전 호출의 성공 여부를 기록하지 않았고 그 호출을 성공으로 세면 항목을 충족하는 경우,
+이유에
+`an earlier call has no success record from this host; counted as successful, it would satisfy this entry`를
+덧붙이고 기록 행의 각 객체에 `"evidence":"success-unknown"`을 붙입니다. 판정은 여전히 `advised`이며
+차단 강제 수준에서는 `blocked`입니다. `succeeded: false`는 성공으로 세지 않습니다. 관련 없는 호출만
+성공 여부가 없거나 필요한 호출이 없으면 설명이 붙지 않습니다.
 
 패키지 이름의 집합을 파일별로 비교합니다. `pre`에 이미 있던 패키지에서 다른 심볼이나 하위 경로를
 import하는 편집에는 새 조회가 필요하지 않습니다. `drizzle-orm` 조회는 `drizzle-orm/pg-core`도

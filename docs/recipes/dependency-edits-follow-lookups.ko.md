@@ -288,6 +288,18 @@ pdks explain
 어댑터를 연결하고 범위 안의 편집을 수행한 뒤 `.polydeukes/roi.log`에서 이 항목의 행을 확인하세요.
 [표면 연결하기](../how-to/connect-surfaces.ko.md)를 참고하세요.
 
+일치하는 이전 호출에 `succeeded`가 없으면 다음 표준 오류와 기록 필드(타임스탬프 제외)를 남깁니다.
+판정은 `advised`, 종료 코드는 0입니다.
+
+```text
+discipline 'dependency-edits-follow-lookups' broken on package.json: no successful npm view precedes this manifest edit — an earlier call has no success record from this host; counted as successful, it would satisfy this entry — why: A dependency version is measured before it is written (training knowledge is not evidence of what npm resolves today), and the API a dependency exposes is read from its docs, not recalled.
+covenant advisory: 1 verdict(s) recorded as advised, not blocked
+```
+
+```text
+advised	dependency-edits-follow-lookups	package.json	[{"id":"npm-view","witnesses":[{"key":"npmView","value":null}],"total":1,"evidence":"success-unknown"},{"id":"context7","witnesses":[{"key":"context7","value":null}],"total":1,"evidence":"success-unknown"}]
+```
+
 <a id="change-it"></a>
 ## 바꿔 쓰기
 
@@ -307,6 +319,13 @@ pdks explain
 
 <a id="limits"></a>
 ## 한계
+
+호스트가 이전 호출의 성공 여부를 기록하지 않았고 그 호출을 성공으로 세면 항목을 충족하는 경우,
+이유에
+`an earlier call has no success record from this host; counted as successful, it would satisfy this entry`를
+덧붙이고 기록 행의 각 객체에 `"evidence":"success-unknown"`을 붙입니다. 판정은 여전히 `advised`이며
+차단 강제 수준에서는 `blocked`입니다. `succeeded: false`는 성공으로 세지 않습니다. 관련 없는 호출만
+성공 여부가 없거나 필요한 호출이 없으면 설명이 붙지 않습니다.
 
 이전 호출은 전달하지만 성공 여부를 기록하지 않는 호스트에서는 두 조회가 모두 걸러져 범위 안의 모든
 편집이 `advised`를 기록합니다. `npmView`는 `action: "shell"`인 호출만 남기고 셸이 아닌 도구나 알 수

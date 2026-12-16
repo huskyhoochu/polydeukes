@@ -76,7 +76,7 @@
   "expect": {
     "exit": 0,
     "stderr": [
-      "discipline 'few-test-runs-per-edit' broken on -: more than three test runs since the last edit — why: several test runs without an edit between them repeat the same check; read the first failure.",
+      "discipline 'few-test-runs-per-edit' broken on -: more than three test runs since the last edit — an earlier call has no success record from this host; counted as successful, it would satisfy this entry — why: several test runs without an edit between them repeat the same check; read the first failure.",
       "covenant advisory: 1 verdict(s) recorded as advised, not blocked"
     ],
     "rows": [
@@ -84,7 +84,7 @@
         "advised",
         "few-test-runs-per-edit",
         "-",
-        "[{\"id\":\"few-runs\",\"witnesses\":[{\"key\":\"4\",\"value\":\"pnpm test\"}],\"total\":1}]"
+        "[{\"id\":\"few-runs\",\"witnesses\":[{\"key\":\"4\",\"value\":\"pnpm test\"}],\"total\":1,\"evidence\":\"success-unknown\"}]"
       ]
     ]
   }

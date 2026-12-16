@@ -216,6 +216,10 @@ token. In sessions with human evidence, a person can use it to allow a call bloc
 path or by a discipline with `enforce: block`. This example stays `advised` even when the valve is
 open.
 
+Each object in a session break row may also carry the optional `evidence` key, whose only value is
+`success-unknown`. It means the host did not record success for an earlier call that, counted as
+successful, would satisfy the entry. The verdict and exit code stay unchanged.
+
 The repaired change has a `passed` row for this discipline. The out-of-scope change has only a
 general `covenant-check` row; it does not demonstrate that this discipline passed.
 

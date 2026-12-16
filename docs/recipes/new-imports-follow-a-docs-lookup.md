@@ -339,10 +339,9 @@ discipline 'new-imports-follow-a-docs-lookup' broken on src/db/schema.ts: import
 discipline 'new-imports-follow-a-docs-lookup' broken on src/db/types.ts: imports drizzle-orm for the first time in this file with no successful context7 lookup for it earlier in the session — why: A package imported into a file for the first time is read from its current documentation, not recalled from training data.
 ```
 
-For `src/db/client.ts`, a failed lookup, a lookup without `succeeded`, a lookup for `zod`, a resolve
-using `Drizzle ORM`, a server name lacking `context7`, and the legacy `get-library-docs` call each
-produce the first run's `advised` diagnostic and exit 0. Creating the file with the same package
-import also advises.
+For `src/db/client.ts`, a failed lookup, a lookup for `zod`, a resolve using `Drizzle ORM`, a server
+name lacking `context7`, and the legacy `get-library-docs` call each produce the first run's
+`advised` diagnostic and exit 0. Creating the file with the same package import also advises.
 
 A successful `resolve-library-id` with `libraryName: "drizzle-orm"` alone, or a successful
 `query-docs` with `libraryId: "/drizzle-team/drizzle-orm"` alone, records `passed` and exits 0
@@ -437,6 +436,18 @@ Exit code: 0. The session entry line:
 Connect an adapter, perform a real context7 lookup, then add a new package import. Confirm this
 entry's row in `.polydeukes/roi.log`. See [Connect the surfaces](../how-to/connect-surfaces.md).
 
+When the matching earlier calls lack `succeeded`, the stderr and recorded fields (after the
+timestamp) are below. The verdict is `advised`, exit 0.
+
+```text
+discipline 'new-imports-follow-a-docs-lookup' broken on src/db/client.ts: imports drizzle-orm for the first time in this file with no successful context7 lookup for it earlier in the session — an earlier call has no success record from this host; counted as successful, it would satisfy this entry — why: A package imported into a file for the first time is read from its current documentation, not recalled from training data.
+covenant advisory: 1 verdict(s) recorded as advised, not blocked
+```
+
+```text
+advised	new-imports-follow-a-docs-lookup	src/db/client.ts	[{"id":"lookup-precedes-import","witnesses":[{"key":"drizzle-orm","value":"import { drizzle } from \"drizzle-orm\";"}],"total":1,"evidence":"success-unknown"}]
+```
+
 <a id="change-it"></a>
 ## Change it
 
@@ -457,6 +468,13 @@ and non-matching inputs after changes.
 
 <a id="limits"></a>
 ## Limits
+
+When the host did not record success for an earlier call and counting it as successful would satisfy
+the entry, the reason adds
+`an earlier call has no success record from this host; counted as successful, it would satisfy this entry`
+and each row object carries `"evidence":"success-unknown"`. The verdict remains `advised`, or
+`blocked` under block enforcement. Calls with `succeeded: false` are not counted as successful. An
+unrelated call without success, or a missing required call, gets no such note.
 
 The package comparison is per file, using sets of package names. Importing another symbol or subpath
 of a package already present in `pre` requires no new lookup. A lookup for `drizzle-orm` covers

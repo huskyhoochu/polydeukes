@@ -288,7 +288,7 @@ advisory summary as the first run, and exits 0:
 - Successful `Read` (`action: "read"`) calls with `paths` containing `design/other.md`,
   `xdesign/architecture.md`, or `design/architecture.md.bak`.
 - `Read` of `design/architecture.md` or `Bash` with `cat design/architecture.md` when `succeeded` is
-  `false` or absent.
+  `false`.
 - A successful `Edit` (`action: "edit"`) of `design/architecture.md` — or any call without
   `action: "shell"` or `action: "read"` — as the only earlier call.
 
@@ -386,6 +386,20 @@ See the [Claude Code adapter](../reference/packages/adapter-claude-code.md),
 [Codex adapter](../reference/packages/adapter-codex.md), and
 [connect-surfaces guide](../how-to/connect-surfaces.md).
 
+Removing `succeeded` from the matching earlier calls in the valid input produces this stderr and
+records `advised`, exit 0.
+
+```text
+discipline 'document-read-before-edit' broken on src/example.ts: no successful read of the selected design document precedes this edit — an earlier call has no success record from this host; counted as successful, it would satisfy this entry — why: reading the design document before editing the selected paths makes the recorded constraints available during the change.
+covenant advisory: 1 verdict(s) recorded as advised, not blocked
+```
+
+The recorded fields after the timestamp are:
+
+```text
+advised	document-read-before-edit	src/example.ts	[{"id":"read-first","witnesses":[{"key":"reads","value":null}],"total":1,"evidence":"success-unknown"}]
+```
+
 <a id="change-it"></a>
 ## Change it
 
@@ -417,6 +431,13 @@ non-matching inputs for the new patterns.
 
 <a id="limits"></a>
 ## Limits
+
+When the host did not record success for an earlier call and counting it as successful would satisfy
+the entry, the reason adds
+`an earlier call has no success record from this host; counted as successful, it would satisfy this entry`.
+Each object in the row carries `"evidence":"success-unknown"`. The verdict remains `advised`, or
+`blocked` under block enforcement. Calls with `succeeded: false` are not counted as successful. An
+unrelated call without success, or a missing required call, gets no such note.
 
 One successful read satisfies every later edit in scope by the same agent for the rest of its
 session. The successful `Read` of `design/architecture.md` followed by edits of `src/a.ts` and

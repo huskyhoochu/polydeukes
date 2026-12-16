@@ -292,6 +292,18 @@ Exit code: 0. The session entry line:
 Connect an adapter, perform an edit in scope, and confirm this entry's row in `.polydeukes/roi.log`.
 See [Connect the surfaces](../how-to/connect-surfaces.md).
 
+When the matching earlier calls lack `succeeded`, the stderr and recorded fields (after the
+timestamp) are below. The verdict is `advised`, exit 0.
+
+```text
+discipline 'dependency-edits-follow-lookups' broken on package.json: no successful npm view precedes this manifest edit — an earlier call has no success record from this host; counted as successful, it would satisfy this entry — why: A dependency version is measured before it is written (training knowledge is not evidence of what npm resolves today), and the API a dependency exposes is read from its docs, not recalled.
+covenant advisory: 1 verdict(s) recorded as advised, not blocked
+```
+
+```text
+advised	dependency-edits-follow-lookups	package.json	[{"id":"npm-view","witnesses":[{"key":"npmView","value":null}],"total":1,"evidence":"success-unknown"},{"id":"context7","witnesses":[{"key":"context7","value":null}],"total":1,"evidence":"success-unknown"}]
+```
+
 <a id="change-it"></a>
 ## Change it
 
@@ -310,6 +322,13 @@ Delete the entry to remove the discipline. Run `pdks explain` and check both inp
 
 <a id="limits"></a>
 ## Limits
+
+When the host did not record success for an earlier call and counting it as successful would satisfy
+the entry, the reason adds
+`an earlier call has no success record from this host; counted as successful, it would satisfy this entry`
+and each row object carries `"evidence":"success-unknown"`. The verdict remains `advised`, or
+`blocked` under block enforcement. Calls with `succeeded: false` are not counted as successful. An
+unrelated call without success, or a missing required call, gets no such note.
 
 With a host that supplies earlier calls without recording their success, both lookups are filtered
 out and every edit in scope records `advised`. `npmView` keeps only calls with `action: "shell"` and

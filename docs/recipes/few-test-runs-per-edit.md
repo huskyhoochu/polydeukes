@@ -397,6 +397,17 @@ command and confirm this entry's row in `.polydeukes/roi.log`. See
 [Connect the
 surfaces](../how-to/connect-surfaces.md).
 
+For three tests, an `Edit` without `succeeded`, then a fourth test, the verdict is `advised`, exit 0.
+
+```text
+discipline 'few-test-runs-per-edit' broken on -: more than three test runs since the last edit — an earlier call has no success record from this host; counted as successful, it would satisfy this entry — why: several test runs without an edit between them repeat the same check; read the first failure.
+covenant advisory: 1 verdict(s) recorded as advised, not blocked
+```
+
+```text
+advised	few-test-runs-per-edit	-	[{"id":"few-runs","witnesses":[{"key":"4","value":"pnpm test"}],"total":1,"evidence":"success-unknown"}]
+```
+
 <a id="change-it"></a>
 ## Change it
 
@@ -427,6 +438,13 @@ that flag, it exits 0 and records `advised`. Delete the entry to remove the disc
 
 <a id="limits"></a>
 ## Limits
+
+When the host did not record success for an earlier call and counting it as successful would satisfy
+the entry, the reason adds
+`an earlier call has no success record from this host; counted as successful, it would satisfy this entry`
+and each row object carries `"evidence":"success-unknown"`. The verdict remains `advised`, or
+`blocked` under block enforcement. Calls with `succeeded: false` are not counted as successful. An
+unrelated call without success, or a missing required call, gets no such note.
 
 With current command `pnpm test`, omitting `session` records `skipped` with `supply-pass`; an empty
 `session.toolCalls` records `passed` for this entry. Neither prints anything; both exit 0.

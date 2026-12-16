@@ -235,8 +235,52 @@ fn bounded(witness: &Witness) -> Value {
     Value::Object(row)
 }
 
+/// Appended to the reason when counting unrecorded successes would satisfy the entry.
+const SUCCESS_UNKNOWN: &str = " — an earlier call has no success record from this host; counted as successful, it would satisfy this entry";
+
+/// The world with `succeeded: true` on every transcript call that has no `succeeded` key, or
+/// `None` when there is no such call.
+fn with_unknown_successes(declaration: &Declaration, world: &World) -> Option<World> {
+    let transcripts = || {
+        declaration
+            .sources
+            .iter()
+            .filter(|(_, binding)| matches!(binding, Binding::Transcript))
+            .map(|(name, _)| name)
+    };
+    let unrecorded = |call: &Value| {
+        call.as_object()
+            .is_some_and(|c| !c.contains_key("succeeded"))
+    };
+    // Most breaks carry no such call; the world is copied only when one does.
+    let any_unrecorded = transcripts().any(|name| {
+        world
+            .get(name)
+            .and_then(|snapshot| snapshot.get("toolCalls"))
+            .and_then(Value::as_array)
+            .is_some_and(|calls| calls.iter().any(unrecorded))
+    });
+    if !any_unrecorded {
+        return None;
+    }
+    let mut filled = world.clone();
+    for name in transcripts() {
+        let Some(calls) = filled
+            .get_mut(name)
+            .and_then(|snapshot| snapshot.get_mut("toolCalls"))
+            .and_then(Value::as_array_mut)
+        else {
+            continue;
+        };
+        for call in calls.iter_mut().filter_map(Value::as_object_mut) {
+            call.entry("succeeded").or_insert(Value::Bool(true));
+        }
+    }
+    Some(filled)
+}
+
 /// The row's fifth field: each break's id, its first witnesses, and the true total.
-fn serialize_breaks(breaks: &[Break]) -> String {
+fn serialize_breaks(breaks: &[Break], success_unknown: bool) -> String {
     let rows: Vec<Value> = breaks
         .iter()
         .map(|entry| {
@@ -250,6 +294,9 @@ fn serialize_breaks(breaks: &[Break]) -> String {
             row.insert("id".to_string(), Value::String(entry.id.clone()));
             row.insert("witnesses".to_string(), Value::Array(witnesses));
             row.insert("total".to_string(), Value::from(entry.witnesses.len()));
+            if success_unknown {
+                row.insert("evidence".to_string(), Value::from("success-unknown"));
+            }
             Value::Object(row)
         })
         .collect();
@@ -280,12 +327,23 @@ pub fn judge(
         )),
         Verdict::Broken(breaks) => {
             let message = breaks.first().map_or("", |first| first.message.as_str());
+            let success_unknown =
+                with_unknown_successes(declaration, &world).is_some_and(|filled| {
+                    matches!(
+                        declare::judge(declaration, &filled),
+                        Verdict::Pass | Verdict::SupplyPass
+                    )
+                });
+            let note = if success_unknown { SUCCESS_UNKNOWN } else { "" };
             Judgment::Declared {
                 reason: with_why(
-                    format!("discipline '{}' broken on {path}: {message}", entry.id),
+                    format!(
+                        "discipline '{}' broken on {path}: {message}{note}",
+                        entry.id
+                    ),
                     entry.why.as_deref(),
                 ),
-                witnesses: serialize_breaks(&breaks),
+                witnesses: serialize_breaks(&breaks, success_unknown),
                 opens: !(unattended && declaration.witness_reads_user_texts())
                     && declare::witness_opens(declaration, &world),
             }

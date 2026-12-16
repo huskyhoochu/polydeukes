@@ -48,7 +48,7 @@
   "expect": {
     "exit": 0,
     "stderr": [
-      "discipline 'dependency-edits-follow-lookups' broken on package.json: no successful npm view precedes this manifest edit",
+      "discipline 'dependency-edits-follow-lookups' broken on package.json: no successful npm view precedes this manifest edit — an earlier call has no success record from this host; counted as successful, it would satisfy this entry — why: A dependency version is measured before it is written (training knowledge is not evidence of what npm resolves today), and the API a dependency exposes is read from its docs, not recalled.",
       "covenant advisory: 1 verdict(s) recorded as advised, not blocked"
     ],
     "rows": [
@@ -56,7 +56,7 @@
         "advised",
         "dependency-edits-follow-lookups",
         "package.json",
-        "[{\"id\":\"npm-view\",\"witnesses\":[{\"key\":\"npmView\",\"value\":null}],\"total\":1},{\"id\":\"context7\",\"witnesses\":[{\"key\":\"context7\",\"value\":null}],\"total\":1}]"
+        "[{\"id\":\"npm-view\",\"witnesses\":[{\"key\":\"npmView\",\"value\":null}],\"total\":1,\"evidence\":\"success-unknown\"},{\"id\":\"context7\",\"witnesses\":[{\"key\":\"context7\",\"value\":null}],\"total\":1,\"evidence\":\"success-unknown\"}]"
       ]
     ]
   }

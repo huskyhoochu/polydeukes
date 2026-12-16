@@ -257,7 +257,7 @@ advisory summary as the first run, and exits 0:
 - A successful `Bash` (`action: "shell"`) call with `npm view`, with nothing after `view`.
 - A successful `Bash` (`action: "shell"`) call with `npm  view left-pad version`, with two spaces
   between `npm` and `view`.
-- `Bash` (`action: "shell"`) with `npm view example version` when `succeeded` is `false` or absent.
+- `Bash` (`action: "shell"`) with `npm view example version` when `succeeded` is `false`.
 - A successful `Task` call (or any non-`shell` or unknown tool without `action: "shell"`) carrying
   `args.command: "npm view example version"`.
 
@@ -352,6 +352,18 @@ See the [Claude Code adapter](../reference/packages/adapter-claude-code.md),
 [Codex adapter](../reference/packages/adapter-codex.md), and
 [connect-surfaces guide](../how-to/connect-surfaces.md).
 
+When the matching earlier calls lack `succeeded`, the stderr and recorded fields (after the
+timestamp) are below. The verdict is `advised`, exit 0.
+
+```text
+discipline 'manifest-needs-evidence' broken on package.json: no successful npm view precedes this manifest edit — an earlier call has no success record from this host; counted as successful, it would satisfy this entry — why: a dependency edit should follow a registry lookup rather than rely on remembered versions.
+covenant advisory: 1 verdict(s) recorded as advised, not blocked
+```
+
+```text
+advised	manifest-needs-evidence	package.json	[{"id":"npm-view","witnesses":[{"key":"npmView","value":null}],"total":1,"evidence":"success-unknown"}]
+```
+
 <a id="change-it"></a>
 ## Change it
 
@@ -375,6 +387,13 @@ non-matching inputs for the new patterns.
 
 <a id="limits"></a>
 ## Limits
+
+When the host did not record success for an earlier call and counting it as successful would satisfy
+the entry, the reason adds
+`an earlier call has no success record from this host; counted as successful, it would satisfy this entry`
+and each row object carries `"evidence":"success-unknown"`. The verdict remains `advised`, or
+`blocked` under block enforcement. Calls with `succeeded: false` are not counted as successful. An
+unrelated call without success, or a missing required call, gets no such note.
 
 This entry judges edits made with file tools. A package-manager command that rewrites the manifest
 is not judged by this entry: `npm install left-pad@1.3.0` and `pnpm add left-pad` each print

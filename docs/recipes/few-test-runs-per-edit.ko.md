@@ -395,6 +395,18 @@ pdks explain
 실행하고 `.polydeukes/roi.log`에서 이 항목의 행을 확인하세요.
 [표면 연결 안내](../how-to/connect-surfaces.ko.md)를 참고하세요.
 
+테스트 세 번 뒤의 `Edit`에 `succeeded`가 없고 넷째 테스트가 이어지는 경우입니다. 판정은 `advised`,
+종료 코드는 0입니다.
+
+```text
+discipline 'few-test-runs-per-edit' broken on -: more than three test runs since the last edit — an earlier call has no success record from this host; counted as successful, it would satisfy this entry — why: several test runs without an edit between them repeat the same check; read the first failure.
+covenant advisory: 1 verdict(s) recorded as advised, not blocked
+```
+
+```text
+advised	few-test-runs-per-edit	-	[{"id":"few-runs","witnesses":[{"key":"4","value":"pnpm test"}],"total":1,"evidence":"success-unknown"}]
+```
+
 <a id="change-it"></a>
 ## 수정하기
 
@@ -422,6 +434,13 @@ pdks explain
 
 <a id="limits"></a>
 ## 한계
+
+호스트가 이전 호출의 성공 여부를 기록하지 않았고 그 호출을 성공으로 세면 항목을 충족하는 경우,
+이유에
+`an earlier call has no success record from this host; counted as successful, it would satisfy this entry`를
+덧붙이고 기록 행의 각 객체에 `"evidence":"success-unknown"`을 붙입니다. 판정은 여전히 `advised`이며
+차단 강제 수준에서는 `blocked`입니다. `succeeded: false`는 성공으로 세지 않습니다. 관련 없는 호출만
+성공 여부가 없거나 필요한 호출이 없으면 설명이 붙지 않습니다.
 
 현재 명령이 `pnpm test`일 때 `session`이 없으면 `supply-pass` 사유로 `skipped`를 기록합니다.
 `session.toolCalls`가 비어 있으면 이 항목의 `passed`를 기록합니다. 둘 다 아무것도 출력하지 않고 종료

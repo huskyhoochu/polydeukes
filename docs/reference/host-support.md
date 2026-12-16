@@ -96,6 +96,7 @@ without the field
 <td>
 An entry that counts only successful earlier calls finds none for tools without the field and breaks
 on in-scope calls unless another eligible tool supplies <code>succeeded: true</code>.
+When counting the call without a success record as successful would satisfy it, the reason adds <code>an earlier call has no success record from this host; counted as successful, it would satisfy this entry</code> and each object in the row carries <code>"evidence":"success-unknown"</code>.
 </td>
 </tr>
 <tr>
@@ -121,6 +122,7 @@ have not been measured in session evidence)
 An entry filtering an unsupplied action sees an empty list for that action: <code>precedent</code>
 breaks (advising or blocking depending on <code>enforce</code>) unless another path such as
 <code>shell</code> satisfies it, and <code>scoped-valve</code> finds no boundary calls.
+An unsupplied action gets no such note because it is indistinguishable from a missing call.
 </td>
 </tr>
 <tr>

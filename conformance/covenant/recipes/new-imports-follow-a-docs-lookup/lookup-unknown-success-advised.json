@@ -43,7 +43,7 @@
   "expect": {
     "exit": 0,
     "stderr": [
-      "discipline 'new-imports-follow-a-docs-lookup' broken on src/db/client.ts: imports drizzle-orm for the first time in this file with no successful context7 lookup for it earlier in the session",
+      "discipline 'new-imports-follow-a-docs-lookup' broken on src/db/client.ts: imports drizzle-orm for the first time in this file with no successful context7 lookup for it earlier in the session — an earlier call has no success record from this host; counted as successful, it would satisfy this entry — why: A package imported into a file for the first time is read from its current documentation, not recalled from training data.",
       "covenant advisory: 1 verdict(s) recorded as advised, not blocked"
     ],
     "rows": [
@@ -51,7 +51,7 @@
         "advised",
         "new-imports-follow-a-docs-lookup",
         "src/db/client.ts",
-        "[{\"id\":\"lookup-precedes-import\",\"witnesses\":[{\"key\":\"drizzle-orm\",\"value\":\"import { drizzle } from \\\"drizzle-orm\\\";\"}],\"total\":1}]"
+        "[{\"id\":\"lookup-precedes-import\",\"witnesses\":[{\"key\":\"drizzle-orm\",\"value\":\"import { drizzle } from \\\"drizzle-orm\\\";\"}],\"total\":1,\"evidence\":\"success-unknown\"}]"
       ]
     ]
   }

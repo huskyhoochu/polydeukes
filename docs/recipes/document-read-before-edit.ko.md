@@ -283,8 +283,8 @@ pdks covenant check --enforce block < valid.json
   `Bash`(`action: "shell"`) 호출입니다.
 - `paths`에 `design/other.md`, `xdesign/architecture.md` 또는 `design/architecture.md.bak`가 담긴
   성공한 `Read`(`action: "read"`) 호출입니다.
-- `succeeded`가 `false`이거나 없는 `design/architecture.md`의 `Read` 호출 또는
-  `cat design/architecture.md`의 `Bash` 호출입니다.
+- `succeeded`가 `false`인 `design/architecture.md`의 `Read` 호출 또는 `cat design/architecture.md`의
+  `Bash` 호출입니다.
 - 유일한 이전 호출이 `design/architecture.md`를 수정한 성공한 `Edit`(`action: "edit"`) 호출이거나
   `action: "shell"` · `action: "read"`가 없는 호출인 경우입니다.
 
@@ -383,6 +383,18 @@ pdks explain
 [Codex 어댑터](../reference/packages/adapter-codex.ko.md),
 [표면 연결 안내](../how-to/connect-surfaces.ko.md)를 참고하세요.
 
+일치하는 이전 호출에 `succeeded`가 없으면 다음 표준 오류와 기록 필드(타임스탬프 제외)를 남깁니다.
+판정은 `advised`, 종료 코드는 0입니다.
+
+```text
+discipline 'document-read-before-edit' broken on src/example.ts: no successful read of the selected design document precedes this edit — an earlier call has no success record from this host; counted as successful, it would satisfy this entry — why: reading the design document before editing the selected paths makes the recorded constraints available during the change.
+covenant advisory: 1 verdict(s) recorded as advised, not blocked
+```
+
+```text
+advised	document-read-before-edit	src/example.ts	[{"id":"read-first","witnesses":[{"key":"reads","value":null}],"total":1,"evidence":"success-unknown"}]
+```
+
 <a id="change-it"></a>
 ## 수정하기
 
@@ -412,6 +424,13 @@ pdks explain
 
 <a id="limits"></a>
 ## 한계
+
+호스트가 이전 호출의 성공 여부를 기록하지 않았고 그 호출을 성공으로 세면 항목을 충족하는 경우,
+이유에
+`an earlier call has no success record from this host; counted as successful, it would satisfy this entry`를
+덧붙이고 기록 행의 각 객체에 `"evidence":"success-unknown"`을 붙입니다. 판정은 여전히 `advised`이며
+차단 강제 수준에서는 `blocked`입니다. `succeeded: false`는 성공으로 세지 않습니다. 관련 없는 호출만
+성공 여부가 없거나 필요한 호출이 없으면 설명이 붙지 않습니다.
 
 성공한 읽기 하나가 같은 에이전트의 세션이 끝날 때까지 범위 안의 모든 후속 편집을 충족합니다. 성공한
 `Read`로 `design/architecture.md`를 읽고 `src/a.ts`와 `src/b.ts`를 수정하면 둘 다 판정을 받고
