@@ -22,16 +22,27 @@ input: call IR (one call, stdin) · disciplines 12 · sessionDisciplines 16 · d
   declare  knowledge-reads-go-through-memory  forbidden-command · change · empty reads-through-memory · scope command · include 0 · exclude 0 · sources 0 · valve — · why ✓ · unattended: judge
   declare  output-is-read-whole               forbidden-command · change · empty not-truncated · scope command · include 0 · exclude 0 · sources 0 · valve — · why ✓ · unattended: judge
   declare  manifest-needs-evidence            precedent · history · nonEmpty npm-view, context7 · scope target.path · include 1 · exclude 0 · sources 1 (transcript 1) · valve — · why ✓ · unattended: judge
+    hosts: claude-code@2.1.325: supported · codex@0.172.0: partial (call-success: apply_patch only, Bash omits succeeded) · antigravity@1.6.2: unsupported (tool names not supplied: Bash)
   declare  covenant-needs-knowledge-read      precedent · history · nonEmpty read-first · scope target.path · include 1 · exclude 0 · sources 1 (transcript 1) · valve — · why ✓ · unattended: judge
+    hosts: claude-code@2.1.325: supported · codex@0.172.0: unsupported (tool names not supplied: Read; call-success: apply_patch only, Bash omits succeeded) · antigravity@1.6.2: unsupported (tool names not supplied: Bash; tool names not supplied: Read)
   declare  core-needs-knowledge-read          precedent · history · nonEmpty read-first · scope target.path · include 1 · exclude 0 · sources 1 (transcript 1) · valve — · why ✓ · unattended: judge
+    hosts: claude-code@2.1.325: supported · codex@0.172.0: unsupported (tool names not supplied: Read; call-success: apply_patch only, Bash omits succeeded) · antigravity@1.6.2: unsupported (tool names not supplied: Bash; tool names not supplied: Read)
   declare  adapter-needs-knowledge-read       precedent · history · nonEmpty read-first · scope target.path · include 1 · exclude 0 · sources 1 (transcript 1) · valve — · why ✓ · unattended: judge
+    hosts: claude-code@2.1.325: supported · codex@0.172.0: unsupported (tool names not supplied: Read; call-success: apply_patch only, Bash omits succeeded) · antigravity@1.6.2: unsupported (tool names not supplied: Bash; tool names not supplied: Read)
   declare  prd-needs-its-method-read          precedent · history · nonEmpty read-first · scope target.path · include 1 · exclude 0 · sources 1 (transcript 1) · valve — · why ✓ · unattended: judge
+    hosts: claude-code@2.1.325: supported · codex@0.172.0: unsupported (tool names not supplied: Read; call-success: apply_patch only, Bash omits succeeded) · antigravity@1.6.2: unsupported (tool names not supplied: Bash; tool names not supplied: Read)
   declare  workflow-read-before-dispatch      precedent · history · nonEmpty read-first · scope command · include 1 · exclude 0 · sources 1 (transcript 1) · valve — · why ✓ · unattended: judge
+    hosts: claude-code@2.1.325: supported · codex@0.172.0: unsupported (tool names not supplied: Read; call-success: apply_patch only, Bash omits succeeded) · antigravity@1.6.2: unsupported (tool names not supplied: Bash; tool names not supplied: Read)
   declare  tests-before-implementation        phase-order · history · ordered writer-first · scope every world · include 0 · exclude 0 · sources 1 (transcript 1) · valve — · why ✓ · unattended: judge
+    hosts: claude-code@2.1.325: supported · codex@0.172.0: unsupported (action:spawn not supplied; tool names not supplied: Agent, Task; call-success: apply_patch only, Bash omits succeeded) · antigravity@1.6.2: unsupported (tool names not supplied: Agent, Task)
   declare  merge-is-the-users-call            turn-locality · history · nonEmpty fresh-instruction · scope command · include 1 · exclude 0 · sources 1 (transcript 1) · valve — · why ✓ · unattended: skip
+    hosts: claude-code@2.1.325: supported · codex@0.172.0: unsupported (human-evidence not supplied) · antigravity@1.6.2: supported
   declare  branches-come-from-a-ticket        stated-ground · history · nonEmpty ticket-named · scope command · include 1 · exclude 0 · sources 1 (transcript 1) · valve — · why ✓ · unattended: skip
+    hosts: claude-code@2.1.325: supported · codex@0.172.0: unsupported (human-evidence not supplied) · antigravity@1.6.2: supported
   declare  tests-are-the-writers              producer-owned · actor · empty not-the-implementer · scope target.path · include 1 · exclude 0 · sources 0 · valve — · why ✓ · unattended: judge
+    hosts: claude-code@2.1.325: supported · codex@0.172.0: unsupported (actor not supplied) · antigravity@1.6.2: unsupported (actor not supplied)
   declare  commits-come-from-the-main-session actor-scope · actor · empty main-session-only · scope command · include 1 · exclude 0 · sources 0 · valve — · why ✓ · unattended: judge
+    hosts: claude-code@2.1.325: supported · codex@0.172.0: unsupported (actor not supplied) · antigravity@1.6.2: unsupported (actor not supplied)
   skip     shell-unjudgeable                  a shell command whose write target this layer cannot determine
   draft    verbs-take-one-spec                unpromoted — no judgment
 

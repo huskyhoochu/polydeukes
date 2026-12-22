@@ -11,6 +11,7 @@ use crate::core::config::{Entry, Level, Surface};
 use crate::core::declaration::{ALL_AXES, ALL_RELATIONS, Binding};
 use crate::covenant::discipline::unobserved_on;
 use crate::covenant::dispatch::{Judge, Registration};
+use crate::host_support::format_hosts_line;
 use crate::load_config::{discover_config_path, parse_config_source};
 
 /// Names the session evidence path; the assembly needs a present value to build the
@@ -106,6 +107,7 @@ fn render_surface(
     surface: Surface,
     registrations: &[Registration],
     drafts: &[String],
+    hosts: &[String],
 ) -> String {
     let width = registrations
         .iter()
@@ -153,6 +155,11 @@ fn render_surface(
                     description.push_str(&unattended_suffix(entry));
                 }
                 lines.push(row("declare", label, width, &description));
+                if surface == Surface::Session
+                    && let Some(host_line) = format_hosts_line(&entry.declaration, hosts)
+                {
+                    lines.push(host_line);
+                }
             }
         }
     }
@@ -169,7 +176,7 @@ fn render_surface(
     all.join("\n")
 }
 
-pub fn explain(root: &Path) -> Result<String, String> {
+pub fn explain(root: &Path, hosts: &[String]) -> Result<String, String> {
     let config_path = discover_config_path(root)?;
     let source = fs::read(root.join(&config_path)).map_err(|error| error.to_string())?;
     let config = parse_config_source(root, &String::from_utf8_lossy(&source), &config_path)?;
@@ -203,12 +210,19 @@ pub fn explain(root: &Path) -> Result<String, String> {
     );
     Ok(format!(
         "pdks explain — {config_path}\n\n{}\n\n{}\n",
-        render_surface(&session_header, Surface::Session, &session, &config.drafts),
+        render_surface(
+            &session_header,
+            Surface::Session,
+            &session,
+            &config.drafts,
+            hosts
+        ),
         render_surface(
             &change_set_header,
             Surface::ChangeSet,
             &change_set,
-            &config.drafts
+            &config.drafts,
+            &[]
         )
     ))
 }

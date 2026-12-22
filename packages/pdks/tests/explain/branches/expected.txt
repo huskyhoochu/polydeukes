@@ -9,8 +9,11 @@ input: call IR (one call, stdin) · disciplines 4 · sessionDisciplines 5 · dis
   declare  blocking-entry      naming · change · empty placed · scope target.path · include 1 · exclude 0 · sources 0 · valve — · why ✓ · enforce: block · unattended: judge
   skip     docs-stay-bilingual reads changes — judged on the change-set surface
   declare  asks-before-deploy  stated-ground · history · nonEmpty has-ask · scope command · include 1 · exclude 0 · sources 1 (transcript 1) · valve — · why — · unattended: skip
+    hosts: claude-code@2.1.325: supported · codex@0.172.0: unsupported (human-evidence not supplied) · antigravity@1.6.2: supported
   declare  read-before-deploy  scoped-valve · history · nonEmpty read-first · scope command · include 1 · exclude 0 · sources 1 (transcript 1) · valve ✓ · why — · unattended: judge · unattended: valve closed
+    hosts: claude-code@2.1.325: supported · codex@0.172.0: unsupported (human-evidence not supplied; tool names not supplied: Read) · antigravity@1.6.2: unsupported (tool names not supplied: Read)
   declare  ask-then-valve      scoped-valve · history · nonEmpty has-ask · scope command · include 1 · exclude 0 · sources 1 (transcript 1) · valve ✓ · why — · unattended: skip · unattended: valve closed
+    hosts: claude-code@2.1.325: supported · codex@0.172.0: unsupported (human-evidence not supplied) · antigravity@1.6.2: supported
   declare  said-by-select      stated-ground · history · nonEmpty has-said · scope command · include 1 · exclude 0 · sources 1 (transcript 1) · valve — · why — · unattended: judge
   declare  writer-is-known     controlled-vocabulary · change,world · subset listed · scope target.path · include 1 · exclude 0 · sources 1 (sidecar 1) · valve — · why ✓ · unattended: judge
   skip     shell-unjudgeable   a shell command whose write target this layer cannot determine

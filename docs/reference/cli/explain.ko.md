@@ -9,10 +9,13 @@
 ## 구문
 
 ```sh
-pdks explain
+pdks explain [--host <host>@<version>]
 ```
 
-추가 인자는 허용하지 않습니다. 작업 디렉터리의 설정을 읽고, 두 표면을 조립한 뒤 결과를 출력합니다.
+플래그 없이 실행하면 작업 디렉터리의 설정을 읽고 두 표면을 조립한 뒤, 호스트 증거를 요구하는 세션
+규율의 실측 호스트 지원 범위를 함께 출력합니다. 특정 호스트 버전을 대조하려면
+`--host <host>@<version>`을 한 번 이상 지정합니다. 실측 표에 없는 호스트나 버전은 호스트 이름만으로
+추정하지 않고 `unverified`로 표시합니다. 그 밖의 인자는 허용하지 않습니다.
 
 <a id="explain-what-it-shows"></a>
 ## 무엇을 보여 주는가
@@ -86,6 +89,13 @@ input: --diff (change set, stdin) · disciplines 0 · disciplines: advise unless
 `userMessages`를 읽으면 `judge`로 표시하고, 무인 호출에서는 빈 메시지 목록으로 판정합니다. 증인
 블록에 `userTexts` 단계가 있으면 행 끝에 ` · unattended: valve closed`도 붙습니다. 무인 호출에서는
 그 규율의 증인 밸브가 열리지 않습니다.
+
+세션 규율이 호스트별 증거(`succeeded` 필터, `read`·`spawn` 액션, `actor`, `userTexts`)를 요구하면
+`declare` 행 바로 아래에 들여쓴 `hosts:` 줄을 출력해 실측 버전(`claude-code@2.1.325`,
+`codex@0.172.0`, `antigravity@1.6.2`) 기준으로 `supported` · `partial (<사유>)` ·
+`unsupported (<사유>)`를 표시합니다. `--host <spec>`을 지정하면 해당 `<host>@<version>`만 대조하며
+미측정 호스트나 버전은 `unverified (no measurement for <spec>)`로 표시합니다. 각 셀의 실측 근거는
+[호스트 지원](../host-support.ko.md)을 참고하세요.
 
 <a id="explain-see-also"></a>
 ## 함께 보기

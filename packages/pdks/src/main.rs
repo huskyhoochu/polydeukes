@@ -8,6 +8,7 @@ mod diff;
 mod docs;
 mod explain;
 mod gain;
+mod host_support;
 mod init;
 mod load_config;
 mod staged;
@@ -23,7 +24,7 @@ use covenant::run_covenant::{Attendance, Enforce};
 
 const BUILTINS: [&str; 5] = ["explain", "init", "docs", "covenant", "gain"];
 
-const USAGE: &str = "usage: pdks covenant check [--diff | --input-failure] [--enforce advise|block] [--unattended] [--config-layer <path>] [--telemetry-path <path>] | pdks covenant validate --staged | pdks covenant compare (--staged | --worktree) [--cases <id> <cases.json>] | pdks covenant test <config> <id> <cases.json> | pdks explain | pdks init | pdks gain [--since <duration|timestamp>] [--json] | pdks --version | pdks docs [topic | search <query> | show <document-id>] | pdks <extension> [args...]";
+const USAGE: &str = "usage: pdks covenant check [--diff | --input-failure] [--enforce advise|block] [--unattended] [--config-layer <path>] [--telemetry-path <path>] | pdks covenant validate --staged | pdks covenant compare (--staged | --worktree) [--cases <id> <cases.json>] | pdks covenant test <config> <id> <cases.json> | pdks explain [--host <host>@<version>] | pdks init | pdks gain [--since <duration|timestamp>] [--json] | pdks --version | pdks docs [topic | search <query> | show <document-id>] | pdks <extension> [args...]";
 
 struct Flags {
     mode: Mode,
@@ -80,6 +81,34 @@ fn parse_check_flags(flags: &[String]) -> Option<Flags> {
         config_layer,
         telemetry_path,
     })
+}
+
+fn parse_explain_flags(flags: &[String]) -> Option<Vec<String>> {
+    let mut hosts = Vec::new();
+    let mut remaining = flags.iter();
+    while let Some(flag) = remaining.next() {
+        if flag == "--host" {
+            let spec = remaining.next()?;
+            if spec.is_empty() || spec.starts_with("--") {
+                return None;
+            }
+            hosts.push(spec.clone());
+        } else {
+            return None;
+        }
+    }
+    Some(hosts)
+}
+
+fn run_explain(rest: &[String]) -> ExitCode {
+    let Some(hosts) = parse_explain_flags(rest) else {
+        eprintln!("{USAGE}");
+        return ExitCode::from(2);
+    };
+    let report = env::current_dir()
+        .map_err(|error| error.to_string())
+        .and_then(|root| explain::explain(&root, &hosts));
+    emit("explain", report)
 }
 
 /// Write a finished report to stdout, or the failure to stderr, as the exit code.
@@ -168,17 +197,14 @@ fn main() -> ExitCode {
             let version = format!("pdks {}\n", env!("CARGO_PKG_VERSION"));
             return emit("--version", Ok(version));
         }
-        Some([command]) if command == "explain" || command == "init" => {
+        Some([command, rest @ ..]) if command == "explain" => {
+            return run_explain(rest);
+        }
+        Some([command]) if command == "init" => {
             let report = env::current_dir()
                 .map_err(|error| error.to_string())
-                .and_then(|root| {
-                    if command == "explain" {
-                        explain::explain(&root)
-                    } else {
-                        init::init(&root)
-                    }
-                });
-            return emit(command, report);
+                .and_then(|root| init::init(&root));
+            return emit("init", report);
         }
         Some([command, rest @ ..]) if command == "docs" => {
             return emit("docs", docs::run(rest));

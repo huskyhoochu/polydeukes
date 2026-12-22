@@ -10,11 +10,14 @@ a second opinion.
 ## Syntax
 
 ```sh
-pdks explain
+pdks explain [--host <host>@<version>]
 ```
 
-Any extra argument is invalid. The command reads the config at the working directory, assembles both
-surfaces, and prints the result.
+With no flags, the command reads the config at the working directory, assembles both surfaces, and
+prints the result along with measured host support for session declarations that require host
+evidence. Repeat `--host <host>@<version>` to check specific host versions; any host or version
+outside the measured table is reported as `unverified` rather than guessed from the host name. Any
+other argument is invalid.
 
 <a id="explain-what-it-shows"></a>
 ## What it shows
@@ -92,6 +95,14 @@ with `--unattended` (an SDK call with no human in it) does not judge that body. 
 judged over an empty message list in an unattended call. If the witness block contains a `userTexts`
 step, the row also ends with ` · unattended: valve closed`: that discipline's witness valve does not
 open in an unattended call.
+
+When a session declaration requires host-specific evidence (`succeeded` filters, `read` or `spawn`
+actions, `actor`, or `userTexts`), an indented `hosts:` line appears immediately below the `declare`
+row comparing the requirement against measured host versions (`claude-code@2.1.325`,
+`codex@0.172.0`, `antigravity@1.6.2`) as `supported`, `partial (<reason>)`, or
+`unsupported (<reason>)`. Passing `--host <spec>` checks only the requested `<host>@<version>`
+values and reports `unverified (no measurement for <spec>)` for any unmeasured host or version. See
+[Host support](../host-support.md) for the underlying measurements.
 
 <a id="explain-see-also"></a>
 ## See also

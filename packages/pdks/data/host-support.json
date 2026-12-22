@@ -1,0 +1,56 @@
+[
+  {
+    "host": "claude-code",
+    "version": "2.1.325",
+    "known_tools": ["Bash", "Read", "Edit", "MultiEdit", "Write", "NotebookEdit", "Agent", "Task"],
+    "capabilities": {
+      "call_success": { "status": "supported" },
+      "read_action": { "status": "supported" },
+      "spawn_action": { "status": "supported" },
+      "actor": { "status": "supported" },
+      "human_evidence": { "status": "supported" }
+    }
+  },
+  {
+    "host": "codex",
+    "version": "0.172.0",
+    "known_tools": ["Bash", "apply_patch"],
+    "capabilities": {
+      "call_success": {
+        "status": "partial",
+        "reason": "call-success: apply_patch only, Bash omits succeeded"
+      },
+      "read_action": {
+        "status": "unsupported",
+        "reason": "action:read not supplied"
+      },
+      "spawn_action": {
+        "status": "unsupported",
+        "reason": "action:spawn not supplied"
+      },
+      "actor": {
+        "status": "unsupported",
+        "reason": "actor not supplied"
+      },
+      "human_evidence": {
+        "status": "unsupported",
+        "reason": "human-evidence not supplied"
+      }
+    }
+  },
+  {
+    "host": "antigravity",
+    "version": "1.6.2",
+    "known_tools": ["run_command", "read_file", "edit_file", "write_file", "invoke_subagent"],
+    "capabilities": {
+      "call_success": { "status": "supported" },
+      "read_action": { "status": "supported" },
+      "spawn_action": { "status": "supported" },
+      "actor": {
+        "status": "unsupported",
+        "reason": "actor not supplied"
+      },
+      "human_evidence": { "status": "supported" }
+    }
+  }
+]
