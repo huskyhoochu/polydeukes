@@ -1,0 +1,266 @@
+//! `init`: register `pdks-antigravity` lifecycle hooks under `"polydeukes"` in
+//! `.agents/hooks.json` and add `.agents/hooks.json` to `protectedPaths`.
+
+use std::ffi::OsStr;
+use std::fs;
+use std::io::{ErrorKind, Write};
+use std::path::{Path, PathBuf};
+use std::process::{Command, ExitCode, Stdio};
+
+use serde_json::{Map, Value, json};
+
+use crate::paths::resolve;
+
+const PRE_MATCHER: &str = "write_file|edit_file|run_command";
+const POST_MATCHER: &str = "read_file|write_file|edit_file|run_command|invoke_subagent";
+const HOOKS_FILE: &str = ".agents/hooks.json";
+const SESSIONS_DIR: &str = ".polydeukes/antigravity-sessions";
+const HOOK_KEY: &str = "polydeukes";
+const CONFIG_NAMES: [&str; 3] = [
+    "polydeukes.config.yaml",
+    "polydeukes.config.yml",
+    "polydeukes.config.json",
+];
+const SELF_NAME: &str = "pdks-antigravity";
+
+pub fn run(argv0: Option<&OsStr>) -> ExitCode {
+    match init(argv0) {
+        Ok(lines) => {
+            let mut stdout = std::io::stdout().lock();
+            for line in lines {
+                writeln!(stdout, "{line}").ok();
+            }
+            ExitCode::SUCCESS
+        }
+        Err(message) => {
+            eprintln!("{message}");
+            ExitCode::from(2)
+        }
+    }
+}
+
+fn failure(message: &str) -> String {
+    format!("{SELF_NAME} init: {message}")
+}
+
+fn init(argv0: Option<&OsStr>) -> Result<Vec<String>, String> {
+    let dirs: Vec<PathBuf> = std::env::var_os("PATH")
+        .map(|path| {
+            std::env::split_paths(&path)
+                .filter(|dir| dir.is_absolute())
+                .collect()
+        })
+        .unwrap_or_default();
+    let pdks = find_on_path("pdks", &dirs)
+        .ok_or_else(|| failure("no pdks executable on PATH; install pdks first"))?;
+    let this = match argv0 {
+        Some(arg) if arg.to_string_lossy().contains('/') => resolve(Path::new(arg))?,
+        _ => find_on_path(SELF_NAME, &dirs)
+            .ok_or_else(|| failure(&format!("no {SELF_NAME} executable on PATH")))?,
+    };
+    let root = std::env::current_dir()
+        .map_err(|error| failure(&format!("cannot read the working directory: {error}")))?;
+
+    let (before, hooks) = plan_hooks(&root, &this, &pdks)?;
+    let mut lines = run_pdks_init(&pdks, &root)?;
+    lines.extend(protect_hooks_file(&root)?);
+    lines.push(write_hooks(&root, before.as_deref(), &hooks)?);
+    Ok(lines)
+}
+
+fn find_on_path(name: &str, dirs: &[PathBuf]) -> Option<PathBuf> {
+    dirs.iter()
+        .map(|dir| dir.join(name))
+        .find(|candidate| is_executable_file(candidate))
+}
+
+#[cfg(unix)]
+fn is_executable_file(path: &Path) -> bool {
+    use std::os::unix::fs::PermissionsExt;
+    fs::metadata(path).is_ok_and(|meta| meta.is_file() && meta.permissions().mode() & 0o111 != 0)
+}
+
+#[cfg(not(unix))]
+fn is_executable_file(path: &Path) -> bool {
+    fs::metadata(path).is_ok_and(|meta| meta.is_file())
+}
+
+fn quote(word: &str) -> String {
+    format!("'{}'", word.replace('\'', "'\"'\"'"))
+}
+
+fn handler(command: &str, timeout: u32) -> Value {
+    json!({ "type": "command", "command": command, "timeout": timeout })
+}
+
+fn plan_hooks(root: &Path, this: &Path, pdks: &Path) -> Result<(Option<String>, String), String> {
+    let before = match fs::read_to_string(root.join(HOOKS_FILE)) {
+        Ok(text) => Some(text),
+        Err(error) if error.kind() == ErrorKind::NotFound => None,
+        Err(error) => return Err(failure(&format!("cannot read {HOOKS_FILE}: {error}"))),
+    };
+    let existing = match &before {
+        None => Value::Object(Map::new()),
+        Some(text) => serde_json::from_str(text)
+            .map_err(|error| failure(&format!("{HOOKS_FILE} is not valid JSON: {error}")))?,
+    };
+    let Value::Object(mut file) = existing else {
+        return Err(failure(&format!("{HOOKS_FILE} must contain a JSON object")));
+    };
+    let command = [
+        &*this.to_string_lossy(),
+        "hook",
+        "--project-root",
+        &root.to_string_lossy(),
+        "--pdks",
+        &pdks.to_string_lossy(),
+    ]
+    .map(quote)
+    .join(" ");
+
+    let spec = json!({
+        "PreToolUse": [
+            { "matcher": PRE_MATCHER, "hooks": [handler(&command, 60)] }
+        ],
+        "PostToolUse": [
+            { "matcher": POST_MATCHER, "hooks": [handler(&command, 30)] }
+        ],
+        "PostInvocation": [
+            handler(&command, 15)
+        ],
+        "Stop": [
+            handler(&command, 5)
+        ]
+    });
+    file.insert(HOOK_KEY.to_owned(), spec);
+    let text = serde_json::to_string_pretty(&Value::Object(file))
+        .map_err(|error| failure(&error.to_string()))?;
+    Ok((before, format!("{text}\n")))
+}
+
+fn run_pdks_init(pdks: &Path, root: &Path) -> Result<Vec<String>, String> {
+    let output = Command::new(pdks)
+        .arg("init")
+        .current_dir(root)
+        .stdin(Stdio::null())
+        .output()
+        .map_err(|error| failure(&format!("cannot run {} init: {error}", pdks.display())))?;
+    if output.status.success() {
+        return Ok(String::from_utf8_lossy(&output.stdout)
+            .lines()
+            .filter(|line| !line.trim().is_empty())
+            .map(str::to_owned)
+            .collect());
+    }
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    Err(if stderr.trim().is_empty() {
+        failure(&format!("{} init failed", pdks.display()))
+    } else {
+        stderr.trim_end().to_owned()
+    })
+}
+
+fn protect_hooks_file(root: &Path) -> Result<Option<String>, String> {
+    let wanted = [HOOKS_FILE, SESSIONS_DIR];
+    let name = CONFIG_NAMES
+        .into_iter()
+        .find(|name| root.join(name).is_file())
+        .unwrap_or(CONFIG_NAMES[0]);
+    let by_hand = || {
+        failure(&format!(
+            "add {HOOKS_FILE} and {SESSIONS_DIR} to protectedPaths in {name}, then run init again"
+        ))
+    };
+    let path = root.join(name);
+    let text = fs::read_to_string(&path)
+        .map_err(|error| failure(&format!("cannot read {name}: {error}")))?;
+    let present = protected_paths(&text).ok_or_else(by_hand)?;
+    let missing: Vec<&str> = wanted
+        .into_iter()
+        .filter(|item| !present.iter().any(|existing| existing == item))
+        .collect();
+    if missing.is_empty() {
+        return Ok(None);
+    }
+    let edited = append_items(&text, &missing).ok_or_else(by_hand)?;
+    let confirmed = protected_paths(&edited).is_some_and(|items| {
+        wanted
+            .iter()
+            .all(|item| items.iter().any(|existing| existing == item))
+    });
+    if !confirmed {
+        return Err(by_hand());
+    }
+    fs::write(&path, edited).map_err(|error| failure(&format!("cannot write {name}: {error}")))?;
+    Ok(Some(format!("updated {name}")))
+}
+
+fn protected_paths(text: &str) -> Option<Vec<String>> {
+    let config: Value = serde_saphyr::from_str(text).ok()?;
+    match config.get("protectedPaths") {
+        None | Some(Value::Null) => Some(Vec::new()),
+        Some(Value::Array(items)) => items
+            .iter()
+            .map(|item| item.as_str().map(str::to_owned))
+            .collect(),
+        Some(_) => None,
+    }
+}
+
+fn append_items(text: &str, paths: &[&str]) -> Option<String> {
+    let mut lines: Vec<String> = text.split('\n').map(str::to_owned).collect();
+    let key = lines
+        .iter()
+        .position(|line| line.starts_with("protectedPaths:"))?;
+    let value = lines
+        .get(key)?
+        .strip_prefix("protectedPaths:")?
+        .trim()
+        .to_owned();
+    let (last, indent) = if value == "[]" {
+        "protectedPaths:".clone_into(lines.get_mut(key)?);
+        (key, "  ".to_owned())
+    } else if value.is_empty() {
+        let indent = item_indent(lines.get(key + 1)?)?.to_owned();
+        let items = lines
+            .iter()
+            .skip(key + 1)
+            .take_while(|line| item_indent(line) == Some(indent.as_str()))
+            .count();
+        (key + items, indent)
+    } else {
+        return None;
+    };
+    for (offset, path) in paths.iter().enumerate() {
+        lines.insert(last + 1 + offset, format!("{indent}- '{path}'"));
+    }
+    Some(lines.join("\n"))
+}
+
+fn item_indent(line: &str) -> Option<&str> {
+    let rest = line.trim_start();
+    rest.starts_with("- ")
+        .then(|| line.get(..line.len() - rest.len()))
+        .flatten()
+}
+
+fn write_hooks(root: &Path, before: Option<&str>, text: &str) -> Result<String, String> {
+    if before == Some(text) {
+        return Ok(format!("unchanged {HOOKS_FILE}"));
+    }
+    let path = root.join(HOOKS_FILE);
+    if let Some(parent) = path.parent() {
+        fs::create_dir_all(parent)
+            .map_err(|error| failure(&format!("cannot create {}: {error}", parent.display())))?;
+    }
+    fs::write(&path, text)
+        .map_err(|error| failure(&format!("cannot write {}: {error}", path.display())))?;
+    Ok(format!(
+        "{} {HOOKS_FILE}",
+        if before.is_none() {
+            "created"
+        } else {
+            "updated"
+        }
+    ))
+}

@@ -1,0 +1,14 @@
+{
+  "description": "Malformed JSON payload fails closed via exit 0 and decision deny.",
+  "tree": {
+    "polydeukes.config.yaml": "protectedPaths:\n  - '.agents/hooks.json'\n",
+    ".polydeukes/baseline.json": "{\"entries\":{}}\n"
+  },
+  "stdin": "{not valid json",
+  "expect": {
+    "exit": 0,
+    "stdout": "{\"decision\":\"deny\",\"reason\":\"covenant check failed closed: key must be a string at line 1 column 2\"}\n",
+    "stderr": ["covenant check failed closed:"],
+    "rows": [["blocked", "covenant-check", "-"]]
+  }
+}

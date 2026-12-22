@@ -1,0 +1,34 @@
+{
+  "description": "SURFACE-09 precedent YAML advises when no prior read of design/architecture.md exists.",
+  "tree": {
+    "polydeukes.config.yaml": "sessionDisciplines:\n  - id: \"document-read-before-edit\"\n    why: \"read design doc first\"\n    declare:\n      mechanism: \"precedent\"\n      scope: { source: \"target.path\", include: [\"^src/\"] }\n      sources: { session: { transcript: true } }\n      supply: { session: \"pass\" }\n      extract:\n        shellReads:\n          - { op: \"source\", of: \"session\" }\n          - { op: \"toolUses\", actions: [\"shell\"] }\n          - { op: \"filter\", when: [{ field: \"succeeded\", eq: true }] }\n          - { op: \"select\", path: \"command\" }\n          - { op: \"matches\", re: '(?:^|[;&|\\n]\\s*)cat\\s+(?:\\S*/)?design/architecture\\.md(?:[\\s;&|]|$)' }\n        fileReads:\n          - { op: \"source\", of: \"session\" }\n          - { op: \"toolUses\", actions: [\"read\"] }\n          - { op: \"filter\", when: [{ field: \"succeeded\", eq: true }] }\n          - { op: \"select\", path: \"paths\" }\n          - { op: \"matches\", re: '(?:^|/)design/architecture\\.md$' }\n        reads:\n          - { op: \"union\", of: [\"shellReads\", \"fileReads\"] }\n      relate:\n        - id: \"read-first\"\n          relation: { op: \"nonEmpty\", of: \"reads\" }\n          message: \"no successful read of design/architecture.md\"\n",
+    "src/example.ts": "export const x = 1;\n",
+    ".polydeukes/baseline.json": "{\"entries\":{}}\n"
+  },
+  "stdin": {
+    "hookEventName": "PreToolUse",
+    "conversationId": "conv-1",
+    "cwd": "@@ROOT@@",
+    "toolCall": {
+      "name": "edit_file",
+      "args": {
+        "Path": "@@ROOT@@/src/example.ts",
+        "Target": "x = 1",
+        "Replacement": "x = 2"
+      }
+    }
+  },
+  "expect": {
+    "exit": 0,
+    "stdout": "{}\n",
+    "stderr": ["discipline 'document-read-before-edit' broken on src/example.ts"],
+    "rows": [
+      [
+        "advised",
+        "document-read-before-edit",
+        "src/example.ts",
+        "[{\"id\":\"read-first\",\"witnesses\":[{\"key\":\"reads\",\"value\":null}],\"total\":1}]"
+      ]
+    ]
+  }
+}

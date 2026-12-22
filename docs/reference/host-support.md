@@ -13,6 +13,7 @@ This is the only page that says which host supplies which evidence. Other pages 
 <th>Capability</th>
 <th>Claude Code</th>
 <th>Codex</th>
+<th>Antigravity</th>
 <th>What an entry records without it</th>
 </tr>
 </thead>
@@ -27,6 +28,9 @@ Supported
 </td>
 <td>
 Supported: a file added with <code>apply_patch</code> was judged
+</td>
+<td>
+Supported: <code>write_file</code> and <code>edit_file</code> are judged with before/after content
 </td>
 <td>
 —
@@ -44,6 +48,9 @@ Not supplied: the host has no file tool that deletes; a deletion is a shell comm
 Supported: a <code>Delete File</code> patch was judged
 </td>
 <td>
+Not supplied: the host has no file tool that deletes; a deletion is a shell command
+</td>
+<td>
 A shell <code>rm &lt;path&gt;</code> leaves no row for an entry scoped to that path.
 </td>
 </tr>
@@ -59,6 +66,9 @@ Supported
 Supported
 </td>
 <td>
+Supported: <code>run_command</code> <code>CommandLine</code> is judged before execution
+</td>
+<td>
 —
 </td>
 </tr>
@@ -72,6 +82,9 @@ Supported
 </td>
 <td>
 Supported: three shell calls were recorded
+</td>
+<td>
+Supported: <code>PostToolUse</code> records calls in per-conversation evidence
 </td>
 <td>
 The entry is recorded <code>skipped</code> with <code>supply-pass</code>.
@@ -92,6 +105,11 @@ validation, two write — emitted no <code>PostToolUse</code>); <code>Bash</code
 <code>tool_response</code> carries only command output with no exit status, so successful
 <code>cat</code>/<code>true</code> and failing <code>exit 7</code>/<code>false</code> are recorded
 without the field
+</td>
+<td>
+Supported: <code>PostToolUse</code> supplies <code>error</code> (empty on success for file and
+subagent tools) and <code>run_command</code> supplies the <code>Command exited with code N.</code>
+result header
 </td>
 <td>
 An entry that counts only successful earlier calls finds none for tools without the field and breaks
@@ -119,6 +137,12 @@ Partial — <code>shell</code> (<code>Bash</code> → <code>command</code>) and 
 have not been measured in session evidence)
 </td>
 <td>
+Supported — <code>shell</code> (<code>run_command</code> → <code>command</code>),
+<code>read</code> (<code>read_file</code> → <code>paths</code>), <code>edit</code>
+(<code>edit_file</code> · <code>write_file</code> → <code>paths</code>), <code>spawn</code>
+(<code>invoke_subagent</code> → <code>role</code>); unknown tools omit <code>action</code>
+</td>
+<td>
 An entry filtering an unsupplied action sees an empty list for that action: <code>precedent</code>
 breaks (advising or blocking depending on <code>enforce</code>) unless another path such as
 <code>shell</code> satisfies it, and <code>scoped-valve</code> finds no boundary calls.
@@ -141,6 +165,11 @@ Measured: the main session's edit did not see the subagent's <code>cat</code>; a
 <code>cat</code> was in the history of its own edit.
 </td>
 <td>
+Per conversation (<code>conversationId</code>): each conversation records and reads its own
+evidence file across turns; <code>Stop</code> clears only pending advisories because it fires at
+turn end rather than conversation deletion.
+</td>
+<td>
 —
 </td>
 </tr>
@@ -151,6 +180,9 @@ Which agent makes the call (<code>actor.agentType</code>; <code>{}</code> for th
 </td>
 <td>
 Supported: a subagent's type name was recorded as the witness of an advised row
+</td>
+<td>
+Not supplied
 </td>
 <td>
 Not supplied
@@ -174,6 +206,11 @@ Not supplied: the token typed as the first line of a message in an interactive s
 open the valve; the protected edit stayed <code>blocked</code>
 </td>
 <td>
+Supported: <code>transcriptPath</code> records explicit human turns as
+<code>source: "USER_EXPLICIT"</code>, <code>type: "USER_INPUT"</code>; witness token opens a
+blocked call
+</td>
+<td>
 A blocked call stays blocked; run the command from your own terminal.
 </td>
 </tr>
@@ -191,6 +228,11 @@ permission checks stayed intact
 Not supplied: nine non-blocking <code>PreToolUse</code> and <code>PostToolUse</code> output
 shapes (<code>additionalContext</code>, <code>systemMessage</code>, <code>permissionDecision: "allow"</code>,
 plain stdout/stderr) all fired without reaching the model
+</td>
+<td>
+Supported: <code>PreToolUse</code> returns <code>{}</code> and queues the advisory;
+<code>PostInvocation</code> relays it via <code>injectSteps</code> system message without
+bypassing permission prompts
 </td>
 <td>
 The advisory is recorded in the configured <code>telemetry.logPath</code> (default
@@ -213,18 +255,18 @@ adapter has not yet been re-measured.
 
 The number after the basis is the host version that session ran.
 
-| Capability                                | Claude Code                            | Codex                                  |
-| ----------------------------------------- | -------------------------------------- | -------------------------------------- |
-| [file edits](#file-edits)                 | live session · 2.1.321                 | live session · 0.167.0                 |
-| [file deletions](#file-deletions)         | live session · 2.1.325                 | live session · 0.167.0                 |
-| [shell commands](#shell-commands)         | live session · 2.1.321                 | live session · 0.167.0                 |
-| [earlier calls](#earlier-calls)           | live session · 2.1.321                 | live session · 0.167.0                 |
-| [call success](#call-success)             | live session · 2.1.321                 | live session · 0.172.0                 |
-| [normalized actions](#normalized-actions) | fixture replay (live shapes · 2.1.325) | fixture replay (live shapes · 0.172.0) |
-| [history scope](#history-scope)           | live session · 2.1.325                 | live session · 0.167.2                 |
-| [actor](#actor)                           | live session · 2.1.325                 | live session · 0.167.2                 |
-| [human evidence](#human-evidence)         | live session · 2.1.325                 | live session · 0.167.2                 |
-| [advise delivery](#advise-delivery)       | live session · 2.1.332                 | live session · 0.172.0                 |
+| Capability                                | Claude Code                            | Codex                                  | Antigravity                |
+| ----------------------------------------- | -------------------------------------- | -------------------------------------- | -------------------------- |
+| [file edits](#file-edits)                 | live session · 2.1.321                 | live session · 0.167.0                 | live session · agy 1.6.2   |
+| [file deletions](#file-deletions)         | live session · 2.1.325                 | live session · 0.167.0                 | tool schema · agy 1.6.2    |
+| [shell commands](#shell-commands)         | live session · 2.1.321                 | live session · 0.167.0                 | live session · agy 1.6.2   |
+| [earlier calls](#earlier-calls)           | live session · 2.1.321                 | live session · 0.167.0                 | live session · agy 1.6.2   |
+| [call success](#call-success)             | live session · 2.1.321                 | live session · 0.172.0                 | live session · agy 1.6.2   |
+| [normalized actions](#normalized-actions) | fixture replay (live shapes · 2.1.325) | fixture replay (live shapes · 0.172.0) | live session · agy 1.6.2   |
+| [history scope](#history-scope)           | live session · 2.1.325                 | live session · 0.167.2                 | fixture replay · agy 1.6.2 |
+| [actor](#actor)                           | live session · 2.1.325                 | live session · 0.167.2                 | live payload · agy 1.6.2   |
+| [human evidence](#human-evidence)         | live session · 2.1.325                 | live session · 0.167.2                 | fixture replay · agy 1.6.2 |
+| [advise delivery](#advise-delivery)       | live session · 2.1.332                 | live session · 0.172.0                 | live session · agy 1.6.2   |
 
 A cell changes only after a live session of that host is measured again.
 

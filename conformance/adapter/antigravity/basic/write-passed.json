@@ -1,0 +1,25 @@
+{
+  "description": "A normal write_file under src/ passes with exit 0 and empty JSON stdout.",
+  "tree": {
+    "polydeukes.config.yaml": "protectedPaths:\n  - '.agents/hooks.json'\n",
+    ".polydeukes/baseline.json": "{\"entries\":{}}\n"
+  },
+  "stdin": {
+    "hookEventName": "PreToolUse",
+    "conversationId": "conv-1",
+    "cwd": "@@ROOT@@",
+    "toolCall": {
+      "name": "write_file",
+      "args": {
+        "Path": "@@ROOT@@/src/ok.ts",
+        "Content": "export const ok = true;\n"
+      }
+    }
+  },
+  "expect": {
+    "exit": 0,
+    "stdout": "{}\n",
+    "stderr": [],
+    "rows": [["passed", "covenant-check", "-"]]
+  }
+}

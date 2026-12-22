@@ -1,0 +1,15 @@
+[package]
+name = "pdks-antigravity"
+version = "0.28.2"
+edition = "2024"
+rust-version = "1.89"
+authors.workspace = true
+license.workspace = true
+description = "The Polydeukes host adapter that connects Antigravity to the pdks covenant judge."
+repository.workspace = true
+readme = "README.md"
+
+[dependencies]
+serde_json = { version = "1", features = ["preserve_order"] }
+serde-saphyr = "2"
+sha2 = "0.11"

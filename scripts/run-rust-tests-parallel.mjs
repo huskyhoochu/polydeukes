@@ -7,7 +7,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { basename, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const CRATES = ['pdks', 'pdks-claude-code', 'pdks-codex', 'pdks-memory'];
+const CRATES = ['pdks', 'pdks-antigravity', 'pdks-claude-code', 'pdks-codex', 'pdks-memory'];
 const repository = fileURLToPath(new URL('..', import.meta.url));
 const totalStart = performance.now();
 

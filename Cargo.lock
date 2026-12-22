@@ -340,6 +340,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "pdks-antigravity"
+version = "0.28.2"
+dependencies = [
+ "serde-saphyr",
+ "serde_json",
+ "sha2",
+]
+
+[[package]]
 name = "pdks-claude-code"
 version = "0.28.2"
 dependencies = [

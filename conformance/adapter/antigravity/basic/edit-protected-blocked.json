@@ -1,0 +1,26 @@
+{
+  "description": "Editing polydeukes.config.yaml with edit_file is blocked via exit 0 and decision deny.",
+  "tree": {
+    "polydeukes.config.yaml": "protectedPaths:\n  - '.agents/hooks.json'\n",
+    ".polydeukes/baseline.json": "{\"entries\":{}}\n"
+  },
+  "stdin": {
+    "hookEventName": "PreToolUse",
+    "conversationId": "conv-1",
+    "cwd": "@@ROOT@@",
+    "toolCall": {
+      "name": "edit_file",
+      "args": {
+        "Path": "@@ROOT@@/polydeukes.config.yaml",
+        "Target": "protectedPaths:",
+        "Replacement": "# removed"
+      }
+    }
+  },
+  "expect": {
+    "exit": 0,
+    "stdout": "{\"decision\":\"deny\",\"reason\":\"edit_file would modify protected path polydeukes.config.yaml\"}\n",
+    "stderr": ["protected path polydeukes.config.yaml"],
+    "rows": [["blocked", "self-mod", "polydeukes.config.yaml"]]
+  }
+}

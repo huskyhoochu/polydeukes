@@ -1,0 +1,24 @@
+{
+  "description": "A run_command mentioning protected .agents/hooks.json is blocked via exit 0 and decision deny.",
+  "tree": {
+    "polydeukes.config.yaml": "protectedPaths:\n  - '.agents/hooks.json'\n",
+    ".polydeukes/baseline.json": "{\"entries\":{}}\n"
+  },
+  "stdin": {
+    "hookEventName": "PreToolUse",
+    "conversationId": "conv-1",
+    "cwd": "@@ROOT@@",
+    "toolCall": {
+      "name": "run_command",
+      "args": {
+        "CommandLine": "rm .agents/hooks.json"
+      }
+    }
+  },
+  "expect": {
+    "exit": 0,
+    "stdout": "{\"decision\":\"deny\",\"reason\":\"rm mentions protected path .agents/hooks.json without read-only proof\"}\n",
+    "stderr": ["mentions protected path .agents/hooks.json"],
+    "rows": [["blocked", "shell-mod", ".agents/hooks.json"]]
+  }
+}
