@@ -9,6 +9,16 @@ This project is **alpha**. Releases are tagged by release-please, and the first 
 publication lands with v0.3.0; the design docs remain the source of truth for
 everything not yet implemented.
 
+## [0.29.0](https://github.com/b95labs/polydeukes/compare/v0.28.2...v0.29.0) (2026-12-24)
+
+
+### Features
+
+* **antigravity:** add pdks-antigravity host adapter and conformance fixtures ([#440](https://github.com/b95labs/polydeukes/issues/440)) ([3543917](https://github.com/b95labs/polydeukes/commit/35439172c393fcffe010a949484eb6d00a1b30b9))
+* **cli:** show advisory tracking coverage alongside follow-up pass rate in pdks gain ([#432](https://github.com/b95labs/polydeukes/issues/432)) ([3224e84](https://github.com/b95labs/polydeukes/commit/3224e849edd2a13b41f119450fa1eb37c85c5183))
+* **cli:** show per-discipline host support and measured versions in pdks explain ([#441](https://github.com/b95labs/polydeukes/issues/441)) ([c6bd838](https://github.com/b95labs/polydeukes/commit/c6bd8382b52548e66d882d6cf8d1147397ca510b))
+* **covenant:** mark session breaks caused by a call with no success record ([#435](https://github.com/b95labs/polydeukes/issues/435)) ([697c6ac](https://github.com/b95labs/polydeukes/commit/697c6ac67a8bf7d39301be47835dd2e3a57d505c)), closes [#408](https://github.com/b95labs/polydeukes/issues/408)
+
 ## [0.28.2](https://github.com/huskyhoochu/polydeukes/compare/v0.28.1...v0.28.2) (2026-12-15)
 
 
