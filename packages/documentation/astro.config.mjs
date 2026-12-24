@@ -4,7 +4,7 @@ import { defineConfig, fontProviders } from 'astro/config';
 import sidebar from './src/generated/sidebar.json' with { type: 'json' };
 
 /** The live origin; canonical URLs, the sitemap, and Open Graph tags derive from it. */
-const SITE = 'https://polydeukes.vercel.app';
+const SITE = 'https://polydeukes.dev';
 
 // The sidebar is generated from `docs/catalog.json` by `scripts/sync-docs.mjs`, so a
 // document added to the catalog reaches the site without editing this file.

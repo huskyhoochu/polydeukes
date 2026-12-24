@@ -5,7 +5,7 @@ import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 const dist = fileURLToPath(new URL('../dist/', import.meta.url));
-const origin = 'https://polydeukes.vercel.app';
+const origin = 'https://polydeukes.dev';
 const landingUrl = `${origin}/`;
 
 const read = (rel) => readFileSync(join(dist, rel), 'utf8');

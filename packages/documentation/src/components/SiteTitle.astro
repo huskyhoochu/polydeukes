@@ -2,9 +2,10 @@
 import Logo from './Logo.astro';
 
 const { siteTitle, siteTitleHref } = Astro.locals.starlightRoute;
+const href = siteTitleHref.endsWith('/') ? siteTitleHref : `${siteTitleHref}/`;
 ---
 
-<a href={siteTitleHref} class="site-title">
+<a href={href} class="site-title">
   <Logo size={28} decorative />
   <span translate="no">{siteTitle}</span>
 </a>

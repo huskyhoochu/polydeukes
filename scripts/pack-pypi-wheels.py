@@ -84,7 +84,7 @@ def wheel(crate, name, target, version, archives, out):
             f"License-Expression: {license_expression}\n",
             *(f"License-File: {file}\n" for file in licenses),
             "Project-URL: Repository, https://github.com/huskyhoochu/polydeukes\n",
-            "Project-URL: Documentation, https://polydeukes.vercel.app\n",
+            "Project-URL: Documentation, https://polydeukes.dev\n",
             "Description-Content-Type: text/markdown\n",
             "\n",
             readme,

@@ -170,6 +170,57 @@ function wrapTabs(body, doc, docPath) {
 const RAW_LABELS = { en: 'Markdown source', ko: 'Markdown 원문' };
 
 /**
+ * Context suffixes appended only to HTML meta descriptions shorter than 70 characters so
+ * search snippets stay informative without bloating `docs/catalog.json` or `/llms.txt`.
+ */
+const DESC_SUFFIX = {
+  en: {
+    recipes: ' Copy-ready Polydeukes discipline for Claude Code, Codex CLI, and Git.',
+    reference: ' Polydeukes (pdks) reference for covenants, hooks, and local memory.',
+    default: ' Polydeukes covenants and local memory for Claude Code, Codex CLI, and Git.',
+  },
+  ko: {
+    recipes:
+      ' Claude Code·Codex CLI·Git에 바로 복사해 쓰는 Polydeukes 결정론적 규율 레시피 문서입니다.',
+    reference:
+      ' Polydeukes(pdks) 결정론적 규율, 훅, 로컬 기억(memory) 기능과 계약 참조 문서입니다.',
+    default:
+      ' Claude Code·Codex CLI·Git 환경의 Polydeukes 결정론적 규율과 로컬 기억 안내 문서입니다.',
+  },
+};
+
+function seoDescription(summary, category, locale) {
+  if (summary.length >= 70) return summary;
+  const table = DESC_SUFFIX[locale];
+  const suffix = table[category] ?? table.default;
+  const combined = `${summary}${suffix}`;
+  if (combined.length <= 155) return combined;
+  const fallback =
+    locale === 'en'
+      ? ' Polydeukes docs for Claude Code, Codex CLI & Git.'
+      : ' Claude Code·Codex CLI·Git용 Polydeukes 문서.';
+  return `${summary}${fallback}`.slice(0, 155);
+}
+
+/**
+ * Returns a custom `<title>` only when Starlight's default `${title} | Polydeukes` would
+ * exceed 60 characters and get truncated in search results.
+ */
+function seoTitle(title, locale, enTitle) {
+  const effective = locale === 'ko' && enTitle === title ? `${title} (한국어)` : title;
+  if (effective.length + ' | Polydeukes'.length <= 60) {
+    return effective === title ? null : `${effective} | Polydeukes`;
+  }
+  const shortBrand = ' | pdks';
+  if (effective.length + shortBrand.length <= 60) return `${effective}${shortBrand}`;
+  const maxBody = 60 - shortBrand.length;
+  const cut = effective.slice(0, maxBody);
+  const wordEnd = cut.lastIndexOf(' ');
+  const trimmed = (wordEnd > 24 ? cut.slice(0, wordEnd) : cut).replace(/[,:;.\s]+$/, '');
+  return `${trimmed}${shortBrand}`;
+}
+
+/**
  * Writes one translated document with catalog-sourced frontmatter, and returns the entry that
  * the raw-Markdown and `llms.txt` endpoints read from `src/generated/raw-docs.json`.
  */
@@ -189,11 +240,14 @@ async function emit(doc, locale, translation) {
   const outPath =
     locale === 'en' ? join(OUT_ROOT, 'docs', slug) : join(OUT_ROOT, locale, 'docs', slug);
   const updated = await lastCommitDate(translation.path);
+  const description = seoDescription(translation.summary, doc.category, locale);
+  const customTitle = seoTitle(translation.title, locale, doc.en?.title);
   const frontmatter = [
     '---',
     `title: ${yamlString(translation.title)}`,
     `slug: ${yamlString(route)}`,
-    `description: ${yamlString(translation.summary)}`,
+    `description: ${yamlString(description)}`,
+    ...(customTitle ? ['head:', '  - tag: title', `    content: ${yamlString(customTitle)}`] : []),
     ...(updated ? [`lastUpdated: ${updated}`] : []),
     `editUrl: ${yamlString(`${EDIT_BASE}/${translation.path}`)}`,
     ...(doc.id === HOME_ID ? ['template: doc'] : []),

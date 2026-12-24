@@ -22,7 +22,7 @@ classifiers = [
 
 [project.urls]
 Repository = "https://github.com/huskyhoochu/polydeukes"
-Documentation = "https://polydeukes.vercel.app"
+Documentation = "https://polydeukes.dev"
 
 [dependency-groups]
 dev = [

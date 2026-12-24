@@ -38,8 +38,8 @@ host can observe from what a discipline can compare.
 
 ## Operating Context
 
-The documentation site is https://polydeukes.vercel.app. Developers use it alongside their editor,
-agent session, terminal, project configuration, and CI.
+The documentation site is https://polydeukes.dev. Developers use it alongside their editor, agent
+session, terminal, project configuration, and CI.
 
 Polydeukes ships the native Rust executable `pdks`, the judge. Optional executables are
 `pdks-claude-code`, `pdks-codex`, and `pdks-memory`. TypeScript, Rust, and Python SDKs invoke the

@@ -52,9 +52,9 @@ export interface LandingCopy {
 /** The landing page's strings by language; both languages must define every key. */
 export const copy: { en: LandingCopy; ko: LandingCopy } = {
   en: {
-    metaTitle: 'Polydeukes — Declare development disciplines',
+    metaTitle: 'Polydeukes — Covenants for Claude Code, Codex CLI & Git',
     metaDescription:
-      'Declare checks for edits and commands in configuration, record their verdicts, and choose advice or blocking with Polydeukes.',
+      'Deterministic covenants, hooks, and local memory for AI coding agents. Declare development disciplines once for Claude Code, Codex CLI, and Git.',
     ogAlt:
       'A dark card with the Polydeukes logo, an English headline, and the Gemini constellation figure',
     navDocs: 'Documentation',
@@ -127,9 +127,9 @@ export const copy: { en: LandingCopy; ko: LandingCopy } = {
     footer: 'Available under the MIT license.',
   },
   ko: {
-    metaTitle: 'Polydeukes — 개발 규율을 선언하세요',
+    metaTitle: 'Polydeukes — Claude Code·Codex CLI용 개발 규율 프레임워크',
     metaDescription:
-      '편집과 명령을 검사할 규율을 설정에 선언하세요. Polydeukes가 판정 결과를 기록하고, 선택한 강제 수준에 따라 권고하거나 차단합니다.',
+      'Claude Code, Codex CLI, Git을 위한 결정론적 개발 규율과 로컬 기억(memory) 프레임워크. 편집과 명령의 약속을 설정에 선언하고 훅으로 판정합니다.',
     ogAlt: '어두운 바탕에 Polydeukes 로고, 한국어 제목, 쌍둥이자리 별자리 도형이 그려진 카드',
     navDocs: '문서 보기',
     navRecipes: '레시피 보기',
