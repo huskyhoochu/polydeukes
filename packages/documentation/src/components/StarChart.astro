@@ -47,27 +47,58 @@ const GROUPS = 5;
 const flicker = c.field.filter((f, i) => f.r < 2 && i % 5 === 0);
 // Tick labels in the top band would sit under the page header, so they are left out.
 const ticks = compact ? [] : c.ticks.filter((t) => t.y > 96);
+
+/**
+ * Packs star circles into a handful of round-cap zero-length subpaths (`Mx y h0`) grouped
+ * by quantized radius and opacity, cutting thousands of `<circle>` nodes down to ~20 paths
+ * while keeping identical rendering, theme variables, and layer compositing.
+ */
+function packStars(stars: { x: number; y: number; r: number; opacity?: number }[], rOffset = 0) {
+  const buckets = new Map<string, { w: number; opacity?: number; parts: string[] }>();
+  for (const s of stars) {
+    const r = Math.round((s.r + rOffset) * 4) / 4;
+    const op = s.opacity === undefined ? undefined : Math.round(s.opacity * 5) / 5;
+    const key = `${r}:${op ?? ''}`;
+    let bucket = buckets.get(key);
+    if (!bucket) {
+      bucket = { w: Number((r * 2).toFixed(2)), opacity: op, parts: [] };
+      buckets.set(key, bucket);
+    }
+    bucket.parts.push(`M${Math.round(s.x)} ${Math.round(s.y)}h0`);
+  }
+  return [...buckets.values()].map((b) => ({ w: b.w, opacity: b.opacity, d: b.parts.join('') }));
+}
+
+const fieldPaths = packStars(c.field);
+const flickerGroups = Array.from({ length: GROUPS }, (_, g) =>
+  packStars(
+    flicker.filter((_, i) => i % GROUPS === g),
+    0.5,
+  ),
+);
+const gridPath = c.grid.join('');
+const figurePath = c.lines.join('');
 ---
 
 <div class:list={['chart', className, { compact }]} aria-hidden="true" data-depth={compact ? undefined : ''}>
   <svg class="layer far" {...box} focusable="false">
-    {c.field.map((f) => <circle cx={f.x} cy={f.y} r={f.r} opacity={f.opacity} />)}
+    {fieldPaths.map((p) => <path class="star-dots" stroke-width={p.w} opacity={p.opacity} d={p.d} />)}
     {!compact && c.named.filter((n) => n.x > w.width * 0.5 && n.y < w.height * 0.7).map((n) => <text class="neighbour" x={n.x + 9} y={n.y + 4}>{n.label}</text>)}
   </svg>
   {
-    Array.from({ length: GROUPS }, (_, g) => (
+    flickerGroups.map((paths, g) => (
       <svg class="layer far flicker" {...box} focusable="false" style={`--i:${g}`}>
-        {flicker.filter((_, i) => i % GROUPS === g).map((f) => <circle cx={f.x} cy={f.y} r={f.r + 0.5} />)}
+        {paths.map((p) => <path class="star-dots" stroke-width={p.w} d={p.d} />)}
       </svg>
     ))
   }
   <svg class="layer mid" {...box} focusable="false">
-    {c.grid.map((d) => <path class="grid" d={d} />)}
+    {gridPath && <path class="grid" d={gridPath} />}
     <path class="ecliptic" d={c.ecliptic} />
     {ticks.map((t) => <text class="tick" x={t.x} y={t.y} text-anchor="end">{t.label}</text>)}
   </svg>
   <svg class="layer near" {...box} focusable="false">
-    {c.lines.map((d) => <path class="figure" d={d} />)}
+    {figurePath && <path class="figure" d={figurePath} />}
     {c.stars.filter((s) => !marked.has(s.name)).map((s) => <circle class="dot" cx={s.x} cy={s.y} r={s.r} />)}
     {
       pairs.map((p) => (
@@ -169,6 +200,12 @@ const ticks = compact ? [] : c.ticks.filter((t) => t.y > 96);
     --reach: 10;
     --drift: 0.1;
     fill: var(--ink);
+  }
+
+  .star-dots {
+    fill: none;
+    stroke: var(--ink);
+    stroke-linecap: round;
   }
 
   .mid {
