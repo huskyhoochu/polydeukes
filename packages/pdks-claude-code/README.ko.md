@@ -3,7 +3,8 @@
 [English](./README.md) · **한국어**
 
 Rust 호스트 어댑터는 Claude Code를 `pdks` 약속(covenant) 판정기(judge)에 연결합니다. `init`은
-어댑터를 등록하고 `hook`은 호스트 이벤트를 변환해 `pdks covenant check`를 실행합니다.
+어댑터를 등록하고 `hook`은 호스트 이벤트를 변환해 `pdks covenant check`를 실행합니다. `--version`
+또는 `-V`를 단독으로 지정하면 어댑터 버전을 출력합니다.
 
 Homebrew·crates.io·npm·PyPI의 [설치 안내](../../docs/how-to/install.ko.md)에서 경로를 선택하세요.
 [문서

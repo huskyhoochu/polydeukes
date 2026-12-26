@@ -450,17 +450,35 @@ fn generated_todo_discipline_reports_rewording_and_an_excess_copy() {
 }
 
 #[test]
-fn version_prints_the_crate_version() {
+fn version_flags_print_the_crate_version() {
+    // Catches: one spelling refused, a wrong name or missing newline, or text on stderr.
     // The expected version comes from the manifest, so a release bump does not break this test.
     let sandbox = Sandbox::new();
 
-    let output = sandbox.pdks(&["--version"]);
+    for flag in ["--version", "-V"] {
+        let output = sandbox.pdks(&[flag]);
 
-    assert_eq!(code(&output), Some(0), "stderr: {}", err(&output));
-    assert_eq!(
-        out(&output),
-        format!("pdks {}\n", env!("CARGO_PKG_VERSION"))
-    );
+        assert_eq!(code(&output), Some(0), "{flag}: {}", err(&output));
+        assert_eq!(
+            out(&output),
+            format!("pdks {}\n", env!("CARGO_PKG_VERSION")),
+            "{flag}"
+        );
+        assert_eq!(err(&output), "", "{flag}");
+    }
+}
+
+#[test]
+fn version_flags_with_another_argument_are_a_usage_error() {
+    // Catches: a match on the first argument alone, which would ignore the rest of the command line.
+    let sandbox = Sandbox::new();
+
+    for flag in ["--version", "-V"] {
+        let output = sandbox.pdks(&[flag, "extra"]);
+
+        assert_eq!(code(&output), Some(2), "{flag}: {}", err(&output));
+        assert_eq!(out(&output), "", "{flag}");
+    }
 }
 
 fn collect_sources(dir: &Path, found: &mut Vec<PathBuf>) {

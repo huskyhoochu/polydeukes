@@ -1,11 +1,13 @@
 import type { CovenantInput } from './ir.ts';
 import { failureReason, type ProcessSpec, runProcess } from './process.ts';
 
+/** Requested enforcement level. A discipline can still advise when this is `'block'`. */
+export type Enforce = 'advise' | 'block';
 /** Judge a caller-built input with a separately installed pdks executable. */
 export type CheckCovenantSpec = ProcessSpec & {
   repoRoot: string;
   input: CovenantInput;
-  enforce?: 'advise' | 'block';
+  enforce?: Enforce;
   configLayer?: string;
   telemetryPath?: string;
 };
@@ -20,7 +22,7 @@ export async function runCheck(
   spec: ProcessSpec & {
     repoRoot: string;
     diffMode: boolean;
-    enforce?: 'advise' | 'block';
+    enforce?: Enforce;
     configLayer?: string;
     telemetryPath?: string;
     stdin: () => string;

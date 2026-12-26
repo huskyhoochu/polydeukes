@@ -37,46 +37,53 @@ SDK host. If it is missing, search returns `Unavailable` with the reason `pdks` 
 
 ```rust
 use polydeukes_sdk::{
-    check_covenant, CheckCovenantSpec, CheckCovenantVerdict, CovenantInput, FileChange, ToolCall, Tools,
+    CheckCovenantSpec, CheckCovenantVerdict, CovenantInput, FileChange, ToolCall, Tools,
+    check_covenant,
 };
 use std::{path::Path, time::Duration};
 
-let input = CovenantInput {
-    tool_calls: vec![ToolCall {
-        name: "writeFile".into(),
-        args: Default::default(),
-        file_change: Some(FileChange::Create {
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let call: ToolCall = ToolCall::builder()
+        .name("writeFile")
+        .file_change(FileChange::Create {
             path: "src/index.ts".into(),
             post: "export const answer = 42;\n".into(),
-        }),
-    }],
-    subagent_spawns: vec![],
-    user_messages: vec![],
-    tools: Some(Tools {
-        mutating: vec!["writeFile".into()],
-        shell: vec!["exec".into()],
-        command_args: vec!["command".into()],
-    }),
-    actor: None,
-    session: None,
-};
-let verdict = check_covenant(CheckCovenantSpec {
-    repo_root: Path::new("/path/to/project"),
-    input: &input,
-    enforce: None,
-    config_layer: None,
-    telemetry_path: None,
-    executable: Some(Path::new("/opt/tools/pdks")),
-    timeout: Some(Duration::from_secs(2)),
-    spawn: None,
-});
-match verdict {
-    CheckCovenantVerdict::Upheld { .. } => { /* Perform the proposed action here. */ }
-    CheckCovenantVerdict::Blocked { reason } | CheckCovenantVerdict::Unjudged { reason } => {
-        eprintln!("{reason}");
+        })
+        .try_into()?;
+    let tools: Tools = Tools::builder()
+        .mutating(vec!["writeFile".into()])
+        .shell(vec!["exec".into()])
+        .command_args(vec!["command".into()])
+        .try_into()?;
+    let input: CovenantInput = CovenantInput::builder()
+        .tool_calls(vec![call])
+        .subagent_spawns(vec![])
+        .user_messages(vec![])
+        .tools(tools)
+        .try_into()?;
+
+    let verdict = check_covenant(CheckCovenantSpec {
+        repo_root: Path::new("/path/to/project"),
+        input: &input,
+        enforce: None,
+        config_layer: None,
+        telemetry_path: None,
+        executable: Some(Path::new("/opt/tools/pdks")),
+        timeout: Some(Duration::from_secs(30)),
+        spawn: None,
+    });
+    match verdict {
+        CheckCovenantVerdict::Upheld { advisories } => println!("upheld: {advisories}"),
+        CheckCovenantVerdict::Blocked { reason } => println!("blocked: {reason}"),
+        CheckCovenantVerdict::Unjudged { reason } => println!("unjudged: {reason}"),
     }
+    Ok(())
 }
 ```
+
+Schema-generated types are `#[non_exhaustive]`. Set every required field on the typify builder
+before calling `try_into()?`, even when the value is `vec![]`. Include a `_` arm when matching
+`FileChange`, `SessionToolCallAction`, `MemorySearchResultMatchPath`, or `MemorySearchResultTrust`.
 
 The host supplies each call's evidence. `FileChange::Create` has `path` and `post`, `Modify` has
 `path`, `pre`, and `post`, and `Delete` has `path` and optional `pre`. Missing evidence stays

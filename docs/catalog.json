@@ -759,6 +759,22 @@
       }
     },
     {
+      "id": "compatibility",
+      "category": "reference",
+      "order": 28,
+      "bundled": true,
+      "en": {
+        "path": "reference/compatibility.md",
+        "title": "Compatibility policy",
+        "summary": "Read the versioning, deprecation, and compatibility guarantees from v1.0.0."
+      },
+      "ko": {
+        "path": "reference/compatibility.ko.md",
+        "title": "호환성 정책",
+        "summary": "v1.0.0부터 적용하는 버전 관리, 사용 중단 예고, 호환성 보장 범위를 확인합니다."
+      }
+    },
+    {
       "id": "when-to-use",
       "category": "choose",
       "order": 17,

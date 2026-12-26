@@ -56,7 +56,11 @@ pub struct Scan {
     pub present: bool,
 }
 
-const SKIP_REASONS: [&str; 3] = ["no-observation", "config-fault", "supply-pass"];
+/// A well-formed row. A newer minor version may write an event this one does not know.
+enum Row<'a> {
+    Known(Record),
+    UnknownEvent { timestamp: &'a str },
+}
 
 /// A tab or line break inside a field would fabricate fields or lines.
 fn sanitize(value: &str) -> String {
@@ -111,7 +115,7 @@ fn write_line(path: &Path, line: &str) -> std::io::Result<()> {
         .write_all(line.as_bytes())
 }
 
-fn parse_line(line: &str) -> Option<Record> {
+fn parse_line(line: &str) -> Option<Row<'_>> {
     let fields: Vec<&str> = line
         .strip_suffix('\n')
         .unwrap_or(line)
@@ -124,10 +128,14 @@ fn parse_line(line: &str) -> Option<Record> {
         }
         _ => return None,
     };
-    let event = Event::parse(event)?;
+    let Some(known) = Event::parse(event) else {
+        let complete = !event.is_empty() && !label.is_empty() && !subject.is_empty();
+        return complete.then_some(Row::UnknownEvent { timestamp });
+    };
     if let Some(fifth) = fifth {
-        let valid = if event == Event::Skipped {
-            SKIP_REASONS.contains(&fifth)
+        let valid = if known == Event::Skipped {
+            // Any reason a newer minor version may add; a stray CR is a damaged line ending.
+            !fifth.is_empty() && !fifth.contains('\r')
         } else {
             serde_json::from_str::<Value>(fifth).is_ok_and(|value| value.is_array())
         };
@@ -135,15 +143,15 @@ fn parse_line(line: &str) -> Option<Record> {
             return None;
         }
     }
-    Some(Record {
+    Some(Row::Known(Record {
         timestamp: timestamp.to_string(),
-        event,
+        event: known,
         label: label.to_string(),
         subject: subject.to_string(),
-    })
+    }))
 }
 
-/// Every well-formed row; an absent or unreadable log is an empty one.
+/// Every well-formed row of a known event; an absent or unreadable log is an empty one.
 pub fn read_records(path: &Path) -> Vec<Record> {
     let Ok(bytes) = fs::read(path) else {
         return Vec::new();
@@ -151,11 +159,15 @@ pub fn read_records(path: &Path) -> Vec<Record> {
     String::from_utf8_lossy(&bytes)
         .split('\n')
         .filter(|line| !line.is_empty())
-        .filter_map(parse_line)
+        .filter_map(|line| match parse_line(line)? {
+            Row::Known(record) => Some(record),
+            Row::UnknownEvent { .. } => None,
+        })
         .collect()
 }
 
 /// Read a telemetry log, validating UTF-8, row syntax, and ISO-8601 UTC timestamps.
+/// A well-formed row of an unknown event is neither a record nor malformed.
 /// An absent file is `Ok(Scan { present: false, .. })`; other I/O errors return `Err`.
 pub fn scan_records(path: &Path) -> Result<Scan, String> {
     let bytes = match fs::read(path) {
@@ -181,13 +193,12 @@ pub fn scan_records(path: &Path) -> Result<Scan, String> {
         if raw_line.is_empty() {
             continue;
         }
-        if let Ok(line) = std::str::from_utf8(raw_line)
-            && let Some(record) = parse_line(line)
-            && parse_iso_utc_ms(&record.timestamp).is_some()
-        {
-            records.push(record);
-        } else {
-            malformed += 1;
+        match std::str::from_utf8(raw_line).ok().and_then(parse_line) {
+            Some(Row::Known(record)) if parse_iso_utc_ms(&record.timestamp).is_some() => {
+                records.push(record);
+            }
+            Some(Row::UnknownEvent { timestamp }) if parse_iso_utc_ms(timestamp).is_some() => {}
+            _ => malformed += 1,
         }
     }
     Ok(Scan {

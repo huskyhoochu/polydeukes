@@ -7,8 +7,19 @@
 //! judges nothing and reads no memory document itself.
 
 #[rustfmt::skip]
+#[expect(
+    clippy::default_trait_access,
+    clippy::must_use_candidate,
+    clippy::return_self_not_must_use,
+    reason = "typify's builder output is committed as generated"
+)]
 mod ir;
 #[rustfmt::skip]
+#[expect(
+    clippy::default_trait_access,
+    clippy::must_use_candidate,
+    reason = "typify's builder output is committed as generated"
+)]
 mod memory;
 
 pub use ir::*;

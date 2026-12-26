@@ -449,8 +449,8 @@ fn aggregation_fixture_log() -> String {
     let malformed = "\n\
         2026-11-01T10:12:00.000Z\tpassed\talpha\n\
         2026-11-01T10:13:00.000Z\tpassed\talpha\tsrc/a.rs\t[]\textra\n\
-        2026-11-01T10:14:00.000Z\twarned\talpha\tsrc/a.rs\n\
-        2026-11-01T10:15:00.000Z\tskipped\talpha\tsrc/a.rs\tbad-skip-reason\n\
+        2026-11-01T10:14:00.000Z\twarned\t\tsrc/a.rs\n\
+        2026-11-01T10:15:00.000Z\tskipped\talpha\tsrc/a.rs\t\n\
         2026-11-01T10:16:00.000Z\tblocked\talpha\tsrc/a.rs\tnot-json\n\
         not-a-timestamp\tpassed\talpha\tsrc/a.rs\n\
         2026-02-30T10:17:00.000Z\tpassed\talpha\tsrc/a.rs\n";
@@ -949,7 +949,7 @@ fn text_output_renders_summary_consumption_malformed_and_dead_disciplines() {
         ),
         (&recent, "unattributed", "rule-active", "-", None),
     ]);
-    log.push_str("bad-line\n2026-11-30T00:00:00.000Z\tbogus\trule-active\tsrc/a.rs\n");
+    log.push_str("bad-line\n2026-11-30T00:00:00.000Z\tpassed\trule-active\n");
     sandbox.write(DEFAULT_LOG, &log);
 
     let output = sandbox.pdks_with_env(&["gain", "--since", "7d"], &[(TELEMETRY_ENV, None)]);
@@ -995,6 +995,56 @@ fn text_output_renders_summary_consumption_malformed_and_dead_disciplines() {
         bad_stdout.contains("malformed: 2 skipped"),
         "stdout: {bad_stdout}"
     );
+}
+
+#[test]
+fn rows_of_an_unknown_event_are_ignored_without_counting_as_malformed() {
+    // Catches: an event added by a newer minor version reported as log damage, or counted.
+    let sandbox = Sandbox::new();
+    sandbox.write(
+        DEFAULT_LOG,
+        "2026-11-01T10:00:00.000Z\tpassed\talpha\tsrc/a.rs\n\
+         2026-11-01T10:01:00.000Z\tdeferred\talpha\tsrc/a.rs\n\
+         2026-11-01T10:02:00.000Z\tdeferred\tbeta\tsrc/b.rs\tnot-json\n",
+    );
+    let output = sandbox.pdks_with_env(&["gain", "--json"], &[(TELEMETRY_ENV, None)]);
+    assert_eq!(code(&output), Some(0), "stderr: {}", err(&output));
+    let json = parse_json(&output);
+    assert_eq!(as_u64(field(&json, "rows"), "total"), 1);
+    assert_eq!(as_u64(field(&json, "rows"), "malformed"), 0);
+    assert_eq!(as_array(&json, "disciplines").len(), 1);
+
+    // Catches: an unknown event name excusing damage elsewhere in the row.
+    let damaged = Sandbox::new();
+    damaged.write(
+        DEFAULT_LOG,
+        "2026-11-01T10:00:00.000Z\tdeferred\talpha\n\
+         2026-11-01T10:00:00.000Z\tdeferred\talpha\tsrc/a.rs\t[]\textra\n\
+         2026-02-30T10:00:00.000Z\tdeferred\talpha\tsrc/a.rs\n\
+         2026-11-01T10:00:00.000Z\t\talpha\tsrc/a.rs\n\
+         2026-11-01T10:00:00.000Z\tdeferred\t\tsrc/a.rs\n\
+         2026-11-01T10:00:00.000Z\tdeferred\talpha\t\n",
+    );
+    let output = damaged.pdks_with_env(&["gain", "--json"], &[(TELEMETRY_ENV, None)]);
+    assert_eq!(code(&output), Some(0), "stderr: {}", err(&output));
+    let json = parse_json(&output);
+    assert_eq!(as_u64(field(&json, "rows"), "total"), 0);
+    assert_eq!(as_u64(field(&json, "rows"), "malformed"), 6);
+}
+
+#[test]
+fn a_skipped_row_with_an_unknown_reason_counts_as_skipped() {
+    // Catches: a skip reason added by a newer minor version reported as log damage.
+    let sandbox = Sandbox::new();
+    sandbox.write(
+        DEFAULT_LOG,
+        "2026-11-01T10:00:00.000Z\tskipped\talpha\tsrc/a.rs\tfuture-reason\n",
+    );
+    let output = sandbox.pdks_with_env(&["gain", "--json"], &[(TELEMETRY_ENV, None)]);
+    assert_eq!(code(&output), Some(0), "stderr: {}", err(&output));
+    let json = parse_json(&output);
+    assert_eq!(as_u64(field(&json, "totals"), "skipped"), 1);
+    assert_eq!(as_u64(field(&json, "rows"), "malformed"), 0);
 }
 
 #[test]

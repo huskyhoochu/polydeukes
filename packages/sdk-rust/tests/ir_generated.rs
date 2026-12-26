@@ -36,11 +36,20 @@ fn generate(schema_text: &str) -> String {
     let schema: schemars::schema::RootSchema =
         serde_json::from_str(schema_text).expect("the schema is JSON Schema");
     let mut space =
-        typify::TypeSpace::new(typify::TypeSpaceSettings::default().with_struct_builder(false));
+        typify::TypeSpace::new(typify::TypeSpaceSettings::default().with_struct_builder(true));
     space
         .add_root_schema(schema)
         .expect("typify accepts the schema");
-    let file = syn::parse2::<syn::File>(space.to_stream()).expect("generated tokens parse");
+    let mut file = syn::parse2::<syn::File>(space.to_stream()).expect("generated tokens parse");
+    // A field or variant added to a schema in a minor release must not break a consumer's build.
+    // Only the top level: the types inside `builder` and `error` already have private fields.
+    for item in &mut file.items {
+        match item {
+            syn::Item::Struct(item) => item.attrs.push(syn::parse_quote!(#[non_exhaustive])),
+            syn::Item::Enum(item) => item.attrs.push(syn::parse_quote!(#[non_exhaustive])),
+            _ => {}
+        }
+    }
     prettyplease::unparse(&file)
 }
 

@@ -34,46 +34,54 @@ cargo add polydeukes-sdk
 
 ```rust
 use polydeukes_sdk::{
-    check_covenant, CheckCovenantSpec, CheckCovenantVerdict, CovenantInput, FileChange, ToolCall, Tools,
+    CheckCovenantSpec, CheckCovenantVerdict, CovenantInput, FileChange, ToolCall, Tools,
+    check_covenant,
 };
 use std::{path::Path, time::Duration};
 
-let input = CovenantInput {
-    tool_calls: vec![ToolCall {
-        name: "writeFile".into(),
-        args: Default::default(),
-        file_change: Some(FileChange::Create {
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let call: ToolCall = ToolCall::builder()
+        .name("writeFile")
+        .file_change(FileChange::Create {
             path: "src/index.ts".into(),
             post: "export const answer = 42;\n".into(),
-        }),
-    }],
-    subagent_spawns: vec![],
-    user_messages: vec![],
-    tools: Some(Tools {
-        mutating: vec!["writeFile".into()],
-        shell: vec!["exec".into()],
-        command_args: vec!["command".into()],
-    }),
-    actor: None,
-    session: None,
-};
-let verdict = check_covenant(CheckCovenantSpec {
-    repo_root: Path::new("/path/to/project"),
-    input: &input,
-    enforce: None,
-    config_layer: None,
-    telemetry_path: None,
-    executable: Some(Path::new("/opt/tools/pdks")),
-    timeout: Some(Duration::from_secs(2)),
-    spawn: None,
-});
-match verdict {
-    CheckCovenantVerdict::Upheld { .. } => { /* 이곳에서 제안한 작업을 실행합니다. */ }
-    CheckCovenantVerdict::Blocked { reason } | CheckCovenantVerdict::Unjudged { reason } => {
-        eprintln!("{reason}");
+        })
+        .try_into()?;
+    let tools: Tools = Tools::builder()
+        .mutating(vec!["writeFile".into()])
+        .shell(vec!["exec".into()])
+        .command_args(vec!["command".into()])
+        .try_into()?;
+    let input: CovenantInput = CovenantInput::builder()
+        .tool_calls(vec![call])
+        .subagent_spawns(vec![])
+        .user_messages(vec![])
+        .tools(tools)
+        .try_into()?;
+
+    let verdict = check_covenant(CheckCovenantSpec {
+        repo_root: Path::new("/path/to/project"),
+        input: &input,
+        enforce: None,
+        config_layer: None,
+        telemetry_path: None,
+        executable: Some(Path::new("/opt/tools/pdks")),
+        timeout: Some(Duration::from_secs(30)),
+        spawn: None,
+    });
+    match verdict {
+        CheckCovenantVerdict::Upheld { advisories } => println!("upheld: {advisories}"),
+        CheckCovenantVerdict::Blocked { reason } => println!("blocked: {reason}"),
+        CheckCovenantVerdict::Unjudged { reason } => println!("unjudged: {reason}"),
     }
+    Ok(())
 }
 ```
+
+스키마로 생성한 타입에는 `#[non_exhaustive]`가 붙습니다. `try_into()?`를 호출하기 전에 typify
+빌더에서 필수 필드를 모두 지정하세요. 빈 벡터도 `vec![]`로 명시해야 합니다. `FileChange`,
+`SessionToolCallAction`, `MemorySearchResultMatchPath`, `MemorySearchResultTrust`를 `match`로 처리할
+때는 `_` 분기를 포함하세요.
 
 호스트가 호출마다 증거를 제공합니다. `FileChange::Create`에는 `path`, `post`, `Modify`에는 `path`,
 `pre`, `post`, `Delete`에는 `path`와 선택 `pre`가 있습니다. 없는 증거는 없는 채로 보내며 SDK는

@@ -3,8 +3,8 @@
 [English](./install.md) · **한국어**
 
 판정기 `pdks`를 설치합니다. 선택 확장인 Claude Code용 `pdks-claude-code`, Codex용 `pdks-codex`,
-프로젝트 기억(memory)용 `pdks-memory`는 각각 별도 실행 파일입니다. 판정기만으로도 에이전트 연결 없이
-Git diff를 판정할 수 있습니다.
+Antigravity용 `pdks-antigravity`, 프로젝트 기억(memory)용 `pdks-memory`는 각각 별도 실행 파일입니다.
+판정기만으로도 에이전트 연결 없이 Git diff를 판정할 수 있습니다.
 
 <a id="platforms"></a>
 ## 플랫폼과 실행 환경
@@ -25,9 +25,8 @@ pdks --version
 
 확장 설치와 다른 패키지 관리자를 사용하는 방법은 아래 설치 경로를 참고하세요.
 
-`pdks --version`은 판정기 버전을 표시합니다. Claude Code 어댑터 버전은 설치한 패키지 관리자로
-확인하세요. Homebrew에서는 `brew list --versions pdks-claude-code`를 실행합니다.
-`pdks-claude-code --version`은 사용법을 출력하고 종료 코드 2를 반환합니다.
+`pdks --version`은 판정기 버전을 표시합니다. `pdks-memory`와 어댑터(`pdks-claude-code`,
+`pdks-codex`, `pdks-antigravity`)도 같은 플래그로 각자의 버전을 출력합니다.
 
 <a id="routes"></a>
 ## 설치 경로

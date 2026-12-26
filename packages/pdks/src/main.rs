@@ -193,7 +193,7 @@ fn main() -> ExitCode {
         .map(|arg| arg.to_str().map(String::from))
         .collect();
     let flags = match args.as_deref() {
-        Some([command]) if command == "--version" => {
+        Some([command]) if command == "--version" || command == "-V" => {
             let version = format!("pdks {}\n", env!("CARGO_PKG_VERSION"));
             return emit("--version", Ok(version));
         }

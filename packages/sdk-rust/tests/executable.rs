@@ -70,14 +70,12 @@ fn pdks_manifest() -> String {
 }
 
 fn empty_input() -> CovenantInput {
-    CovenantInput {
-        tool_calls: vec![],
-        subagent_spawns: vec![],
-        user_messages: vec![],
-        actor: None,
-        session: None,
-        tools: None,
-    }
+    CovenantInput::builder()
+        .tool_calls(vec![])
+        .subagent_spawns(vec![])
+        .user_messages(vec![])
+        .try_into()
+        .expect("every required field is set")
 }
 
 /// A seam that records every spec it is handed and answers status 0 with an empty search.

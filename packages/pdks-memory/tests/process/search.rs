@@ -10,7 +10,7 @@ use serde_json::{Value, json};
 
 use crate::common::{NOTES_INCLUDE, Project, assert_refused, doc, is_iso_utc_millis, page, typed};
 
-const USAGE: &str = "usage: pdks memory search <query…> [--json] [--limit <n>] | pdks memory show <id> [--json] | pdks memory obligations <key> [--json] | pdks memory supersession <doc> [--json] | pdks memory lint [--json] | pdks memory stats [--json] | pdks memory usage [--json]";
+const USAGE: &str = "usage: pdks memory search <query…> [--json] [--limit <n>] | pdks memory show <id> [--json] | pdks memory obligations <key> [--json] | pdks memory supersession <doc> [--json] | pdks memory lint [--json] | pdks memory stats [--json] | pdks memory usage [--json] | pdks memory --version";
 const INVALID_INCLUDE: &str = "invalid config in polydeukes.config.json: memory.include must be a non-empty array of non-empty strings";
 const LOG: &str = ".polydeukes/memory-log.jsonl";
 const SAME: &str = "Same doc";
@@ -170,6 +170,20 @@ fn a_word_with_a_single_leading_dash_is_a_query_word() {
     let project = corpus(&[("a", topic("it was -1 degrees.")), ("b", topic("plain."))]);
 
     assert_eq!(found(&project, &["-1"]), pairs(&[("notes/a#topic", "and")]));
+}
+
+// A version flag looked for anywhere in the arguments would answer this search with the version.
+#[test]
+fn a_version_flag_after_search_is_a_query_word() {
+    let project = corpus(&[
+        ("a", topic("run it with -V first.")),
+        ("b", topic("plain.")),
+    ]);
+
+    let text = project.ok(&["search", "-V"]);
+
+    assert!(text.starts_with("notes/a#topic\t"), "{text}");
+    assert_eq!(text.lines().count(), 1, "{text}");
 }
 
 // A value that reaches the search unchecked prints an empty list and exit 0 where the user

@@ -4,7 +4,7 @@ use serde_json::json;
 
 use crate::common::{NOTES_INCLUDE, Project, assert_refused, doc};
 
-const USAGE: &str = "usage: pdks memory search <query…> [--json] [--limit <n>] | pdks memory show <id> [--json] | pdks memory obligations <key> [--json] | pdks memory supersession <doc> [--json] | pdks memory lint [--json] | pdks memory stats [--json] | pdks memory usage [--json]";
+const USAGE: &str = "usage: pdks memory search <query…> [--json] [--limit <n>] | pdks memory show <id> [--json] | pdks memory obligations <key> [--json] | pdks memory supersession <doc> [--json] | pdks memory lint [--json] | pdks memory stats [--json] | pdks memory usage [--json] | pdks memory --version";
 const EXAMPLE: &str = "\nmemory:\n  include:\n    - 'docs/**/*.md'";
 const NO_OBLIGATION_RULES: &str = "memory.obligations is not declared — add the line or section rules that mark an obligation to the project config";
 const INVALID_INCLUDE: &str = "invalid config in polydeukes.config.json: memory.include must be a non-empty array of non-empty strings";
@@ -228,6 +228,7 @@ fn an_unknown_flag_refuses_with_the_usage_line() {
         &["lint", "--verbose"][..],
         &["stats", "--json", "--extra"],
         &["show", "--json"],
+        &["--version", "--json"],
     ] {
         assert_refused(&project.run(args), USAGE);
     }
@@ -249,6 +250,8 @@ fn a_wrong_number_of_arguments_refuses_and_writes_nothing() {
         &["lint", "extra"],
         &["stats", "extra"],
         &["usage", "extra"],
+        &["--version", "extra"],
+        &["-V", "extra"],
     ] {
         assert_refused(&project.run(args), USAGE);
     }

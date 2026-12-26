@@ -106,6 +106,45 @@ fn edit_app_payload(root: &Path, conv: &str) -> Value {
 }
 
 #[test]
+fn version_flags_print_the_name_and_crate_version() {
+    // Catches: one spelling refused, a wrong name or missing newline, or text on stderr.
+    for flag in ["--version", "-V"] {
+        let output = Command::new(adapter_bin())
+            .arg(flag)
+            .output()
+            .expect("the adapter starts");
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert_eq!(output.status.code(), Some(0), "{flag}: {stderr}");
+        assert_eq!(
+            String::from_utf8_lossy(&output.stdout),
+            format!("pdks-antigravity {}\n", env!("CARGO_PKG_VERSION")),
+            "{flag}"
+        );
+        assert_eq!(stderr, "", "{flag}");
+    }
+}
+
+#[test]
+fn unknown_command_lines_are_a_usage_error() {
+    // Catches: an unknown command answered with exit 0, or a version flag that ignores what follows.
+    for args in [
+        &[][..],
+        &["bogus"],
+        &["--version", "extra"],
+        &["-V", "extra"],
+    ] {
+        let output = Command::new(adapter_bin())
+            .args(args)
+            .output()
+            .expect("the adapter starts");
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert_eq!(output.status.code(), Some(2), "{args:?}: {stderr}");
+        assert!(stderr.starts_with("usage:"), "{args:?}: {stderr}");
+        assert_eq!(String::from_utf8_lossy(&output.stdout), "", "{args:?}");
+    }
+}
+
+#[test]
 fn init_registers_hooks_protects_file_and_is_idempotent() {
     let root = temp_root("init");
     fs::create_dir_all(root.join(".agents")).expect("mkdir .agents");

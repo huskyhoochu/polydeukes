@@ -2,9 +2,9 @@
 
 **English** · [한국어](./install.ko.md)
 
-Install the `pdks` judge. Three optional extensions, `pdks-claude-code` for Claude Code,
-`pdks-codex` for Codex, and `pdks-memory` for project memory, each have a separate executable. The
-judge alone can judge a Git diff without an agent integration.
+Install the `pdks` judge. Four optional extensions, `pdks-claude-code` for Claude Code, `pdks-codex`
+for Codex, `pdks-antigravity` for Antigravity, and `pdks-memory` for project memory, each have a
+separate executable. The judge alone can judge a Git diff without an agent integration.
 
 <a id="platforms"></a>
 ## Platforms and runtimes
@@ -25,9 +25,8 @@ pdks --version
 
 For extensions and other package managers, see the route sections below.
 
-`pdks --version` identifies the judge. To check the Claude Code adapter, use your package manager
-(for Homebrew, `brew list --versions pdks-claude-code`). `pdks-claude-code --version` prints usage
-and exits 2.
+`pdks --version` prints the judge’s version. `pdks-memory` and the adapters (`pdks-claude-code`,
+`pdks-codex`, `pdks-antigravity`) print their own versions with the same flag.
 
 <a id="routes"></a>
 ## Installation routes

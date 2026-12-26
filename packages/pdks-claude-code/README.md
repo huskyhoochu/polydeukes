@@ -3,7 +3,8 @@
 **English** · [한국어](./README.ko.md)
 
 The Rust host adapter connects Claude Code to the `pdks` covenant judge. `init` registers the
-adapter; `hook` translates a host event and runs `pdks covenant check`.
+adapter. `hook` translates a host event and runs `pdks covenant check`. Use `--version` or `-V`
+alone to print the adapter’s version.
 
 Choose Homebrew, crates.io, npm, or PyPI in the [installation guide](../../docs/how-to/install.md).
 The [documentation home](../../docs/README.md) connects installation with the next steps.

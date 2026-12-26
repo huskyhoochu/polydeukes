@@ -40,26 +40,55 @@ arm64용 `pdks`를 설치합니다. Release에서 내려받았다면 먼저 `.ta
 모음도 준비합니다. 판정 불가나 검색 불가를 성공으로 처리하지 마세요.
 
 ```rust
-use polydeukes_sdk::{check_covenant, CheckCovenantSpec, CheckCovenantVerdict, CovenantInput};
+use polydeukes_sdk::{
+    CheckCovenantSpec, CheckCovenantVerdict, CovenantInput, FileChange, ToolCall, Tools,
+    check_covenant,
+};
 use std::{path::Path, time::Duration};
 
-let input = CovenantInput {
-    tool_calls: vec![], subagent_spawns: vec![], user_messages: vec![],
-    tools: None, actor: None, session: None,
-};
-let verdict = check_covenant(CheckCovenantSpec {
-    repo_root: Path::new("."), input: &input, enforce: None,
-    config_layer: None, telemetry_path: None,
-    executable: Some(Path::new("/opt/tools/pdks")),
-    timeout: Some(Duration::from_secs(2)), spawn: None,
-});
-match verdict {
-    CheckCovenantVerdict::Upheld { .. } => { /* 이곳에서 제안한 작업을 실행합니다. */ }
-    CheckCovenantVerdict::Blocked { reason } | CheckCovenantVerdict::Unjudged { reason } => {
-        eprintln!("{reason}");
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let call: ToolCall = ToolCall::builder()
+        .name("writeFile")
+        .file_change(FileChange::Create {
+            path: "src/index.ts".into(),
+            post: "export const answer = 42;\n".into(),
+        })
+        .try_into()?;
+    let tools: Tools = Tools::builder()
+        .mutating(vec!["writeFile".into()])
+        .shell(vec!["exec".into()])
+        .command_args(vec!["command".into()])
+        .try_into()?;
+    let input: CovenantInput = CovenantInput::builder()
+        .tool_calls(vec![call])
+        .subagent_spawns(vec![])
+        .user_messages(vec![])
+        .tools(tools)
+        .try_into()?;
+
+    let verdict = check_covenant(CheckCovenantSpec {
+        repo_root: Path::new("."),
+        input: &input,
+        enforce: None,
+        config_layer: None,
+        telemetry_path: None,
+        executable: Some(Path::new("/opt/tools/pdks")),
+        timeout: Some(Duration::from_secs(30)),
+        spawn: None,
+    });
+    match verdict {
+        CheckCovenantVerdict::Upheld { advisories } => println!("upheld: {advisories}"),
+        CheckCovenantVerdict::Blocked { reason } => println!("blocked: {reason}"),
+        CheckCovenantVerdict::Unjudged { reason } => println!("unjudged: {reason}"),
     }
+    Ok(())
 }
 ```
+
+스키마로 생성한 타입에는 `#[non_exhaustive]`가 붙습니다. `try_into()?`를 호출하기 전에 typify
+빌더에서 필수 필드를 모두 지정하세요. 빈 벡터도 `vec![]`로 명시해야 합니다. `FileChange`,
+`SessionToolCallAction`, `MemorySearchResultMatchPath`, `MemorySearchResultTrust`를 `match`로 처리할
+때는 `_` 분기를 포함하세요.
 
 작업은 `Upheld`일 때만 실행합니다. status `0`은 `Upheld`, `2`는 `Blocked`, 나머지 상태, 시그널, 실행
 실패는 `Unjudged`입니다. 강제 수준 기본값은 `Enforce::Block`입니다. `check_change_set`은 `input`

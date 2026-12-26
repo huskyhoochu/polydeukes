@@ -20,7 +20,7 @@ use std::process::ExitCode;
 
 use serde_json::{Value, json};
 
-const USAGE: &str = "usage: pdks memory search <query…> [--json] [--limit <n>] | pdks memory show <id> [--json] | pdks memory obligations <key> [--json] | pdks memory supersession <doc> [--json] | pdks memory lint [--json] | pdks memory stats [--json] | pdks memory usage [--json]";
+const USAGE: &str = "usage: pdks memory search <query…> [--json] [--limit <n>] | pdks memory show <id> [--json] | pdks memory obligations <key> [--json] | pdks memory supersession <doc> [--json] | pdks memory lint [--json] | pdks memory stats [--json] | pdks memory usage [--json] | pdks memory --version";
 const NO_OBLIGATION_RULES: &str = "memory.obligations is not declared — add the line or section rules that mark an obligation to the project config";
 const NO_LOG: &str = "no memory log at .polydeukes/memory-log.jsonl — run pdks memory search, show, or obligations first";
 
@@ -103,6 +103,12 @@ fn run() -> Result<Outcome, String> {
         .skip(1)
         .map(|arg| arg.to_string_lossy().into_owned())
         .collect();
+    if matches!(args.as_slice(), [flag] if flag == "--version" || flag == "-V") {
+        return Ok(Outcome {
+            text: format!("pdks-memory {}\n", env!("CARGO_PKG_VERSION")),
+            violations: false,
+        });
+    }
     let (command, json) = parse_args(&args)?;
     let root = std::env::current_dir().map_err(|error| error.to_string())?;
     let settings = config::load(&root)?;

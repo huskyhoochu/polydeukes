@@ -15,9 +15,11 @@ pdks memory obligations <key> [--json]
 pdks memory supersession <id> [--json]
 pdks memory stats [--json]
 pdks memory usage [--json]
+pdks memory --version
 ```
 
-프로젝트 루트에서 실행합니다. 모든 명령은 현재 설정과 마크다운 문서 모음을 읽습니다.
+`--version`과 `-V`는 프로젝트 루트 밖에서도 설정이나 마크다운 문서 모음 없이 사용할 수 있습니다.
+나머지 명령은 설정과 마크다운 문서 모음을 읽을 수 있도록 프로젝트 루트에서 실행하세요.
 `pdks-memory`로도 같은 인자를 직접 실행할 수 있습니다.
 
 <a id="install"></a>

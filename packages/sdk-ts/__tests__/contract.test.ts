@@ -13,6 +13,7 @@ const KEPT_EXPORTS: readonly string[] = [
   'checkCovenant',
   'CheckCovenantSpec',
   'CheckCovenantVerdict',
+  'Enforce',
   'checkChangeSet',
   'CheckChangeSetSpec',
   'memorySearch',
@@ -32,6 +33,7 @@ const KEPT_EXPORTS: readonly string[] = [
   'SessionUserMessage',
   'SessionToolCall',
   'Channels',
+  'MemorySearchOutput',
   'MemorySearchResult',
 ];
 

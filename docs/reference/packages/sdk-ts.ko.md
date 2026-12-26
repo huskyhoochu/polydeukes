@@ -89,16 +89,18 @@ SDK는 같은 릴리스 또는 이후 릴리스의 `pdks`가 필요하며, 이�
 <a id="spec"></a>
 ## 스펙
 
-| 필드                            | `CheckCovenantSpec`                                  | `CheckChangeSetSpec`    |
-| ------------------------------- | ---------------------------------------------------- | ----------------------- |
-| `repoRoot: string`              | 프로젝트 루트와 자식 cwd                             | 같음                    |
-| `input: CovenantInput`          | 호출자가 만든 필수 IR                                | `diff: string`으로 대체 |
-| `enforce?: 'advise' \| 'block'` | 기본값 `block`                                       | 같음                    |
-| `configLayer?: string`          | `--config-layer`로 전달, 상대 경로는 자식 cwd 기준   | 같음                    |
-| `telemetryPath?: string`        | `--telemetry-path`로 전달, 상대 경로는 자식 cwd 기준 | 같음                    |
-| `executable?: string`           | `PATH`보다 먼저 선택할 실행 파일                     | 같음                    |
-| `timeoutMs?: number`            | 유한한 0 이상 밀리초, 미지정이면 기한 없음           | 같음                    |
-| `spawn?: Spawn`                 | 주입할 프로세스 경계                                 | 같음                    |
+| 필드                     | `CheckCovenantSpec`                                  | `CheckChangeSetSpec`    |
+| ------------------------ | ---------------------------------------------------- | ----------------------- |
+| `repoRoot: string`       | 프로젝트 루트와 자식 cwd                             | 같음                    |
+| `input: CovenantInput`   | 호출자가 만든 필수 IR                                | `diff: string`으로 대체 |
+| `enforce?: Enforce`      | 기본값 `block`                                       | 같음                    |
+| `configLayer?: string`   | `--config-layer`로 전달, 상대 경로는 자식 cwd 기준   | 같음                    |
+| `telemetryPath?: string` | `--telemetry-path`로 전달, 상대 경로는 자식 cwd 기준 | 같음                    |
+| `executable?: string`    | `PATH`보다 먼저 선택할 실행 파일                     | 같음                    |
+| `timeoutMs?: number`     | 유한한 0 이상 밀리초, 미지정이면 기한 없음           | 같음                    |
+| `spawn?: Spawn`          | 주입할 프로세스 경계                                 | 같음                    |
+
+`Enforce`는 공개 타입 `'advise' | 'block'`입니다.
 
 `MemorySearchSpec`은 `root: string`, `executable`, `timeoutMs`, `spawn`, `query: string`과 선택
 `limit: number`를 받습니다. limit은 양의 안전 정수여야 합니다. 잘못된 limit과 기한은 스폰 전에 실패
@@ -182,8 +184,9 @@ switch (result.outcome) {
 합니다. 각 결과에는 `id`, `conceptId`, `docTitle`, `sectionTitle`, `status`(문자열),
 `stale`(불리언), `supersededBy`(문자열 배열), `trust`(`human-reviewed`, `machine-verified`,
 `unverified`), `matchPath`(`and`, `or`, `like`)가 필요합니다. 객체의 추가 필드는 허용합니다.
-`MemorySearchResult`는 core의 기억 출력 스키마에서 생성합니다. 순위를 보존하며 유효한 빈 `results`
-배열만 `empty`입니다. 잘못된 응답과 실행 실패는 `unavailable`입니다.
+`MemorySearchOutput`은 응답 전체의 타입, `MemorySearchResult`는 결과 하나의 타입이며 둘 다 저장소의
+기억 출력 스키마에서 생성합니다. 순위를 보존하며 유효한 빈 `results` 배열만 `empty`입니다. 잘못된
+응답과 실행 실패는 `unavailable`입니다.
 
 <a id="failure"></a>
 ## 실패와 전환

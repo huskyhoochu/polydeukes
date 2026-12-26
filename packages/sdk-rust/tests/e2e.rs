@@ -96,26 +96,28 @@ fn write_input(path: &str, content: &str) -> CovenantInput {
     let mut args = serde_json::Map::new();
     args.insert("path".into(), Value::String(path.into()));
     args.insert("content".into(), Value::String(content.into()));
-    CovenantInput {
-        tool_calls: vec![ToolCall {
-            cwd: None,
-            name: WRITE_FILE.into(),
-            args,
-            file_change: Some(FileChange::Create {
-                path: path.into(),
-                post: content.into(),
-            }),
-        }],
-        subagent_spawns: vec![],
-        user_messages: vec![],
-        actor: None,
-        session: None,
-        tools: Some(Tools {
-            mutating: vec![WRITE_FILE.into(), RM.into()],
-            shell: vec![EXEC.into()],
-            command_args: vec![COMMAND_ARG.into()],
-        }),
-    }
+    let call: ToolCall = ToolCall::builder()
+        .name(WRITE_FILE)
+        .args(args)
+        .file_change(FileChange::Create {
+            path: path.into(),
+            post: content.into(),
+        })
+        .try_into()
+        .expect("every required field is set");
+    let tools: Tools = Tools::builder()
+        .mutating(vec![WRITE_FILE.into(), RM.into()])
+        .shell(vec![EXEC.into()])
+        .command_args(vec![COMMAND_ARG.into()])
+        .try_into()
+        .expect("every required field is set");
+    CovenantInput::builder()
+        .tool_calls(vec![call])
+        .subagent_spawns(vec![])
+        .user_messages(vec![])
+        .tools(tools)
+        .try_into()
+        .expect("every required field is set")
 }
 
 fn judge(root: &Path, input: &CovenantInput) -> CheckCovenantVerdict {

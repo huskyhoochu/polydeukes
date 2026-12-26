@@ -16,4 +16,5 @@ mod stats;
 mod supersession;
 mod ticket;
 mod usage;
+mod version;
 mod wikilinks;

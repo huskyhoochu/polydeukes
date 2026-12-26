@@ -2,7 +2,7 @@
 
 [English](./README.md) · **한국어**
 
-세 TypeScript 동사가 호출자가 만든 입력을 단일 실행 파일 `pdks`에 보내고 결과를 값으로 돌려줍니다.
+TypeScript SDK의 세 함수는 호출자가 제공한 입력을 `pdks`에 전달하고 실행 결과를 값으로 반환합니다.
 약속(covenant) 판정, 설정, 텔레메트리, 기억(memory) 검색은 CLI가 맡습니다.
 
 ```sh
@@ -11,18 +11,21 @@ pnpm add @polydeukes/sdk-ts
 
 SDK 호스트에는 Node >=24가 필요합니다. [설치 안내](../../docs/how-to/install.ko.md#releases)에 따라
 Linux x64, Linux arm64 또는 macOS arm64용 `pdks`를 설치합니다. Release에서 내려받았다면 먼저
-`.tar.gz` 압축을 풀고, 추출한 실행 파일을 `executable`이나 `PATH`의 절대 디렉터리로 선택합니다.
-SDK는 그 파일을 직접 실행합니다. `@polydeukes/core`와 `polydeukes`에 대한 런타임·peer 의존성이
-없으며 전송 타입은 SDK에 포함됩니다.
+`.tar.gz` 압축을 풀고, 실행 파일 경로를 `executable`에 지정하거나 실행 파일이 있는 디렉터리의 절대
+경로를 `PATH`에 추가합니다. SDK는 그 파일을 직접 실행합니다. `@polydeukes/core`와 `polydeukes`에
+대한 런타임·peer 의존성이 없으며 전송 타입은 SDK에 포함됩니다.
 
 <a id="overview"></a>
 ## 개요
 
 - `checkCovenant(CheckCovenantSpec)`은 `CovenantInput`을 UTF-8 JSON으로 보냅니다.
 - `checkChangeSet(CheckChangeSetSpec)`은 unified diff를 그대로 보냅니다.
-- 둘 다 `CheckCovenantVerdict`인 `upheld`, `blocked`, `unjudged`를 반환합니다.
-- `memorySearch(MemorySearchSpec)`은 `MemorySearchOutcome`인 순위가 있는 `MemorySearchResult` 목록의
-  `found`, `empty`, `unavailable`을 반환합니다.
+- 두 함수 모두 `enforce?: Enforce`(`'advise' | 'block'`)를 받습니다. 반환값은
+  `CheckCovenantVerdict`이며 판정은 `upheld`, `blocked`, `unjudged` 중 하나입니다.
+- `memorySearch(MemorySearchSpec)`는 `MemorySearchOutcome`을 반환합니다. `found`에는 검색 순위에
+  따라 정렬한 `MemorySearchResult` 목록이 담깁니다. 결과가 없으면 `empty`, 검색할 수 없으면
+  `unavailable`입니다. `MemorySearchOutput`은 `pdks memory search --json`이 출력하는 JSON의
+  타입입니다.
 - 세 동사는 `executable`, `timeoutMs`, `spawn: Spawn`을 받고 `SpawnSpec`, `SpawnOutcome`으로
   바이트를 전송합니다.
 

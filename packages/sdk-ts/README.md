@@ -20,9 +20,11 @@ The SDK host needs Node >=24. Install `pdks` for Linux x64, Linux arm64, or macO
 
 - `checkCovenant(CheckCovenantSpec)` sends a `CovenantInput` as UTF-8 JSON.
 - `checkChangeSet(CheckChangeSetSpec)` sends a unified diff verbatim.
-- Both return `CheckCovenantVerdict`: `upheld`, `blocked`, or `unjudged`.
+- Both accept `enforce?: Enforce` (`'advise' | 'block'`) and return `CheckCovenantVerdict`:
+  `upheld`, `blocked`, or `unjudged`.
 - `memorySearch(MemorySearchSpec)` returns `MemorySearchOutcome`: `found` with ranked
-  `MemorySearchResult` hits, `empty`, or `unavailable`.
+  `MemorySearchResult` hits, `empty`, or `unavailable`. `MemorySearchOutput` types the JSON that
+  `pdks memory search --json` prints.
 - All three accept `executable`, `timeoutMs`, and `spawn: Spawn`, using `SpawnSpec` and
   `SpawnOutcome` byte transport.
 

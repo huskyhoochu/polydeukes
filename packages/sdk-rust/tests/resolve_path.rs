@@ -231,14 +231,12 @@ fn assert_every_verb_resolves_nothing(root: &Path) {
     );
     assert_eq!(seam.calls().len(), 0);
 
-    let input = CovenantInput {
-        tool_calls: vec![],
-        subagent_spawns: vec![],
-        user_messages: vec![],
-        actor: None,
-        session: None,
-        tools: None,
-    };
+    let input: CovenantInput = CovenantInput::builder()
+        .tool_calls(vec![])
+        .subagent_spawns(vec![])
+        .user_messages(vec![])
+        .try_into()
+        .expect("every required field is set");
     let seam = RecordingSeam::new();
     let reason = unjudged(check_covenant(CheckCovenantSpec {
         repo_root: root,

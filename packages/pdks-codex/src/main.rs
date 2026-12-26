@@ -9,15 +9,25 @@ mod paths;
 mod translate;
 
 use std::ffi::{OsStr, OsString};
+use std::io::Write;
 use std::path::Path;
 use std::process::ExitCode;
 
-const USAGE: &str = "usage: pdks-codex init | pdks-codex hook --project-root <absolute-path> --pdks <absolute-path>";
+const USAGE: &str = "usage: pdks-codex init | pdks-codex hook --project-root <absolute-path> --pdks <absolute-path> | pdks-codex --version";
 
 fn main() -> ExitCode {
     let args: Vec<OsString> = std::env::args_os().collect();
     let rest: Vec<&OsStr> = args.iter().skip(1).map(OsString::as_os_str).collect();
     match rest.as_slice() {
+        [flag] if *flag == "--version" || *flag == "-V" => {
+            let mut stdout = std::io::stdout().lock();
+            #[expect(
+                clippy::let_underscore_must_use,
+                reason = "stdout delivery is best-effort"
+            )]
+            let _ = writeln!(stdout, "pdks-codex {}", env!("CARGO_PKG_VERSION"));
+            ExitCode::SUCCESS
+        }
         [command] if *command == "init" => init::run(args.first().map(OsString::as_os_str)),
         [command, root_flag, root, pdks_flag, pdks]
             if *command == "hook"

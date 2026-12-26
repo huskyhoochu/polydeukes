@@ -1,0 +1,42 @@
+{
+  "polydeukes": {
+    "PreToolUse": [
+      {
+        "matcher": "write_file|edit_file|run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "'/home/b95labs/polydeukes/.polydeukes/bin/pdks-antigravity' 'hook' '--project-root' '/home/b95labs/polydeukes' '--pdks' '/home/b95labs/polydeukes/.polydeukes/bin/pdks'",
+            "timeout": 60
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "read_file|write_file|edit_file|run_command|invoke_subagent",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "'/home/b95labs/polydeukes/.polydeukes/bin/pdks-antigravity' 'hook' '--project-root' '/home/b95labs/polydeukes' '--pdks' '/home/b95labs/polydeukes/.polydeukes/bin/pdks'",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "PostInvocation": [
+      {
+        "type": "command",
+        "command": "'/home/b95labs/polydeukes/.polydeukes/bin/pdks-antigravity' 'hook' '--project-root' '/home/b95labs/polydeukes' '--pdks' '/home/b95labs/polydeukes/.polydeukes/bin/pdks'",
+        "timeout": 15
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "'/home/b95labs/polydeukes/.polydeukes/bin/pdks-antigravity' 'hook' '--project-root' '/home/b95labs/polydeukes' '--pdks' '/home/b95labs/polydeukes/.polydeukes/bin/pdks'",
+        "timeout": 5
+      }
+    ]
+  }
+}

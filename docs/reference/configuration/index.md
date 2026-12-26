@@ -2,16 +2,13 @@
 
 **English** · [한국어](index.ko.md)
 
-Every key of `polydeukes.config.yaml`, one section per key. The guide — what the file is, how
-discovery fails, and the IDE wiring — is
-[Configuring
-Polydeukes](../../how-to/configure-project.md),
-and what a verdict looks like when a discipline fires is its
-[What enforcement looks like](../../how-to/configure-project.md#choose-advise-or-block) section.
+Each section describes one key in `polydeukes.config.yaml`.
+[Configuring Polydeukes](../../how-to/configure-project.md) explains how Polydeukes finds the file,
+what happens if discovery fails, and how to connect your IDE. For example verdicts, see
+[What enforcement looks like](../../how-to/configure-project.md#choose-advise-or-block).
 
 For the complete syntax of relations and extraction steps, see the
-[Declaration language
-reference](../declaration-language/index.md).
+[Declaration language reference](../declaration-language/index.md).
 
 <a id="protectedpaths"></a>
 ## `protectedPaths`
@@ -276,9 +273,10 @@ sessionDisciplines[2] ('pairs-across-a-session') reads transcript, changes: no s
 A draft binds nothing — it carries no declaration — so it belongs in `disciplines`, and a draft
 written in `sessionDisciplines` is refused with `a draft belongs in disciplines`.
 
-Ids are unique across both lists and the three meta-covenant labels (`self-mod` · `shell-mod` ·
-`transcript-mod`): the telemetry label space is one space, and `pdks explain` and every label-keyed
-reader index by the label alone.
+Each ID must be unique across both lists because `pdks explain` and other telemetry readers identify
+entries by label alone. The labels `self-mod`, `shell-mod`, `transcript-mod`, `covenant-check`,
+`shell-unjudgeable`, and `baseline` are always reserved. When `delegation.mode: review` is active,
+`delegation-review` is also reserved.
 
 <a id="lists-in-practice"></a>
 ### What each surface compiles

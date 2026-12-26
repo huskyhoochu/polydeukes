@@ -14,7 +14,7 @@ use std::io::Write;
 use std::path::Path;
 use std::process::ExitCode;
 
-const USAGE: &str = "usage: pdks-antigravity init | pdks-antigravity hook --project-root <absolute-path> --pdks <absolute-path>";
+const USAGE: &str = "usage: pdks-antigravity init | pdks-antigravity hook --project-root <absolute-path> --pdks <absolute-path> | pdks-antigravity --version";
 
 fn main() -> ExitCode {
     let args: Vec<OsString> = std::env::args_os().collect();

@@ -42,26 +42,54 @@ memory queries, also prepare the extension and document collection using the
 search as a failure to establish a result, not as permission or an empty answer.
 
 ```rust
-use polydeukes_sdk::{check_covenant, CheckCovenantSpec, CheckCovenantVerdict, CovenantInput};
+use polydeukes_sdk::{
+    CheckCovenantSpec, CheckCovenantVerdict, CovenantInput, FileChange, ToolCall, Tools,
+    check_covenant,
+};
 use std::{path::Path, time::Duration};
 
-let input = CovenantInput {
-    tool_calls: vec![], subagent_spawns: vec![], user_messages: vec![],
-    tools: None, actor: None, session: None,
-};
-let verdict = check_covenant(CheckCovenantSpec {
-    repo_root: Path::new("."), input: &input, enforce: None,
-    config_layer: None, telemetry_path: None,
-    executable: Some(Path::new("/opt/tools/pdks")),
-    timeout: Some(Duration::from_secs(2)), spawn: None,
-});
-match verdict {
-    CheckCovenantVerdict::Upheld { .. } => { /* Perform the proposed action here. */ }
-    CheckCovenantVerdict::Blocked { reason } | CheckCovenantVerdict::Unjudged { reason } => {
-        eprintln!("{reason}");
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let call: ToolCall = ToolCall::builder()
+        .name("writeFile")
+        .file_change(FileChange::Create {
+            path: "src/index.ts".into(),
+            post: "export const answer = 42;\n".into(),
+        })
+        .try_into()?;
+    let tools: Tools = Tools::builder()
+        .mutating(vec!["writeFile".into()])
+        .shell(vec!["exec".into()])
+        .command_args(vec!["command".into()])
+        .try_into()?;
+    let input: CovenantInput = CovenantInput::builder()
+        .tool_calls(vec![call])
+        .subagent_spawns(vec![])
+        .user_messages(vec![])
+        .tools(tools)
+        .try_into()?;
+
+    let verdict = check_covenant(CheckCovenantSpec {
+        repo_root: Path::new("."),
+        input: &input,
+        enforce: None,
+        config_layer: None,
+        telemetry_path: None,
+        executable: Some(Path::new("/opt/tools/pdks")),
+        timeout: Some(Duration::from_secs(30)),
+        spawn: None,
+    });
+    match verdict {
+        CheckCovenantVerdict::Upheld { advisories } => println!("upheld: {advisories}"),
+        CheckCovenantVerdict::Blocked { reason } => println!("blocked: {reason}"),
+        CheckCovenantVerdict::Unjudged { reason } => println!("unjudged: {reason}"),
     }
+    Ok(())
 }
 ```
+
+Schema-generated types are `#[non_exhaustive]`. Set every required field on the typify builder
+before calling `try_into()?`, even when the value is `vec![]`. Include a `_` arm when matching
+`FileChange`, `SessionToolCallAction`, `MemorySearchResultMatchPath`, or `MemorySearchResultTrust`.
 
 Only `Upheld` authorizes the action. Status `0` is `Upheld`, `2` is `Blocked`, and every other
 status, signal, or execution failure is `Unjudged`. Enforcement defaults to `Enforce::Block`.

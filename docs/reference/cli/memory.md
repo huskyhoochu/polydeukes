@@ -15,10 +15,12 @@ pdks memory obligations <key> [--json]
 pdks memory supersession <id> [--json]
 pdks memory stats [--json]
 pdks memory usage [--json]
+pdks memory --version
 ```
 
-Run from the project root. Every command reads the current configuration and Markdown corpus.
-`pdks-memory` accepts the same arguments directly.
+Use `--version` or `-V` anywhere, even outside a project root, without configuration or a Markdown
+corpus. Run other commands from the project root so they can read the configuration and Markdown
+corpus. `pdks-memory` accepts the same arguments directly.
 
 <a id="install"></a>
 ## Install

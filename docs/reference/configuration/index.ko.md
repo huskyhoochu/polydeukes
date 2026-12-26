@@ -2,14 +2,10 @@
 
 [English](index.md) · **한국어**
 
-`polydeukes.config.yaml`의 설정 키를 절별로 설명합니다. 설정 파일의 역할, 파일을 찾지 못했을 때의
-동작, 편집기 연결 방법은
-[Polydeukes
-설정하기](../../how-to/configure-project.ko.md)에
-있고, 규율이 발동할 때 판정이 어떤 모습인지는 같은 문서의
-[권고와 차단 중
-선택하기](../../how-to/configure-project.ko.md#choose-advise-or-block)
-절에 있습니다.
+`polydeukes.config.yaml`의 설정 키를 절별로 설명합니다.
+[Polydeukes 설정하기](../../how-to/configure-project.ko.md)에서 설정 파일을 찾는 방법과 파일을 찾지
+못했을 때의 동작, 편집기 연결 방법을 설명합니다. 판정 예시는
+[권고와 차단 중 선택하기](../../how-to/configure-project.ko.md#choose-advise-or-block)를 참고하세요.
 
 관계와 추출 연산의 전체 문법은 [선언 언어 참조](../declaration-language/index.ko.md)에서 확인할 수
 있습니다.
@@ -268,9 +264,10 @@ sessionDisciplines[2] ('pairs-across-a-session') reads transcript, changes: no s
 초안은 선언을 갖지 않아 아무 통로도 묶지 않으므로 `disciplines`에 속하고, `sessionDisciplines`에
 적은 초안은 `a draft belongs in disciplines`로 거부됩니다.
 
-항목 id는 두 목록과 메타 약속 라벨 셋(`self-mod` · `shell-mod` · `transcript-mod`)에 걸쳐
-유일합니다. 텔레메트리 라벨 공간이 하나이고, `pdks explain`을 비롯한 라벨 기준 판독기는 라벨만으로
-항목을 찾기 때문입니다.
+`pdks explain`과 다른 텔레메트리 도구는 라벨만으로 항목을 찾으므로 두 목록 전체에서 항목 ID가
+중복되지 않아야 합니다. `self-mod`, `shell-mod`, `transcript-mod`, `covenant-check`,
+`shell-unjudgeable`, `baseline`은 항상 예약된 라벨입니다. `delegation.mode: review`를 사용하면
+`delegation-review`도 예약됩니다.
 
 <a id="lists-in-practice"></a>
 ### 표면마다 무엇을 컴파일하는가

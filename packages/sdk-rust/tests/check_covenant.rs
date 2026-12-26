@@ -76,26 +76,28 @@ fn write_input() -> CovenantInput {
     let mut args = serde_json::Map::new();
     args.insert("path".into(), Value::String(TARGET.into()));
     args.insert("content".into(), Value::String(CONTENT.into()));
-    CovenantInput {
-        tool_calls: vec![ToolCall {
-            cwd: None,
-            name: WRITE_FILE.into(),
-            args,
-            file_change: Some(FileChange::Create {
-                path: TARGET.into(),
-                post: CONTENT.into(),
-            }),
-        }],
-        subagent_spawns: vec![],
-        user_messages: vec![],
-        actor: None,
-        session: None,
-        tools: Some(Tools {
-            mutating: vec![WRITE_FILE.into(), RM.into()],
-            shell: vec![EXEC.into()],
-            command_args: vec![COMMAND_ARG.into()],
-        }),
-    }
+    let call: ToolCall = ToolCall::builder()
+        .name(WRITE_FILE)
+        .args(args)
+        .file_change(FileChange::Create {
+            path: TARGET.into(),
+            post: CONTENT.into(),
+        })
+        .try_into()
+        .expect("every required field is set");
+    let tools: Tools = Tools::builder()
+        .mutating(vec![WRITE_FILE.into(), RM.into()])
+        .shell(vec![EXEC.into()])
+        .command_args(vec![COMMAND_ARG.into()])
+        .try_into()
+        .expect("every required field is set");
+    CovenantInput::builder()
+        .tool_calls(vec![call])
+        .subagent_spawns(vec![])
+        .user_messages(vec![])
+        .tools(tools)
+        .try_into()
+        .expect("every required field is set")
 }
 
 /// A seam that records every spec it is handed and answers `outcome` for each.
@@ -343,14 +345,12 @@ mod what_the_seam_is_handed {
         // nobody gave.
         let (_dir, root) = fixture_root();
         install_stub_polydeukes(&root, &pdks_manifest());
-        let input = CovenantInput {
-            tool_calls: vec![],
-            subagent_spawns: vec![],
-            user_messages: vec![],
-            actor: None,
-            session: None,
-            tools: None,
-        };
+        let input: CovenantInput = CovenantInput::builder()
+            .tool_calls(vec![])
+            .subagent_spawns(vec![])
+            .user_messages(vec![])
+            .try_into()
+            .expect("every required field is set");
         let seam = RecordingSeam::answering(Some(0), "");
 
         drop(check_covenant(spec(&root, &input, &|s| seam.spawn(s))));

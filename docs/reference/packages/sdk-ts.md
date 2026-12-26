@@ -90,16 +90,18 @@ usage line and exit 2, which the SDK returns as a blocked verdict.
 <a id="spec"></a>
 ## The spec
 
-| Field                           | `CheckCovenantSpec`                                       | `CheckChangeSetSpec`       |
-| ------------------------------- | --------------------------------------------------------- | -------------------------- |
-| `repoRoot: string`              | Project root and child cwd                                | Same                       |
-| `input: CovenantInput`          | Required caller-built IR                                  | Replaced by `diff: string` |
-| `enforce?: 'advise' \| 'block'` | Defaults to `block`                                       | Same                       |
-| `configLayer?: string`          | Passed as `--config-layer`; relative to child cwd         | Same                       |
-| `telemetryPath?: string`        | Passed as `--telemetry-path`; relative to child cwd       | Same                       |
-| `executable?: string`           | Explicit executable, ahead of `PATH`                      | Same                       |
-| `timeoutMs?: number`            | Finite nonnegative milliseconds; absent means no deadline | Same                       |
-| `spawn?: Spawn`                 | Optional process boundary                                 | Same                       |
+| Field                    | `CheckCovenantSpec`                                       | `CheckChangeSetSpec`       |
+| ------------------------ | --------------------------------------------------------- | -------------------------- |
+| `repoRoot: string`       | Project root and child cwd                                | Same                       |
+| `input: CovenantInput`   | Required caller-built IR                                  | Replaced by `diff: string` |
+| `enforce?: Enforce`      | Defaults to `block`                                       | Same                       |
+| `configLayer?: string`   | Passed as `--config-layer`; relative to child cwd         | Same                       |
+| `telemetryPath?: string` | Passed as `--telemetry-path`; relative to child cwd       | Same                       |
+| `executable?: string`    | Explicit executable, ahead of `PATH`                      | Same                       |
+| `timeoutMs?: number`     | Finite nonnegative milliseconds; absent means no deadline | Same                       |
+| `spawn?: Spawn`          | Optional process boundary                                 | Same                       |
+
+`Enforce` is the exported type `'advise' | 'block'`.
 
 `MemorySearchSpec` takes `root: string`, `executable`, `timeoutMs`, `spawn`, `query: string` and
 optional `limit: number`. The limit must be a positive safe integer. Invalid limits and deadlines
@@ -186,9 +188,10 @@ directory. Successful search stdout must be strict UTF-8 JSON with a `results` a
 (`{"results": [...]}`). Each result requires `id`, `conceptId`, `docTitle`, `sectionTitle`, `status`
 (strings), `stale` (boolean), `supersededBy` (string array), `trust` (`human-reviewed`,
 `machine-verified`, or `unverified`), and `matchPath` (`and`, `or`, or `like`). Additional object
-fields are allowed. `MemorySearchResult` is generated from the repository’s memory output schema.
-Ranking order is preserved. Only a valid empty `results` array means `empty`; invalid responses and
-execution failures mean `unavailable`.
+fields are allowed. `MemorySearchOutput` types the whole response and `MemorySearchResult` one
+result; both are generated from the repository’s memory output schema. Ranking order is preserved.
+Only a valid empty `results` array means `empty`; invalid responses and execution failures mean
+`unavailable`.
 
 <a id="failure"></a>
 ## Failure and migration

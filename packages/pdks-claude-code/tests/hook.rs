@@ -550,6 +550,8 @@ mod usage {
         let cases: Vec<Vec<&str>> = vec![
             vec![],
             vec!["bogus"],
+            vec!["--version", "extra"],
+            vec!["-V", "extra"],
             vec!["hook", "--project-root", &root],
             vec!["hook", "--pdks", &pdks],
             vec!["hook", "--project-root", "relative/root", "--pdks", &pdks],
@@ -566,6 +568,23 @@ mod usage {
             );
             assert_eq!(out(&output), "");
             assert!(!sandbox.record.join("argv").exists(), "args: {args:?}");
+        }
+    }
+
+    #[test]
+    fn version_flags_print_the_name_and_crate_version() {
+        // Catches: a spelling still answered as a usage error, a wrong name or missing newline,
+        // or text on stderr.
+        let sandbox = Sandbox::new();
+        for flag in ["--version", "-V"] {
+            let output = sandbox.run(&[flag], "");
+            assert_eq!(output.status.code(), Some(0), "{flag}: {}", err(&output));
+            assert_eq!(
+                out(&output),
+                format!("pdks-claude-code {}\n", env!("CARGO_PKG_VERSION")),
+                "{flag}"
+            );
+            assert_eq!(err(&output), "", "{flag}");
         }
     }
 }

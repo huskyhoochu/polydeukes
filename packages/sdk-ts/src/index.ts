@@ -4,6 +4,7 @@ export {
   type CheckCovenantSpec,
   type CheckCovenantVerdict,
   checkCovenant,
+  type Enforce,
 } from './check-covenant.ts';
 export type {
   Actor,
@@ -18,6 +19,6 @@ export type {
   Tools,
   UserMessage,
 } from './ir.ts';
-export type { MemorySearchResult } from './memory.ts';
+export type { MemorySearchOutput, MemorySearchResult } from './memory.ts';
 export { type MemorySearchOutcome, type MemorySearchSpec, memorySearch } from './memory-search.ts';
 export type { Spawn, SpawnOutcome, SpawnSpec } from './process.ts';
