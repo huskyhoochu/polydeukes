@@ -1,0 +1,25 @@
+{
+  "description": "An Edit that proves no change and names an ordinary file passes from a protected directory, whatever text it carries.",
+  "tree": {
+    "polydeukes.config.yaml": {
+      "protectedPaths": ["gate"]
+    },
+    "gate/keep": ""
+  },
+  "stdin": {
+    "hook_event_name": "PreToolUse",
+    "session_id": "s-1",
+    "cwd": "@@ROOT@@/gate",
+    "tool_name": "Edit",
+    "tool_input": {
+      "file_path": "../notes.md",
+      "old_string": "",
+      "new_string": "hello"
+    }
+  },
+  "expect": {
+    "exit": 0,
+    "stderr": [],
+    "rows": [["passed", "covenant-check", "../notes.md"]]
+  }
+}

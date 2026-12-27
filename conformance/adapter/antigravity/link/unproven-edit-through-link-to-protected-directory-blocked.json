@@ -1,0 +1,30 @@
+{
+  "description": "An edit_file that proves no change is denied when a link leads to a protected directory.",
+  "tree": {
+    "polydeukes.config.yaml": "protectedPaths:\n  - 'gate'\n",
+    ".polydeukes/baseline.json": "{\"entries\":{}}\n",
+    "gate/keep": "x\n"
+  },
+  "links": {
+    "alias": "gate"
+  },
+  "stdin": {
+    "hookEventName": "PreToolUse",
+    "conversationId": "conv-1",
+    "cwd": "@@ROOT@@",
+    "toolCall": {
+      "name": "edit_file",
+      "args": {
+        "Path": "alias/new",
+        "Target": "",
+        "Replacement": "z"
+      }
+    }
+  },
+  "expect": {
+    "exit": 0,
+    "stdout": "{\"decision\":\"deny\",\"reason\":\"edit_file would modify protected path gate\\nedit_file would modify protected path gate\"}\n",
+    "stderr": ["edit_file would modify protected path gate"],
+    "rows": [["blocked", "self-mod", "gate"], ["blocked", "self-mod", "gate"]]
+  }
+}

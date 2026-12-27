@@ -1,0 +1,30 @@
+{
+  "description": "An edit_file that proves no change and names a link whose target does not exist yet is refused.",
+  "tree": {
+    "polydeukes.config.yaml": "protectedPaths:\n  - 'gate'\n",
+    ".polydeukes/baseline.json": "{\"entries\":{}}\n",
+    "gate/keep": "x\n"
+  },
+  "links": {
+    "alias": "gate/new"
+  },
+  "stdin": {
+    "hookEventName": "PreToolUse",
+    "conversationId": "conv-1",
+    "cwd": "@@ROOT@@",
+    "toolCall": {
+      "name": "edit_file",
+      "args": {
+        "Path": "alias",
+        "Target": "",
+        "Replacement": "z"
+      }
+    }
+  },
+  "expect": {
+    "exit": 0,
+    "stdout": "{\"decision\":\"deny\",\"reason\":\"covenant check failed closed: target path crosses a dangling symbolic link: @@ROOT@@/alias\"}\n",
+    "stderr": ["dangling symbolic link"],
+    "rows": [["blocked", "covenant-check", "-"]]
+  }
+}

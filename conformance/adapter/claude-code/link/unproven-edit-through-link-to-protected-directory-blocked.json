@@ -1,0 +1,28 @@
+{
+  "description": "An Edit that proves no change is blocked when a link leads to a protected directory.",
+  "tree": {
+    "polydeukes.config.yaml": {
+      "protectedPaths": ["gate"]
+    },
+    "gate/keep": ""
+  },
+  "links": {
+    "alias": "gate"
+  },
+  "stdin": {
+    "hook_event_name": "PreToolUse",
+    "session_id": "s-1",
+    "cwd": "@@ROOT@@",
+    "tool_name": "Edit",
+    "tool_input": {
+      "file_path": "@@ROOT@@/alias/new",
+      "old_string": "",
+      "new_string": "z"
+    }
+  },
+  "expect": {
+    "exit": 2,
+    "stderr": ["Edit would modify protected path gate"],
+    "rows": [["blocked", "self-mod", "gate"]]
+  }
+}

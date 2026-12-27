@@ -7,8 +7,9 @@ use std::path::Path;
 
 use serde_json::{Value, json};
 
-use crate::check::{TELEMETRY_ENV, resolve_from};
+use crate::check::TELEMETRY_ENV;
 use crate::core::config::{DEFAULT_TELEMETRY_LOG_PATH, Surface};
+use crate::core::path_text::resolve_from;
 use crate::core::telemetry::{
     Event, Record, Scan, iso_utc, now_ms, parse_iso_date_utc_ms, parse_iso_utc_ms, scan_records,
 };

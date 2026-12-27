@@ -1,0 +1,27 @@
+{
+  "description": "An edit_file whose target is not under Path is judged from its own directory.",
+  "tree": {
+    "polydeukes.config.yaml": "protectedPaths:\n  - 'gate'\n",
+    ".polydeukes/baseline.json": "{\"entries\":{}}\n",
+    "gate/keep": "x\n"
+  },
+  "stdin": {
+    "hookEventName": "PreToolUse",
+    "conversationId": "conv-1",
+    "cwd": "@@ROOT@@/gate",
+    "toolCall": {
+      "name": "edit_file",
+      "args": {
+        "File": "new",
+        "Target": "x",
+        "Replacement": "z"
+      }
+    }
+  },
+  "expect": {
+    "exit": 0,
+    "stdout": "{\"decision\":\"deny\",\"reason\":\"edit_file would modify protected path gate\"}\n",
+    "stderr": ["edit_file would modify protected path gate"],
+    "rows": [["blocked", "self-mod", "gate"]]
+  }
+}

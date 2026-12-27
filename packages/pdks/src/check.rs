@@ -9,7 +9,7 @@ use std::collections::HashMap;
 use std::env;
 use std::fs;
 use std::io::ErrorKind;
-use std::path::{Component, Path, PathBuf};
+use std::path::{Path, PathBuf};
 
 use serde_json::{Map, Value};
 
@@ -17,6 +17,7 @@ use crate::baseline;
 use crate::core::config::{Config, DEFAULT_TELEMETRY_LOG_PATH, Entry, Surface, Witness};
 use crate::core::declaration::Binding;
 use crate::core::exit_codes::Exit;
+use crate::core::path_text::{destination, resolve_from};
 use crate::core::protocol::{Input, ToolCall, parse_input};
 use crate::core::review;
 use crate::core::telemetry::{self, Event, iso_utc};
@@ -99,22 +100,6 @@ fn fail_closed(telemetry_path: &Path, reason: &str, suffix: &str, exit: Exit) ->
     exit
 }
 
-/// `path.resolve` against the root: an absolute argument replaces the root, then `.`, `..` and
-/// repeated separators are folded lexically, without touching the filesystem.
-pub(crate) fn resolve_from(root: &Path, argument: &str) -> PathBuf {
-    let mut resolved = PathBuf::new();
-    for component in root.join(argument).components() {
-        match component {
-            Component::CurDir => {}
-            Component::ParentDir => {
-                resolved.pop();
-            }
-            other => resolved.push(other),
-        }
-    }
-    resolved
-}
-
 /// Flag, then a non-empty environment variable, then the config's `logPath` against the root.
 fn telemetry_path(spec: &CheckSpec, log_path: &str) -> PathBuf {
     spec.telemetry_path
@@ -125,42 +110,6 @@ pub(crate) fn configured_log(root: &Path, log_path: &str) -> PathBuf {
     env::var_os(TELEMETRY_ENV)
         .filter(|path| !path.is_empty())
         .map_or_else(|| resolve_from(root, log_path), PathBuf::from)
-}
-
-// Resolve links before subsequent ".." components, including links to a file
-// that append would create. canonicalize alone requires the final file to exist.
-pub(crate) fn destination(
-    path: &Path,
-    links: &mut usize,
-    parents: &mut Vec<PathBuf>,
-) -> Option<PathBuf> {
-    let mut resolved = PathBuf::new();
-    for component in path.components() {
-        match component {
-            Component::CurDir => {}
-            Component::ParentDir => {
-                // create_dir_all can create this directory even though ".." leaves it.
-                parents.push(resolved.clone());
-                resolved.pop();
-            }
-            Component::Normal(name) => {
-                resolved.push(name);
-                match fs::symlink_metadata(&resolved) {
-                    Ok(meta) if meta.is_symlink() => {
-                        *links = links.checked_sub(1)?;
-                        let target = fs::read_link(&resolved).ok()?;
-                        resolved.pop();
-                        resolved = destination(&resolved.join(target), links, parents)?;
-                    }
-                    Ok(_) => {}
-                    Err(error) if error.kind() == ErrorKind::NotFound => {}
-                    Err(_) => return None,
-                }
-            }
-            other => resolved.push(other),
-        }
-    }
-    Some(resolved)
 }
 
 /// Whether two existing paths reach one file, by a hard link or by another spelling of its name.

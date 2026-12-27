@@ -1,0 +1,28 @@
+{
+  "description": "An Edit that proves no change is blocked when it names a link to a protected file that does not exist yet.",
+  "tree": {
+    "polydeukes.config.yaml": {
+      "protectedPaths": ["gate"]
+    },
+    "gate/keep": ""
+  },
+  "links": {
+    "alias": "gate/new"
+  },
+  "stdin": {
+    "hook_event_name": "PreToolUse",
+    "session_id": "s-1",
+    "cwd": "@@ROOT@@",
+    "tool_name": "Edit",
+    "tool_input": {
+      "file_path": "@@ROOT@@/alias",
+      "old_string": "",
+      "new_string": "z"
+    }
+  },
+  "expect": {
+    "exit": 2,
+    "stderr": ["Edit would modify protected path gate"],
+    "rows": [["blocked", "self-mod", "gate"]]
+  }
+}

@@ -590,6 +590,160 @@ fn an_edit_through_a_link_is_an_edit_of_the_config() {
     assert_eq!(code, Some(0), "{stderr}");
 }
 
+#[cfg(unix)]
+#[test]
+fn an_unproven_call_is_compared_by_the_place_its_path_leads_to() {
+    // Catches: an argument compared only as written, which misses a protected path named from
+    // the call's own directory or through a link, also one whose target does not exist yet. The
+    // passing half catches an empty `old_string` read as the working directory, prose or a name
+    // too long for a file read as a protected target, and a place outside the root that only
+    // shares the protected name.
+    let sandbox = Sandbox::new("protectedPaths: [gate/inner, real, ../beside]\n");
+    let outside = Sandbox::new("{}\n");
+    sandbox.write("gate/inner/keep", "");
+    sandbox.write("sub/a", "");
+    outside.write("real/a", "");
+    let root = sandbox.0.to_string_lossy();
+    let foreign = outside.0.join("real");
+    for (link, target) in [
+        ("alias", "gate/inner"),
+        ("hop", "alias"),
+        ("dangling", "gate/inner/absent"),
+        ("real", "stored"),
+        ("foreign", &*foreign.to_string_lossy()),
+        ("gate/out", &*foreign.to_string_lossy()),
+        ("into", "gate/inner"),
+        ("loop", "loop"),
+    ] {
+        std::os::unix::fs::symlink(target, sandbox.0.join(link)).expect("the link is creatable");
+    }
+    let call = |cwd: Option<&str>, path: &str, new: &str| {
+        let args = json!({ "file_path": path, "old_string": "", "new_string": new });
+        let mut call = json!({ "name": "Edit", "args": args });
+        if let (Some(cwd), Some(fields)) = (cwd, call.as_object_mut()) {
+            fields.insert("cwd".into(), json!(cwd));
+        }
+        calls(&[call])
+    };
+    let absolute = format!("{root}/alias/new");
+    for (cwd, path, entry) in [
+        (Some("gate/inner"), "new", "gate/inner"),
+        (Some("gate/inner"), "keep", "gate/inner"),
+        (Some("gate"), "inner/new", "gate/inner"),
+        (Some("sub"), "../gate/x/../inner/new", "gate/inner"),
+        (Some("sub"), "../alias/new", "gate/inner"),
+        (Some("alias"), "new", "gate/inner"),
+        (Some("gate"), "out/../inner/new", "gate/inner"),
+        (None, "into/../inner/new", "gate/inner"),
+        (None, "alias/new", "gate/inner"),
+        (None, "hop/new", "gate/inner"),
+        (None, "dangling", "gate/inner"),
+        (None, "dangling/new", "gate/inner"),
+        (None, &absolute, "gate/inner"),
+        (None, "stored/new", "real"),
+        (Some("sub"), "../../beside/new", "../beside"),
+    ] {
+        let row = format!("blocked self-mod {entry}");
+        let input = call(cwd, path, "z");
+        sandbox.assert(BLOCK, &input, 2, &[&row], "would modify protected path");
+    }
+    let long = "z".repeat(5000);
+    for (cwd, path, new) in [
+        (Some("gate"), "new", "z"),
+        (Some("sub"), "a", "z"),
+        (Some("sub"), "../notes.md", "see the alias/new file"),
+        (None, "foreign/a", "z"),
+        (None, "loop/a", "z"),
+        (None, "notes.md", &long),
+    ] {
+        let (code, _, stderr) = sandbox.check(BLOCK, &call(cwd, path, new));
+        assert_eq!(code, Some(0), "{cwd:?} {path}\n{stderr}");
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn an_unproven_call_on_a_link_inside_a_protected_directory_is_blocked() {
+    // Catches: only the link's target compared, though a removal or a replacement changes the
+    // link itself, which is an entry of the protected directory. Behind `out/..` the folded path
+    // and the one the system follows are two places, and either can be the protected one.
+    let sandbox = Sandbox::new("protectedPaths: [gate/inner]\n");
+    sandbox.write("other/deep/a", "");
+    sandbox.write("ordinary", "");
+    sandbox.write("gate/inner/dir/keep", "");
+    sandbox.write("sub/a", "");
+    for (link, target) in [
+        ("alias", "gate/inner"),
+        ("sub/into", "../gate/inner/dir"),
+        ("gate/inner/item", "../../ordinary"),
+        ("out", "other/deep"),
+        ("drop", "gate/inner/absent"),
+        ("other/fall", "../gate/inner/absent"),
+        ("sub/gate", "../other"),
+    ] {
+        std::os::unix::fs::symlink(target, sandbox.0.join(link)).expect("the link is creatable");
+    }
+    for (cwd, path) in [
+        (".", "alias/item"),
+        ("sub", "../alias/item"),
+        ("alias", "item"),
+        (".", "sub/into/../item"),
+        (".", "out/../alias/item"),
+        (".", "out/../drop"),
+        (".", "out/../fall"),
+        ("sub/gate/inner", "new"),
+    ] {
+        let call = json!({ "name": "Edit", "args": { "target": path }, "cwd": cwd });
+        let row = "blocked self-mod gate/inner";
+        sandbox.assert(BLOCK, &calls(&[call]), 2, &[row], "protected path");
+    }
+    let ordinary = json!({ "name": "Edit", "args": { "target": "ordinary" } });
+    let (code, _, stderr) = sandbox.check(BLOCK, &calls(&[ordinary]));
+    assert_eq!(code, Some(0), "{stderr}");
+}
+
+#[test]
+fn text_an_unproven_call_would_write_is_no_path_below_its_directory() {
+    // Catches: the text of an edit joined to a protected working directory, which blocks every
+    // edit made from there, and the opposite: an argument of an unknown name left unread because
+    // the call also carries a known path.
+    let sandbox = Sandbox::new("protectedPaths: [gate/inner]\n");
+    sandbox.write("gate/inner/keep", "");
+    let outside = "../../notes.md";
+    let edits = json!([{ "old_string": "a", "new_string": "hello" }]);
+    for (args, exit) in [
+        (
+            json!({ "file_path": outside, "old_string": "", "new_string": "hello" }),
+            0,
+        ),
+        (json!({ "file_path": outside, "edits": edits }), 0),
+        (json!({ "file_path": outside, "content": "hello" }), 0),
+        (
+            json!({ "notebook_path": outside, "new_source": "x", "cell_id": "c", "cell_type": "code", "edit_mode": "insert" }),
+            0,
+        ),
+        (
+            json!({ "file_path": "new", "old_string": "", "new_string": "hello" }),
+            2,
+        ),
+        (json!({ "file_path": outside, "destination": "new" }), 2),
+        (
+            json!({ "file_path": outside, "content": { "path": "new" } }),
+            2,
+        ),
+        (json!({ "file_path": outside, "note": "" }), 0),
+        // What the text itself mentions is still compared as written.
+        (
+            json!({ "file_path": outside, "new_string": "gate/inner/keep" }),
+            2,
+        ),
+    ] {
+        let call = json!({ "name": "Edit", "args": args, "cwd": "gate/inner" });
+        let (code, _, stderr) = sandbox.check(BLOCK, &calls(&[call]));
+        assert_eq!(code, Some(exit), "{args}\n{stderr}");
+    }
+}
+
 #[test]
 fn a_config_edit_beside_a_protected_file_or_a_second_edit_is_refused() {
     // Catches: one witness opening two kinds of protection, and two edits of the config judged

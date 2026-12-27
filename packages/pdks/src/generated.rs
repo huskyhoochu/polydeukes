@@ -8,8 +8,9 @@ use std::path::{Path, PathBuf};
 use sha2::{Digest, Sha256};
 
 use crate::baseline::hex;
-use crate::check::{configured_log, destination, resolve_from, same_file};
+use crate::check::{configured_log, same_file};
 use crate::core::config::Config;
+use crate::core::path_text::{destination, resolve_from};
 use crate::load_config::{CONFIG_FILENAMES, discover_config_path, parse_config_source};
 
 const PATH: &str = ".polydeukes/generated.yaml";

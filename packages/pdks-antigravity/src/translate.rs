@@ -185,13 +185,7 @@ fn pre_tool_use(
     let tool_calls = if mutating {
         mutating_calls(tool, args, &base, &real_root)?
     } else {
-        let from_root = relative(&real_root, &base);
-        let from_root = if from_root.is_empty() {
-            ".".to_owned()
-        } else {
-            from_root
-        };
-        vec![json!({ "name": tool, "args": args, "cwd": from_root })]
+        vec![call_from(tool, args, &base, &real_root)]
     };
 
     Ok(json!({
@@ -211,6 +205,17 @@ fn pre_tool_use(
     }))
 }
 
+/// A call whose arguments keep the host's spelling, with the directory they start from.
+fn call_from(tool: &str, args: &Map<String, Value>, base: &Path, real_root: &Path) -> Value {
+    let from_root = relative(real_root, base);
+    let from_root = if from_root.is_empty() {
+        "."
+    } else {
+        from_root.as_str()
+    };
+    json!({ "name": tool, "args": args, "cwd": from_root })
+}
+
 fn mutating_calls(
     tool: &str,
     args: &Map<String, Value>,
@@ -222,7 +227,7 @@ fn mutating_calls(
         .and_then(Value::as_str)
         .filter(|p| !p.is_empty())
     else {
-        return Ok(vec![json!({ "name": tool, "args": args })]);
+        return Ok(vec![call_from(tool, args, base, real_root)]);
     };
     let names = target_paths(raw_path, base, real_root)?;
     let change = file_change::collect(tool, args, base)?;

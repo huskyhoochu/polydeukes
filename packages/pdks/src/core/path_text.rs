@@ -6,7 +6,9 @@
 
 use std::borrow::Cow;
 use std::ffi::OsStr;
-use std::path::{Path, PathBuf};
+use std::fs;
+use std::io::ErrorKind;
+use std::path::{Component, Path, PathBuf};
 
 pub fn slashed(path: &str) -> Cow<'_, str> {
     if !cfg!(windows) {
@@ -57,6 +59,54 @@ pub fn canonicalize_existing(path: &Path) -> Option<PathBuf> {
         tail.push(current.file_name()?);
         current = current.parent()?;
     }
+}
+
+/// `path.resolve` against the root: an absolute argument replaces the root, then `.`, `..` and
+/// repeated separators are folded lexically, without touching the filesystem.
+pub fn resolve_from(root: &Path, argument: &str) -> PathBuf {
+    let mut resolved = PathBuf::new();
+    for component in root.join(argument).components() {
+        match component {
+            Component::CurDir => {}
+            Component::ParentDir => {
+                resolved.pop();
+            }
+            other => resolved.push(other),
+        }
+    }
+    resolved
+}
+
+/// Resolve links before subsequent `..` components, including links to a file that a write would
+/// create. `canonicalize` alone requires the final file to exist.
+pub fn destination(path: &Path, links: &mut usize, parents: &mut Vec<PathBuf>) -> Option<PathBuf> {
+    let mut resolved = PathBuf::new();
+    for component in path.components() {
+        match component {
+            Component::CurDir => {}
+            Component::ParentDir => {
+                // create_dir_all can create this directory even though ".." leaves it.
+                parents.push(resolved.clone());
+                resolved.pop();
+            }
+            Component::Normal(name) => {
+                resolved.push(name);
+                match fs::symlink_metadata(&resolved) {
+                    Ok(meta) if meta.is_symlink() => {
+                        *links = links.checked_sub(1)?;
+                        let target = fs::read_link(&resolved).ok()?;
+                        resolved.pop();
+                        resolved = destination(&resolved.join(target), links, parents)?;
+                    }
+                    Ok(_) => {}
+                    Err(error) if error.kind() == ErrorKind::NotFound => {}
+                    Err(_) => return None,
+                }
+            }
+            other => resolved.push(other),
+        }
+    }
+    Some(resolved)
 }
 
 /// The filesystem path a `slashed` text names.
