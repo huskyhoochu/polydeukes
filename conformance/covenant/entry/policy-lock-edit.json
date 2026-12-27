@@ -1,0 +1,30 @@
+{
+  "description": "A session edit that weakens a locked discipline is judged once under the lock's own label.",
+  "args": ["--enforce", "block"],
+  "tree": {
+    "polydeukes.config.yaml": "disciplines: [{id: keep, why: owner, draft: true, locked: true}]\n"
+  },
+  "stdin": {
+    "toolCalls": [
+      {
+        "name": "Edit",
+        "args": {
+          "file_path": "polydeukes.config.yaml"
+        },
+        "fileChange": {
+          "kind": "modify",
+          "path": "polydeukes.config.yaml",
+          "pre": "disciplines: [{id: keep, why: owner, draft: true, locked: true}]\n",
+          "post": "disciplines: []\n"
+        }
+      }
+    ],
+    "subagentSpawns": [],
+    "userMessages": []
+  },
+  "expect": {
+    "exit": 2,
+    "stderr": ["discipline 'keep' deleted"],
+    "rows": [["blocked", "policy-lock", "polydeukes.config.yaml"]]
+  }
+}

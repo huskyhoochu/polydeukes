@@ -202,6 +202,34 @@ fn init_registers_hooks_protects_file_and_is_idempotent() {
 }
 
 #[test]
+fn init_adds_its_paths_to_the_list_of_a_lockable_block() {
+    // Catches: the object form refused, or its items added outside `paths`.
+    let root = temp_root("init-block");
+    let config = root.join("polydeukes.config.yaml");
+    fs::write(
+        &config,
+        "protectedPaths:\n  locked: true\n  paths:\n    - 'gate'\ndisciplines: []\n",
+    )
+    .expect("write config");
+    let inherited = std::env::var_os("PATH").unwrap_or_default();
+    let path_env =
+        std::env::join_paths(std::iter::once(bin_dir()).chain(std::env::split_paths(&inherited)))
+            .expect("no PATH entry holds a separator");
+    let expected = "protectedPaths:\n  locked: true\n  paths:\n    - 'gate'\n    - '.agents/hooks.json'\n    - '.polydeukes/antigravity-sessions'\ndisciplines: []\n";
+    for _ in 0..2 {
+        let output = Command::new(adapter_bin())
+            .arg("init")
+            .current_dir(&root)
+            .env("PATH", &path_env)
+            .output()
+            .expect("run init");
+        assert!(output.status.success(), "{output:?}");
+        assert_eq!(fs::read_to_string(&config).expect("read config"), expected);
+    }
+    fs::remove_dir_all(&root).ok();
+}
+
+#[test]
 fn advisory_relays_on_post_invocation_and_stop_cleans_up() {
     let root = temp_root("advisory");
     fs::create_dir_all(root.join("src")).expect("mkdir src");
@@ -398,7 +426,7 @@ fn witness_from_transcript_user_explicit_opens_block() {
     let root = temp_root("witness");
     fs::write(
         root.join("polydeukes.config.yaml"),
-        "protectedPaths:\n  - '.agents/hooks.json'\nwitness:\n  token: 'pdks witness'\n  ttlMinutes: 10\n",
+        "protectedPaths:\n  - '.agents/hooks.json'\nwitness:\n  token: 'pdks witness'\n  ttlMinutes: 10\n  locked: true\n",
     )
     .expect("write config");
     let transcript = root.join("transcript.jsonl");

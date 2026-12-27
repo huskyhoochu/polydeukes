@@ -6,13 +6,12 @@ use std::path::Path;
 
 use serde_json::{Value, json};
 
-use crate::core::config::{Config, DISCIPLINE_LISTS, Delegation, define_config};
-use crate::core::review;
-use crate::load_config::{self, CONFIG_FILENAMES, Loaded, parse_text};
+use crate::core::config::{Config, DISCIPLINE_LISTS, define_config};
+use crate::core::review::{self, Kind};
+use crate::load_config::{CONFIG_FILENAMES, parse_config_source};
 use crate::{cases, staged};
 
 struct Discipline {
-    authority: &'static str,
     list: &'static str,
     fields: Value,
 }
@@ -22,25 +21,7 @@ struct Side {
     entries: BTreeMap<String, Discipline>,
 }
 
-fn mode(layer: &Delegation) -> &'static str {
-    match layer {
-        Delegation::Review(_) => "review",
-        Delegation::Open(_) => "open",
-    }
-}
-
 impl Side {
-    fn authority(&self) -> Option<Value> {
-        let layer = self.config.delegation.as_ref()?;
-        Some(json!({"mode":mode(layer),"path":layer.path()}))
-    }
-
-    fn git(snapshot: Option<staged::Snapshot>) -> Result<Option<Self>, String> {
-        snapshot
-            .map(|s| Self::new(s.loaded, &s.source, &s.path))
-            .transpose()
-    }
-
     fn disk(root: &Path) -> Result<Option<Self>, String> {
         let mut found = None;
         for name in CONFIG_FILENAMES {
@@ -51,60 +32,31 @@ impl Side {
                 _ => return Err("expected one regular config file".into()),
             }
             let source = fs::read_to_string(file).map_err(|e| e.to_string())?;
-            let loaded =
-                load_config::load(root, &source, name, None, None).map_err(|e| e.message)?;
-            found = Some(Self::new(loaded, &source, name)?);
+            found = Some(Self::new(parse_config_source(&source, name)?));
         }
         Ok(found)
     }
 
     // Compiled declarations discard their expressions and draft descriptions. Read those
-    // fields from the same validated bytes, never a second filesystem read, and in declaration
-    // form, so rewriting an entry in another surface form is not a change.
-    fn new(loaded: Loaded, source: &str, path: &str) -> Result<Self, String> {
+    // fields in declaration form, so rewriting an entry in another surface form is not a change.
+    fn new(config: Config) -> Self {
         let mut entries = BTreeMap::new();
-        let mut collect = |data: Value, authority| -> Result<(), String> {
-            let data = define_config(&data)?.ir;
-            for list in DISCIPLINE_LISTS {
-                if let Some(items) = data.get(list).and_then(Value::as_array) {
-                    for item in items {
-                        let id = item
-                            .get("id")
-                            .and_then(Value::as_str)
-                            .expect("validated id");
-                        entries.insert(
-                            id.to_owned(),
-                            Discipline {
-                                authority,
-                                list,
-                                fields: item.clone(),
-                            },
-                        );
-                    }
-                }
+        for list in DISCIPLINE_LISTS {
+            let items = config.ir.get(list).and_then(Value::as_array);
+            for item in items.into_iter().flatten() {
+                let id = item
+                    .get("id")
+                    .and_then(Value::as_str)
+                    .expect("validated id");
+                let fields = item.clone();
+                entries.insert(id.to_owned(), Discipline { list, fields });
             }
-            Ok(())
-        };
-        collect(parse_text(source, path)?, "root")?;
-        if let Some(layer) = loaded.delegated {
-            let delegation = loaded
-                .config
-                .delegation
-                .as_ref()
-                .expect("loaded delegation");
-            collect(parse_text(&layer.source, &layer.path)?, mode(delegation))?;
         }
-        Ok(Self {
-            config: loaded.config,
-            entries,
-        })
+        Self { config, entries }
     }
 
     fn empty() -> Result<Self, String> {
-        Ok(Self {
-            config: define_config(&json!({}))?,
-            entries: BTreeMap::new(),
-        })
+        Ok(Self::new(define_config(&json!({}))?))
     }
 }
 
@@ -113,24 +65,21 @@ fn keys(value: &Value) -> impl Iterator<Item = &String> {
 }
 
 fn changes(before: &Side, after: &Side) -> Vec<Value> {
-    let weakenings = review::weakenings(&before.config, &after.config);
+    let found = review::policy_diff(&before.config, &after.config);
     let ids: BTreeSet<_> = before.entries.keys().chain(after.entries.keys()).collect();
     let mut rows = Vec::new();
     for id in ids {
         let old = before.entries.get(id);
         let new = after.entries.get(id);
-        let mut kinds = Vec::new();
-        let mut authority = None;
-        if let Some(change) = weakenings.iter().find(|w| w.id == *id) {
-            kinds.push(change.kind.as_str());
-        }
-        if old.is_none() {
-            kinds.push("added");
-        }
+        // A modified declaration is reported by the names of its changed fields instead.
+        let mut kinds: Vec<&str> = found
+            .iter()
+            .filter(|change| {
+                !change.is_block && change.name == *id && change.kind != Kind::Modified
+            })
+            .map(|change| change.kind.as_str())
+            .collect();
         if let (Some(a), Some(b)) = (old, new) {
-            if a.authority != b.authority {
-                authority = Some([a.authority, b.authority]);
-            }
             let mut unknown = a.list != b.list;
             if unknown {
                 kinds.push("list");
@@ -162,13 +111,32 @@ fn changes(before: &Side, after: &Side) -> Vec<Value> {
                 kinds.push("why");
             }
         }
-        if let Some(pair) = authority {
-            rows.push(json!({"id":id,"kinds":kinds,"authority":pair}));
-        } else if !kinds.is_empty() {
+        if !kinds.is_empty() {
             rows.push(json!({"id":id,"kinds":kinds}));
         }
     }
     rows
+}
+
+/// The changed policy blocks by name. No value is printed: a block can hold the witness token.
+fn policy_changes(before: &Side, after: &Side) -> Vec<Value> {
+    let mut blocks: BTreeMap<String, Vec<&str>> = BTreeMap::new();
+    for change in review::policy_diff(&before.config, &after.config) {
+        if change.is_block {
+            blocks
+                .entry(change.name)
+                .or_default()
+                .push(if change.kind == Kind::Modified {
+                    "policy-modified"
+                } else {
+                    change.kind.as_str()
+                });
+        }
+    }
+    blocks
+        .into_iter()
+        .map(|(block, kinds)| json!({"block":block,"kinds":kinds}))
+        .collect()
 }
 
 pub(crate) fn run(args: &[String]) -> Result<String, String> {
@@ -180,16 +148,17 @@ pub(crate) fn run(args: &[String]) -> Result<String, String> {
         _ => return Err(usage.into()),
     };
     let root = std::env::current_dir().map_err(|e| e.to_string())?;
+    let git = |config: Option<Config>| config.map(Side::new);
     // Parser diagnostics can quote arbitrary source lines, including the witness token.
     let index = staged::index(&root)
-        .and_then(Side::git)
+        .map(git)
         .map_err(|_private| "cannot read valid index config at Git root")?;
     let (from, to, before, after) = match flag.as_str() {
         "--staged" => (
             "HEAD",
             "index",
             staged::head(&root)
-                .and_then(Side::git)
+                .map(git)
                 .map_err(|_private| "cannot read valid HEAD config")?,
             index,
         ),
@@ -207,13 +176,12 @@ pub(crate) fn run(args: &[String]) -> Result<String, String> {
     let before = before.map_or_else(Side::empty, Ok)?;
     let after = after.map_or_else(Side::empty, Ok)?;
     let mut report = json!({"before":from,"after":to,"changes":changes(&before,&after)});
-    let old = before.authority();
-    let new = after.authority();
-    if old != new {
+    let policy = policy_changes(&before, &after);
+    if !policy.is_empty() {
         report
             .as_object_mut()
             .expect("report object")
-            .insert("authority".into(), json!({"before":old,"after":new}));
+            .insert("policy".into(), Value::Array(policy));
     }
     if let Some((id, path)) = cases {
         let rows = cases::compare(&root, &before.config, &after.config, id, path).map_err(
@@ -229,13 +197,6 @@ pub(crate) fn run(args: &[String]) -> Result<String, String> {
         .into_iter()
         .filter_map(|c| c.witness.as_ref())
     {
-        if ["/authority/before/path", "/authority/after/path"]
-            .into_iter()
-            .filter_map(|path| report.pointer(path)?.as_str())
-            .any(|path| path.contains(&witness.token))
-        {
-            return Err("a reported path contains a witness token".into());
-        }
         for (section, key) in [("changes", "id"), ("cases", "name")] {
             if let Some(rows) = report.get(section).and_then(Value::as_array)
                 && rows

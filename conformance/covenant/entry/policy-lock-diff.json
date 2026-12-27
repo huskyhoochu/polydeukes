@@ -1,0 +1,13 @@
+{
+  "description": "A change set that unlocks a policy block breaks the lock beside another file's own verdict.",
+  "args": ["--diff", "--enforce", "block"],
+  "tree": {
+    "polydeukes.config.yaml": "protectedPaths: [hook]\nwitness: {token: open, ttlMinutes: 5}\n"
+  },
+  "stdin": "--- a/polydeukes.config.yaml\n+++ b/polydeukes.config.yaml\n@@ -1,2 +1,2 @@\n protectedPaths: [hook]\n-witness: {token: open, ttlMinutes: 5, locked: true}\n+witness: {token: open, ttlMinutes: 5}\n--- a/hook\n+++ b/hook\n@@ -1 +1 @@\n-old\n+new\n",
+  "expect": {
+    "exit": 2,
+    "stderr": ["block 'witness' unlocked", "hook"],
+    "rows": [["blocked", "policy-lock", "polydeukes.config.yaml"], ["blocked", "self-mod", "hook"]]
+  }
+}

@@ -35,7 +35,7 @@ fn relative_to(root: &str, path: &str) -> String {
 /// Canonicalize the longest existing prefix of an absolute path, preserving any
 /// non-existent tail components, as comparison text. Used when a symlinked ancestor (such as `/var`
 /// -> `/private/var` on macOS) separates a caller's path spelling from `root`.
-pub fn canonicalize_existing_prefix(path: &str) -> Option<String> {
+fn canonicalize_existing_prefix(path: &str) -> Option<String> {
     canonicalize_existing(&on_disk(&slashed(path)))
         .map(|real| slashed(&real.to_string_lossy()).into_owned())
 }

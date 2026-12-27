@@ -422,7 +422,10 @@ fn compares_only_the_selected_git_states_without_writing_or_echoing_config() {
     repo.git(&["add", CONFIG]);
     assert_eq!(
         repo.compare(&["--staged"], 0),
-        json!({"before":"HEAD","after":"index","changes":[{"id":ID,"kinds":["added"]}]})
+        json!({
+            "before":"HEAD","after":"index","changes":[{"id":ID,"kinds":["added"]}],
+            "policy":[{"block":"witness","kinds":["added"]}]
+        })
     );
     repo.git(&["commit", "-m", "initial"]);
     assert_eq!(
@@ -473,31 +476,17 @@ fn compares_only_the_selected_git_states_without_writing_or_echoing_config() {
 }
 
 #[test]
-fn separates_authority_from_content_and_preserves_review_categories() {
+fn names_the_changed_fields_of_an_entry() {
     let repo = Sandbox::new();
     repo.git(&["init"]);
     repo.write(CONFIG, SET_CONFIG);
     repo.git(&["add", CONFIG]);
-    let delegated = "delegation: {mode: review, path: entries.yaml}";
-    repo.write(CONFIG, delegated);
-    repo.write("entries.yaml", SET_CONFIG);
     let changes = || {
         repo.compare(&["--worktree"], 0)
             .get("changes")
             .expect("changes")
             .clone()
     };
-    assert_eq!(
-        changes(),
-        json!([{"id":ID,"kinds":[],"authority":["root","review"]}])
-    );
-    repo.git(&["add", CONFIG, "entries.yaml"]);
-    repo.write(CONFIG, SET_CONFIG);
-    assert_eq!(
-        changes(),
-        json!([{"id":ID,"kinds":[],"authority":["review","root"]}])
-    );
-    repo.write(CONFIG, delegated);
     for (updated, expected) in [
         (
             SET_CONFIG.replace("Resolve TODOs", "Explain"),
@@ -525,7 +514,7 @@ fn separates_authority_from_content_and_preserves_review_categories() {
             json!(["list", "scope", "unknown-impact"]),
         ),
     ] {
-        repo.write("entries.yaml", &updated);
+        repo.write(CONFIG, &updated);
         let want = if expected == json!([]) {
             json!([])
         } else {
@@ -533,31 +522,26 @@ fn separates_authority_from_content_and_preserves_review_categories() {
         };
         assert_eq!(changes(), want, "{updated}");
     }
-    repo.write("entries.yaml", &SET_CONFIG.replace(ID, "renamed"));
+    repo.write(CONFIG, &SET_CONFIG.replace(ID, "renamed"));
     assert_eq!(
         changes(),
         json!([{"id":ID,"kinds":["deleted"]},{"id":"renamed","kinds":["added"]}])
     );
-    repo.write("entries.yaml", "[");
-    repo.compare(&["--worktree"], 2);
 }
 
 #[test]
-fn resolves_each_git_delegation_and_runs_cases_only_on_active_entries() {
+fn runs_cases_only_on_active_entries() {
     let repo = Sandbox::new();
     repo.git(&["init"]);
-    repo.write(CONFIG, "delegation: {mode: review, path: one.yaml}");
     repo.write(
-        "one.yaml",
+        CONFIG,
         &format!("disciplines: [{{id: {ID}, draft: true, why: later}}]"),
     );
-    repo.git(&["add", CONFIG, "one.yaml"]);
+    repo.git(&["add", CONFIG]);
     repo.git(&["commit", "-m", "draft"]);
-    repo.write(CONFIG, "delegation: {mode: open, path: two.yaml}");
-    repo.write("two.yaml", SET_CONFIG);
-    repo.git(&["add", CONFIG, "two.yaml"]);
-    repo.write("one.yaml", "[");
-    repo.write("two.yaml", "[");
+    repo.write(CONFIG, SET_CONFIG);
+    repo.git(&["add", CONFIG]);
+    repo.write(CONFIG, "[");
     repo.write(
         CASES,
         &json!([edit("keep", PATH, PRE, "passed")]).to_string(),
@@ -566,8 +550,7 @@ fn resolves_each_git_delegation_and_runs_cases_only_on_active_entries() {
         repo.compare(&["--staged", "--cases", ID, CASES], 0),
         json!({
             "before":"HEAD","after":"index",
-            "authority":{"before":{"mode":"review","path":"one.yaml"},"after":{"mode":"open","path":"two.yaml"}},
-            "changes":[{"id":ID,"kinds":["activated","why"],"authority":["review","open"]}],
+            "changes":[{"id":ID,"kinds":["activated","why"]}],
             "cases":[{"name":"keep","expected":"passed","before":null,"after":"passed"}]
         })
     );
@@ -577,8 +560,67 @@ fn resolves_each_git_delegation_and_runs_cases_only_on_active_entries() {
         repo.compare(&["--worktree", "--cases", ID, CASES], 0),
         json!({
             "before":"index","after":"worktree","changes":[{"id":ID,"kinds":["deleted"]}],
-            "authority":{"before":{"mode":"open","path":"two.yaml"},"after":null},
             "cases":[{"name":"keep","expected":"passed","before":"passed","after":null}]
+        })
+    );
+}
+
+#[test]
+fn reports_locks_and_policy_blocks_without_their_values() {
+    // Catches: a lock change or a changed block left out of the report, a report that calls a
+    // rewritten but equal block changed, and a block's old or new value printed.
+    let repo = Sandbox::new();
+    repo.git(&["init"]);
+    let config = |witness: &str, paths: &str, locked: bool| {
+        format!(
+            "witness: {witness}\nprotectedPaths: {paths}\ntelemetry: {{locked: {locked}}}\n{}",
+            SET_CONFIG.replace("enforce: advise", &format!("locked: {locked}"))
+        )
+    };
+    repo.write(
+        CONFIG,
+        &config(
+            "{token: private-token, ttlMinutes: 3, locked: true}",
+            "[gate]",
+            false,
+        ),
+    );
+    repo.git(&["add", CONFIG]);
+    for (witness, paths, locked, want) in [
+        (
+            "{ttlMinutes: 3, token: private-token, locked: true}",
+            "{paths: [gate], locked: false}",
+            false,
+            json!({"before":"index","after":"worktree","changes":[]}),
+        ),
+        (
+            "{token: private-token-two, ttlMinutes: 3}",
+            "{paths: [gate], locked: true}",
+            true,
+            json!({
+                "before":"index","after":"worktree","changes":[{"id":ID,"kinds":["locked"]}],
+                "policy":[
+                    {"block":"protectedPaths","kinds":["locked"]},
+                    {"block":"telemetry","kinds":["locked"]},
+                    {"block":"witness","kinds":["policy-modified","unlocked"]}
+                ]
+            }),
+        ),
+    ] {
+        repo.write(CONFIG, &config(witness, paths, locked));
+        assert_eq!(repo.compare(&["--worktree"], 0), want);
+    }
+    repo.git(&["add", CONFIG]);
+    repo.write(CONFIG, SET_CONFIG);
+    assert_eq!(
+        repo.compare(&["--worktree"], 0),
+        json!({
+            "before":"index","after":"worktree","changes":[{"id":ID,"kinds":["unlocked"]}],
+            "policy":[
+                {"block":"protectedPaths","kinds":["deleted"]},
+                {"block":"telemetry","kinds":["deleted"]},
+                {"block":"witness","kinds":["deleted"]}
+            ]
         })
     );
 }
@@ -596,90 +638,4 @@ fn refuses_to_print_a_witness_token_reused_as_an_id_or_case_name() {
         &json!([edit("private-token", PATH, PRE, "passed")]).to_string(),
     );
     repo.compare(&["--worktree", "--cases", ID, CASES], 2);
-}
-
-#[test]
-fn reports_delegation_paths_without_inventing_discipline_changes() {
-    let repo = Sandbox::new();
-    repo.git(&["init"]);
-    let root = |path: &str| format!("delegation: {{mode: review, path: {path}}}");
-    repo.write(CONFIG, &root("one.yaml"));
-    repo.write("one.yaml", SET_CONFIG);
-    repo.git(&["add", CONFIG, "one.yaml"]);
-    repo.git(&["commit", "-m", "first"]);
-    repo.write(CONFIG, &root("two.yaml"));
-    repo.write("two.yaml", SET_CONFIG);
-    repo.git(&["add", CONFIG, "two.yaml"]);
-    repo.write(CONFIG, &root("one.yaml"));
-    let read = |path: &str| fs::read(repo.0.join(path)).expect("fixture");
-    let files = || [CONFIG, "one.yaml", "two.yaml", ".git/index"].map(read);
-    let original = files();
-    for (flag, from, to, old, new) in [
-        ("--staged", "HEAD", "index", "one.yaml", "two.yaml"),
-        ("--worktree", "index", "worktree", "two.yaml", "one.yaml"),
-    ] {
-        assert_eq!(
-            repo.compare(&[flag], 0),
-            json!({
-                "before":from,"after":to,"changes":[],
-                "authority":{"before":{"mode":"review","path":old},"after":{"mode":"review","path":new}}
-            })
-        );
-    }
-    assert_eq!(files(), original);
-    assert!(!repo.0.join(".polydeukes/roi.log").exists());
-}
-
-#[test]
-fn compares_empty_delegations_even_without_ids() {
-    let repo = Sandbox::new();
-    repo.git(&["init"]);
-    repo.write("empty.yaml", "disciplines: []");
-    let review = json!({"mode":"review","path":"empty.yaml"});
-    let open = json!({"mode":"open","path":"empty.yaml"});
-    for (before, after) in [
-        (Value::Null, review.clone()),
-        (review, open.clone()),
-        (open, Value::Null),
-    ] {
-        let root = |layer: &Value| {
-            if layer.is_null() {
-                "{}".into()
-            } else {
-                format!("delegation: {layer}")
-            }
-        };
-        repo.write(CONFIG, &root(&before));
-        repo.git(&["add", CONFIG, "empty.yaml"]);
-        assert_eq!(
-            repo.compare(&["--worktree"], 0),
-            json!({"before":"index","after":"worktree","changes":[]})
-        );
-        repo.write(CONFIG, &root(&after));
-        assert_eq!(
-            repo.compare(&["--worktree"], 0),
-            json!({
-                "before":"index","after":"worktree","changes":[],
-                "authority":{"before":before,"after":after}
-            })
-        );
-    }
-}
-
-#[test]
-fn refuses_either_witness_in_the_opposite_delegation_path() {
-    let repo = Sandbox::new();
-    repo.git(&["init"]);
-    let secret = "witness: {token: private-token, ttlMinutes: 3}";
-    let path = "delegation: {mode: review, path: prefix-private-token.yaml}";
-    repo.write("prefix-private-token.yaml", "disciplines: []");
-    repo.write(CONFIG, secret);
-    repo.git(&["add", CONFIG]);
-    repo.git(&["commit", "-m", "initial"]);
-    repo.write(CONFIG, path);
-    repo.git(&["add", CONFIG, "prefix-private-token.yaml"]);
-    repo.write(CONFIG, secret);
-    repo.compare(&["--staged"], 2);
-    repo.compare(&["--worktree"], 2);
-    assert!(!repo.0.join(".polydeukes/roi.log").exists());
 }

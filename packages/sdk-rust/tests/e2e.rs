@@ -32,12 +32,12 @@ const TELEMETRY_REL: &str = "roi.log";
 /// The meta-covenant that judges a write under a protected path.
 const SELF_MOD_LABEL: &str = "self-mod";
 const BLOCKED_EVENT: &str = "blocked";
-/// The consumer's config file, which `pdks init` writes and the judge protects on its own;
+/// The consumer's config file, which `pdks init` writes and the fixture lists as protected;
 /// the change-set cases hand its row file by `telemetry_path` instead of the config's.
 const CONFIG_FILE: &str = "polydeukes.config.yaml";
 const CHANGE_SET_TELEMETRY_REL: &str = "change-set.log";
 /// A unified diff adding an entry to the config, paths in `a/`/`b/` form from `repo_root`.
-const CONFIG_DIFF: &str = "diff --git a/polydeukes.config.yaml b/polydeukes.config.yaml\n--- a/polydeukes.config.yaml\n+++ b/polydeukes.config.yaml\n@@ -5,2 +5,3 @@\n protectedPaths:\n   - 'pipeline/gates'\n+  - 'src/secrets'\n";
+const CONFIG_DIFF: &str = "diff --git a/polydeukes.config.yaml b/polydeukes.config.yaml\n--- a/polydeukes.config.yaml\n+++ b/polydeukes.config.yaml\n@@ -1,2 +1,3 @@\n protectedPaths:\n   - 'pipeline/gates'\n+  - 'src/secrets'\n";
 /// A unified diff creating the ordinary target.
 const ORDINARY_DIFF: &str = "diff --git a/src/answer.ts b/src/answer.ts\nnew file mode 100644\n--- /dev/null\n+++ b/src/answer.ts\n@@ -0,0 +1 @@\n+export const answer = 42;\n";
 
@@ -72,8 +72,8 @@ fn project_root() -> (TempDir, PathBuf) {
     (dir, root)
 }
 
-/// `pdks init` for the scaffold, then the consumer's own config over the scaffolded one: one
-/// protected directory and a telemetry path inside the fixture, so the rows this suite reads
+/// `pdks init` for the scaffold, then the consumer's own config over the scaffolded one: a
+/// protected directory, the config file itself, and a telemetry path inside the fixture, so the rows this suite reads
 /// are this tree's alone.
 fn scaffold_consumer(root: &Path) {
     let init = Command::new(pdks_bin())
@@ -87,7 +87,7 @@ fn scaffold_consumer(root: &Path) {
         String::from_utf8_lossy(&init.stderr)
     );
     let config = format!(
-        "protectedPaths:\n  - '{PROTECTED_DIR}'\ntelemetry:\n  logPath: '{}'\n",
+        "protectedPaths:\n  - '{PROTECTED_DIR}'\n  - '{CONFIG_FILE}'\ntelemetry:\n  logPath: '{}'\n",
         root.join(TELEMETRY_REL).display()
     );
     fs::write(root.join("polydeukes.config.yaml"), config).expect("consumer config");

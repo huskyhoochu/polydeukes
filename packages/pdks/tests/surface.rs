@@ -687,56 +687,6 @@ fn compiling_the_compiled_config_changes_nothing() {
 }
 
 #[test]
-fn a_delegated_surface_entry_is_compiled_into_a_config_that_loads_alone() {
-    // Catches: delegated entries missing from the compiled config, or a `delegation` key left
-    // beside them, which would make a loader read them twice.
-    let sandbox = Sandbox::new();
-    sandbox.write(CONFIG, "delegation: { mode: open, path: team.yaml }\n");
-    sandbox.write(
-        "team.yaml",
-        &config_of("forbid: { command: { pattern: x, message: m } }"),
-    );
-    let text = out(&sandbox.pdks(&["explain", "--ir"]));
-    sandbox.write(CONFIG, &text);
-    assert_eq!(at(&sandbox.ir(), "/sessionDisciplines/0/id"), "probe");
-}
-
-#[test]
-fn the_copy_path_cannot_be_the_delegated_file() {
-    // Catches: a team's own list of disciplines overwritten by the compiled config, or kept in a
-    // directory where the copy belongs.
-    for delegated in [COPY.to_string(), format!("{COPY}/team.yaml")] {
-        let sandbox = Sandbox::new();
-        sandbox.write(
-            CONFIG,
-            &format!("delegation: {{ mode: open, path: {delegated} }}\n"),
-        );
-        sandbox.write(&delegated, "disciplines: []\n");
-        let output = sandbox.check(&shell("ls"));
-        assert_eq!(output.status.code(), Some(2), "{}", err(&output));
-        assert!(err(&output).contains("overlaps a protected"), "{delegated}");
-        assert_eq!(sandbox.read(&delegated), "disciplines: []\n");
-    }
-}
-
-#[test]
-fn a_delegated_file_below_another_directory_may_share_the_name_of_the_copy() {
-    // Catches: the reserved path matched anywhere in a path instead of from the project root.
-    let sandbox = Sandbox::new();
-    let delegated = format!("team/{COPY}");
-    let team = config_of("enforce: block\nforbid: { command: { pattern: ^drop, message: m } }");
-    sandbox.write(
-        CONFIG,
-        &format!("delegation: {{ mode: open, path: {delegated} }}\n"),
-    );
-    sandbox.write(&delegated, &team);
-    let output = sandbox.check(&shell("drop all"));
-    assert!(broke(&output).is_some(), "{}", err(&output));
-    assert_eq!(sandbox.read(&delegated), team);
-    assert!(sandbox.read(COPY).starts_with("# polydeukes-generated: v1"));
-}
-
-#[test]
 fn explain_ir_takes_no_other_flag_and_compile_takes_none() {
     // Catches: an argument ignored instead of refused.
     let sandbox = Sandbox::with("why: w\ndraft: true");
@@ -895,21 +845,14 @@ fn a_log_named_like_the_directory_of_the_copy_is_still_written() {
 #[test]
 fn a_file_that_differs_from_the_copy_in_letter_case_prevents_the_copy() {
     // Catches: one file given two contents where the filesystem ignores letter case.
-    for setting in [
-        "telemetry: { logPath: .Polydeukes/Generated.yaml }",
-        "delegation: { mode: open, path: .Polydeukes/Generated.yaml }",
-    ] {
-        let sandbox = Sandbox::new();
-        sandbox.write(CONFIG, &format!("{setting}\n"));
-        sandbox.write(".Polydeukes/Generated.yaml", "disciplines: []\n");
-        let compiled = sandbox.pdks(&["compile"]);
-        assert_eq!(compiled.status.code(), Some(0), "{}", err(&compiled));
-        assert!(err(&compiled).contains("was not written"), "{setting}");
-        assert_eq!(
-            sandbox.read(".Polydeukes/Generated.yaml"),
-            "disciplines: []\n"
-        );
-    }
+    let sandbox = Sandbox::new();
+    let log = ".Polydeukes/Generated.yaml";
+    sandbox.write(CONFIG, &format!("telemetry: {{ logPath: {log} }}\n"));
+    sandbox.write(log, "disciplines: []\n");
+    let compiled = sandbox.pdks(&["compile"]);
+    assert_eq!(compiled.status.code(), Some(0), "{}", err(&compiled));
+    assert!(err(&compiled).contains("was not written"));
+    assert_eq!(sandbox.read(log), "disciplines: []\n");
 }
 
 #[test]
@@ -984,7 +927,7 @@ fn a_run_with_an_extra_layer_leaves_the_copy_alone() {
 mod links {
     use std::os::unix::fs::{MetadataExt, PermissionsExt, symlink};
 
-    use super::{CONFIG, COPY, Sandbox, blocking, broke, config_of, err, fs, out};
+    use super::{CONFIG, COPY, blocking, broke, err, fs, out};
 
     #[test]
     fn an_unchanged_copy_is_not_rewritten() {
@@ -1030,38 +973,6 @@ mod links {
             assert_eq!(kept, "keep\n", "{kind}");
             let links = fs::metadata(&outside).expect("the target").nlink();
             assert_eq!(links, if kind == "hard" { 2 } else { 1 }, "{kind}");
-        }
-    }
-
-    #[test]
-    fn a_copy_linked_to_the_delegated_file_stops_no_judgment() {
-        // Catches: a link left at the copy's path that turns a valid config into one that is
-        // refused, or a write through that link into the team's file.
-        let call = super::shell("drop all");
-        for (delegated, link, target) in [
-            ("team.yaml", COPY, "../team.yaml"),
-            ("team/generated.yaml", ".polydeukes", "team"),
-        ] {
-            let sandbox = Sandbox::new();
-            sandbox.write(
-                CONFIG,
-                &format!("delegation: {{ mode: open, path: {delegated} }}\n"),
-            );
-            let team =
-                config_of("enforce: block\nforbid: { command: { pattern: ^drop, message: m } }");
-            sandbox.write(delegated, &team);
-            if link == COPY {
-                fs::create_dir(sandbox.path(".polydeukes")).expect("the directory is creatable");
-            }
-            symlink(target, sandbox.path(link)).expect("the link is creatable");
-
-            let output = sandbox.check(&call);
-            assert_eq!(output.status.code(), Some(2), "{link}: {}", err(&output));
-            assert!(broke(&output).is_some(), "{link}: {}", err(&output));
-            let compiled = sandbox.pdks(&["compile"]);
-            assert_eq!(compiled.status.code(), Some(0), "{}", err(&compiled));
-            assert!(err(&compiled).contains("was not written"), "{link}");
-            assert_eq!(sandbox.read(delegated), team, "{link}");
         }
     }
 

@@ -2,7 +2,7 @@ pdks explain — polydeukes.config.yml
 
 input: call IR (one call, stdin) · disciplines 4 · sessionDisciplines 5 · disciplines: advise unless enforce: block · meta: block
   registrations 12 · declare 8 · skip 2 · meta 2 · draft 1
-  meta     self-mod            paths 2 (includes the config file itself)
+  meta     self-mod            paths 1
   meta     transcript-mod      content predicate · conditional: session.evidencePath
   declare  db-only-under-store naming · change · empty placed · scope target.path · include 1 · exclude 0 · sources 0 · valve ✓ · why ✓ · unattended: judge
   declare  no-why-entry        added-only · change · empty none · scope target.path · include 1 · exclude 0 · sources 0 · valve — · why — · unattended: judge
@@ -21,7 +21,7 @@ input: call IR (one call, stdin) · disciplines 4 · sessionDisciplines 5 · dis
 
 input: --diff (change set, stdin) · disciplines 4 · disciplines: advise unless enforce: block
   registrations 6 · declare 4 · skip 1 · meta 1 · draft 1
-  meta     self-mod            paths 2 (includes the config file itself)
+  meta     self-mod            paths 1
   declare  db-only-under-store naming · change · empty placed · scope target.path · include 1 · exclude 0 · sources 0 · valve ✓ · why ✓
   declare  no-why-entry        added-only · change · empty none · scope target.path · include 1 · exclude 0 · sources 0 · valve — · why —
   declare  blocking-entry      naming · change · empty placed · scope target.path · include 1 · exclude 0 · sources 0 · valve — · why ✓ · enforce: block

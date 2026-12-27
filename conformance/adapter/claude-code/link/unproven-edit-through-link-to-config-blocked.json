@@ -1,0 +1,28 @@
+{
+  "description": "An Edit that proves no change and names a link to the config relative to a subdirectory is blocked: the judge resolves the name from the call's own directory.",
+  "tree": {
+    "polydeukes.config.yaml": {
+      "protectedPaths": ["gate"]
+    },
+    "sub/a.txt": "x\n"
+  },
+  "links": {
+    "alias": "polydeukes.config.yaml"
+  },
+  "stdin": {
+    "hook_event_name": "PreToolUse",
+    "session_id": "s-1",
+    "cwd": "@@ROOT@@/sub",
+    "tool_name": "Edit",
+    "tool_input": {
+      "file_path": "../alias",
+      "old_string": "absent text",
+      "new_string": "z"
+    }
+  },
+  "expect": {
+    "exit": 2,
+    "stderr": ["complete edit of its current contents"],
+    "rows": [["blocked", "covenant-check", "-"]]
+  }
+}

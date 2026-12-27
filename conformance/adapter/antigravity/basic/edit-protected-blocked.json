@@ -1,7 +1,7 @@
 {
-  "description": "Editing polydeukes.config.yaml with edit_file is blocked via exit 0 and decision deny.",
+  "description": "Editing a listed polydeukes.config.yaml with edit_file is blocked via exit 0 and decision deny.",
   "tree": {
-    "polydeukes.config.yaml": "protectedPaths:\n  - '.agents/hooks.json'\n",
+    "polydeukes.config.yaml": "protectedPaths:\n  - 'polydeukes.config.yaml'\n",
     ".polydeukes/baseline.json": "{\"entries\":{}}\n"
   },
   "stdin": {
@@ -13,7 +13,7 @@
       "args": {
         "Path": "@@ROOT@@/polydeukes.config.yaml",
         "Target": "protectedPaths:",
-        "Replacement": "# removed"
+        "Replacement": "# reworded\nprotectedPaths:"
       }
     }
   },

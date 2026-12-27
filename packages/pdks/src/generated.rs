@@ -9,10 +9,10 @@ use sha2::{Digest, Sha256};
 
 use crate::baseline::hex;
 use crate::check::{configured_log, destination, resolve_from, same_file};
-use crate::core::config::{Config, Delegation};
+use crate::core::config::Config;
 use crate::load_config::{CONFIG_FILENAMES, discover_config_path, parse_config_source};
 
-pub(crate) const PATH: &str = ".polydeukes/generated.yaml";
+const PATH: &str = ".polydeukes/generated.yaml";
 const DIRECTORY: &str = ".polydeukes";
 const FILE: &str = "generated.yaml";
 
@@ -33,7 +33,7 @@ fn load(root: &Path) -> Result<(Config, String), String> {
     let path = discover_config_path(root)?;
     let bytes = fs::read(root.join(&path)).map_err(|error| format!("{path}: {error}"))?;
     let source = String::from_utf8_lossy(&bytes);
-    let config = parse_config_source(root, &source, &path)?;
+    let config = parse_config_source(&source, &path)?;
     let text = render(&config, &source)?;
     Ok((config, text))
 }
@@ -63,17 +63,13 @@ pub fn compile(root: &Path) -> Result<String, String> {
 /// the copy could be the missing target of a second one, which would make the config ambiguous.
 pub(crate) fn sync(root: &Path, config: &Config, log: &Path, text: &str) -> io::Result<()> {
     let configured = resolve_from(root, &config.log_path);
-    let delegated = config.delegation.as_ref().map(Delegation::path);
     if CONFIG_FILENAMES
         .into_iter()
-        .chain(delegated)
         .map(Path::new)
         .chain([log, &configured])
         .any(|file| collides(root, file))
     {
-        return Err(refused(
-            "a config file, the delegated file or a telemetry log uses this path",
-        ));
+        return Err(refused("a config file or a telemetry log uses this path"));
     }
     let directory = root.join(DIRECTORY);
     match fs::create_dir(&directory) {

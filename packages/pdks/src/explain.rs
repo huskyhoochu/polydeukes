@@ -126,10 +126,7 @@ fn render_surface(
                 protected_paths, ..
             } => {
                 meta += 1;
-                let description = format!(
-                    "paths {} (includes the config file itself)",
-                    protected_paths.len()
-                );
+                let description = format!("paths {}", protected_paths.len());
                 lines.push(row("meta", label, width, &description));
             }
             Judge::TranscriptMod(_) => {
@@ -179,11 +176,12 @@ fn render_surface(
 pub fn explain(root: &Path, hosts: &[String]) -> Result<String, String> {
     let config_path = discover_config_path(root)?;
     let source = fs::read(root.join(&config_path)).map_err(|error| error.to_string())?;
-    let config = parse_config_source(root, &String::from_utf8_lossy(&source), &config_path)?;
+    let config = parse_config_source(&String::from_utf8_lossy(&source), &config_path)?;
 
     let session = assemble(
         root,
         &config,
+        &config_path,
         config.entries(Surface::Session),
         &staged_roster(),
         &[],
@@ -192,6 +190,7 @@ pub fn explain(root: &Path, hosts: &[String]) -> Result<String, String> {
     let change_set = assemble(
         root,
         &config,
+        &config_path,
         config.entries(Surface::ChangeSet),
         &staged_roster(),
         &[],

@@ -9,19 +9,6 @@
       "description": "IDE schema reference — accepted and ignored by the runtime validator.",
       "type": "string"
     },
-    "delegation": {
-      "description": "An editable discipline file relative to the project root. Omit this declaration for strict operation.",
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["mode", "path"],
-      "properties": {
-        "mode": { "enum": ["review", "open"] },
-        "path": {
-          "type": "string",
-          "pattern": "^(?!\\s)(?!.*\\s$)(?!.*(?:^|/)(?:\\.{1,2}|\\.git)(?:/|$))[^/:\\\\\\u0000-\\u001f\\u007f-\\u009f]+(?:/[^/:\\\\\\u0000-\\u001f\\u007f-\\u009f]+)*$"
-        }
-      }
-    },
     "protectedPaths": {
       "description": "Raw protected path patterns — normalization happens at resolve time.",
       "type": "array",
@@ -169,7 +156,7 @@
       }
     },
     "disciplineId": {
-      "description": "Unique handle — telemetry label and verdict reason prefix. The six labels the judging chain records its own rows under are reserved.",
+      "description": "Unique handle — telemetry label and verdict reason prefix. The seven labels the judging chain records its own rows under are reserved.",
       "type": "string",
       "minLength": 1,
       "not": {
@@ -179,7 +166,8 @@
           "transcript-mod",
           "covenant-check",
           "shell-unjudgeable",
-          "baseline"
+          "baseline",
+          "policy-lock"
         ]
       }
     },

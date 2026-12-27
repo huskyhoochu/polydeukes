@@ -10,13 +10,14 @@ use std::sync::atomic::{AtomicU32, Ordering};
 
 use serde_json::{Value, json};
 
-const RESERVED_IDS: [&str; 6] = [
+const RESERVED_IDS: [&str; 7] = [
     "self-mod",
     "shell-mod",
     "transcript-mod",
     "covenant-check",
     "shell-unjudgeable",
     "baseline",
+    "policy-lock",
 ];
 
 static COUNTER: AtomicU32 = AtomicU32::new(0);
@@ -25,7 +26,6 @@ static COUNTER: AtomicU32 = AtomicU32::new(0);
 fn top_level_samples() -> Value {
     json!({
         "$schema": "./polydeukes.schema.json",
-        "delegation": { "mode": "review", "path": "layer.yaml" },
         "protectedPaths": ["gate"],
         "adapters": { "team": {} },
         "memory": { "include": ["notes/*.md"] },
@@ -75,7 +75,6 @@ impl Sandbox {
             COUNTER.fetch_add(1, Ordering::Relaxed)
         ));
         fs::create_dir_all(&dir).expect("the sandbox directory is creatable");
-        fs::write(dir.join("layer.yaml"), "disciplines: []\n").expect("the layer is writable");
         Self { dir }
     }
 

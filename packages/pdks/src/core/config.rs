@@ -12,8 +12,16 @@ pub const DISCIPLINE_LISTS: [&str; 2] = ["disciplines", "sessionDisciplines"];
 
 const LAYER_LISTS: &str = "a config layer carries only disciplines, sessionDisciplines";
 
-const TOP_LEVEL_KEYS: [&str; 9] = [
-    "delegation",
+/// The top-level blocks that a `locked: true` of their own keeps as they are.
+pub const POLICY_BLOCKS: [&str; 5] = [
+    "witness",
+    "protectedPaths",
+    "telemetry",
+    "adapters",
+    "memory",
+];
+
+const TOP_LEVEL_KEYS: [&str; 8] = [
     "$schema",
     "protectedPaths",
     "adapters",
@@ -23,43 +31,6 @@ const TOP_LEVEL_KEYS: [&str; 9] = [
     "sessionDisciplines",
     "witness",
 ];
-
-/// The absence of this declaration keeps all disciplines in the protected root.
-pub enum Delegation {
-    Review(String),
-    Open(String),
-}
-
-impl Delegation {
-    pub fn path(&self) -> &str {
-        match self {
-            Self::Review(path) | Self::Open(path) => path,
-        }
-    }
-}
-
-fn validate_delegation(value: &Value) -> Result<Delegation, String> {
-    let fields = value.as_object().ok_or("delegation must be an object")?;
-    reject_unknown_keys(fields, &["mode", "path"], "delegation")?;
-    let path = fields
-        .get("path")
-        .and_then(Value::as_str)
-        .ok_or("delegation.path must be a string")?;
-    if js_trim(path) != path
-        || path.contains(['\\', ':'])
-        || path.chars().any(char::is_control)
-        || path
-            .split('/')
-            .any(|part| matches!(part, "" | "." | ".." | ".git"))
-    {
-        return Err("delegation.path must name a project-relative file without empty, dot or .git components".into());
-    }
-    match fields.get("mode").and_then(Value::as_str) {
-        Some("review") => Ok(Delegation::Review(path.to_owned())),
-        Some("open") => Ok(Delegation::Open(path.to_owned())),
-        _ => Err("delegation.mode must be 'review' or 'open'".into()),
-    }
-}
 
 pub struct Witness {
     pub token: String,
@@ -93,7 +64,6 @@ pub enum Surface {
 /// neither. The session's entries are the compiled `disciplines` then `sessionDisciplines`; the
 /// change-set surface's are the compiled `disciplines`.
 pub struct Config {
-    pub delegation: Option<Delegation>,
     pub protected_paths: Vec<String>,
     pub log_path: String,
     pub witness: Option<Witness>,
@@ -101,9 +71,7 @@ pub struct Config {
     pub drafts: Vec<String>,
     /// How many judged entries the compiled `disciplines` list holds.
     pub shared_count: usize,
-    /// The input with every entry as a declaration in the list that judges it. `delegation` is
-    /// left out: the lists already hold the delegated entries, and a loader given both would
-    /// read them twice.
+    /// The input with every entry as a declaration in the list that judges it.
     pub ir: Value,
     session_entries: Vec<Entry>,
     change_set_entries: Vec<Entry>,
@@ -120,13 +88,14 @@ impl Config {
 }
 
 /// The labels the judging chain's own registrations write rows under.
-const RESERVED_LABELS: [&str; 6] = [
+pub const RESERVED_LABELS: [&str; 7] = [
     "self-mod",
     "shell-mod",
     "transcript-mod",
     "covenant-check",
     "shell-unjudgeable",
     "baseline",
+    super::review::LABEL,
 ];
 
 /// One problem as its own text; several as a count and one indented line each.
@@ -149,6 +118,13 @@ pub fn define_config(config: &Value) -> Result<Config, String> {
     let Some(config) = config.as_object() else {
         return Err("config must be a plain object".to_string());
     };
+    if config.contains_key("delegation") {
+        return Err(
+            "delegation was removed: move the entries of the file it names into disciplines in \
+             this config, then delete the delegation key"
+                .to_string(),
+        );
+    }
     reject_unknown_keys(config, &TOP_LEVEL_KEYS, "config")?;
     if config
         .get("$schema")
@@ -185,23 +161,7 @@ pub fn define_config(config: &Value) -> Result<Config, String> {
     if !compiled.problems.is_empty() {
         return Err(list_problems(&compiled.problems));
     }
-    let delegation = config
-        .get("delegation")
-        .map(validate_delegation)
-        .transpose()?;
-    if matches!(delegation, Some(Delegation::Review(_)))
-        && compiled
-            .seen_ids
-            .iter()
-            .any(|id| id == super::review::LABEL)
-    {
-        return Err(format!(
-            "{} is reserved in review mode",
-            super::review::LABEL
-        ));
-    }
     let mut ir = config.clone();
-    ir.shift_remove("delegation");
     for (list, entries) in DISCIPLINE_LISTS
         .into_iter()
         .zip([compiled.shared_ir, compiled.session_ir])
@@ -213,7 +173,6 @@ pub fn define_config(config: &Value) -> Result<Config, String> {
     let mut session_entries = compiled.shared.clone();
     session_entries.extend(compiled.session);
     Ok(Config {
-        delegation,
         protected_paths,
         log_path: log_path.unwrap_or_else(|| DEFAULT_TELEMETRY_LOG_PATH.to_string()),
         witness,
@@ -302,12 +261,7 @@ fn validate_entries(value: &Value, list: &str, compiled: &mut Compiled) -> Resul
             return Err(format!("{location} id collides with a meta-covenant label"));
         }
         compiled.seen_ids.push(id.to_string());
-        if entry
-            .get("locked")
-            .is_some_and(|locked| !locked.is_boolean())
-        {
-            return Err(format!("{location} locked must be true or false"));
-        }
+        validate_locked(entry, &location)?;
         if entry.contains_key("draft") {
             validate_draft(entry, list, &location)?;
             compiled.drafts.push(id.to_string());
@@ -361,6 +315,15 @@ fn validate_entries(value: &Value, list: &str, compiled: &mut Compiled) -> Resul
         ir.push(Value::Object(lowered));
     }
     Ok(())
+}
+
+fn validate_locked(fields: &Map<String, Value>, location: &str) -> Result<(), String> {
+    match fields.get("locked") {
+        Some(locked) if !locked.is_boolean() => {
+            Err(format!("{location} locked must be true or false"))
+        }
+        _ => Ok(()),
+    }
 }
 
 fn validate_draft(entry: &Map<String, Value>, list: &str, location: &str) -> Result<(), String> {
@@ -433,12 +396,24 @@ fn check_placement(
     Ok(destination)
 }
 
+/// A list, or `{ locked, paths }` when the list carries a lock.
 fn validate_protected_paths(value: &Value) -> Result<Vec<String>, String> {
-    let entries: Option<Vec<&str>> = value
-        .as_array()
+    let paths = match value.as_object() {
+        Some(fields) => {
+            reject_unknown_keys(fields, &["locked", "paths"], "protectedPaths")?;
+            validate_locked(fields, "protectedPaths")?;
+            fields.get("paths")
+        }
+        None => Some(value),
+    };
+    let entries: Option<Vec<&str>> = paths
+        .and_then(Value::as_array)
         .and_then(|entries| entries.iter().map(Value::as_str).collect());
     let Some(entries) = entries else {
-        return Err("protectedPaths must be an array of strings".to_string());
+        return Err(
+            "protectedPaths must be an array of strings, or an object whose paths is one"
+                .to_string(),
+        );
     };
     normalize_protected_paths(&entries)
         .ok_or_else(|| "protectedPaths must not contain an empty string".to_string())
@@ -452,7 +427,8 @@ fn validate_adapters(value: &Value) -> Result<(), String> {
                 .to_string(),
         );
     };
-    for (name, namespace) in adapters {
+    validate_locked(adapters, "adapters")?;
+    for (name, namespace) in adapters.iter().filter(|(name, _)| *name != "locked") {
         if !namespace.is_object() {
             return Err(format!("adapters.{name} must be an object"));
         }
@@ -464,7 +440,8 @@ fn validate_telemetry(value: &Value) -> Result<Option<String>, String> {
     let Some(telemetry) = value.as_object() else {
         return Err("telemetry must be an object".to_string());
     };
-    reject_unknown_keys(telemetry, &["logPath"], "telemetry")?;
+    reject_unknown_keys(telemetry, &["locked", "logPath"], "telemetry")?;
+    validate_locked(telemetry, "telemetry")?;
     let Some(log_path) = telemetry.get("logPath") else {
         return Ok(None);
     };
@@ -481,7 +458,8 @@ fn validate_witness(value: &Value) -> Result<Witness, String> {
     let Some(witness) = value.as_object() else {
         return Err("witness must be an object".to_string());
     };
-    reject_unknown_keys(witness, &["token", "ttlMinutes"], "witness")?;
+    reject_unknown_keys(witness, &["locked", "token", "ttlMinutes"], "witness")?;
+    validate_locked(witness, "witness")?;
     let Some(token) = witness
         .get("token")
         .and_then(Value::as_str)
@@ -509,6 +487,7 @@ fn validate_memory(value: &Value) -> Result<(), String> {
     reject_unknown_keys(
         memory,
         &[
+            "locked",
             "include",
             "exclude",
             "typeMap",
@@ -519,6 +498,7 @@ fn validate_memory(value: &Value) -> Result<(), String> {
         ],
         "memory",
     )?;
+    validate_locked(memory, "memory")?;
     let include_ok = memory
         .get("include")
         .and_then(Value::as_array)

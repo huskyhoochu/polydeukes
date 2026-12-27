@@ -372,7 +372,11 @@ fn protect_codex_files(root: &Path) -> Result<Option<String>, String> {
 
 fn protected_paths(text: &str) -> Option<Vec<String>> {
     let config: Value = serde_saphyr::from_str(text).ok()?;
-    match config.get("protectedPaths") {
+    let list = match config.get("protectedPaths") {
+        Some(Value::Object(fields)) => Some(fields.get("paths")?),
+        list => list,
+    };
+    match list {
         None | Some(Value::Null) => Some(Vec::new()),
         Some(Value::Array(items)) => items
             .iter()
@@ -382,21 +386,35 @@ fn protected_paths(text: &str) -> Option<Vec<String>> {
     }
 }
 
-/// The text with `- '<path>'` lines added to a top-level `protectedPaths` list that is either
-/// `[]` or a block list.
+/// The text with `- '<path>'` lines added to a top-level `protectedPaths` list, or to the list
+/// under its `paths`, that is either `[]` or a block list.
 fn append_items(text: &str, paths: &[&str]) -> Option<String> {
     let mut lines: Vec<String> = text.split('\n').map(str::to_owned).collect();
-    let key = lines
+    let mut key = lines
         .iter()
         .position(|line| line.starts_with("protectedPaths:"))?;
-    let value = lines
-        .get(key)?
-        .strip_prefix("protectedPaths:")?
-        .trim()
-        .to_owned();
+    let mut head = "protectedPaths:".to_owned();
+    // The form that can be locked keeps the list under a `paths:` line of its own.
+    let nested = lines
+        .iter()
+        .skip(key + 1)
+        .take_while(|line| line.starts_with(' ') || line.trim().is_empty())
+        .position(|line| line.trim_start().starts_with("paths:"));
+    if let Some(offset) = nested {
+        key += 1 + offset;
+        let line = lines.get(key)?;
+        head = format!(
+            "{}paths:",
+            line.get(..line.len() - line.trim_start().len())?
+        );
+    }
+    let value = lines.get(key)?.strip_prefix(&head)?.trim().to_owned();
     let (last, indent) = if value == "[]" {
-        "protectedPaths:".clone_into(lines.get_mut(key)?);
-        (key, "  ".to_owned())
+        head.clone_into(lines.get_mut(key)?);
+        (
+            key,
+            format!("{}  ", head.strip_suffix("paths:").unwrap_or_default()),
+        )
     } else if value.is_empty() {
         let indent = item_indent(lines.get(key + 1)?)?.to_owned();
         let items = lines

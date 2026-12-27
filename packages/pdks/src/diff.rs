@@ -13,6 +13,7 @@ use serde_json::{Value, json};
 
 use crate::core::protocol::{Input, ToolCall};
 use crate::core::validation::js_trim;
+use crate::load_config::CONFIG_FILENAMES;
 
 /// The tool name a staged write is dispatched under.
 pub const STAGED_WRITE: &str = "staged-write";
@@ -40,10 +41,15 @@ impl Side {
 struct Block {
     /// The `diff --git` header's two paths, when the block carries that header.
     header_paths: Option<(String, String)>,
+    /// The prefixes of the two sides when they are not `a/` and `b/`.
+    prefixes: Option<(&'static str, &'static str)>,
     old_path: Option<Side>,
     new_path: Option<Side>,
     rename_from: Option<String>,
+    /// The new path of a rename or a copy.
     rename_to: Option<String>,
+    /// The old path of a copy, which is still there after the change.
+    copy_from: Option<String>,
     binary: bool,
     /// `deleted file mode` seen: the only sign of a deletion when the file was empty.
     deleted_file: bool,
@@ -51,6 +57,47 @@ struct Block {
     new_file: bool,
     removed: Vec<String>,
     added: Vec<String>,
+    /// The hunks with their context, kept only for a config file.
+    hunks: Vec<Hunk>,
+}
+
+impl Block {
+    /// The path before and after the change; a side the file does not exist on is `None`.
+    fn sides(&self) -> (Option<String>, Option<String>) {
+        let (old, new) = self.header_paths.clone().unzip();
+        // Only the rename lines have no prefix that could be part of the path.
+        let side = |named: &Option<Side>, renamed: &Option<String>, header| {
+            renamed.clone().or_else(|| match named {
+                Some(side) => side.path(),
+                None => header,
+            })
+        };
+        let from = side(&self.old_path, &self.rename_from, old);
+        let to = side(&self.new_path, &self.rename_to, new);
+        (
+            from.filter(|_| !self.new_file && self.copy_from.is_none()),
+            to.filter(|_| !self.deleted_file),
+        )
+    }
+}
+
+/// Whether a path ends in a config file's name, whatever directory or prefix comes before it.
+fn names_config(path: &str) -> bool {
+    path.rsplit('/')
+        .next()
+        .is_some_and(|name| CONFIG_FILENAMES.contains(&name))
+}
+
+/// The prefixes `diff.mnemonicPrefix` puts on the two sides. Git never gives both sides the same
+/// one, so an equal pair is a directory in a diff without prefixes.
+fn mnemonic_prefixes(old: &str, new: &str) -> Option<(&'static str, &'static str)> {
+    let of = |path: &str| {
+        ["c/", "i/", "w/", "o/"]
+            .into_iter()
+            .find(|prefix| path.starts_with(prefix))
+    };
+    let (old, new) = (of(old)?, of(new)?);
+    (old != new).then_some((old, new))
 }
 
 fn strip_once(path: &str, prefix: &str) -> String {
@@ -117,13 +164,14 @@ fn read_path(rest: &str, prefix: &str) -> Side {
     }
 }
 
-/// The two paths of a `diff --git a/X b/Y` header, or `None` when they cannot be read.
+/// The two paths of a `diff --git a/X b/Y` header with their prefixes, or `None` when they cannot
+/// be read.
 fn read_header_paths(rest: &str) -> Option<(String, String)> {
     if rest.starts_with('"') {
         let end = rest.find("\" \"")?;
         let old = unquote_path(rest.get(..=end)?);
         let new = unquote_path(rest.get(end + 2..)?);
-        return Some((strip_once(&old, "a/"), strip_once(&new, "b/")));
+        return Some((old, new));
     }
     // Unquoted paths may contain spaces, and git writes no separator between the two. The
     // halves are equal in length whenever the prefixes are, which is git's own output; the
@@ -142,7 +190,7 @@ fn read_header_paths(rest: &str) -> Option<(String, String)> {
         Some((old, tail)) => (old, tail.strip_prefix(' ')?),
         None => rest.split_once(' ')?,
     };
-    Some((strip_once(old, "a/"), strip_once(new, "b/")))
+    Some((old.to_string(), new.to_string()))
 }
 
 /// A run of ASCII digits at the start of `text` and what follows it.
@@ -183,6 +231,7 @@ fn read_hunk(line: &str) -> Option<(Range, Range)> {
     rest.starts_with(" @@").then_some((old, new))
 }
 
+#[derive(Default)]
 struct Lines {
     start: usize,
     text: Vec<String>,
@@ -193,85 +242,92 @@ struct Hunk {
     new: Lines,
 }
 
-/// Context is needed only for the delegated file. The IR still carries only changed lines.
-pub struct Patch<'a> {
-    path: &'a str,
+/// One config file's block with the context lines the tool calls leave out.
+pub struct Patch {
+    /// The path before and after the change; a side the file does not exist on is `None`.
+    pub from: Option<String>,
+    pub to: Option<String>,
+    binary: bool,
+    copied: bool,
     hunks: Vec<Hunk>,
 }
 
-impl<'a> Patch<'a> {
-    pub fn new(path: &'a str) -> Self {
-        Self {
-            path,
-            hunks: Vec::new(),
-        }
+/// A file's lines, with its final line break as an empty last one.
+fn lines(text: &str) -> Vec<&str> {
+    text.split('\n').collect()
+}
+
+impl Patch {
+    fn new(block: &mut Block) -> Option<Self> {
+        let (from, to) = block.sides();
+        let named = [&from, &to]
+            .into_iter()
+            .flatten()
+            .any(|path| names_config(path));
+        named.then(|| Self {
+            from,
+            to,
+            binary: block.binary,
+            copied: block.copy_from.is_some(),
+            hunks: std::mem::take(&mut block.hunks),
+        })
     }
 
-    fn capture(&mut self, block: &Block, old: &Range, new: &Range) -> Option<&mut Hunk> {
-        let named = block.new_path.as_ref().or(block.old_path.as_ref());
-        let path = match named {
-            Some(Side::Path(path)) => path,
-            Some(Side::DevNull) => match block.old_path.as_ref()? {
-                Side::Path(path) => path,
-                Side::DevNull => return None,
-            },
-            None => &block.header_paths.as_ref()?.1,
+    /// The block changes no content: a mode change or an exact rename.
+    pub fn keeps_content(&self) -> bool {
+        self.hunks.is_empty() && !self.binary && self.from.is_some() && self.to.is_some()
+    }
+
+    /// The whole text of a created or deleted file, whose every line is in its hunk.
+    pub fn whole(&self) -> Option<String> {
+        let side: fn(&Hunk) -> &Lines = match (&self.from, &self.to) {
+            (None, Some(_)) if !self.copied => |hunk| &hunk.new,
+            (Some(_), None) => |hunk| &hunk.old,
+            _ => return None,
         };
-        if path != self.path || block.old_path == Some(Side::DevNull) || block.new_file {
-            return None;
-        }
-        self.hunks.push(Hunk {
-            old: Lines {
-                start: old.start,
-                text: Vec::new(),
-            },
-            new: Lines {
-                start: new.start,
-                text: Vec::new(),
-            },
-        });
-        self.hunks.last_mut()
+        (!self.binary).then(|| {
+            self.hunks
+                .iter()
+                .flat_map(|hunk| &side(hunk).text)
+                .fold(String::new(), |text, line| text + line + "\n")
+        })
     }
 
-    pub fn has_edits(&self) -> bool {
-        !self.hunks.is_empty()
-    }
-
-    /// A staged deletion can leave the original file in the working tree. Prefer
-    /// the longer matching side when a pure insertion or deletion matches both.
-    pub fn versions(&self, worktree: &str) -> Option<(String, String)> {
-        let disk: Vec<_> = worktree.split_terminator('\n').collect();
-        let apply = |sides: fn(&Hunk) -> (&Lines, &Lines)| {
-            let mut cursor = 0;
-            let mut result = Vec::new();
-            for hunk in &self.hunks {
-                let (from, to) = sides(hunk);
-                result.extend_from_slice(disk.get(cursor..from.start)?);
-                cursor = from.start.checked_add(from.text.len())?;
-                if result.len() != to.start || disk.get(from.start..cursor)? != from.text {
-                    return None;
-                }
-                result.extend(to.text.iter().map(String::as_str));
+    fn apply(&self, text: &str, sides: fn(&Hunk) -> (&Lines, &Lines)) -> Option<String> {
+        let base = lines(text);
+        let mut cursor = 0;
+        let mut result = Vec::new();
+        for hunk in &self.hunks {
+            let (from, to) = sides(hunk);
+            result.extend_from_slice(base.get(cursor..from.start)?);
+            cursor = from.start.checked_add(from.text.len())?;
+            if result.len() != to.start || base.get(from.start..cursor)? != from.text {
+                return None;
             }
-            result.extend_from_slice(disk.get(cursor..)?);
-            Some(result.join("\n"))
-        };
-        if self.hunks.is_empty() {
-            return None;
+            result.extend(to.text.iter().map(String::as_str));
         }
-        let forward = apply(|h| (&h.old, &h.new));
-        let reverse = apply(|h| (&h.new, &h.old));
+        result.extend_from_slice(base.get(cursor..)?);
+        (!self.hunks.is_empty()).then(|| result.join("\n"))
+    }
+
+    /// Whether the patch turns `before` into `after`. A change of the final line break alone is
+    /// not in the lines a patch carries.
+    pub fn turns(&self, before: &str, after: &str) -> bool {
+        self.apply(before, |hunk| (&hunk.old, &hunk.new))
+            .is_some_and(|result| result.trim_end_matches('\n') == after.trim_end_matches('\n'))
+    }
+
+    /// Both sides when `worktree` is one of them. A staged deletion can leave the original file
+    /// in the working tree, so the longer side is preferred when a pure insertion or deletion
+    /// matches both.
+    pub fn versions(&self, worktree: &str) -> Option<(String, String)> {
+        let forward = self.apply(worktree, |hunk| (&hunk.old, &hunk.new));
+        let reverse = self.apply(worktree, |hunk| (&hunk.new, &hunk.old));
         match (forward, reverse) {
             (Some(post), Some(pre)) if post.len() < pre.len() => Some((worktree.into(), post)),
             (_, Some(pre)) => Some((pre, worktree.into())),
-            (Some(post), _) => Some((worktree.into(), post)),
-            (None, None) => {
-                let [hunk] = self.hunks.as_slice() else {
-                    return None;
-                };
-                (hunk.old.start == 0 && hunk.new.start == 0)
-                    .then(|| (hunk.old.text.join("\n"), hunk.new.text.join("\n")))
-            }
+            (Some(post), None) => Some((worktree.into(), post)),
+            (None, None) => None,
         }
     }
 }
@@ -330,7 +386,7 @@ fn consume_hunk<'a>(
 /// Split the text into file blocks, reading hunk bodies by the line counts their headers
 /// declare. The counts keep a removed `-- note` line (which reads as `--- note`) from being
 /// taken for a new file header: header lines are only recognised outside a hunk.
-fn parse_blocks(text: &str, mut patch: Option<&mut Patch>) -> Result<Vec<Block>, String> {
+fn parse_blocks(text: &str) -> Result<Vec<Block>, String> {
     let mut lines = text.split('\n').peekable();
     let mut blocks: Vec<Block> = Vec::new();
     let mut current: Option<Block> = None;
@@ -349,8 +405,15 @@ fn parse_blocks(text: &str, mut patch: Option<&mut Patch>) -> Result<Vec<Block>,
 
         if let Some(rest) = line.strip_prefix("diff --git ") {
             blocks.extend(current.take());
+            let named = read_header_paths(rest);
+            let prefixes = named
+                .as_ref()
+                .and_then(|(old, new)| mnemonic_prefixes(old, new));
+            let (before, after) = prefixes.unwrap_or(("a/", "b/"));
             current = Some(Block {
-                header_paths: read_header_paths(rest),
+                header_paths: named
+                    .map(|(old, new)| (strip_once(&old, before), strip_once(&new, after))),
+                prefixes,
                 ..Block::default()
             });
             continue;
@@ -364,7 +427,9 @@ fn parse_blocks(text: &str, mut patch: Option<&mut Patch>) -> Result<Vec<Block>,
             {
                 blocks.extend(current.take());
             }
-            current.get_or_insert_default().old_path = Some(read_path(rest, "a/"));
+            let block = current.get_or_insert_default();
+            let prefix = block.prefixes.map_or("a/", |(old, _)| old);
+            block.old_path = Some(read_path(rest, prefix));
             continue;
         }
 
@@ -375,7 +440,8 @@ fn parse_blocks(text: &str, mut patch: Option<&mut Patch>) -> Result<Vec<Block>,
                     "unified diff: '+++' line with no '---' partner: {line}"
                 ));
             }
-            block.new_path = Some(read_path(rest, "b/"));
+            let prefix = block.prefixes.map_or("b/", |(_, new)| new);
+            block.new_path = Some(read_path(rest, prefix));
             continue;
         }
 
@@ -386,17 +452,35 @@ fn parse_blocks(text: &str, mut patch: Option<&mut Patch>) -> Result<Vec<Block>,
             {
                 return Err(format!("unified diff: hunk with no file header: {line}"));
             }
-            let capture = patch
-                .as_deref_mut()
-                .and_then(|p| p.capture(block, &old, &new));
-            consume_hunk(&mut lines, block, capture, old.count, new.count)?;
+            let (from, to) = block.sides();
+            let mut hunk = [from, to]
+                .into_iter()
+                .flatten()
+                .any(|path| names_config(&path))
+                .then(|| Hunk {
+                    old: Lines {
+                        start: old.start,
+                        ..Lines::default()
+                    },
+                    new: Lines {
+                        start: new.start,
+                        ..Lines::default()
+                    },
+                });
+            consume_hunk(&mut lines, block, hunk.as_mut(), old.count, new.count)?;
+            block.hunks.extend(hunk);
             continue;
         }
 
         if let Some(rest) = line.strip_prefix("rename from ") {
             current.get_or_insert_default().rename_from = Some(read_bare_path(rest));
-        } else if let Some(rest) = line.strip_prefix("rename to ") {
+        } else if let Some(rest) = line
+            .strip_prefix("rename to ")
+            .or_else(|| line.strip_prefix("copy to "))
+        {
             current.get_or_insert_default().rename_to = Some(read_bare_path(rest));
+        } else if let Some(rest) = line.strip_prefix("copy from ") {
+            current.get_or_insert_default().copy_from = Some(read_bare_path(rest));
         } else if line.starts_with("deleted file mode ") {
             current.get_or_insert_default().deleted_file = true;
         } else if line.starts_with("new file mode ") {
@@ -485,9 +569,10 @@ fn block_tool_calls(block: &Block) -> Result<Vec<ToolCall>, String> {
 }
 
 /// Translate a unified diff into the input IR: one tool call per file block in input order (a
-/// rename is two, the deletion first), and no actor, because a diff proves no author.
-pub fn translate(text: &str, review: Option<&mut Patch>) -> Result<Input, String> {
-    let blocks = parse_blocks(text, review)?;
+/// rename is two, the deletion first), and no actor, because a diff proves no author. The blocks
+/// that name a config file, in any directory, come with it.
+pub fn translate(text: &str) -> Result<(Input, Vec<Patch>), String> {
+    let mut blocks = parse_blocks(text)?;
     // Text that is not blank yet contains no recognised block (a colored diff, a pager
     // banner) must not translate to "nothing staged": an empty observation is a pass, and
     // this input may describe a whole commit.
@@ -507,11 +592,12 @@ pub fn translate(text: &str, review: Option<&mut Patch>) -> Result<Input, String
         }
         tool_calls.extend(block_tool_calls(block)?);
     }
-    Ok(Input {
+    let input = Input {
         tool_calls,
         has_world: false,
         actor: None,
         tools: None,
         session: None,
-    })
+    };
+    Ok((input, blocks.iter_mut().filter_map(Patch::new).collect()))
 }

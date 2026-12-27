@@ -15,11 +15,10 @@ use serde_json::{Map, Value};
 
 use crate::baseline;
 use crate::core::config::{Config, DEFAULT_TELEMETRY_LOG_PATH, Entry, Surface, Witness};
-use crate::core::config::{Delegation, define_config};
 use crate::core::declaration::Binding;
 use crate::core::exit_codes::Exit;
 use crate::core::protocol::{Input, ToolCall, parse_input};
-use crate::core::review::{self, Weakening};
+use crate::core::review;
 use crate::core::telemetry::{self, Event, iso_utc};
 use crate::core::transcript::{UserMessage, user_messages};
 use crate::covenant::discipline::{
@@ -27,13 +26,14 @@ use crate::covenant::discipline::{
 };
 use crate::covenant::dispatch::{Context, Registration, dispatch};
 use crate::covenant::extract::normalize;
-use crate::covenant::mention::mentions_path;
-use crate::covenant::run_covenant::{Attendance, Enforce, Verdict};
+use crate::covenant::mention::{mentions_path, string_values};
+use crate::covenant::run_covenant::{Attendance, Enforce, Judgment, Verdict, run_covenant};
 use crate::covenant::ttl_witness::{TtlSpec, Valve, witness_expired_at};
 use crate::covenant::{self_mod, shell_mod, transcript_mod};
 use crate::diff::{self, STAGED_DELETE, STAGED_WRITE};
 use crate::generated;
-use crate::load_config::{self, Broken, LayerSource, discover_config_path};
+use crate::load_config::{self, CONFIG_FILENAMES, LayerSource, discover_config_path};
+use crate::staged;
 
 pub(crate) const TELEMETRY_ENV: &str = "POLYDEUKES_TELEMETRY_PATH";
 
@@ -60,32 +60,22 @@ struct Sources {
 }
 
 impl Sources {
-    fn load(
-        &self,
-        root: &Path,
-        post: Option<&str>,
-    ) -> Result<load_config::Loaded, load_config::Fault> {
-        load_config::load(
-            root,
-            &self.policy.source,
-            &self.policy.path,
-            self.layer.as_ref(),
-            post,
-        )
+    /// The config these files make, with `source` as the text of the root one.
+    fn load(&self, source: &str) -> Result<Config, load_config::Fault> {
+        load_config::load(source, &self.policy.path, self.layer.as_ref())
     }
 }
 
 struct LoadFailure {
     error: String,
-    declared: Option<String>,
-    repair: Option<(Sources, Broken)>,
+    /// The files as read, when a new text for the root config alone can repair the load.
+    repair: Option<Sources>,
 }
 
 struct Settled {
     telemetry_path: PathBuf,
     config: Config,
     files: Sources,
-    delegated: Option<LayerSource>,
 }
 
 struct Tools {
@@ -188,16 +178,12 @@ pub(crate) fn same_file(left: &Path, right: &Path) -> bool {
     false
 }
 
-fn conflicts(spec: &CheckSpec, log: &Path, delegates: &[&str]) -> bool {
+fn conflicts(spec: &CheckSpec, log: &Path) -> bool {
     let mut parents = Vec::new();
     let Some(log) = destination(&spec.root.join(log), &mut 40, &mut parents) else {
         return true;
     };
-    let inputs = load_config::CONFIG_FILENAMES
-        .into_iter()
-        .chain(spec.config_layer)
-        .chain(delegates.iter().copied());
-    for name in inputs {
+    for name in CONFIG_FILENAMES.into_iter().chain(spec.config_layer) {
         let Some(file) = destination(&resolve_from(spec.root, name), &mut 40, &mut Vec::new())
         else {
             return true;
@@ -228,7 +214,6 @@ fn settle_config(spec: &CheckSpec) -> Result<Settled, Box<LoadFailure>> {
     let failure = |error: String| {
         Box::new(LoadFailure {
             error,
-            declared: None,
             repair: None,
         })
     };
@@ -239,46 +224,37 @@ fn settle_config(spec: &CheckSpec) -> Result<Settled, Box<LoadFailure>> {
             .map_err(|error| error.to_string())
     };
     let source = read(&spec.root.join(&path)).map_err(failure)?;
-    let policy_failure = |error| {
-        let mut failed = failure(error);
-        failed.declared = load_config::declared_path(&source, &path);
-        failed
-    };
     let layer = spec
         .config_layer
         .map(|argument| {
             let file = resolve_from(spec.root, argument);
-            read(&file)
-                .map_err(policy_failure)
-                .map(|source| LayerSource {
-                    source,
-                    path: file.to_string_lossy().into_owned(),
-                })
+            read(&file).map_err(failure).map(|source| LayerSource {
+                source,
+                path: file.to_string_lossy().into_owned(),
+            })
         })
         .transpose()?;
     let files = Sources {
         policy: LayerSource { source, path },
         layer,
     };
-    match files.load(spec.root, None) {
-        Ok(loaded) => Ok(Settled {
-            telemetry_path: telemetry_path(spec, &loaded.config.log_path),
-            config: loaded.config,
-            delegated: loaded.delegated,
+    match files.load(&files.policy.source) {
+        Ok(config) => Ok(Settled {
+            telemetry_path: telemetry_path(spec, &config.log_path),
+            config,
             files,
         }),
-        Err(fault) => {
-            let mut failed = failure(fault.message);
-            failed.declared = load_config::declared_path(&files.policy.source, &files.policy.path);
-            failed.repair = fault.broken.map(|broken| (files, broken));
-            Err(failed)
-        }
+        Err(fault) => Err(Box::new(LoadFailure {
+            error: fault.message,
+            repair: fault.in_root.then_some(files),
+        })),
     }
 }
 
-fn read_input(spec: &CheckSpec, patch: Option<&mut diff::Patch>) -> Result<Input, String> {
+/// The input, with the blocks of a change set that name a config file.
+fn read_input(spec: &CheckSpec) -> Result<(Input, Vec<diff::Patch>), String> {
     match spec.mode {
-        Mode::Ir => parse_input(spec.stdin),
+        Mode::Ir => Ok((parse_input(spec.stdin)?, Vec::new())),
         Mode::InputFailure => {
             let failure: Value = serde_json::from_str(spec.stdin)
                 .map_err(|error| format!("input failure is not JSON: {error}"))?;
@@ -291,7 +267,7 @@ fn read_input(spec: &CheckSpec, patch: Option<&mut diff::Patch>) -> Result<Input
                 None => Err("input failure reason must be a non-empty string".to_string()),
             }
         }
-        Mode::Diff => diff::translate(spec.stdin, patch),
+        Mode::Diff => diff::translate(spec.stdin),
     }
 }
 
@@ -532,10 +508,12 @@ pub(crate) fn staged_roster() -> Vec<String> {
 }
 
 /// An empty list is an axis the host does not have, so it registers nothing. The order is the
-/// order of the rows one call leaves.
+/// order of the rows one call leaves. The root config is protected from the shell alone: a file
+/// tool shows the result it would write, which the policy lock compares, and a command does not.
 pub(crate) fn assemble(
     root: &Path,
     config: &Config,
+    config_path: &str,
     entries: &[Entry],
     mutating: &[String],
     shell_tools: &[String],
@@ -549,7 +527,10 @@ pub(crate) fn assemble(
         ));
     }
     if !shell_tools.is_empty() {
-        registrations.push(shell_mod::registration(config.protected_paths.clone()));
+        registrations.push(shell_mod::registration(
+            config.protected_paths.clone(),
+            config_path.to_string(),
+        ));
     }
     if let Some(path) = evidence_path {
         let root = root.to_string_lossy();
@@ -587,14 +568,37 @@ fn changed_paths(input: &Input) -> Value {
     )
 }
 
-/// Judge every tool call as its own unit, so telemetry stays at one row per call.
+/// The valve needs an attended session, since it reads human messages.
+fn attended<'a>(spec: &CheckSpec, session: Option<&'a Session>) -> Option<&'a Session> {
+    session.filter(|_| spec.attendance == Attendance::Attended)
+}
+
+fn ttl_of(attended: Option<&Session>, config: &Config) -> Result<Option<TtlSpec>, String> {
+    match (attended, &config.witness) {
+        (Some(_), Some(witness)) => {
+            TtlSpec::new(&witness.token, witness.ttl_minutes * 60_000.0).map(Some)
+        }
+        _ => Ok(None),
+    }
+}
+
+/// One session edit can remove a lock for every later call, so no posture softens it there.
+fn lock_enforce(spec: &CheckSpec) -> Enforce {
+    match surface_of(spec.mode) {
+        Surface::Session => Enforce::Block,
+        Surface::ChangeSet => spec.enforce,
+    }
+}
+
+/// Judge every tool call as its own unit, so telemetry stays at one row per call. The policy
+/// lock is judged once for the whole input.
 fn judge_input(
     spec: &CheckSpec,
     settled: &Settled,
     input: &Input,
     tools: Option<&Tools>,
     session: Option<&Session>,
-    changes_to_review: &[Weakening],
+    policy: Option<&Judgment>,
 ) -> Exit {
     let Settled {
         telemetry_path,
@@ -603,17 +607,11 @@ fn judge_input(
         ..
     } = settled;
     let config_path = &files.policy.path;
-    // One valve for every registration: a witness is a session-wide permission a human
-    // granted. It needs an attended session, since the valve reads human messages.
-    let attended = session.filter(|_| spec.attendance == Attendance::Attended);
-    let ttl = match (attended, &config.witness) {
-        (Some(_), Some(witness)) => {
-            match TtlSpec::new(&witness.token, witness.ttl_minutes * 60_000.0) {
-                Ok(ttl) => Some(ttl),
-                Err(error) => return fail_closed(telemetry_path, &error, "", Exit::Blocked),
-            }
-        }
-        _ => None,
+    // One valve for every registration: a witness is a session-wide permission a human granted.
+    let attended = attended(spec, session);
+    let ttl = match ttl_of(attended, config) {
+        Ok(ttl) => ttl,
+        Err(error) => return fail_closed(telemetry_path, &error, "", Exit::Blocked),
     };
     let messages: &[UserMessage] = session.map_or(&[], |session| &session.user_messages);
     let valve = attended.map(|_| Valve {
@@ -632,6 +630,7 @@ fn judge_input(
     let registrations = assemble(
         spec.root,
         config,
+        config_path,
         entries,
         &mutating,
         shell_tools,
@@ -653,7 +652,6 @@ fn judge_input(
     };
 
     let context = Context {
-        delegated_path: settled.delegated.as_ref().map(|file| file.path.as_str()),
         enforce: spec.enforce,
         attendance: spec.attendance,
         valve: valve.as_ref(),
@@ -662,25 +660,39 @@ fn judge_input(
         command_args,
         supply: &supply,
     };
+    let policy_verdict = policy.map(|judgment| {
+        run_covenant(
+            judgment,
+            review::LABEL,
+            config_path,
+            lock_enforce(spec),
+            valve.as_ref(),
+            telemetry_path,
+        )
+    });
     let mut blocked = false;
     let mut valve_refused_a_block = false;
     let mut advised_count = 0;
-    for call in &input.tool_calls {
-        let verdicts = dispatch(call, &registrations, &context);
+    let mut count = |verdicts: &[Verdict]| {
         blocked |= verdicts.iter().any(Verdict::is_blocked);
         valve_refused_a_block |= verdicts.iter().any(|verdict| verdict.valve_refused);
         advised_count += verdicts
             .iter()
             .filter(|verdict| verdict.event == Event::Advised)
             .count();
+    };
+    count(policy_verdict.as_slice());
+    for call in &input.tool_calls {
+        let verdicts = dispatch(call, &registrations, &context);
+        count(&verdicts);
+        let edits_config = targets_config(call, &settled.files.policy, spec.root, &mutating);
         // A call no registration routed leaves no row of its own, so the runner writes its pass.
-        let subject = pass_subject(call, &context);
-        if !changes_to_review.is_empty()
-            && call.file_change.is_some()
-            && Some(subject) == context.delegated_path
-        {
-            record_review(telemetry_path, subject, changes_to_review);
-        } else if verdicts.is_empty() {
+        if verdicts.is_empty() && !(edits_config && policy.is_some()) {
+            let subject = if edits_config {
+                config_path
+            } else {
+                pass_subject(call)
+            };
             telemetry::append(telemetry_path, Event::Passed, "covenant-check", subject);
         }
     }
@@ -694,6 +706,11 @@ fn judge_input(
             witness_state_line(config_path, config.witness.as_ref(), ttl.as_ref(), messages)
         );
     }
+    report_advised(advised_count, blocked);
+    if blocked { Exit::Blocked } else { Exit::Uphold }
+}
+
+fn report_advised(advised_count: usize, blocked: bool) {
     if advised_count > 0 {
         let outcome = if blocked {
             "blocked by another verdict"
@@ -702,33 +719,9 @@ fn judge_input(
         };
         eprintln!("covenant advisory: {advised_count} verdict(s) recorded as advised, {outcome}");
     }
-    if blocked { Exit::Blocked } else { Exit::Uphold }
 }
 
-fn record_review(log: &Path, subject: &str, changes: &[Weakening]) {
-    let detail = Value::Array(
-        changes
-            .iter()
-            .map(|change| serde_json::json!({"id": change.id, "kind": change.kind.as_str()}))
-            .collect(),
-    )
-    .to_string();
-    telemetry::append_witnesses(log, Event::Advised, review::LABEL, subject, &detail);
-    eprintln!("{} {subject} {detail}", review::LABEL);
-}
-
-fn pass_subject<'a>(call: &'a ToolCall, context: &Context<'a>) -> &'a str {
-    // Some adapters supply only fileChange. Both forms must identify the same file.
-    if let Some(path) = context.delegated_path
-        && let Some(raw) = call
-            .file_change
-            .as_ref()
-            .and_then(|change| change.get("path"))
-            .and_then(Value::as_str)
-        && relativize_for_scope(raw, context.supply.root).as_deref() == Some(path)
-    {
-        return path;
-    }
+fn pass_subject(call: &ToolCall) -> &str {
     call.args
         .as_ref()
         .and_then(|args| args.get("file_path"))
@@ -736,7 +729,45 @@ fn pass_subject<'a>(call: &'a ToolCall, context: &Context<'a>) -> &'a str {
         .unwrap_or("-")
 }
 
-/// Both preflight and recovery require the full replacement of the observed file.
+/// Whether a call writes the root config, or creates one under another of its names, which would
+/// leave no config that loads. A call without a proven change is read by every string it carries.
+fn targets_config(call: &ToolCall, file: &LayerSource, root: &Path, mutating: &[String]) -> bool {
+    if let Some(raw) = call
+        .file_change
+        .as_ref()
+        .and_then(|change| change.get("path")?.as_str())
+    {
+        return reaches_config(raw, file, root);
+    }
+    let Some(args) = call.args.as_ref().filter(|_| mutating.contains(&call.name)) else {
+        return false;
+    };
+    let base = root.join(call.cwd.as_deref().unwrap_or_default());
+    let mut texts = Vec::new();
+    string_values(args, &mut texts);
+    CONFIG_FILENAMES
+        .iter()
+        .any(|name| mentions_path(args, name))
+        || texts
+            .iter()
+            .any(|text| reaches_config(&base.join(text).to_string_lossy(), file, root))
+}
+
+/// A link or another spelling of a config file's name counts as the file, also when the link's
+/// target does not exist yet.
+fn reaches_config(raw: &str, file: &LayerSource, root: &Path) -> bool {
+    let reached = |path: &str| destination(&root.join(path), &mut 40, &mut Vec::new());
+    let target = reached(raw);
+    let scoped = relativize_for_scope(raw, root);
+    CONFIG_FILENAMES.iter().any(|name| {
+        scoped
+            .as_ref()
+            .is_some_and(|path| Path::new(path) == Path::new(name))
+            || (target.is_some() && target == reached(name))
+    }) || same_file(&resolve_from(root, raw), &root.join(&file.path))
+}
+
+/// The new text of a file, when the change replaces exactly the text that was read.
 fn replacement<'a>(change: &'a Value, file: &LayerSource, root: &Path) -> Option<&'a str> {
     if change.get("kind")?.as_str()? != "modify"
         || relativize_for_scope(change.get("path")?.as_str()?, root)? != file.path
@@ -747,50 +778,51 @@ fn replacement<'a>(change: &'a Value, file: &LayerSource, root: &Path) -> Option
     change.get("post")?.as_str()
 }
 
-/// Session edits are checked against the policy on disk, before dispatch can
-/// consult a witness or record a pass for any part of the call.
-fn validate_edits(
+/// A break that names every locked item the change would weaken, or `None` when it keeps them.
+fn lock_judgment(path: &str, before: &Config, after: &Config) -> Option<Judgment> {
+    let broken: Vec<String> = review::policy_diff(before, after)
+        .into_iter()
+        .filter(|change| change.breaks_lock)
+        .map(|change| {
+            let what = if change.is_block {
+                "block"
+            } else {
+                "discipline"
+            };
+            format!("{what} '{}' {}", change.name, change.kind.as_str())
+        })
+        .collect();
+    (!broken.is_empty()).then(|| {
+        Judgment::Broken(format!(
+            "{path} would change locked policy: {}",
+            broken.join(", ")
+        ))
+    })
+}
+
+/// One session call's edit of the root config, compared with the config on disk.
+struct ConfigEdit {
+    judgment: Option<Judgment>,
+    /// The locks of the edited file itself, without an extra layer.
+    locks: baseline::Policy,
+}
+
+/// An `Err` is a call no witness can open: its result is unknown or would leave no config to judge
+/// by, or it mixes the config with files another verdict covers.
+fn judge_edit(
     spec: &CheckSpec,
     settled: &Settled,
     input: &Input,
     tools: Option<&Tools>,
-) -> Result<Vec<Weakening>, String> {
-    let Some(file) = &settled.delegated else {
-        return Ok(Vec::new());
-    };
-    let mut post = None;
+) -> Result<Option<ConfigEdit>, String> {
+    let file = &settled.files.policy;
+    let mutating = tools.map_or(&[][..], |tools| &tools.mutating);
+    let mut edits = Vec::new();
     let mut protected = false;
     for call in &input.tool_calls {
-        if let Some(change) = &call.file_change
-            && let Some(raw) = change.get("path").and_then(Value::as_str)
-        {
-            if let Some(path) = relativize_for_scope(raw, spec.root)
-                && Path::new(&file.path).starts_with(&path)
-            {
-                if post.is_some() {
-                    return Err(format!(
-                        "multiple edits of {} require a single result",
-                        file.path
-                    ));
-                }
-                post = Some(replacement(change, file, spec.root).ok_or_else(|| {
-                    format!(
-                        "{} requires a complete edit from its current contents",
-                        file.path
-                    )
-                })?);
-            }
-        } else if tools.is_some_and(|tools| tools.mutating.contains(&call.name))
-            && call
-                .args
-                .as_ref()
-                .is_some_and(|args| mentions_path(args, &file.path))
-        {
-            return Err(format!("{} requires file-change evidence", file.path));
-        }
-        if call.file_change.is_some()
-            || tools.is_some_and(|tools| tools.mutating.contains(&call.name))
-        {
+        if targets_config(call, file, spec.root, mutating) {
+            edits.push(call);
+        } else if call.file_change.is_some() || mutating.contains(&call.name) {
             protected |= self_mod::judge(
                 call,
                 &settled.config.protected_paths,
@@ -799,122 +831,278 @@ fn validate_edits(
             .is_some();
         }
     }
-    if let Some(post) = post {
-        if protected {
+    let edit = match edits.as_slice() {
+        [] => return Ok(None),
+        [only] => only,
+        _ => {
             return Err(format!(
-                "edit {} separately from protected files",
+                "multiple edits of {} require a single result",
                 file.path
             ));
         }
-        let proposed = settled
-            .files
-            .load(spec.root, Some(post))
-            .map_err(|fault| fault.message)?;
-        if matches!(settled.config.delegation, Some(Delegation::Review(_))) {
-            return Ok(review::weakenings(&settled.config, &proposed.config));
-        }
+    };
+    if protected {
+        return Err(format!(
+            "edit {} separately from protected files",
+            file.path
+        ));
     }
-    Ok(Vec::new())
+    let Some(post) = edit
+        .file_change
+        .as_ref()
+        .and_then(|change| replacement(change, file, spec.root))
+    else {
+        return Err(format!(
+            "{} can change only through a complete edit of its current contents",
+            file.path
+        ));
+    };
+    let proposed = settled.files.load(post).map_err(|fault| fault.message)?;
+    let root_only = load_config::parse_config_source(post, &file.path)?;
+    Ok(Some(ConfigEdit {
+        judgment: lock_judgment(&file.path, &settled.config, &proposed),
+        locks: baseline::locked_policy(&root_only),
+    }))
 }
 
-/// The patch supplies the compared versions. Only the working copy supplies policy
-/// for dispatch, even when an entry disappears from the staged file.
-fn review_diff(
-    spec: &CheckSpec,
-    settled: &Settled,
-    patch: &diff::Patch,
-) -> Result<Vec<Weakening>, String> {
-    let Some(file) = &settled.delegated else {
+/// The config file a change-set path names, `None` for a config of another directory. Git writes
+/// paths from its own root, which `prefix` leads down from, unless it was told to write them from
+/// the project root.
+fn config_name(path: &str, root: &Path, prefix: &str) -> Option<&'static str> {
+    let relative = relativize_for_scope(path, root)?;
+    CONFIG_FILENAMES
+        .into_iter()
+        .find(|name| relative == *name || relative.strip_prefix(prefix) == Some(*name))
+}
+
+/// The text before a change, when there was one, and the text after it.
+type Versions = (Option<LayerSource>, LayerSource);
+
+/// Every pair of root config texts a change set may stand for, empty when it keeps the content.
+/// The staged pair is always one of them, since a commit made now stores it whatever the change
+/// set shows. A patch adds its own pair unless it is the staged one.
+fn config_versions(
+    root: &Path,
+    file: &LayerSource,
+    patches: &[diff::Patch],
+) -> Result<Vec<Versions>, String> {
+    // A project whose config Git cannot read as text can still commit its other files.
+    if patches.is_empty() && !staged::changed(root)? {
         return Ok(Vec::new());
+    }
+    let removed = || Err("the change set removes the config".to_string());
+    let git = staged::texts(root)?;
+    let mut pairs: Vec<Versions> = Vec::new();
+    if let Some(texts) = git.as_ref().filter(|texts| texts.head != texts.index) {
+        let Some(index) = &texts.index else {
+            return removed();
+        };
+        pairs.push((texts.head.clone(), index.clone()));
+    }
+    let prefix = git.as_ref().map_or("", |texts| &texts.prefix);
+    let named = |side: fn(&diff::Patch) -> &Option<String>| -> Vec<(&str, &diff::Patch)> {
+        patches
+            .iter()
+            .filter_map(|patch| Some((config_name(side(patch).as_deref()?, root, prefix)?, patch)))
+            .collect()
     };
-    let Some((pre, post)) = patch.versions(&file.source) else {
-        if patch.has_edits() {
-            return Err("patch context differs from both sides of the working copy".into());
+    let (old, new) = (named(|patch| &patch.from), named(|patch| &patch.to));
+    let text = |path: &str, source: String| LayerSource {
+        source,
+        path: path.to_string(),
+    };
+    let shown = match (old.as_slice(), new.as_slice()) {
+        // Configs of other directories.
+        ([], []) => return Ok(pairs),
+        (_, []) => return removed(),
+        ([(from, patch)], [(to, same)]) if std::ptr::eq(*patch, *same) => {
+            // The working tree may hold edits this patch does not, so it is read only when the
+            // patch is not the staged change.
+            let is_staged = |(before, after): &Versions| {
+                before.as_ref().is_some_and(|before| {
+                    before.path == *from
+                        && after.path == *to
+                        && patch.turns(&before.source, &after.source)
+                })
+            };
+            if patch.keeps_content() || pairs.iter().any(is_staged) {
+                return Ok(pairs);
+            }
+            patch
+                .versions(&file.source)
+                .map(|(pre, post)| (Some(text(from, pre)), text(to, post)))
         }
-        return Ok(Vec::new());
+        ([(from, deleted)], [(to, created)]) => deleted
+            .whole()
+            .zip(created.whole())
+            .map(|(pre, post)| (Some(text(from, pre)), text(to, post))),
+        ([], [(to, created)]) => {
+            let head = git.as_ref().and_then(|texts| texts.head.as_ref());
+            if head.is_some_and(|head| head.path != *to) {
+                return Err("the change set adds a second config".to_string());
+            }
+            created.whole().map(|post| (None, text(to, post)))
+        }
+        _ => None,
     };
-    let lists = load_config::parse_layer_source(&LayerSource {
-        source: pre,
-        path: file.path.clone(),
-    })?;
-    let before = define_config(&Value::Object(lists))?;
-    let after = settled
-        .files
-        .load(spec.root, Some(if post.is_empty() { "{}" } else { &post }))
-        .map_err(|fault| fault.message)?;
-    Ok(review::weakenings(&before, &after.config))
+    if shown.is_none() && pairs.is_empty() {
+        return Err("neither the change set nor Git gives both versions of the config".to_string());
+    }
+    pairs.extend(shown);
+    Ok(pairs)
 }
 
-/// A failed assembly never dispatches against a partial set of disciplines.
+/// The patch supplies the compared versions. Only the working copy supplies policy for dispatch,
+/// even when an entry disappears from the staged file.
+fn judge_change_set(root: &Path, file: &LayerSource, patches: &[diff::Patch]) -> Option<Judgment> {
+    let parse = |side: &LayerSource| load_config::parse_config_source(&side.source, &side.path);
+    let compared = config_versions(root, file, patches).and_then(|pairs| {
+        let mut broken = None;
+        for (before, after) in pairs {
+            // Without a config there is no lock, but the new one still has to load.
+            let after = parse(&after)?;
+            let before = before.map(|before| parse(&before)).transpose()?;
+            broken = broken
+                .or_else(|| before.and_then(|before| lock_judgment(&file.path, &before, &after)));
+        }
+        Ok(broken)
+    });
+    compared.unwrap_or_else(|reason| {
+        Some(Judgment::Broken(format!(
+            "{} cannot be compared: {reason}",
+            file.path
+        )))
+    })
+}
+
+/// A failed load never dispatches against a partial set of disciplines. One call that repairs the
+/// config is let through when the config at HEAD confirms it: the baseline file cannot, since
+/// anyone can write it.
 fn settle_load_failure(spec: &CheckSpec, failure: &LoadFailure) -> Exit {
-    let LoadFailure {
-        error,
-        declared,
-        repair,
-    } = failure;
-    let mut delegates: Vec<&str> = declared.as_deref().into_iter().collect();
-    let blocked = |suffix: &str, names: &[&str]| {
+    let LoadFailure { error, repair } = failure;
+    let blocked = |suffix: &str| {
         let log = telemetry_path(spec, DEFAULT_TELEMETRY_LOG_PATH);
-        if conflicts(spec, &log, names) {
+        if conflicts(spec, &log) {
             return unsafe_log();
         }
         fail_closed(&log, error, suffix, Exit::Blocked)
     };
-    let Some((files, broken)) = repair.as_ref().filter(|_| spec.mode == Mode::Ir) else {
-        return blocked("", &delegates);
+    let Some(files) = repair.as_ref().filter(|_| spec.mode == Mode::Ir) else {
+        return blocked("");
     };
-    let target = match broken {
-        Broken::Root => &files.policy,
-        Broken::Delegated(file) => file,
-    };
-    let config_path = &target.path;
-    let Ok(input) = read_input(spec, None) else {
-        return blocked("", &delegates);
+    let config_path = &files.policy.path;
+    let Ok((input, _)) = read_input(spec) else {
+        return blocked("");
     };
     let mut suffix = format!(
         " — fix {config_path} in one Edit or Write whose result loads; every other call stays blocked until it does"
     );
     if let [call] = input.tool_calls.as_slice()
         && let Some(change) = &call.file_change
-        && let Some(post) = replacement(change, target, spec.root)
-        && assert_judgeable_shape(&input, spec.attendance).is_ok()
+        && let Some(post) = replacement(change, &files.policy, spec.root)
+        && let Ok((_, session)) = assert_judgeable_shape(&input, spec.attendance)
     {
-        let proposed = matches!(broken, Broken::Root)
-            .then(|| load_config::declared_path(post, config_path))
-            .flatten();
-        delegates.extend(proposed.as_deref());
-        let result = match broken {
-            Broken::Root => {
-                load_config::load(spec.root, post, config_path, files.layer.as_ref(), None)
+        // The layer has to fit the result, but it cannot stand in for a lock the root file loses.
+        let repaired = files
+            .load(post)
+            .map_err(|fault| fault.message)
+            .and_then(|_| load_config::parse_config_source(post, config_path));
+        match (repaired, staged::head(spec.root)) {
+            (Ok(proposed), Ok(Some(head))) => {
+                let root = spec.root.to_string_lossy();
+                let (label, judgment) = match self_mod::judge(call, &head.protected_paths, &root) {
+                    Some((_, judgment)) => ("self-mod", Some(judgment)),
+                    None => (review::LABEL, lock_judgment(config_path, &head, &proposed)),
+                };
+                let repair = Repair {
+                    label,
+                    judgment,
+                    head,
+                    proposed,
+                };
+                return settle_repair(spec, error, config_path, &repair, session.as_ref());
             }
-            Broken::Delegated(_) => files.load(spec.root, Some(post)),
-        };
-        match result {
-            Ok(loaded) => {
-                let log = telemetry_path(spec, &loaded.config.log_path);
-                if conflicts(spec, &log, &delegates) {
-                    return unsafe_log();
-                }
-                telemetry::append(&log, Event::Advised, "covenant-check", config_path);
-                eprintln!(
-                    "covenant check: {config_path} does not load ({error}) — this call rewrites it into one that does; advised, not judged"
-                );
-                return Exit::Uphold;
-            }
-            Err(fault) => {
+            (Ok(_), _) => {
                 suffix = format!(
-                    "{suffix} (this call's result does not load: {})",
-                    fault.message
+                    " — git HEAD holds no config that loads, so nothing can confirm this repair; a person has to fix {config_path}"
                 );
-                return blocked(&suffix, &delegates);
+            }
+            (Err(message), _) => {
+                suffix = format!("{suffix} (this call's result does not load: {message})");
             }
         }
     }
-    blocked(&suffix, &delegates)
+    blocked(&suffix)
+}
+
+/// One edit that makes the config load again, compared with the config at HEAD.
+struct Repair {
+    label: &'static str,
+    judgment: Option<Judgment>,
+    head: Config,
+    proposed: Config,
+}
+
+/// Any lock at HEAD that the repaired config breaks blocks it in every posture, and so does a HEAD
+/// that protects the whole file. The witness that can open that block is the one HEAD declares,
+/// since the proposed config is the agent's own.
+fn settle_repair(
+    spec: &CheckSpec,
+    error: &str,
+    config_path: &str,
+    repair: &Repair,
+    session: Option<&Session>,
+) -> Exit {
+    let Repair {
+        label,
+        judgment,
+        head,
+        proposed,
+    } = repair;
+    let source = if judgment.is_some() { head } else { proposed };
+    let log = telemetry_path(spec, &source.log_path);
+    if conflicts(spec, &log) {
+        return unsafe_log();
+    }
+    let Some(judgment) = judgment else {
+        telemetry::append(&log, Event::Advised, "covenant-check", config_path);
+        eprintln!(
+            "covenant check: {config_path} does not load ({error}) — this call rewrites it into one that does and keeps every lock at git HEAD; advised, not judged"
+        );
+        return Exit::Uphold;
+    };
+    let attended = attended(spec, session);
+    let ttl = match ttl_of(attended, head) {
+        Ok(ttl) => ttl,
+        Err(error) => return fail_closed(&log, &error, "", Exit::Blocked),
+    };
+    let messages = attended.map_or(&[][..], |session| &session.user_messages);
+    let valve = attended.map(|_| Valve {
+        ttl: ttl.as_ref(),
+        messages,
+    });
+    let verdict = run_covenant(
+        judgment,
+        label,
+        config_path,
+        Enforce::Block,
+        valve.as_ref(),
+        &log,
+    );
+    if !verdict.is_blocked() {
+        return Exit::Uphold;
+    }
+    if verdict.valve_refused {
+        eprintln!(
+            "{}",
+            witness_state_line(config_path, head.witness.as_ref(), ttl.as_ref(), messages)
+        );
+    }
+    Exit::Blocked
 }
 
 /// Judge one observation of the root exactly as the session surface would. An input with no
-/// tool calls is an explicit pass with no rows.
+/// tool calls is an explicit pass with no rows, unless a change of the config is staged.
 ///
 /// An input carrying a session is one call of a live agent session, so the baseline
 /// comparison wraps the judgment: it runs first, reading the window the previous call left,
@@ -926,27 +1114,22 @@ pub fn run_covenant_check(spec: &CheckSpec) -> Exit {
         Err(failure) => return settle_load_failure(spec, &failure),
     };
     let telemetry_path = &settled.telemetry_path;
-    let delegate = settled.delegated.as_ref().map(|file| file.path.as_str());
-    if conflicts(spec, telemetry_path, delegate.as_slice()) {
+    if conflicts(spec, telemetry_path) {
         return unsafe_log();
     }
+    let policy_file = &settled.files.policy;
     // The copy describes the project's own config, so a run with an extra layer leaves it alone.
     if spec.config_layer.is_none() {
-        let files = &settled.files.policy;
         // Fail-open: a copy that cannot be written never reaches the verdict.
-        generated::render(&settled.config, &files.source)
+        generated::render(&settled.config, &policy_file.source)
             .ok()
             .and_then(|text| {
                 generated::sync(spec.root, &settled.config, telemetry_path, &text).ok()
             });
     }
 
-    let mut patch = match &settled.config.delegation {
-        Some(Delegation::Review(path)) if spec.mode == Mode::Diff => Some(diff::Patch::new(path)),
-        _ => None,
-    };
-    let input = match read_input(spec, patch.as_mut()) {
-        Ok(input) => input,
+    let (input, patches) = match read_input(spec) {
+        Ok(read) => read,
         Err(error) => return fail_closed(telemetry_path, &error, "", Exit::InputUnreadable),
     };
     let (tools, session) = match assert_judgeable_shape(&input, spec.attendance) {
@@ -955,42 +1138,59 @@ pub fn run_covenant_check(spec: &CheckSpec) -> Exit {
     };
 
     let entries = &settled.config.protected_paths;
+    // Locks of an extra layer are left out, since the next call may come without that layer.
+    let locked = match &settled.files.layer {
+        None => baseline::locked_policy(&settled.config),
+        Some(_) => load_config::parse_config_source(&policy_file.source, &policy_file.path)
+            .map(|root| baseline::locked_policy(&root))
+            .unwrap_or_default(),
+    };
     // A session call with nothing judgeable still compares and re-establishes: the window it
     // opens is what the next call reads.
-    if session.is_some() {
-        baseline::compare(spec.root, telemetry_path, entries);
-    }
-    let review = if spec.mode == Mode::Ir {
-        validate_edits(spec, &settled, &input, tools.as_ref())
-    } else if let Some(patch) = patch {
-        Ok(review_diff(spec, &settled, &patch).unwrap_or_else(|error| {
-            eprintln!(
-                "delegation-review unavailable: {}",
-                error.lines().next().unwrap_or_default()
-            );
-            Vec::new()
-        }))
-    } else {
-        Ok(Vec::new())
-    };
-    let exit = match review {
-        Err(error) => fail_closed(telemetry_path, &error, "", Exit::Blocked),
-        Ok(_) if input.tool_calls.is_empty() => Exit::Uphold,
-        Ok(changes) => judge_input(
+    let mut pending = session.as_ref().and_then(|_| {
+        baseline::compare(
+            spec.root,
+            telemetry_path,
+            entries,
+            &policy_file.path,
+            &locked,
+        )
+    });
+    let judge = |policy: Option<&Judgment>| {
+        if input.tool_calls.is_empty() && policy.is_none() {
+            return Exit::Uphold;
+        }
+        judge_input(
             spec,
             &settled,
             &input,
             tools.as_ref(),
             session.as_ref(),
-            &changes,
-        ),
+            policy,
+        )
+    };
+    let exit = if spec.mode == Mode::Diff {
+        judge(judge_change_set(spec.root, policy_file, &patches).as_ref())
+    } else {
+        match judge_edit(spec, &settled, &input, tools.as_ref()) {
+            Err(error) => fail_closed(telemetry_path, &error, "", Exit::Blocked),
+            Ok(None) => judge(None),
+            Ok(Some(edit)) => {
+                let verdict = judge(edit.judgment.as_ref());
+                if verdict == Exit::Uphold {
+                    let config = spec.root.join(&policy_file.path);
+                    pending = Some(baseline::Pending::new(edit.locks, &config));
+                }
+                verdict
+            }
+        }
     };
     if session.is_some() {
         #[expect(
             clippy::let_underscore_must_use,
             reason = "fail-open: an unwritable baseline costs the next call's detection, never this verdict"
         )]
-        let _ = baseline::update(spec.root, entries);
+        let _ = baseline::update(spec.root, entries, &locked, pending.as_ref());
     }
     exit
 }

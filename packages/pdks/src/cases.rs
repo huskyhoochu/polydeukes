@@ -110,7 +110,7 @@ pub fn run(config_path: &str, id: &str, cases_path: &str) -> Result<Outcome, Str
         return Err("discipline id must not be empty".into());
     }
     let root = std::env::current_dir().map_err(|error| error.to_string())?;
-    let config = parse_config_source(&root, &read(config_path)?, config_path)?;
+    let config = parse_config_source(&read(config_path)?, config_path)?;
     let fields = read_cases(cases_path)?;
     let cases = parse_cases(&fields, &root)?;
     // The change-set roster contains exactly the active entries from disciplines.

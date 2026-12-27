@@ -47,7 +47,7 @@ cargo build --release -p pdks
 - [`pdks covenant validate --staged`](../../docs/how-to/git-hooks.ko.md#validate-staged)는 커밋할
   Git 인덱스의 설정을 검증합니다.
 - [`pdks covenant compare`](../../docs/reference/cli/covenant-check.ko.md#covenant-compare)는
-  스테이징한 규율과 위임 설정의 변경이나 작업 트리의 변경을 비교합니다. 양쪽에 같은 로컬 사례를
+  스테이징한 규율과 정책 블록의 변경이나 작업 트리의 변경을 비교합니다. 양쪽에 같은 로컬 사례를
   실행할 수 있습니다.
 - [`pdks init`](../../docs/reference/cli/init.ko.md#init-common)은 프로젝트 설정을 만들고 텔레메트리
   디렉터리를 `.gitignore`에 추가합니다.

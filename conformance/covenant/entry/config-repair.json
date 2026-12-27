@@ -1,5 +1,5 @@
 {
-  "description": "A single edit that turns an unloadable config into a loadable one exits 0 as advised and is not judged.",
+  "description": "A repair of an unloadable config stays blocked where no git HEAD holds a config that can confirm it.",
   "args": [],
   "tree": {
     "polydeukes.config.yaml": "{\"languages\":"
@@ -23,8 +23,8 @@
     "userMessages": []
   },
   "expect": {
-    "exit": 0,
-    "stderr": ["advised, not judged"],
-    "rows": [["advised", "covenant-check", "polydeukes.config.yaml"]]
+    "exit": 2,
+    "stderr": ["git HEAD holds no config that loads"],
+    "rows": [["blocked", "covenant-check", "-"]]
   }
 }

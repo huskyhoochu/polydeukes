@@ -24,7 +24,7 @@ const SHELL_TOOLS: [&str; 1] = ["Bash"];
 const COMMAND_ARGS: [&str; 1] = ["command"];
 
 /// The judge's input for the payload bytes. `root` is where a payload without its own `cwd`
-/// starts and what a shell call's `cwd` is made relative to.
+/// starts and what a call's `cwd` is made relative to.
 pub fn translate(raw: &[u8], root: &Path) -> Result<Value, String> {
     let text =
         std::str::from_utf8(raw).map_err(|error| format!("payload is not valid UTF-8: {error}"))?;
@@ -103,8 +103,9 @@ fn classification(reason: &str) -> String {
     format!("payload at index 0 failed classification: {reason}")
 }
 
-/// The call as the judge sees it: one call per name the target is known by, and a shell call
-/// carries its working directory relative to the project root.
+/// The call as the judge sees it: one call per name the target is known by. A shell call and a
+/// mutating call without a proven change carry their working directory relative to the project
+/// root, because the judge resolves the names in their arguments itself.
 fn shape_calls(
     call: Map<String, Value>,
     tool: &str,
@@ -113,6 +114,7 @@ fn shape_calls(
     root: &Path,
 ) -> Result<Vec<Value>, String> {
     let mut calls = Vec::new();
+    let unproven = change.is_none() && MUTATING_TOOLS.contains(&tool);
     match change {
         None => calls.push(call),
         Some(change) => {
@@ -123,7 +125,7 @@ fn shape_calls(
             }
         }
     }
-    if SHELL_TOOLS.contains(&tool) {
+    if unproven || SHELL_TOOLS.contains(&tool) {
         let from_root = relative(&canonical(root)?, base);
         let from_root = if from_root.is_empty() {
             ".".to_owned()

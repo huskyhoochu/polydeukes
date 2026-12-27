@@ -21,6 +21,7 @@ pub enum Judge {
     },
     ShellMod {
         protected_paths: Vec<String>,
+        config_path: String,
     },
     TranscriptMod(TranscriptMod),
     /// A discipline entry: routed and judged by its own declaration.
@@ -41,7 +42,6 @@ pub struct Context<'a> {
     pub attendance: Attendance,
     pub valve: Option<&'a Valve<'a>>,
     pub telemetry_path: &'a Path,
-    pub delegated_path: Option<&'a str>,
     pub shell_tools: &'a [String],
     pub command_args: &'a [String],
     pub supply: &'a discipline::Supply<'a>,
@@ -103,7 +103,6 @@ pub fn dispatch(
     for registration in registrations {
         // `None` as the judgment records a skip instead of judging.
         let mut enforce = context.enforce;
-        let mut valve = context.valve;
         let (subject, judgment): (String, Option<Judgment>) = match &registration.judge {
             Judge::SelfMod {
                 protected_paths,
@@ -121,22 +120,24 @@ pub fn dispatch(
                 };
                 (subject, Some(judgment))
             }
-            Judge::ShellMod { protected_paths } => {
-                if let Some(path) = context.delegated_path
-                    && let Some(judgment) =
-                        shell_mod::delegated_write(&shell, path, call.cwd.as_deref(), &root)
-                {
+            Judge::ShellMod {
+                protected_paths,
+                config_path,
+            } => {
+                let judge = |paths: &[String]| {
+                    shell_mod::judge(&call.name, &shell, paths, call.cwd.as_deref())
+                };
+                // Asked first and alone: another path in the same command would hide the config,
+                // and one write to it can remove every lock, so no posture softens that.
+                let config = judge(std::slice::from_ref(config_path))
+                    .filter(|(subject, _)| subject == config_path);
+                if config.is_some() {
                     enforce = Enforce::Block;
-                    valve = None;
-                    (path.to_owned(), Some(judgment))
-                } else {
-                    let Some((subject, judgment)) =
-                        shell_mod::judge(&call.name, &shell, protected_paths, call.cwd.as_deref())
-                    else {
-                        continue;
-                    };
-                    (subject, Some(judgment))
                 }
+                let Some((subject, judgment)) = config.or_else(|| judge(protected_paths)) else {
+                    continue;
+                };
+                (subject, Some(judgment))
             }
             Judge::TranscriptMod(spec) => {
                 let Some(judgment) = transcript_mod::judge(spec, call, &shell) else {
@@ -177,7 +178,7 @@ pub fn dispatch(
                 &registration.label,
                 &subject,
                 enforce,
-                valve,
+                context.valve,
                 context.telemetry_path,
             ),
             None => record_skip(&registration.label, &subject, context.telemetry_path),

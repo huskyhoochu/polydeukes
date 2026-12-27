@@ -1,20 +1,15 @@
-//! `covenant validate --staged`: the root config and its delegated file assembled from Git
-//! index blobs, with no working-tree read and no checkout filter.
+//! The root config as Git holds it, in the index or at HEAD, with no working-tree read and no
+//! checkout filter.
 
 use std::path::Path;
 use std::process::Command;
 
-use crate::load_config::{CONFIG_FILENAMES, Loaded, load_staged};
+use crate::core::config::Config;
+use crate::load_config::{CONFIG_FILENAMES, LayerSource, parse_config_source};
 
 struct Entry {
     path: String,
     oid: String,
-}
-
-impl Entry {
-    fn line(&self) -> String {
-        format!("{} {}\n", self.path, self.oid)
-    }
 }
 
 /// Git's own index lookup (`GIT_INDEX_FILE` applies) with no replace refs, lazy fetch, file
@@ -88,29 +83,93 @@ fn check_root(root: &Path) -> Result<(), String> {
     Ok(())
 }
 
-pub(crate) struct Snapshot {
-    pub loaded: Loaded,
-    pub source: String,
-    pub path: String,
-    report: String,
+fn parsed(file: Option<LayerSource>) -> Result<Option<Config>, String> {
+    file.map(|file| parse_config_source(&file.source, &file.path))
+        .transpose()
 }
 
-pub(crate) fn index(root: &Path) -> Result<Option<Snapshot>, String> {
+pub(crate) fn index(root: &Path) -> Result<Option<Config>, String> {
     check_root(root)?;
-    snapshot(root, &git(root, &["ls-files", "--stage", "-z"])?)
+    parsed(text(root, index_entry(root)?)?)
 }
 
-pub(crate) fn head(root: &Path) -> Result<Option<Snapshot>, String> {
+pub(crate) fn head(root: &Path) -> Result<Option<Config>, String> {
+    parsed(text(root, head_entry(root)?)?)
+}
+
+/// The config texts Git holds, neither parsed yet.
+pub(crate) struct Texts {
+    /// The path from Git's root to the project root, empty or ending in `/`.
+    pub prefix: String,
+    pub head: Option<LayerSource>,
+    pub index: Option<LayerSource>,
+}
+
+fn in_repository(root: &Path) -> bool {
+    std::env::var_os("GIT_DIR").is_some()
+        || root
+            .ancestors()
+            .any(|parent| parent.join(".git").symlink_metadata().is_ok())
+}
+
+/// Whether the index holds other config entries than HEAD, whatever they contain.
+pub(crate) fn changed(root: &Path) -> Result<bool, String> {
+    if !in_repository(root) {
+        return Ok(false);
+    }
+    let (head, index) = (head_listing(root)?, index_listing(root)?);
+    let configs = |listing: &[u8]| -> Vec<Vec<u8>> {
+        listing
+            .split(|&b| b == 0)
+            .filter(|record| {
+                let name = record.splitn(2, |&b| b == b'\t').nth(1);
+                CONFIG_FILENAMES
+                    .iter()
+                    .any(|config| name == Some(config.as_bytes()))
+            })
+            .map(<[u8]>::to_vec)
+            .collect()
+    };
+    Ok(configs(&head) != configs(&index))
+}
+
+/// `None` outside a Git repository. Inside one, a Git that cannot answer is an error.
+pub(crate) fn texts(root: &Path) -> Result<Option<Texts>, String> {
+    if !in_repository(root) {
+        return Ok(None);
+    }
+    let prefix = String::from_utf8(git(root, &["rev-parse", "--show-prefix"])?)
+        .map_err(|error| error.to_string())?;
+    Ok(Some(Texts {
+        prefix: prefix.trim_end_matches('\n').to_string(),
+        head: text(root, head_entry(root)?)?,
+        index: text(root, index_entry(root)?)?,
+    }))
+}
+
+fn index_entry(root: &Path) -> Result<Option<Entry>, String> {
+    config_entry(&index_listing(root)?)
+}
+
+fn head_entry(root: &Path) -> Result<Option<Entry>, String> {
+    config_entry(&head_listing(root)?)
+}
+
+fn index_listing(root: &Path) -> Result<Vec<u8>, String> {
+    git(root, &["ls-files", "--stage", "-z"])
+}
+
+fn head_listing(root: &Path) -> Result<Vec<u8>, String> {
     // An unborn branch has a symbolic HEAD but no corresponding ref. A missing object
     // in an existing tree must still fail the comparison.
     let revision = git(root, &["rev-parse", "--revs-only", "HEAD"])?;
     if revision.is_empty() {
         git(root, &["symbolic-ref", "HEAD"])?;
-        return Ok(None);
+        return Ok(Vec::new());
     }
     let oid = std::str::from_utf8(&revision).map_err(|e| e.to_string())?;
     // Match ls-files --stage's record shape, including the stage-zero field.
-    let listing = git(
+    git(
         root,
         &[
             "ls-tree",
@@ -119,43 +178,36 @@ pub(crate) fn head(root: &Path) -> Result<Option<Snapshot>, String> {
             "--format=%(objectmode) %(objectname) 0%x09%(path)",
             oid.trim(),
         ],
-    )?;
-    snapshot(root, &listing)
+    )
 }
 
-fn snapshot(root: &Path, listing: &[u8]) -> Result<Option<Snapshot>, String> {
-    let mut roots = Vec::new();
+fn config_entry(listing: &[u8]) -> Result<Option<Entry>, String> {
+    let mut found = None;
     for name in CONFIG_FILENAMES {
-        roots.extend(indexed(listing, name)?);
+        let entry = indexed(listing, name)?;
+        if entry.is_some() && found.is_some() {
+            return Err("more than one Polydeukes config in Git".into());
+        }
+        found = found.or(entry);
     }
-    let config = match roots.as_slice() {
-        [only] => only,
-        [] => return Ok(None),
-        _ => return Err("more than one Polydeukes config in the Git index".into()),
-    };
-    let delegated = |path: &str| {
-        indexed(listing, path)?
-            .ok_or_else(|| format!("delegation.path {path} is not in the Git index"))
-    };
-    let source = blob(root, config)?;
-    let loaded = load_staged(root, &source, &config.path, &|path| {
-        blob(root, &delegated(path)?)
-    })?;
-    let mut report = config.line();
-    if let Some(declaration) = &loaded.config.delegation {
-        report.push_str(&delegated(declaration.path())?.line());
-    }
-    Ok(Some(Snapshot {
-        loaded,
-        source,
-        path: config.path.clone(),
-        report,
-    }))
+    Ok(found)
 }
 
-/// List the validated index paths and object IDs.
+fn text(root: &Path, entry: Option<Entry>) -> Result<Option<LayerSource>, String> {
+    entry
+        .map(|entry| {
+            Ok(LayerSource {
+                source: blob(root, &entry)?,
+                path: entry.path,
+            })
+        })
+        .transpose()
+}
+
+/// `covenant validate --staged`: the validated index path and its object ID.
 pub(crate) fn validate(root: &Path) -> Result<String, String> {
-    index(root)?
-        .map(|snapshot| snapshot.report)
-        .ok_or_else(|| "no Polydeukes config in the Git index".into())
+    check_root(root)?;
+    let entry = index_entry(root)?.ok_or("no Polydeukes config in the Git index")?;
+    parse_config_source(&blob(root, &entry)?, &entry.path)?;
+    Ok(format!("{} {}\n", entry.path, entry.oid))
 }

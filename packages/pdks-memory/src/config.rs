@@ -125,6 +125,7 @@ fn validate(value: &Value) -> Result<Settings, String> {
     reject_unknown_keys(
         memory,
         &[
+            "locked",
             "include",
             "exclude",
             "typeMap",
@@ -135,6 +136,12 @@ fn validate(value: &Value) -> Result<Settings, String> {
         ],
         "memory",
     )?;
+    if memory
+        .get("locked")
+        .is_some_and(|locked| !locked.is_boolean())
+    {
+        return Err("memory locked must be true or false".to_string());
+    }
     let include = strings(memory.get("include"))
         .filter(|globs| !globs.is_empty())
         .ok_or("memory.include must be a non-empty array of non-empty strings")?;

@@ -514,6 +514,36 @@ mod protected_paths_edit {
     }
 
     #[test]
+    fn the_list_of_a_lockable_block_gets_the_items() {
+        // Catches: the object form refused, or its items added outside `paths`.
+        for (list, kept) in [("[]", ""), ("", "\n    - 'a'")] {
+            let sandbox = Sandbox::new(true);
+            let block = |list: &str| {
+                format!("protectedPaths:\n  locked: true\n  paths:{list}\n{WITNESS_TAIL}")
+            };
+            let before = if list.is_empty() {
+                kept.to_string()
+            } else {
+                format!(" {list}")
+            };
+            sandbox.write(CONFIG, &block(&before));
+            let output = sandbox.init();
+            assert_eq!(output.status.code(), Some(0), "stderr: {}", err(&output));
+            let after = block(&format!("{kept}\n    - '{HOOKS}'\n    - '{TOML}'"));
+            assert_eq!(sandbox.read(CONFIG), after);
+            // A list that holds both, in any form, needs no edit.
+            let whole = format!(
+                "protectedPaths: {{ locked: true, paths: ['{HOOKS}', '{TOML}'] }}\n{WITNESS_TAIL}"
+            );
+            for held in [&after, &whole] {
+                sandbox.write(CONFIG, held);
+                assert_eq!(sandbox.init().status.code(), Some(0));
+                assert_eq!(&sandbox.read(CONFIG), held);
+            }
+        }
+    }
+
+    #[test]
     fn a_block_list_gets_two_items_at_its_own_indent_and_comments_survive() {
         for indent in ["  ", "    "] {
             let sandbox = Sandbox::new(true);
