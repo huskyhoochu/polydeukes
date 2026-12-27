@@ -52,9 +52,9 @@ Load only what your task touches — do not preload everything:
 
 ## Rules & workflows
 
-- **Rules (`.claude/rules/`):** `coding-invariants.md` (`packages/**`), `docs-and-process.md`
-  (`_docs/**`, `docs/**`, `**/*.md`), `model-tiers.md` (roles, authority, cross-model PR review),
-  `polydeukes.md` (bundled docs lookup).
+- **Rules (`.claude/rules/`):** `coding-invariants.md` (`packages/**`), `anti-slop.md` (removing
+  redundant paths and tests), `docs-and-process.md` (`_docs/**`, `docs/**`, `**/*.md`),
+  `model-tiers.md` (roles, authority, cross-model PR review), `polydeukes.md` (bundled docs lookup).
 - **Workflows (`.claude/skills/`):** `/ticket <ID>` (roadmap or `ISSUE-<n>` loop), `/tdd` (RED →
   AUDIT → GREEN → REVIEW → VALIDATE), `/post-task` (pre-PR / chore closing checks),
   `/discipline-draft` (problem → registered discipline).
