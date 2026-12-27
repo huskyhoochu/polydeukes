@@ -1,6 +1,6 @@
 {
   "name": "@polydeukes/sdk-ts",
-  "version": "0.31.0",
+  "version": "0.32.0",
   "description": "Polydeukes SDK for TypeScript — runs three covenant and memory verbs through a standalone pdks executable and returns results as values.",
   "author": "huskyhoochu <dfg1499@gmail.com>",
   "license": "MIT",

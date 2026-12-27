@@ -9,6 +9,18 @@ This project is **alpha**. Releases are tagged by release-please, and the first 
 publication lands with v0.3.0; the design docs remain the source of truth for
 everything not yet implemented.
 
+## [0.32.0](https://github.com/huskyhoochu/polydeukes/compare/v0.31.0...v0.32.0) (2026-12-27)
+
+
+### Features
+
+* **pdks:** document every discipline keyword and install the authoring skill on every host (DOCS-59) ([#482](https://github.com/huskyhoochu/polydeukes/issues/482)) ([800c8bb](https://github.com/huskyhoochu/polydeukes/commit/800c8bbd84e01fe2bb87e35e12f14ab90672bb21))
+
+
+### Bug Fixes
+
+* **pdks:** skip instead of pass when a rename hides the old text (COVENANT-38) ([#476](https://github.com/huskyhoochu/polydeukes/issues/476)) ([8b34175](https://github.com/huskyhoochu/polydeukes/commit/8b34175e9fc22185caa507ac3125dd803d0b9cd5))
+
 ## [0.31.0](https://github.com/huskyhoochu/polydeukes/compare/v0.30.0...v0.31.0) (2026-12-27)
 
 
