@@ -264,16 +264,76 @@ jobs:
         env:
           CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
 
+  # The macOS check of the npm packages, the wheels and the formulae, in one job because macOS
+  # runners queue long. All three uploads need it, so a failure here stops each of them.
+  verify-macos-packages:
+    needs: [rust-executables, release-assets]
+    runs-on: macos-latest
+    defaults:
+      run:
+        shell: bash
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+
+      # verify-npm-packages.mjs installs into a pnpm consumer as well as an npm one.
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+
+      - uses: actions/setup-python@v7.0.0
+        with:
+          python-version: "3.14"
+
+      - name: Download the Release archives
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release download "$GITHUB_REF_NAME" --pattern '*.tar.gz' --dir archives
+
+      # The Release must hold exactly the archives this run built and tested.
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: rust-*
+          path: built
+          merge-multiple: true
+
+      - run: diff -r built archives
+
+      - run: node scripts/pack-npm-packages.mjs archives "$(node -p 'require("./package.json").version')" "$RUNNER_TEMP/npm"
+
+      - run: node scripts/verify-npm-packages.mjs "$RUNNER_TEMP/npm"
+
+      - run: python -I scripts/pack-pypi-wheels.py archives "$(python -c 'import json; print(json.load(open("package.json"))["version"])')" pypi-wheels
+
+      - run: python -I scripts/verify-pypi-wheels.py pypi-wheels
+
+      # Homebrew goes last: it alone installs outside a scratch directory, onto the shared PATH.
+      - name: Write the formulae from the Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GH_REPO/releases/tags/$GITHUB_REF_NAME" --jq .assets > "$RUNNER_TEMP/assets.json"
+          node scripts/homebrew-formulae.mjs "$(node -p 'require("./package.json").version')" "$RUNNER_TEMP/assets.json" "$RUNNER_TEMP/formula"
+
+      - run: node scripts/verify-homebrew-formulae.mjs "$RUNNER_TEMP/formula"
+
   # The npm names `polydeukes`, `@polydeukes/adapter-antigravity`, `@polydeukes/adapter-claude-code`,
   # `@polydeukes/adapter-codex` and `@polydeukes/memory` carry the same Rust executables, packed from
   # the archives attached to the tag's Release with a Node launcher that runs the one for the current
   # platform, so each upload carries the bytes the Release holds at that moment. Each package is
-  # installed and run on every platform it ships before any of them is uploaded.
+  # installed and run on every platform it ships before any of them is uploaded; macOS is covered by
+  # `verify-macos-packages`.
   npm-packages:
     needs: [rust-executables, release-assets]
     strategy:
       matrix:
-        runner: [macos-latest, ubuntu-latest, ubuntu-24.04-arm, windows-latest, windows-11-arm]
+        runner: [ubuntu-latest, ubuntu-24.04-arm, windows-latest, windows-11-arm]
     runs-on: ${{ matrix.runner }}
     defaults:
       run:
@@ -328,7 +388,7 @@ jobs:
   # Auth is npm trusted publishing (OIDC), registered for all five names. The upload is skipped
   # for a version the registry already has, so a re-run publishes only what is missing.
   publish-npm-binaries:
-    needs: npm-packages
+    needs: [npm-packages, verify-macos-packages]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -362,13 +422,10 @@ jobs:
 
   # The tap huskyhoochu/homebrew-polydeukes installs the Release archives, each checked against the
   # sha256 digest GitHub recorded for it. The formulae are installed from a local tap and run on
-  # macOS and Linux x64 before the tap gets them.
+  # Linux x64 here and on macOS in `verify-macos-packages` before the tap gets them.
   homebrew-formulae:
     needs: [rust-executables, release-assets]
-    strategy:
-      matrix:
-        runner: [macos-latest, ubuntu-latest]
-    runs-on: ${{ matrix.runner }}
+    runs-on: ubuntu-latest
     permissions:
       contents: read
     steps:
@@ -379,8 +436,7 @@ jobs:
           node-version: 26
 
       # The Ubuntu image has Homebrew installed but not on PATH.
-      - if: runner.os == 'Linux'
-        run: echo /home/linuxbrew/.linuxbrew/bin >> "$GITHUB_PATH"
+      - run: echo /home/linuxbrew/.linuxbrew/bin >> "$GITHUB_PATH"
 
       - name: Write the formulae from the Release
         env:
@@ -395,8 +451,7 @@ jobs:
 
       # The tap gets the files this job verified, not ones written again from a Release that a
       # later run may have replaced.
-      - if: runner.os == 'Linux'
-        uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@v7
         with:
           name: homebrew-formulae
           path: ${{ runner.temp }}/formula/*.rb
@@ -406,7 +461,7 @@ jobs:
   # formulae equal the tap's makes no commit, and a run for a version older than the tap's pushes
   # nothing.
   publish-homebrew:
-    needs: homebrew-formulae
+    needs: [homebrew-formulae, verify-macos-packages]
     runs-on: ubuntu-latest
     concurrency: homebrew-tap
     permissions:
@@ -451,12 +506,13 @@ jobs:
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "pdks $VERSION"
           git push origin HEAD:main
 
-  # Each wheel holds one Release executable, unchanged, for one platform.
+  # Each wheel holds one Release executable, unchanged, for one platform. The macOS wheels are
+  # installed and run in `verify-macos-packages`.
   pypi-wheels:
     needs: [rust-executables, release-assets]
     strategy:
       matrix:
-        runner: [macos-latest, ubuntu-latest, ubuntu-24.04-arm, windows-latest, windows-11-arm]
+        runner: [ubuntu-latest, ubuntu-24.04-arm, windows-latest, windows-11-arm]
     runs-on: ${{ matrix.runner }}
     defaults:
       run:
@@ -489,7 +545,7 @@ jobs:
 
       - run: python -I scripts/verify-pypi-wheels.py pypi-wheels
 
-      # The same archives give byte-identical wheels on every macOS and Linux leg. Windows Python
+      # The same archives give byte-identical wheels on macOS and every Linux leg. Windows Python
       # compresses with another zlib, so its legs verify wheels of the same contents.
       - if: matrix.runner == 'ubuntu-latest'
         uses: actions/upload-artifact@v7
@@ -501,7 +557,7 @@ jobs:
   # Auth is PyPI trusted publishing (OIDC), registered for all five names. Files PyPI already
   # has are skipped, so a re-run uploads only what is missing.
   publish-pypi-binaries:
-    needs: pypi-wheels
+    needs: [pypi-wheels, verify-macos-packages]
     runs-on: ubuntu-latest
     environment: pypi
     permissions:
