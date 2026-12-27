@@ -19,7 +19,8 @@
 //   stdin        the payload: a string as is, anything else as JSON text
 //   stdinBase64  the payload as base64 bytes, for input that is not text (instead of stdin)
 //   expect.exit  the exit code
-//   expect.stdout          the exact stdout (default "")
+//   expect.stdout          the exact stdout (default ""), as JSON text: on Windows a path that starts
+//                          with @@ROOT@@ or @@HOME@@ is expected with escaped `\` separators
 //   expect.stderr          substrings that must occur; [] means stderr must be empty
 //   expect.stderrExcludes  substrings that must not occur (optional)
 //   expect.rows  the rows the judge appended to .polydeukes/roi.log, each without its leading
@@ -103,6 +104,11 @@ function substitute(value, vars) {
 
 // Windows paths mix `\` and `/`; both separate names there, so a comparison reads them alike.
 const comparable = (value) => (process.platform === 'win32' ? value.replaceAll('\\', '/') : value);
+// Stdout is JSON, so the expected text spells a Windows path the way JSON escapes it.
+const nativePaths = (json) =>
+  process.platform === 'win32'
+    ? json.replace(/@@(?:ROOT|HOME)@@[^\s"\\]*/g, (path) => path.replaceAll('/', '\\\\'))
+    : json;
 const text = (value) => (typeof value === 'string' ? value : JSON.stringify(value));
 const lines = (path) =>
   existsSync(path)
@@ -140,6 +146,7 @@ function runCase(file) {
       symlinkSync(substitute(target, vars), join(root, path));
     }
     const expect = substitute(spec.expect, vars);
+    const expectedStdout = substitute(nativePaths(spec.expect.stdout ?? ''), jsonVars);
     const logPath = join(root, '.polydeukes/roi.log');
     const before = lines(logPath).length;
     const [executable, ...args] = substitute(command, vars);
@@ -163,9 +170,9 @@ function runCase(file) {
     const diffs = [];
     if (result.status !== expect.exit)
       diffs.push(`exit: expected ${expect.exit}, actual ${result.status}`);
-    if (result.stdout !== (expect.stdout ?? ''))
+    if (result.stdout !== expectedStdout)
       diffs.push(
-        `stdout: expected ${JSON.stringify(expect.stdout ?? '')}, actual ${JSON.stringify(result.stdout)}`,
+        `stdout: expected ${JSON.stringify(expectedStdout)}, actual ${JSON.stringify(result.stdout)}`,
       );
     const badStamps = appended
       .map((fields) => fields[0])
