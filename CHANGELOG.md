@@ -9,6 +9,19 @@ This project is **alpha**. Releases are tagged by release-please, and the first 
 publication lands with v0.3.0; the design docs remain the source of truth for
 everything not yet implemented.
 
+## [0.29.0](https://github.com/huskyhoochu/polydeukes/compare/v0.28.2...v0.29.0) (2026-12-27)
+
+
+### Features
+
+* **antigravity:** add pdks-antigravity host adapter and conformance fixtures ([#440](https://github.com/huskyhoochu/polydeukes/issues/440)) ([3543917](https://github.com/huskyhoochu/polydeukes/commit/35439172c393fcffe010a949484eb6d00a1b30b9))
+* **cli:** show advisory tracking coverage alongside follow-up pass rate in pdks gain ([#432](https://github.com/huskyhoochu/polydeukes/issues/432)) ([3224e84](https://github.com/huskyhoochu/polydeukes/commit/3224e849edd2a13b41f119450fa1eb37c85c5183))
+* **cli:** show per-discipline host support and measured versions in pdks explain ([#441](https://github.com/huskyhoochu/polydeukes/issues/441)) ([c6bd838](https://github.com/huskyhoochu/polydeukes/commit/c6bd8382b52548e66d882d6cf8d1147397ca510b))
+* **core:** freeze v1.0 public contract and add SemVer compatibility policy ([#442](https://github.com/huskyhoochu/polydeukes/issues/442)) ([9d2d4e6](https://github.com/huskyhoochu/polydeukes/commit/9d2d4e66a4c88dc9b7baa85f7abb86fcde72ede3))
+* **covenant:** mark session breaks caused by a call with no success record ([#435](https://github.com/huskyhoochu/polydeukes/issues/435)) ([697c6ac](https://github.com/huskyhoochu/polydeukes/commit/697c6ac67a8bf7d39301be47835dd2e3a57d505c)), closes [#408](https://github.com/huskyhoochu/polydeukes/issues/408)
+* **release:** register pdks-antigravity in publish pipeline (4 routes + crates.io) ([#445](https://github.com/huskyhoochu/polydeukes/issues/445)) ([1ec6b1d](https://github.com/huskyhoochu/polydeukes/commit/1ec6b1d694d78f2f02263c9137d789cb6a76b75c))
+* **windows:** support Windows x64 and arm64 builds, tests, and packaging (RUST-07h) ([#446](https://github.com/huskyhoochu/polydeukes/issues/446)) ([5523a93](https://github.com/huskyhoochu/polydeukes/commit/5523a93343c7e70d3da2feda12fc2033a8d72753))
+
 ## [0.28.2](https://github.com/huskyhoochu/polydeukes/compare/v0.28.1...v0.28.2) (2026-12-15)
 
 
