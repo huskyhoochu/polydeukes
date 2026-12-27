@@ -2,9 +2,32 @@
 
 **English** · [한국어](../how-to/write-disciplines.ko.md)
 
-A discipline describes a practice you want checked. Choose the observed files or session evidence,
-write an extraction and relation, then exercise both a violation and a valid case. Leave enforcement
-at `advise` until you decide that the observed results justify blocking.
+Start with one of five authoring keywords in the root `disciplines:` list.
+
+- `forbid` rejects a matching `command`, `added` line, `path`, `actor` or `edit`.
+- `requireBefore` checks for an earlier action in the session.
+- `keepLines` preserves matching lines.
+- `requireCompanion` checks that paired files change together.
+- `matchJson` compares two JSON selections.
+
+```yaml
+disciplines:
+  - id: no-new-todo
+    forbid:
+      added:
+        files: "^src/"
+        pattern: ".*TODO.*"
+        message: "Resolve this TODO: {value}"
+```
+
+Run `pdks explain --ir` to print the compiled YAML. `pdks compile` writes the same read-only
+snapshot to `.polydeukes/generated.yaml`. Edit the root configuration to change verdicts. The judge
+never reads the snapshot.
+
+Test both outcomes under `advise`. Entries start with `locked: false`. Once satisfied, set
+`locked: true` without a witness. This is one-way for an agent. `policy-lock` protects the compiled
+declaration and prevents unlocking or weakening it. Use a direct `declare` block only when the
+keywords cannot express the check. The examples below explore those declarations.
 
 Before learning the grammar, copy the
 [recipe that stops an agent from discarding work](../recipes/work-stays-recoverable.md).
@@ -32,9 +55,10 @@ wrapper.”
 Using empty for absent evidence changes “not observed” into “nothing there.” Use it only when that
 is the intended meaning. Pass records a skipped observation, not an upheld promise. The default,
 `error`, blocks an observation that cannot be judged because a source is absent, even at `advise`
-(see [supply policies](../reference/declaration-language/index.md#supply-policies)). Choose the
-appropriate [discipline list](../reference/configuration/index.md#discipline-lists) for the
-evidence, then inspect assembly with `pdks explain`.
+(see [supply policies](../reference/declaration-language/index.md#supply-policies)). Check which
+surface judges the evidence in
+[the discipline lists](../reference/configuration/index.md#discipline-lists), then inspect assembly
+with `pdks explain`.
 
 <a id="verification-loop"></a>
 ## Verify a discipline in order
@@ -73,9 +97,7 @@ In an existing project, copy only the discipline entry under `disciplines:`. Kee
 telemetry and protection settings, including the top-level `witness` for the human witness valve.
 Adjust the `include` and `exclude` paths to that project's wrapper file, and change both `re` values
 in `before` and `after` to the same pattern for its direct-call syntax. Rewrite `id` and `why` in
-that project's terms too. The configuration is protected in agent sessions, so make this edit
-yourself from your terminal, as described in the
-[first-judgment tutorial](../tutorials/first-judgment.md).
+that project's terms too.
 
 ```yaml
 telemetry:
@@ -137,14 +159,14 @@ pdks explain — polydeukes.config.yaml
 
 input: call IR (one call, stdin) · disciplines 1 · sessionDisciplines 0 · disciplines: advise unless enforce: block · meta: block
   registrations 4 · declare 1 · skip 1 · meta 2 · draft 0
-  meta     self-mod                       paths 1 (includes the config file itself)
+  meta     self-mod                       paths 0
   meta     transcript-mod                 content predicate · conditional: session.evidencePath
   declare  requests-go-through-the-client added-only · change · empty no-direct-request · scope target.path · include 1 · exclude 1 · sources 0 · valve — · why ✓ · unattended: judge
   skip     shell-unjudgeable              a shell command whose write target this layer cannot determine
 
 input: --diff (change set, stdin) · disciplines 1 · disciplines: advise unless enforce: block
   registrations 3 · declare 1 · skip 1 · meta 1 · draft 0
-  meta     self-mod                       paths 1 (includes the config file itself)
+  meta     self-mod                       paths 0
   declare  requests-go-through-the-client added-only · change · empty no-direct-request · scope target.path · include 1 · exclude 1 · sources 0 · valve — · why ✓
   skip     shell-unjudgeable              a shell command whose write target this layer cannot determine
 ```
@@ -366,33 +388,12 @@ No file is the reference: a key only in `ko` breaks `en-full` and `fr-full`, and
 `union`.
 
 <a id="which-list"></a>
-## Which list does it go in
+## Where each entry runs
 
-The two lists describe two purposes. `disciplines` verifies results: the change-set surface judges
-its declarations before work is recorded in the repository. The session surface also judges entries
-that read the changed file's own `pre`/`post`/`state`, `target.path`, and `file` sources at the
-violating call. A `companion` declaration reading `file` sources and one reading `changes` both
-belong in `disciplines`; the session surface skips the `changes` reader because one call carries no
-change set. `sessionDisciplines` holds process and human evidence and is judged only on the session
-surface. What the declaration reads determines its list.
-
-| The declaration reads                    | List                 | Examples                                                                                                                                                                    |
-| ---------------------------------------- | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| the changed file and `file` sources only | `disciplines`        | the file-shaped types — added-only, one-way markers, self-absolution bans, controlled vocabulary, naming, companion over a `file` source, fingerprint sync, monotonic order |
-| the transcript                           | `sessionDisciplines` | the four history types — precedent, phase order, turn locality, stated ground                                                                                               |
-| the actor                                | `sessionDisciplines` | producer-owned, actor scope                                                                                                                                                 |
-| the command line                         | `sessionDisciplines` | forbidden command                                                                                                                                                           |
-| the spawn-record channel (`sidecar`)     | `sessionDisciplines` | any declaration binding `{ sidecar: true }`                                                                                                                                 |
-| `changes`                                | `disciplines`        | pairing over a change set — `implies` between two paths that must move together                                                                                             |
-
-Write the entry in the list its sources point at. A misplaced entry is a load-time error that names
-the entry, the channels it reads, and the list it belongs in, so the fix is to move the body
-unchanged. The rule itself and the error shapes are in
-[the configuration
-reference](../reference/configuration/index.md#placement-rule).
-
-If the declaration has its own `witness` block, include that valve's sources when choosing a list.
-If its `extract` reads the transcript, put the whole entry in `sessionDisciplines`.
+Write entries in one `disciplines:` list. Evidence determines where each entry runs. File text and
+paths work on both surfaces. Commands, transcripts, actors and the spawn sidecar require a session.
+Only a change set supplies `changes`. The legacy `sessionDisciplines:` list still accepts
+session-only entries.
 
 <a id="posture"></a>
 ## Posture on an unattended real-time surface

@@ -10,7 +10,7 @@ a second opinion.
 ## Syntax
 
 ```sh
-pdks explain [--host <host>@<version>]
+pdks explain [--ir | --host <host>@<version>]
 ```
 
 With no flags, the command reads the config at the working directory, assembles both surfaces, and
@@ -18,6 +18,10 @@ prints the result along with measured host support for session declarations that
 evidence. Repeat `--host <host>@<version>` to check specific host versions; any host or version
 outside the measured table is reported as `unverified` rather than guessed from the host name. Any
 other argument is invalid.
+
+Run `pdks explain --ir` to print the compiled YAML. `pdks compile` writes the same read-only
+snapshot to `.polydeukes/generated.yaml`. Edit the root configuration to change verdicts. The judge
+never reads the snapshot. Use `--ir` alone, without `--host`.
 
 <a id="explain-what-it-shows"></a>
 ## What it shows
@@ -35,6 +39,12 @@ The row kinds are:
 The command does not dispatch, does not write telemetry, and does not read a transcript file. The
 session surface is rendered with a no-op transcript so the `transcript-mod` row appears exactly as
 it would under a normal hook payload.
+
+After both surfaces, `locks:` counts held locks and marks each discipline, draft and policy block
+`[locked]` or `[unlocked]`. A lock elsewhere can protect `witness` implicitly (`implied`). If
+missing, `witness · absent` warns that only a person can add it while a lock exists. An unlocked
+non-draft prompts a suggestion to set `locked: true`. An explicit `sessionDisciplines:` key prompts
+a note that its entries can move unchanged to `disciplines:`.
 
 <a id="explain-failure-conditions"></a>
 ## Failure conditions
@@ -56,8 +66,8 @@ pdks explain
 ```
 
 The output starts with the config file path, then one block for the session surface and one for the
-change-set surface. The `pdks init` starter config with no extra disciplines looks like this (`N`
-stands for the number of protected paths the assembly counts). The `skip` row describes shell
+change-set surface. The `pdks init` starter config with no extra disciplines produces this excerpt
+(`N` stands for the number of protected paths the assembly counts). The `skip` row describes shell
 commands whose write target cannot be determined:
 
 ```text
@@ -65,22 +75,25 @@ pdks explain — polydeukes.config.yaml
 
 input: call IR (one call, stdin) · disciplines 0 · sessionDisciplines 0 · disciplines: advise unless enforce: block · meta: block
   registrations 3 · declare 0 · skip 1 · meta 2 · draft 0
-  meta     self-mod          paths N (common; includes the config file itself)
+  meta     self-mod          paths N
   meta     transcript-mod    content predicate · conditional: session.evidencePath
   skip     shell-unjudgeable a shell command whose write target this layer cannot determine
 
 input: --diff (change set, stdin) · disciplines 0 · disciplines: advise unless enforce: block
   registrations 2 · declare 0 · skip 1 · meta 1 · draft 0
-  meta     self-mod          paths N (common; includes the config file itself)
+  meta     self-mod          paths N
   skip     shell-unjudgeable a shell command whose write target this layer cannot determine
+
+locks: 0 of 2 locked · unlocked unless `locked: true`
+  [unlocked] block      witness
+  [unlocked] block      protectedPaths
 ```
 
 **The surface headers name the lists and their counts before assembly.** The session header is
 `input: call IR (one call, stdin) · disciplines <n> · sessionDisciplines <m> · disciplines: advise unless enforce: block · meta: block`.
 The change-set header is
 `input: --diff (change set, stdin) · disciplines <n> · disciplines: advise unless enforce: block`.
-The change-set surface compiles only `disciplines`; `sessionDisciplines` is judged only on the
-session surface.
+These counts reflect automatic routing by evidence channel.
 
 A `declare` row uses the entry `id` as its label and a catalogue coordinate as its description. In
 the session section, a `changes` reader appears at its config position as a `skip` row reading

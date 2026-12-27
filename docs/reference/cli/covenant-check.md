@@ -27,15 +27,13 @@ directory. `--telemetry-path` names the file this run's rows are appended to, ah
 order, and a flag's value may not be empty or start with `--`; any other argument is a usage error.
 stdin is read to EOF.
 
-A session edit of the [delegated file](../configuration/index.md#delegation) is validated before
-judgment. A missing or invalid replacement exits 2 even with `--enforce advise`. A diff carries
-changed lines, so the loader reads the working tree for that surface.
+File tools editing the root configuration are checked against the locks on individual disciplines
+and policy blocks. In a session, `policy-lock` blocks changes that break a lock regardless of
+`--enforce`, unless a person opens the witness valve. With `--diff`, it follows `--enforce` (default
+`advise`). The change-set surface has no witness valve.
 
-For a delegated file, review reconstructs the change by matching the patch against the working copy
-in reverse or forward order. If neither side matches, weakening diagnostics can be incomplete. To
-validate the staged configuration itself, run `pdks covenant validate --staged` before the diff
-check in your [Git hook](../../how-to/git-hooks.md#validate-staged). This separate command requires
-the repository root, accepts only `--staged` and writes no verdict rows.
+The diff check reads the working tree configuration. Run `pdks covenant validate --staged` at the
+repository root before the diff check to validate the staged version separately.
 
 `--input-failure` lets an adapter report why it could not produce an observation. stdin is a JSON
 object with a non-empty string `reason`, such as `{"reason":"payload must be an object"}`. The
@@ -347,8 +345,8 @@ an old line shown only as context is absent from `pre`. Adding its twin then tri
 ## Compare discipline changes in Git
 
 At the repository root, use `pdks covenant compare --staged` for HEAD → index or
-`pdks covenant compare --worktree` for index → working tree. Each side uses its own root config and
-delegated file. The command leaves the index, configuration and telemetry untouched.
+`pdks covenant compare --worktree` for index → working tree. Each side uses its own root config. The
+command leaves the index, configuration and telemetry untouched.
 
 Try this in the scratch directory from [the local example](#covenant-test), with the same `id`,
 `before.yaml`, `candidate.yaml` and `cases.json`. The setup creates a local commit.
@@ -370,26 +368,10 @@ The first comparison reports `added` because HEAD is empty before the first comm
 report `raised`. In both, `keep` stays `passed` and the other three cases change from `advised` to
 `blocked`. The last comparison returns `"changes":[]`.
 
-The top-level `authority` appears only when delegation starts, ends or changes path or mode. A side
-without delegation is `null`. This comparison works even with empty discipline lists. For example,
-staging a change from `one.yaml` to `two.yaml` with identical entries gives this report.
+Each changed discipline ID has one row in `changes`. `changes[].kinds` reports lock changes as
+`locked` or `unlocked`. When policy blocks change, the top-level `policy` array lists only each
+block name (`block`) and its change types (`kinds`).
 
-```json
-{
-  "before": "HEAD",
-  "after": "index",
-  "changes": [],
-  "authority": {
-    "before": { "mode": "review", "path": "one.yaml" },
-    "after": { "mode": "review", "path": "two.yaml" }
-  }
-}
-```
-
-Each changed discipline ID has one row in `changes`.
-
-- A row's `authority` gives the old and new owner (`root`, `review` or `open`) when it changes.
-  Moving an unchanged entry can produce `"authority":["root","review"]` with `"kinds":[]`.
 - `kinds` marks additions and deletions with `added` and `deleted`. A rename produces both. `draft`
   and `activated` mark transitions into and out of draft status. `raised` and `lowered` describe
   enforcement changes. Omitted enforcement means `advise`. A changed explanation, including a
@@ -402,7 +384,7 @@ Each changed discipline ID has one row in `changes`.
 A missing root on one side counts as an empty list. Exit `0` means the comparison succeeded, even if
 expectations differ. Exit `2` leaves stdout empty and reports an error on stderr for invalid input,
 Git errors, missing configs on both sides, an ID unavailable on both sides with `--cases`, or a
-reported ID, case name or delegation path containing either side’s witness token.
+reported ID or case name containing either side’s witness token.
 
 <a id="covenant-check-see-also"></a>
 ## See also

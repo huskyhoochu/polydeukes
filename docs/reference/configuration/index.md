@@ -2,7 +2,15 @@
 
 **English** · [한국어](index.ko.md)
 
-Each section describes one key in `polydeukes.config.yaml`.
+The root accepts eight keys.
+
+`$schema`, `disciplines`, `sessionDisciplines`, `witness`, `protectedPaths`, `telemetry`,
+`adapters`, `memory`
+
+Run `pdks explain --ir` to print the compiled YAML. `pdks compile` writes the same read-only
+snapshot to `.polydeukes/generated.yaml`. Edit the root configuration to change verdicts. The judge
+never reads the snapshot.
+
 [Configuring Polydeukes](../../how-to/configure-project.md) explains how Polydeukes finds the file,
 what happens if discovery fails, and how to connect your IDE. For example verdicts, see
 [What enforcement looks like](../../how-to/configure-project.md#choose-advise-or-block).
@@ -43,10 +51,10 @@ protect a file outside the repository on the tool axis, such as a user-level hos
 under the home directory. Repository-relative entries `.claude/settings.json` and
 `.codex/config.toml` do not match tool targets with those names under the home directory.
 
-**The config file protects itself.** The discovered config file is automatically appended to
-`protectedPaths` — an edit that would lower your own gates goes through the same judge as everything
-else. If the file that declares the disciplines were not itself under the disciplines, the whole
-chain would be decoration.
+The array defaults to unlocked. To lock the list, use
+`protectedPaths: { locked: true, paths: ["packages/core/src"] }`. File tools editing the root
+configuration face per-item `policy-lock` checks. List the configuration filename explicitly for
+whole-file `self-mod` protection. Shell commands mentioning the root still trigger `shell-mod`.
 
 <a id="adapters"></a>
 ## `adapters`
@@ -77,10 +85,7 @@ the session transcript, an assembly that cannot judge (missing or invalid config
 unparseable payload, a routing that could not answer) — plus any entry promoted with
 `enforce: block`. Every other discipline entry lands `advised` there.
 
-**Placement follows what a declaration reads.** A transcript reader is written in
-`sessionDisciplines` and is never compiled for a change set; a `changes` reader is written in
-`disciplines` and is skipped on the session surface. The two lists and their placement constraints
-are in [the discipline lists](#discipline-lists).
+See [evidence routing](#discipline-lists).
 
 A declaration's `supply` policy still governs a channel the surface registers but the host does not
 prove. A host that carries no session leaves a `sources: { session: { transcript: true } }` entry's
@@ -111,10 +116,10 @@ fail-open by design: a logging failure never changes a verdict. The path itself 
 at load time — an empty or whitespace-only `logPath` is rejected.
 
 Choose a separate log file for `pdks covenant check`. Before writing a row, including on a load
-failure or repair, the command checks the selected path against root config names, the declared
-delegate and any `--config-layer` file. It follows symbolic links and checks hard links on Unix. If
-it cannot establish that the paths are separate, it exits 2 and writes no row. Change the flag,
-environment variable or configured path that selected the log and retry.
+failure or repair, the command checks the selected path against root config names and any
+`--config-layer` file. It follows symbolic links and checks hard links on Unix. If it cannot
+establish that the paths are separate, it exits 2 and writes no row. Change the flag, environment
+variable or configured path that selected the log and retry.
 
 <a id="witness"></a>
 ## `witness`
@@ -211,72 +216,25 @@ Configuration changes take effect on the next memory query, which reads the curr
 <a id="discipline-lists"></a>
 ## The discipline lists
 
-The two lists name their purposes. Placement is derived from what a declaration reads, not chosen by
-the author: a session channel puts it in `sessionDisciplines`; everything else, including a
-`changes` reader, belongs in `disciplines`.
-
-| List                 | Purpose                    | What its declarations read                                                                         |
-| -------------------- | -------------------------- | -------------------------------------------------------------------------------------------------- |
-| `disciplines`        | Result verification        | `target.path`, `pre`, `post`, `state`, `file` sources, or `changes`. Drafts live here too.         |
-| `sessionDisciplines` | Process and human evidence | At least one of `command`, the transcript, the `sidecar` channel, or `actor`, and never `changes`. |
-
-The change-set surface judges every declared entry in `disciplines` before the work is recorded in
-the repository. The session surface also judges an entry at the violating call when one call is
-enough to compute it: the changed file's own `pre`/`post`/`state`, `target.path`, and `file`
-sources. A `changes` reader is skipped on the session surface because one live call carries no
-change set; a call whose target is in its scope records `skipped <id> <path> no-observation`. Only
-the session surface judges `sessionDisciplines`.
-
-The session surface is one call a host observed before it ran — an adapter hook, or a program
-calling the SDK with an input IR. It carries the command line, the conversation history, the
-spawn-record channel, and the actor, and it does not carry the finished change set. The change-set
-surface is `pdks covenant check --diff` over a change set some producer finished. It carries
-`changes`, and it carries no command line, no history, and no actor.
+Write entries in one `disciplines:` list. Evidence determines where each entry runs. File text and
+paths work on both surfaces. Commands, transcripts, actors and the spawn sidecar require a session.
+Only a change set supplies `changes`. The legacy `sessionDisciplines:` list still accepts
+session-only entries.
 
 <a id="channel-to-list"></a>
-### Channel to list
+### Evidence channels
 
-Each channel appears in a declaration in a fixed syntactic position, and the loader reads those
-positions to derive the list.
-
-| Channel          | How it appears in a declaration                                                      | List                 |
-| ---------------- | ------------------------------------------------------------------------------------ | -------------------- |
-| `transcript`     | `sources: { session: { transcript: true } }`                                         | `sessionDisciplines` |
-| `channel`        | `sources: { spawns: { sidecar: true } }`                                             | `sessionDisciplines` |
-| `command`        | `scope: { source: 'command' }`, or `{ op: 'source', of: 'command' }` in any pipeline | `sessionDisciplines` |
-| `actor`          | `{ op: 'source', of: 'actor' }` in any pipeline                                      | `sessionDisciplines` |
-| `changes`        | `{ op: 'source', of: 'changes' }` in any pipeline                                    | `disciplines`        |
-| none of the five | the declaration reads the changed file and `file` sources alone                      | `disciplines`        |
-
-A `witness` block's own `extract` is walked with the body's, so a valve reading the transcript puts
-its entry in `sessionDisciplines` like any other transcript reader.
+A session source anywhere in the declaration, including an extraction step, routes the entire entry
+to the session surface.
 
 <a id="placement-rule"></a>
 ### Placement constraints
 
-`disciplines` takes entries reading no session channel, including `changes` readers, plus every
-draft. `sessionDisciplines` takes entries reading at least one session channel and not `changes`. A
-misplaced entry is a `ConfigValidationError` at load time on both surfaces; the message names the
-entry, the channels it reads, and the list it belongs in:
+Keep drafts in `disciplines`. No surface supplies both `changes` and session evidence. Split such
+checks. IDs must be unique across lists. These seven IDs are reserved.
 
-```text
-disciplines[7] ('merge-is-the-users-call') reads transcript, command: it belongs in sessionDisciplines
-```
-
-A declaration reading both `changes` and a session channel is invalid in every list, because no
-surface observes both at once:
-
-```text
-sessionDisciplines[2] ('pairs-across-a-session') reads transcript, changes: no surface observes both changes and a session channel
-```
-
-A draft binds nothing — it carries no declaration — so it belongs in `disciplines`, and a draft
-written in `sessionDisciplines` is refused with `a draft belongs in disciplines`.
-
-Each ID must be unique across both lists because `pdks explain` and other telemetry readers identify
-entries by label alone. The labels `self-mod`, `shell-mod`, `transcript-mod`, `covenant-check`,
-`shell-unjudgeable`, and `baseline` are always reserved. When `delegation.mode: review` is active,
-`delegation-review` is also reserved.
+`self-mod`, `shell-mod`, `transcript-mod`, `covenant-check`, `shell-unjudgeable`, `baseline`,
+`policy-lock`
 
 <a id="lists-in-practice"></a>
 ### What each surface compiles
@@ -286,11 +244,11 @@ entries by label alone. The labels `self-mod`, `shell-mod`, `transcript-mod`, `c
 an in-scope file change. A compile fault in it is a load error on both surfaces. With `--diff`, the
 command compiles `disciplines` only. `pdks explain` prints the two sections:
 `disciplines <n> · sessionDisciplines <m>` in the session header and `disciplines <n>` in the
-change-set header. Counts describe the lists as written; the session tally counts `changes` readers
-under `skip`.
+change-set header. Counts reflect routing by evidence channel; the session tally counts `changes`
+readers under `skip`.
 
 ```yaml
-disciplines: # result verification
+disciplines:
   - id: "covenant-vocabulary"
     declare:
       mechanism: "added-only"
@@ -320,7 +278,6 @@ disciplines: # result verification
           relation: { op: "implies", of: "en", requires: "koChanged" }
           message: "{value} changed without {key}.ko.md"
 
-sessionDisciplines: # the session surface only — reads command
   - id: "pnpm-only"
     declare:
       mechanism: "forbidden-command"
@@ -334,62 +291,20 @@ sessionDisciplines: # the session surface only — reads command
         - { id: "no-npm", relation: { op: "empty", of: "hits" }, message: "{value}" }
 ```
 
-Moving an entry between lists is the whole edit: the entry's body is unchanged by the move, and the
-loader is what says whether the new place is the right one.
+You can move entries from `sessionDisciplines:` to `disciplines:` without changing their bodies.
 
 <a id="delegation"></a>
-### `delegation`
+### Policy locks
 
-Keep policy and any disciplines that must stay in force in the protected root config. To let an
-agent edit other disciplines, create `disciplines.yaml` in the project root with `disciplines: []`.
-From your terminal, move the entries you want to delegate into the corresponding lists there and add
-this declaration to the root config.
+Disciplines and five policy blocks (`witness`, `protectedPaths`, `telemetry`, `adapters`, `memory`)
+default to `locked: false`. An agent can set `locked: true` without a witness. Unlocking, weakening,
+deleting or renaming a locked item, changing its compiled canonical IR or editing a locked block
+breaks `policy-lock`. Once any item is locked, adding, changing or removing `witness` also breaks
+the lock.
 
-```yaml
-delegation: { mode: review, path: disciplines.yaml }
-```
-
-Both fields are required. New projects created by `pdks init` start in `review`. An existing root
-without this declaration stays strict, including after another init. In your terminal, switch
-between `review` and `open` by changing only `mode`. To return to strict or downgrade, move the
-entries back and remove the declaration. Check each transition with `pdks explain`.
-
-In `review`, removing an ID, changing a declaration to a draft or lowering `block` to explicit or
-implicit `advise` records one `advised delegation-review` row per edit or diff. Look for the
-relative path and a JSON array such as `[{"id":"db","kind":"lowered"}]` in the log, even if your
-host hides stderr. A rename removes the old ID. Changes to scope or wording alone produce no
-warning. The advisory itself exits 0 even with `--enforce block`. In `open` the same validation
-applies without this advisory.
-**In either mode an agent can weaken a delegated block and retry
-the same action.**
-Keep durable blocks in the root.
-
-Use a project-relative regular file with no links in its path. Avoid absolute paths, empty, `.` or
-`..` components, surrounding whitespace, control characters, colons, backslashes, Git metadata, root
-config names, protected paths, the baseline, the log and the external layer. Review mode reserves
-the ID `delegation-review` for diagnostics. The file accepts only `disciplines`,
-`sessionDisciplines` and an optional string `$schema`. Each list runs in root, delegated, then
-external layer order. IDs must be unique across both lists and all files. Both judgment surfaces,
-`explain` and `gain` read the delegated file automatically. The protected list, baseline coverage
-and log location still come from the root.
-
-Session edits use the configuration on disk. A single edit of the delegated file must supply its
-current text and a complete replacement that loads with the other files. The new entries take effect
-on the next call. A witness cannot authorize an invalid replacement, deletion of the file or a
-combined edit with protected files. Shell reads, `git add` and commit messages may name the
-delegated file.
-
-In both modes the session blocks detected writes through redirects, `tee` and `sed -i`. It also
-checks literal operands of direct commands against the file and its parent directories. These
-include `rm` (including `rm -rf`), either end of `mv`, `git rm`, `git mv`, paths after `--` in
-`git checkout`, the destination of `cp`, files sized by `truncate` and `dd of=…`. A copy into a
-parent directory can be blocked even if it would create a different file. Reading the file with `cp`
-or `dd if=…` alone is allowed.
-
-The check compares paths as written and relative to the reported working directory. It can miss
-writes through scripts, expansions, other command forms or a directory change within the line. The
-next load detects an invalid or missing file. Restore a missing file from your terminal. See
-[config recovery](../../troubleshooting.md#invalid-config).
+In a session, `policy-lock` blocks changes that break a lock regardless of `--enforce`, unless a
+person opens the witness valve. With `--diff`, it follows `--enforce` (default `advise`). The
+change-set surface has no witness valve.
 
 <a id="config-layer"></a>
 ### A config layer
@@ -425,20 +340,19 @@ loaded fails the run closed.
 <a id="disciplines"></a>
 ## `disciplines`
 
-Optional. Each entry is one discipline: a practice the team imposes on itself, declared as data.
-Everything in this section applies to an entry in either list; which list an entry is written in is
-decided by [the placement constraints](#placement-rule), and `sessionDisciplines` takes the same
-entry shape as `disciplines` minus the draft form. A judged entry carries a `declare` block — the
-one judged form, a declaration whose `scope` lives inside the block — an `id` (the telemetry label),
-and optionally a `why` (the reason, which travels with the block message the agent reads) and an
-`enforce` level. The closed key set is `id` · `why` · `enforce` · `declare`; any other key is
-refused.
+Each judged entry needs an `id` and one authoring keyword.
+
+`forbid` (`command`, `added`, `path`, `actor`, `edit`), `requireBefore`, `keepLines`,
+`requireCompanion`, `matchJson`
+
+Use a direct `declare` block only for checks beyond these keywords. Optional fields are `why`,
+`enforce` and `locked`.
 
 **`draft` — an unpromoted entry.** The one shape that carries no predicate:
-`{ id, why, draft: true }` and nothing else. A draft registers a practice as prose ahead of its
-promotion — it makes no judgment and no telemetry record on either surface, and `pdks explain` shows
-it as `unpromoted`. `why` is required here (the prose is the entry's whole body), and the marker
-must be the literal `true` — a draft is declared, never inferred, so an entry with neither a
+`{ id, why, draft: true }` with optional `locked`. A draft registers a practice as prose ahead of
+its promotion — it makes no judgment and no telemetry record on either surface, and `pdks explain`
+shows it as `unpromoted`. `why` is required here (the prose is the entry's whole body), and the
+marker must be the literal `true` — a draft is declared, never inferred, so an entry with neither a
 predicate nor `draft: true` is still a validation error, and `draft: false` is rejected as dead
 data.
 
@@ -592,8 +506,7 @@ calls as one snapshot, `toolUses` picks the calls, `filter` keeps the ones that 
 is the verdict. A call the covenant blocked, one a human refused, and one that simply failed are not
 precedent. The pattern is matched anywhere in a command line — a line that merely mentions the
 command counts, a declared limit. `supply: { session: 'pass' }` is what disposes of an absent
-session on a host that proves none; an entry reading the transcript is written in
-`sessionDisciplines`, so a change set never compiles it at all.
+session on a host that proves none. Transcript readers run only in sessions.
 
 ```yaml
 - id: "dependency-needs-npm-view"
@@ -699,9 +612,9 @@ carry their observation ordinal; the history steps (`toolUses`, `userTexts`, `fi
 it, and `agentType` reads the parsed sidecar and requires `is`, the agent type to keep
 (`{ op: 'agentType', is: 'tdd-test-writer' }`); without it the step does not compile and the config
 does not load. This repository's live config carries one — `tests-before-implementation`, an
-`ordered` over the ordinals of two subagent spawns, written in `sessionDisciplines`. The seventh
-fixed name, `actor`, is the observation's actor — `{ agentType }` inside a subagent, `{}` in the
-main session, absent where the surface proves none (the change-set surface) — read as
+`ordered` over the ordinals of two subagent spawns, written in `disciplines`. The seventh fixed
+name, `actor`, is the observation's actor — `{ agentType }` inside a subagent, `{}` in the main
+session, absent where the surface proves none (the change-set surface) — read as
 `{ op: 'source', of: 'actor' }` followed by `select` on `agentType`; it derives the `actor` axis the
 `producer-owned` and `actor-scope` mechanisms require, and this repository's live config carries one
 of each (`tests-are-the-writers`, `commits-come-from-the-main-session`). A `supply` key must name

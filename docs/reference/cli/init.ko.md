@@ -19,14 +19,13 @@ pdks-codex init
 <a id="init-common"></a>
 ## 프로젝트 설정
 
-새 프로젝트는 [검토 모드(review)](../configuration/index.ko.md#delegation)로 시작합니다. 보호된
-정책과 증인 설정, 주석 예시가 있는 `polydeukes.config.yaml`과 에이전트가 편집할 수 있는 빈 목록
-`disciplines.yaml`을 함께 커밋하세요. 어댑터 init은 등록 파일을 보호합니다. init은 `.gitignore`에
-`.polydeukes/`를 추가합니다.
+새로 만든 `polydeukes.config.yaml`을 커밋하세요. `disciplines:` 주석 예제는 문장으로 적은 초안과
+`src/` 아래에 추가한 TODO 줄을 찾는 규율 작성 키워드 `forbid.added`를 보여 줍니다.
+`enforce: advise`와 `locked: false`로 시작하세요. 새 설정을 만들면 `locks:` 요약이 출력됩니다.
+`pdks explain`으로 다시 확인할 수 있습니다.
 
-기존 YAML·YML·JSON 루트의 모드와 내용은 유지합니다. 루트가 여러 개면 거부합니다.
-`disciplines.yaml`만 이미 있으면 정책을 만들기 전에 멈춥니다. 내용을 확인하고 파일을 옮긴 뒤 다시
-실행하거나, 루트를 직접 작성해 해당 파일을 명시하세요.
+init은 `.gitignore`에 `.polydeukes/`를 추가합니다. 어댑터 init은 등록 파일을 보호합니다. 기존
+YAML·YML·JSON 루트는 유지하며 루트가 여러 개면 거부합니다.
 
 <a id="init-claude-code"></a>
 ## claude-code

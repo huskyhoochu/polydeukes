@@ -67,12 +67,11 @@ touches the config together with another file, or one whose evidence does not st
 on disk. The change-set surface has no such path: a commit that repairs the config is a human's
 commit, made from a terminal that can see the error.
 
-If only the [delegated file](./reference/configuration/index.md#delegation) fails validation, the
-single edit must repair that file. Rewriting the root stays blocked. Restore a missing file from
-version control in your terminal. Resolve path errors and duplicate IDs between files there too. If
-both files are damaged, restore the delegated file first. Ask the caller to correct an invalid
-external layer. Run `pdks explain`, then repeat the check with the same layer. Load failures use the
-default log unless a flag or environment variable selects another path.
+For a `policy-lock` block, run `pdks explain` and inspect `locks:`. Compare the proposed root
+configuration with the last valid version. Restore locked entries and check for implicit protection
+of `witness`. In a session, `policy-lock` blocks changes that break a lock regardless of
+`--enforce`, unless a person opens the witness valve. With `--diff`, it follows `--enforce` (default
+`advise`). The change-set surface has no witness valve.
 
 If `pdks explain` succeeds but `pdks covenant validate --staged` fails, compare `git diff --cached`
 with `git diff`. Correct the named file, stage the intended version and rerun both commands. If only
@@ -178,10 +177,11 @@ the hook command rather than editing the config — the row is still written.
 <a id="skipped-rows-on-the-change-set-surface"></a>
 ## `skipped` rows on the change-set surface
 
-The change-set surface compiles `disciplines`. Transcript- and command-reading entries belong in
-`sessionDisciplines` and are not compiled for a diff. Putting them in `disciplines` causes a
-configuration error. A `changes` reader belongs in `disciplines`; the session surface skips it and
-records `skipped <id> <path> no-observation` when the call's target is in its scope.
+Write entries in one `disciplines:` list. Evidence determines where each entry runs. File text and
+paths work on both surfaces. Commands, transcripts, actors and the spawn sidecar require a session.
+Only a change set supplies `changes`. The legacy `sessionDisciplines:` list still accepts
+session-only entries. A session records `skipped <id> <path> no-observation` for an in-scope
+`changes` reader.
 
 If the loader reports `unknown key 'changeSetDisciplines' in config`, write those entries under
 `disciplines`, keeping each entry unchanged. Both surfaces reject this unknown key at load time.

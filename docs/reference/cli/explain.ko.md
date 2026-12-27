@@ -9,13 +9,17 @@
 ## 구문
 
 ```sh
-pdks explain [--host <host>@<version>]
+pdks explain [--ir | --host <host>@<version>]
 ```
 
 플래그 없이 실행하면 작업 디렉터리의 설정을 읽고 두 표면을 조립한 뒤, 호스트 증거를 요구하는 세션
 규율의 실측 호스트 지원 범위를 함께 출력합니다. 특정 호스트 버전을 대조하려면
 `--host <host>@<version>`을 한 번 이상 지정합니다. 실측 표에 없는 호스트나 버전은 호스트 이름만으로
 추정하지 않고 `unverified`로 표시합니다. 그 밖의 인자는 허용하지 않습니다.
+
+`pdks explain --ir`로 컴파일된 YAML을 확인하세요. `pdks compile`은 같은 내용을 읽기 전용 스냅샷
+`.polydeukes/generated.yaml`에 저장합니다. 판정기는 스냅샷을 읽지 않으므로 판정을 바꾸려면 루트
+설정을 수정하세요. `--ir`은 `--host`와 함께 사용할 수 없습니다.
 
 <a id="explain-what-it-shows"></a>
 ## 무엇을 보여 주는가
@@ -32,6 +36,12 @@ pdks explain [--host <host>@<version>]
 이 명령은 판정기에 입력을 전달하지 않으며 텔레메트리나 대화 기록 파일도 읽고 쓰지 않습니다. 세션
 표면에는 파일을 읽지 않는 대화 기록 대체물을 넘겨 `transcript-mod` 등록도 실제 훅을 조립할 때처럼
 표시합니다.
+
+두 표면 다음에 나오는 `locks:`는 잠긴 항목 수와 규율·초안·정책 블록별 `[locked]` 또는 `[unlocked]`
+상태를 표시합니다. 다른 잠금으로 `witness`가 보호되면 `implied`가 붙습니다. 블록이 없으면
+`witness · absent`로 잠금이 있는 동안 사람만 추가할 수 있다고 알립니다. 초안 외에 잠기지 않은 항목이
+있으면 `locked: true`를 제안합니다. 원본에 `sessionDisciplines:`가 있으면 항목을 그대로
+`disciplines:`로 옮길 수 있다고 안내합니다.
 
 <a id="explain-failure-conditions"></a>
 ## 실패 조건
@@ -53,29 +63,33 @@ pdks explain
 ```
 
 출력은 설정 파일 경로로 시작하고, 그다음 세션 표면 블록 하나와 변경 집합 표면 블록 하나가 나옵니다.
-추가 규율이 없는 `pdks init` 시작 설정은 다음과 같습니다. `N`은 조립 단계에서 세는 보호 경로
-개수입니다. `skip` 행은 쓰기 대상을 판정할 수 없는 셸 명령을 설명합니다.
+아래는 `pdks init` 직후의 출력 일부입니다. `N`은 조립 단계에서 세는 보호 경로 개수입니다. `skip`
+행은 쓰기 대상을 판정할 수 없는 셸 명령을 설명합니다.
 
 ```text
 pdks explain — polydeukes.config.yaml
 
 input: call IR (one call, stdin) · disciplines 0 · sessionDisciplines 0 · disciplines: advise unless enforce: block · meta: block
   registrations 3 · declare 0 · skip 1 · meta 2 · draft 0
-  meta     self-mod          paths N (common; includes the config file itself)
+  meta     self-mod          paths N
   meta     transcript-mod    content predicate · conditional: session.evidencePath
   skip     shell-unjudgeable a shell command whose write target this layer cannot determine
 
 input: --diff (change set, stdin) · disciplines 0 · disciplines: advise unless enforce: block
   registrations 2 · declare 0 · skip 1 · meta 1 · draft 0
-  meta     self-mod          paths N (common; includes the config file itself)
+  meta     self-mod          paths N
   skip     shell-unjudgeable a shell command whose write target this layer cannot determine
+
+locks: 0 of 2 locked · unlocked unless `locked: true`
+  [unlocked] block      witness
+  [unlocked] block      protectedPaths
 ```
 
 **표면 머리줄은 목록 이름과 조립 전 항목 수를 적습니다.** 세션 머리줄은 다음과 같습니다.
 `input: call IR (one call, stdin) · disciplines <n> · sessionDisciplines <m> · disciplines: advise unless enforce: block · meta: block`.
 변경 집합 머리줄은 다음과 같습니다.
 `input: --diff (change set, stdin) · disciplines <n> · disciplines: advise unless enforce: block`.
-변경 집합 표면은 `disciplines`만 컴파일하며 `sessionDisciplines`는 세션 표면만 판정합니다.
+이 수치는 증거 채널에 따라 자동으로 분류한 결과입니다.
 
 `declare` 행의 라벨은 항목 `id`이고 설명은 카탈로그 좌표입니다. 세션 절에서 `changes`를 읽는 항목은
 설정에 적힌 위치에 `skip` 행으로 나타나며 설명은

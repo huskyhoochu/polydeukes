@@ -68,11 +68,11 @@ pdks explain: invalid config in polydeukes.config.yaml: unknown key 'unknown' in
 실은 호출도 차단됩니다. 변경 집합 표면에는 이런 경로가 없습니다. 설정을 고치는 커밋은 오류를 볼 수
 있는 터미널에서 사람이 만드는 커밋이기 때문입니다.
 
-[위임 파일](./reference/configuration/index.ko.md#delegation)만 검증에 실패하면 그 파일 하나만
-고쳐야 합니다. 루트 수정은 차단됩니다. 파일이 없으면 터미널에서 버전 관리 기록을 이용해 복원하세요.
-경로 오류나 파일 간 ID 중복도 터미널에서 해결하세요. 두 파일이 모두 손상되면 위임 파일부터
-복원합니다. 외부 층 오류는 호출자에게 수정을 요청하세요. `pdks explain`을 실행한 뒤 같은 외부 층으로
-다시 검사합니다. 로드 실패는 플래그나 환경 변수로 경로를 지정하지 않으면 기본 로그에 기록합니다.
+`policy-lock`이 차단하면 `pdks explain`의 `locks:`를 확인하세요. 루트 설정의 수정안과 마지막 정상
+버전을 비교하고 잠긴 항목을 복원하세요. `witness`가 암묵적으로 보호되는지도 확인하세요. 세션에서
+잠금을 위반하면 사람이 증인 밸브를 열지 않는 한 `policy-lock`이 `--enforce`와 무관하게 차단합니다.
+`--diff`에서는 `--enforce`를 따르며 기본값은 `advise`입니다. 변경 집합 표면에는 증인 밸브가
+없습니다.
 
 `pdks explain`이 성공하고 `pdks covenant validate --staged`가 실패하면 `git diff --cached`와
 `git diff`를 비교하세요. 지목된 파일을 고치고 원하는 내용을 스테이징한 뒤 두 명령을 다시 실행하세요.
@@ -179,10 +179,11 @@ pdks explain: invalid config in polydeukes.config.yaml: unknown key 'unknown' in
 <a id="skipped-rows-on-the-change-set-surface"></a>
 ## 변경 집합 표면의 미판정 기록
 
-변경 집합 표면은 `disciplines`를 컴파일합니다. 대화 기록이나 명령줄을 읽는 항목은
-`sessionDisciplines`에 속하며 diff 판정에는 포함되지 않습니다. 이런 항목을 `disciplines`에 넣으면
-설정 오류가 발생합니다. `changes`를 읽는 항목은 `disciplines`에 속합니다. 세션 표면은 호출의 대상이
-범위 안에 있으면 그 항목을 건너뛰고 `skipped <id> <path> no-observation`을 기록합니다.
+`disciplines:` 목록 하나에 규율을 작성하세요. 읽는 증거에 따라 판정할 표면이 자동으로 정해집니다.
+파일 내용과 경로는 두 표면에서, 명령줄·대화 기록·주체·생성 기록(sidecar)은 세션에서만 판정합니다.
+`changes`는 변경 집합에서만 제공됩니다. 하위 호환을 위해 `sessionDisciplines:`에도 세션 전용 항목을
+적을 수 있습니다. 세션에서 대상 경로가 `changes`를 읽는 항목의 범위에 들면
+`skipped <id> <path> no-observation`을 기록합니다.
 
 로더가 `unknown key 'changeSetDisciplines' in config`를 보고하면 각 항목을 그대로 `disciplines`
 아래에 적습니다. 두 표면 모두 로드 시점에 이 알 수 없는 키를 거부합니다.

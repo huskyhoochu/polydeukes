@@ -2,9 +2,33 @@
 
 [English](../how-to/write-disciplines.md) · **한국어**
 
-규율(discipline)은 확인하고 싶은 개발 관행을 선언한 항목입니다. 관측할 파일이나 세션의 증거를
-고르고, 추출 과정과 관계를 적은 다음 위반과 정상 사례를 각각 실행합니다. 관측 결과를 보고 차단이
-필요하다고 판단하기 전까지는 기본 강제 수준인 `advise`를 유지합니다.
+루트 설정의 `disciplines:` 목록에서 규율 작성 키워드 다섯 가지 중 하나를 고르세요.
+
+- `forbid`로 명령(`command`), 추가한 줄(`added`), 경로(`path`), 주체(`actor`), 편집(`edit`) 중
+  하나를 금지합니다.
+- `requireBefore`로 세션에서 앞서 수행한 작업을 확인합니다.
+- `keepLines`로 패턴에 맞는 줄을 유지합니다.
+- `requireCompanion`으로 파일 쌍을 함께 변경했는지 확인합니다.
+- `matchJson`으로 JSON에서 선택한 두 값을 비교합니다.
+
+```yaml
+disciplines:
+  - id: no-new-todo
+    forbid:
+      added:
+        files: "^src/"
+        pattern: ".*TODO.*"
+        message: "Resolve this TODO: {value}"
+```
+
+`pdks explain --ir`로 컴파일된 YAML을 확인하세요. `pdks compile`은 같은 내용을 읽기 전용 스냅샷
+`.polydeukes/generated.yaml`에 저장합니다. 판정기는 스냅샷을 읽지 않으므로 판정을 바꾸려면 루트
+설정을 수정하세요.
+
+`advise`로 정상과 위반 사례를 모두 시험하세요. 기본값은 `locked: false`입니다. 결과를 확인한 뒤 증인
+없이 `locked: true`로 강화할 수 있습니다. 에이전트는 이 잠금을 되돌릴 수 없습니다. `policy-lock`이
+컴파일된 선언의 변경과 잠금 해제, 강제 수준 완화를 막습니다. 키워드로 표현할 수 없는 경우에만 선언을
+직접 작성하는 `declare` 블록을 쓰세요. 아래 예제에서는 선언의 구조를 살펴봅니다.
 
 문법을 배우기 전에 [에이전트의 작업 삭제를 막는 레시피](../recipes/work-stays-recoverable.ko.md)를
 복사해 보세요.
@@ -31,8 +55,8 @@
 실제 의미일 때만 사용하세요. pass는 약속이 지켜졌다는 기록이 아니라 건너뛴 관측을 남깁니다. 기본값인
 `error`는 소스가 없어 판정할 수 없는 관측을 `advise`에서도 차단합니다
 ([공급 정책](../reference/declaration-language/index.ko.md#supply-policies) 참고).
-[설정 참조](../reference/configuration/index.ko.md#discipline-lists)에서 증거에 맞는 규율 목록을
-선택하고 `pdks explain`으로 조립을 확인합니다.
+[설정 참조](../reference/configuration/index.ko.md#discipline-lists)에서 증거에 따라 어느 표면에서
+판정하는지 살펴보고 `pdks explain`으로 조립을 확인하세요.
 
 <a id="verification-loop"></a>
 ## 규율을 검증하는 순서
@@ -68,9 +92,7 @@ git init
 기존 프로젝트에서는 규율 항목만 `disciplines:` 아래에 넣습니다. 사람이 여는 최상위 증인 밸브
 설정(`witness`)을 비롯해 기존 보호 설정과 텔레메트리 설정을 유지합니다. 프로젝트의 래퍼 파일에 맞게
 `include`와 `exclude` 경로를 조정하고, `before`와 `after`의 두 `re` 값을 해당 프로젝트의 직접 호출
-문법에 맞는 동일한 패턴으로 바꿉니다. `id`와 `why`도 프로젝트의 용어로 다시 씁니다. 설정은 에이전트
-세션에서 보호되므로, [첫 판정 튜토리얼](../tutorials/first-judgment.ko.md)의 설명대로 사용자가
-터미널에서 직접 편집합니다.
+문법에 맞는 동일한 패턴으로 바꿉니다. `id`와 `why`도 프로젝트의 용어로 다시 씁니다.
 
 ```yaml
 telemetry:
@@ -132,14 +154,14 @@ pdks explain — polydeukes.config.yaml
 
 input: call IR (one call, stdin) · disciplines 1 · sessionDisciplines 0 · disciplines: advise unless enforce: block · meta: block
   registrations 4 · declare 1 · skip 1 · meta 2 · draft 0
-  meta     self-mod                       paths 1 (includes the config file itself)
+  meta     self-mod                       paths 0
   meta     transcript-mod                 content predicate · conditional: session.evidencePath
   declare  requests-go-through-the-client added-only · change · empty no-direct-request · scope target.path · include 1 · exclude 1 · sources 0 · valve — · why ✓ · unattended: judge
   skip     shell-unjudgeable              a shell command whose write target this layer cannot determine
 
 input: --diff (change set, stdin) · disciplines 1 · disciplines: advise unless enforce: block
   registrations 3 · declare 1 · skip 1 · meta 1 · draft 0
-  meta     self-mod                       paths 1 (includes the config file itself)
+  meta     self-mod                       paths 0
   declare  requests-go-through-the-client added-only · change · empty no-direct-request · scope target.path · include 1 · exclude 1 · sources 0 · valve — · why ✓
   skip     shell-unjudgeable              a shell command whose write target this layer cannot determine
 ```
@@ -358,30 +380,12 @@ git restore -- locales/en.json locales/ko.json
 `union`)와 관계 항목 하나가 늘고, 모든 관계 항목의 `of`는 그 마지막 `union`으로 옮깁니다.
 
 <a id="which-list"></a>
-## 어느 목록에 적는가
+## 규율을 판정할 표면
 
-두 목록은 두 목적을 나타냅니다. `disciplines`는 결과를 검증합니다. 변경 집합 표면은 작업이 저장소에
-기록되기 전에 그 선언들을 판정합니다. 세션 표면도 변경된 파일 자신의 `pre`/`post`/`state`,
-`target.path`, `file` 소스를 읽는 항목을 위반이 발생하는 호출에서 판정합니다. `file` 소스를 읽는
-`companion` 선언과 `changes`를 읽는 선언은 모두 `disciplines`에 속합니다. 호출 하나에는 변경 집합이
-없으므로 세션 표면은 `changes`를 읽는 항목을 건너뜁니다. `sessionDisciplines`는 과정과 사람의 증거를
-담으며 세션 표면만 판정합니다. 선언이 무엇을 읽는지가 목록을 정합니다.
-
-| 선언이 읽는 것              | 목록                 | 예                                                                                                                                |
-| --------------------------- | -------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| 변경된 파일과 `file` 소스만 | `disciplines`        | 파일 형상 유형들. 신규분 한정, 비가역 표식, 자기사면 금지, 통제 어휘, 이름 규약, `file` 소스 위의 동반 의무, 지문 동기, 순서 불변 |
-| 대화 기록(transcript)       | `sessionDisciplines` | 이력 4종. 선행 요구, 단계 순서, 턴 근접, 사전 언명                                                                                |
-| 주체(actor)                 | `sessionDisciplines` | 생산자 전속, 주체 한정                                                                                                            |
-| 명령줄                      | `sessionDisciplines` | 명령줄 금지                                                                                                                       |
-| 스폰 기록 통로(`sidecar`)   | `sessionDisciplines` | `{ sidecar: true }`를 묶는 모든 선언                                                                                              |
-| `changes`                   | `disciplines`        | 변경 집합 위의 짝 맞춤. 함께 움직여야 하는 경로 둘 사이의 `implies`                                                               |
-
-항목은 그 소스가 가리키는 목록에 적습니다. 자리를 잘못 잡은 항목은 로드 시점 오류이고, 메시지가
-항목과 그 항목이 읽는 통로와 가야 할 목록을 함께 대므로, 본문을 그대로 옮기면 됩니다. 규칙 자체와
-오류 모양은 [설정 참조](../reference/configuration/index.ko.md#placement-rule)에 있습니다.
-
-선언에 자체 `witness` 블록이 있다면 그 밸브의 소스도 목록을 고를 때 포함합니다. 그 블록의
-`extract`가 대화 기록을 읽으면 항목 전체를 `sessionDisciplines`에 적습니다.
+`disciplines:` 목록 하나에 규율을 작성하세요. 읽는 증거에 따라 판정할 표면이 자동으로 정해집니다.
+파일 내용과 경로는 두 표면에서, 명령줄·대화 기록·주체·생성 기록(sidecar)은 세션에서만 판정합니다.
+`changes`는 변경 집합에서만 제공됩니다. 하위 호환을 위해 `sessionDisciplines:`에도 세션 전용 항목을
+적을 수 있습니다.
 
 <a id="posture"></a>
 ## 무인 실시간 표면의 기본 자세

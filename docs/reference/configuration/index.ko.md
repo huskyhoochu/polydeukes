@@ -2,7 +2,15 @@
 
 [English](index.md) · **한국어**
 
-`polydeukes.config.yaml`의 설정 키를 절별로 설명합니다.
+루트 설정에 쓸 수 있는 키는 여덟 가지입니다.
+
+`$schema`, `disciplines`, `sessionDisciplines`, `witness`, `protectedPaths`, `telemetry`,
+`adapters`, `memory`
+
+`pdks explain --ir`로 컴파일된 YAML을 확인하세요. `pdks compile`은 같은 내용을 읽기 전용 스냅샷
+`.polydeukes/generated.yaml`에 저장합니다. 판정기는 스냅샷을 읽지 않으므로 판정을 바꾸려면 루트
+설정을 수정하세요.
+
 [Polydeukes 설정하기](../../how-to/configure-project.ko.md)에서 설정 파일을 찾는 방법과 파일을 찾지
 못했을 때의 동작, 편집기 연결 방법을 설명합니다. 판정 예시는
 [권고와 차단 중 선택하기](../../how-to/configure-project.ko.md#choose-advise-or-block)를 참고하세요.
@@ -42,9 +50,10 @@ protectedPaths:
 저장소 상대 경로 항목인 `.claude/settings.json`과 `.codex/config.toml`은 홈 디렉터리 아래에 있는
 같은 이름의 도구 대상과 일치하지 않습니다.
 
-**설정 파일은 자기 자신을 보호합니다.** 발견된 설정 파일은 `protectedPaths`에 자동으로 덧붙습니다.
-자기 관문을 낮추려는 편집도 다른 모든 편집과 같은 판정기를 거칩니다. 규율을 선언하는 파일이 규율
-밖에 있다면 사슬 전체가 장식이 되기 때문입니다.
+배열 형태는 기본적으로 잠기지 않습니다. 목록을 잠그려면
+`protectedPaths: { locked: true, paths: ["packages/core/src"] }`로 적으세요. 파일 도구로 루트 설정을
+편집하면 `policy-lock`이 항목별로 판정합니다. 파일 전체를 `self-mod`로 보호하려면 설정 파일명을
+명시하세요. 루트 설정을 언급하는 셸 명령은 계속 `shell-mod`가 차단합니다.
 
 <a id="adapters"></a>
 ## `adapters`
@@ -73,9 +82,7 @@ adapters:
 없음·무효, 빌드되지 않은 판정기, 파싱할 수 없는 페이로드, 답하지 못한 라우팅), 그리고
 `enforce: block`으로 승격한 항목입니다. 그 밖의 모든 규율 항목은 위반 시 `advised`로 기록합니다.
 
-**선언이 읽는 소스가 목록을 정합니다.** 대화 기록을 읽는 선언은 `sessionDisciplines`에 적히고 변경
-집합에 대해서는 컴파일되지 않습니다. `changes`를 읽는 선언은 `disciplines`에 적히고 세션 표면에서는
-건너뜁니다. 두 목록과 배치 조건은 [규율 목록](#discipline-lists)에 있습니다.
+[증거에 따른 판정 위치](#discipline-lists)를 참고하세요.
 
 표면이 등록은 하되 호스트가 증명하지 못하는 통로는 여전히 선언의 `supply` 정책이 처리합니다. 세션을
 싣지 않는 호스트에서는 `sources: { session: { transcript: true } }` 항목의 소스가 없는 상태가 되고,
@@ -105,9 +112,9 @@ fail-open입니다. 기록 실패가 판정을 바꾸는 일은 없습니다. �
 비어 있거나 공백뿐인 `logPath`는 거부됩니다.
 
 `pdks covenant check`의 로그는 별도 파일로 지정하세요. 설정 로드 실패나 복구를 포함해 행을 쓰기 전에
-선택한 경로를 루트 설정 후보, 선언한 위임 파일, `--config-layer` 파일과 대조합니다. 심볼릭 링크를
-따라가며 유닉스에서는 하드 링크도 확인합니다. 경로가 서로 다른지 확인할 수 없으면 행을 쓰지 않고
-종료 코드 2로 끝납니다. 로그를 지정한 플래그, 환경 변수 또는 설정 경로를 바꾸고 다시 시도하세요.
+선택한 경로를 루트 설정 후보 및 `--config-layer` 파일과 대조합니다. 심볼릭 링크를 따라가며
+유닉스에서는 하드 링크도 확인합니다. 경로가 서로 다른지 확인할 수 없으면 행을 쓰지 않고 종료 코드
+2로 끝납니다. 로그를 지정한 플래그, 환경 변수 또는 설정 경로를 바꾸고 다시 시도하세요.
 
 <a id="witness"></a>
 ## `witness`
@@ -204,70 +211,24 @@ memory:
 <a id="discipline-lists"></a>
 ## 규율 목록
 
-두 목록의 이름은 목적을 나타냅니다. 작성자가 목록을 선택하는 것이 아니라 선언이 읽는 소스가 목록을
-정합니다. 세션 채널을 읽으면 `sessionDisciplines`에, 그 밖의 선언은 `changes`를 읽는 선언까지 모두
-`disciplines`에 적습니다.
-
-| 목록                 | 목적               | 선언이 읽는 것                                                                                   |
-| -------------------- | ------------------ | ------------------------------------------------------------------------------------------------ |
-| `disciplines`        | 결과 검증          | `target.path`, `pre`, `post`, `state`, `file` 소스 또는 `changes`입니다. 초안도 여기에 적습니다. |
-| `sessionDisciplines` | 과정과 사람의 증거 | `command`, 대화 기록, `sidecar` 채널, `actor` 중 하나 이상이며 `changes`는 읽지 않습니다.        |
-
-변경 집합 표면은 작업이 저장소에 기록되기 전에 `disciplines`의 선언 항목을 모두 판정합니다. 세션
-표면도 호출 하나로 계산할 수 있는 항목을 위반이 발생하는 호출에서 판정합니다. 변경된 파일 자신의
-`pre`/`post`/`state`, `target.path`, `file` 소스를 읽는 선언이 해당합니다. 실행 중인 호출 하나에는
-변경 집합이 없으므로 세션 표면은 `changes`를 읽는 항목을 건너뛰고, 대상이 범위 안에 있는 호출에
-`skipped <id> <path> no-observation`을 기록합니다. `sessionDisciplines`는 세션 표면만 판정합니다.
-
-세션 표면은 호스트가 실행 전에 관측한 호출 하나입니다. 어댑터 훅이거나, 입력 IR로 SDK를 부르는
-프로그램입니다. 이 표면은 명령줄과 대화 기록(transcript), 스폰 기록 통로, 주체(actor)를 싣고 끝난
-변경 집합은 싣지 않습니다. 변경 집합 표면은 어떤 생산자가 끝낸 변경 집합을 판정하는
-`pdks covenant check --diff`입니다. 이 표면은 `changes`를 싣고 명령줄과 대화 기록과 주체는 싣지
-않습니다.
+`disciplines:` 목록 하나에 규율을 작성하세요. 읽는 증거에 따라 판정할 표면이 자동으로 정해집니다.
+파일 내용과 경로는 두 표면에서, 명령줄·대화 기록·주체·생성 기록(sidecar)은 세션에서만 판정합니다.
+`changes`는 변경 집합에서만 제공됩니다. 하위 호환을 위해 `sessionDisciplines:`에도 세션 전용 항목을
+적을 수 있습니다.
 
 <a id="channel-to-list"></a>
-### 통로와 목록의 대응
+### 증거 채널
 
-통로마다 선언에 나타나는 구문 자리가 정해져 있고, 로더는 그 자리를 읽어 목록을 유도합니다.
-
-| 통로             | 선언에 나타나는 모양                                                                     | 목록                 |
-| ---------------- | ---------------------------------------------------------------------------------------- | -------------------- |
-| `transcript`     | `sources: { session: { transcript: true } }`                                             | `sessionDisciplines` |
-| `channel`        | `sources: { spawns: { sidecar: true } }`                                                 | `sessionDisciplines` |
-| `command`        | `scope: { source: 'command' }`, 또는 어느 파이프라인의 `{ op: 'source', of: 'command' }` | `sessionDisciplines` |
-| `actor`          | 어느 파이프라인의 `{ op: 'source', of: 'actor' }`                                        | `sessionDisciplines` |
-| `changes`        | 어느 파이프라인의 `{ op: 'source', of: 'changes' }`                                      | `disciplines`        |
-| 다섯 가운데 없음 | 선언이 변경된 파일과 `file` 소스만 읽습니다                                              | `disciplines`        |
-
-`witness` 블록 자신의 `extract`도 본체와 함께 훑으므로, 대화 기록을 읽는 밸브가 달린 항목은 다른
-대화 기록 독자와 마찬가지로 `sessionDisciplines`에 들어갑니다.
+추출 단계를 비롯해 선언의 어느 위치에서든 세션 증거를 읽으면 항목 전체를 세션 표면으로 보냅니다.
 
 <a id="placement-rule"></a>
 ### 배치 조건
 
-`disciplines`에는 세션 채널을 읽지 않는 항목과 모든 초안이 들어가며, `changes`를 읽는 항목도
-포함합니다. `sessionDisciplines`에는 세션 채널을 하나 이상 읽고 `changes`는 읽지 않는 항목이
-들어갑니다. 잘못 놓인 항목은 두 표면 모두 로드 시점에 `ConfigValidationError`가 되며, 메시지는
-항목과 읽는 채널과 항목이 속하는 목록을 밝힙니다.
+초안은 `disciplines`에 적으세요. `changes`와 세션 증거를 함께 제공하는 표면이 없으므로 두 검사를
+분리하세요. 목록 전체에서 ID가 고유해야 합니다. 다음 일곱 ID는 예약되어 있습니다.
 
-```text
-disciplines[7] ('merge-is-the-users-call') reads transcript, command: it belongs in sessionDisciplines
-```
-
-`changes`와 세션 통로를 함께 읽는 선언은 어느 목록에도 넣을 수 없습니다. 두 통로를 동시에 관측하는
-표면이 없기 때문입니다.
-
-```text
-sessionDisciplines[2] ('pairs-across-a-session') reads transcript, changes: no surface observes both changes and a session channel
-```
-
-초안은 선언을 갖지 않아 아무 통로도 묶지 않으므로 `disciplines`에 속하고, `sessionDisciplines`에
-적은 초안은 `a draft belongs in disciplines`로 거부됩니다.
-
-`pdks explain`과 다른 텔레메트리 도구는 라벨만으로 항목을 찾으므로 두 목록 전체에서 항목 ID가
-중복되지 않아야 합니다. `self-mod`, `shell-mod`, `transcript-mod`, `covenant-check`,
-`shell-unjudgeable`, `baseline`은 항상 예약된 라벨입니다. `delegation.mode: review`를 사용하면
-`delegation-review`도 예약됩니다.
+`self-mod`, `shell-mod`, `transcript-mod`, `covenant-check`, `shell-unjudgeable`, `baseline`,
+`policy-lock`
 
 <a id="lists-in-practice"></a>
 ### 표면마다 무엇을 컴파일하는가
@@ -277,10 +238,10 @@ sessionDisciplines[2] ('pairs-across-a-session') reads transcript, changes: no s
 판정하는 대신 `skipped`로 기록합니다. 그 항목의 컴파일 오류는 두 표면 모두에서 로드 오류입니다.
 `--diff`에서는 `disciplines`만 컴파일합니다. `pdks explain`의 세션 머리줄은
 `disciplines <n> · sessionDisciplines <m>`을, 변경 집합 머리줄은 `disciplines <n>`을 표시합니다.
-수는 설정에 적힌 목록을 나타내고, 세션 집계는 `changes`를 읽는 항목을 `skip`으로 셉니다.
+수는 증거 채널에 따라 분류한 결과를 나타내고, 세션 집계는 `changes`를 읽는 항목을 `skip`으로 셉니다.
 
 ```yaml
-disciplines: # 결과 검증
+disciplines:
   - id: "covenant-vocabulary"
     declare:
       mechanism: "added-only"
@@ -310,7 +271,6 @@ disciplines: # 결과 검증
           relation: { op: "implies", of: "en", requires: "koChanged" }
           message: "{value} changed without {key}.ko.md"
 
-sessionDisciplines: # 세션 표면만. command를 읽습니다
   - id: "pnpm-only"
     declare:
       mechanism: "forbidden-command"
@@ -324,56 +284,19 @@ sessionDisciplines: # 세션 표면만. command를 읽습니다
         - { id: "no-npm", relation: { op: "empty", of: "hits" }, message: "{value}" }
 ```
 
-항목을 다른 목록으로 옮기는 것이 편집의 전부입니다. 옮겨도 항목 본문은 그대로이고, 새 자리가
-맞는지는 로더가 답합니다.
+`sessionDisciplines:`의 항목은 본문을 바꾸지 않고 `disciplines:`로 옮길 수 있습니다.
 
 <a id="delegation"></a>
-### `delegation`
+### 정책 잠금
 
-정책과 계속 적용해야 하는 규율은 보호된 루트 설정에 두세요. 나머지 규율을 에이전트에게 맡기려면
-프로젝트 루트에 `disciplines.yaml`을 만들고 `disciplines: []`를 적습니다. 터미널에서 위임할 항목을
-그 파일의 같은 이름 목록으로 옮기고 루트 설정에 다음 선언을 추가하세요.
+규율과 정책 블록 다섯 가지(`witness`, `protectedPaths`, `telemetry`, `adapters`, `memory`)의
+기본값은 `locked: false`입니다. 에이전트는 증인 없이 `locked: true`로 강화할 수 있습니다. 잠금 해제,
+완화, 삭제, 이름 변경, 컴파일된 정규 IR 변경이나 잠긴 블록 수정은 `policy-lock` 위반입니다. 잠긴
+항목이 하나라도 있으면 `witness` 추가·수정·삭제도 위반입니다.
 
-```yaml
-delegation: { mode: review, path: disciplines.yaml }
-```
-
-두 필드 모두 필수입니다. `pdks init`으로 새로 설치하면 `review`로 시작합니다. 선언이 없는 기존
-루트는 init을 다시 실행해도 strict를 유지합니다. 터미널에서 `mode`만 바꾸면 `review`와 `open` 사이를
-전환합니다. strict로 복귀하거나 실행 파일을 이전 버전으로 내릴 때에는 항목을 루트로 되돌리고 선언을
-지우세요. 전환할 때마다 `pdks explain`으로 확인하세요.
-
-`review`에서 ID를 삭제하거나 선언을 초안으로 바꾸거나 `block`을 명시적 또는 기본 `advise`로 낮추면
-편집이나 diff마다 `advised delegation-review` 한 행을 기록합니다. 호스트가 표준 오류를 숨겨도
-로그에서 상대 경로와 `[{"id":"db","kind":"lowered"}]` 형태의 JSON 배열을 확인할 수 있습니다. ID
-변경은 이전 ID 삭제로 봅니다. 범위나 문구만 바꾸면 경고하지 않습니다. 이 권고 자체는
-`--enforce block`에서도 종료 코드 0입니다. `open`은 같은 검증을 수행하며 이 권고를 생략합니다.
-**두 모드 모두 에이전트가 위임 규율의 차단을 완화하고 같은 작업을 재시도할 수 있습니다.** 유지해야
-하는 차단은 루트에 두세요.
-
-프로젝트 기준 상대 경로로 일반 파일을 지정하세요. 경로에 링크, 빈 구간, `.`, `..`, 앞뒤 공백, 제어
-문자, 콜론, 역슬래시를 쓸 수 없습니다. Git 메타데이터, 루트 설정 파일명, 보호 경로, 기준선, 로그,
-외부 층과 겹치지 않게 하세요. 검토 모드에서는 `delegation-review`를 진단 라벨로 예약합니다. 위임
-파일에는 `disciplines`, `sessionDisciplines`와 선택 항목인 문자열 `$schema`만 둡니다. 각 목록은
-루트, 위임 파일, 외부 층 순으로 적용됩니다. 모든 파일의 두 목록에서 ID가 고유해야 합니다. 두 판정
-표면과 `explain`, `gain`은 위임 파일을 자동으로 읽습니다. 보호 목록, 기준선의 범위와 로그 위치는
-계속 루트에서 정합니다.
-
-세션 편집은 디스크의 설정으로 판정합니다. 위임 파일을 고칠 때는 현재 내용과 수정 결과 전문이
-필요하고 다른 파일과 합쳐서 로드할 수 있어야 합니다. 새 규율은 다음 호출부터 적용됩니다. 증인도
-잘못된 결과, 위임 파일 삭제, 보호 대상과의 동시 수정을 허용할 수 없습니다. 셸 읽기, `git add`, 커밋
-메시지는 위임 파일을 언급할 수 있습니다.
-
-두 모드 모두 세션에서 리다이렉트, `tee`, `sed -i`로 감지한 쓰기를 차단합니다. 직접 실행하는 명령에서
-경로가 명시된 경우 위임 파일과 상위 디렉터리를 대조합니다. `rm`(`rm -rf` 포함), `mv`의 출발지와
-목적지, `git rm`, `git mv`, `git checkout`의 `--` 뒤 경로, `cp`의 목적지, `truncate`로 크기를 바꾸는
-파일, `dd of=…`가 대상입니다. 상위 디렉터리에 다른 파일을 복사해도 차단될 수 있습니다. `cp`나
-`dd if=…`로 위임 파일을 읽기만 하면 허용합니다.
-
-입력한 경로 그대로와 보고된 작업 디렉터리를 기준으로 각각 대조합니다. 스크립트, 변수 확장, 다른 명령
-형식이나 같은 줄에서 작업 디렉터리를 바꾼 뒤의 쓰기는 놓칠 수 있습니다. 파일이 잘못됐거나 사라지면
-다음 로드에서 발견합니다. 사라진 파일은 터미널에서 복원하세요.
-[설정 복구](../../troubleshooting.ko.md#invalid-config)를 참고하세요.
+세션에서 잠금을 위반하면 사람이 증인 밸브를 열지 않는 한 `policy-lock`이 `--enforce`와 무관하게
+차단합니다. `--diff`에서는 `--enforce`를 따르며 기본값은 `advise`입니다. 변경 집합 표면에는 증인
+밸브가 없습니다.
 
 <a id="config-layer"></a>
 ### 설정 층
@@ -408,22 +331,20 @@ sessionDisciplines:
 <a id="disciplines"></a>
 ## `disciplines`
 
-선택 항목입니다. 팀이 함께 지킬 규율을 항목마다 하나씩 데이터로 선언합니다. 이 절의 내용은 두 목록
-어디에 적힌 항목에도 그대로 적용되며, 항목을 어느 목록에 적는지는
-[배치
-조건](#placement-rule)이
-정합니다. `sessionDisciplines`는 초안 형태를 뺀 나머지에서 `disciplines`와 같은 항목 모양을
-받습니다. 판정 항목은 `declare` 블록(유일한 판정 형태로, 범위(`scope`)를 블록 안에 지니는 선언)과
-`id`(텔레메트리 라벨)를 가지며, 선택적으로 `why`(에이전트가 읽는 차단 메시지에 함께 실리는 이유)와
-`enforce` 강제 수준을 가집니다. 닫힌 키 집합은 `id` · `why` · `enforce` · `declare`이고 그 밖의 키는
-거부됩니다.
+판정 항목에는 `id`와 규율 작성 키워드 하나를 적습니다.
+
+`forbid` (`command`, `added`, `path`, `actor`, `edit`), `requireBefore`, `keepLines`,
+`requireCompanion`, `matchJson`
+
+키워드로 표현하기 어려울 때만 선언을 직접 작성하는 `declare` 블록을 사용하세요. `why`, `enforce`,
+`locked`는 선택 항목입니다.
 
 **`draft`는 아직 판정 대상으로 전환하지 않은 항목입니다.** 술어를 갖지 않는 유일한 형태입니다.
-`{ id, why, draft: true }` 세 키뿐입니다. 초안(draft)은 아직 판정하지 않는 관행을 문장으로
-기록합니다. 두 표면 어디에서도 판정과 텔레메트리 기록을 만들지 않고, `pdks explain`이 `unpromoted`로
-표시합니다. 여기서는 `why`가 필수입니다(산문이 항목의 본문 전부입니다). 표식은 리터럴 `true`여야
-합니다 — 초안은 선언하는 것이지 추론되는 것이 아니므로, 술어도 `draft: true`도 없는 항목은 여전히
-검증 오류이고 `draft: false`는 죽은 데이터로 거부됩니다.
+`{ id, why, draft: true }` 외에 `locked`를 선택적으로 적습니다. 초안(draft)은 아직 판정하지 않는
+관행을 문장으로 기록합니다. 두 표면 어디에서도 판정과 텔레메트리 기록을 만들지 않고,
+`pdks explain`이 `unpromoted`로 표시합니다. 여기서는 `why`가 필수입니다(산문이 항목의 본문
+전부입니다). 표식은 리터럴 `true`여야 합니다 — 초안은 선언하는 것이지 추론되는 것이 아니므로, 술어도
+`draft: true`도 없는 항목은 여전히 검증 오류이고 `draft: false`는 죽은 데이터로 거부됩니다.
 
 ```yaml
 disciplines:
@@ -573,8 +494,7 @@ stdin으로 무엇을 하는지는 판정하지 않습니다. 그 데이터가 �
 사람이 거부한 호출, 그냥 실패한 호출은 선행 증거가 아닙니다. 패턴은 명령줄의 어느 위치에서든 일치
 여부를 찾으므로, 명령을 언급만 한 줄도 증거로 셉니다. 선언된 한계입니다.
 `supply: { session: 'pass' }`는 세션을 증명하지 못하는 호스트에서 없는 세션을 처리하는 값입니다.
-대화 기록을 읽는 항목은 `sessionDisciplines`에 적히므로 변경 집합은 그 항목을 아예 컴파일하지
-않습니다.
+대화 기록을 읽는 항목은 세션에서만 판정합니다.
 
 ```yaml
 - id: "dependency-needs-npm-view"
@@ -675,11 +595,11 @@ post를 읽고, diff 수정의 post는 추가 줄뿐이므로 변경 집합에�
 읽고, `agentType`은 파싱된 사이드카를 읽습니다. `agentType`은 남길 에이전트 종류를 `is` 인자로
 요구합니다(`{ op: 'agentType', is: 'tdd-test-writer' }`). `is`가 없으면 그 단계는 컴파일되지 않고
 설정이 로드되지 않습니다. 이 저장소의 라이브 설정은 그런 선언 하나를 싣습니다.
-`tests-before-implementation`은 서브에이전트 스폰 둘의 순번 위의 `ordered`이고
-`sessionDisciplines`에 적혀 있습니다. 일곱째 고정 이름 `actor`는 관측의 주체(actor)입니다.
-서브에이전트 안에서는 `{ agentType }`, 주 세션에서는 `{}`, 표면이 주체를 증명하지 못하면(변경 집합
-표면) 없습니다. `{ op: 'source', of: 'actor' }` 뒤에 `agentType`을 `select`해 읽고, `producer-owned`
-· `actor-scope` 메커니즘이 요구하는 `actor` 축을 유도합니다. 이 저장소의 라이브 설정은 각 하나씩
+`tests-before-implementation`은 서브에이전트 스폰 둘의 순번 위의 `ordered`이고 `disciplines`에 적혀
+있습니다. 일곱째 고정 이름 `actor`는 관측의 주체(actor)입니다. 서브에이전트 안에서는
+`{ agentType }`, 주 세션에서는 `{}`, 표면이 주체를 증명하지 못하면(변경 집합 표면) 없습니다.
+`{ op: 'source', of: 'actor' }` 뒤에 `agentType`을 `select`해 읽고, `producer-owned` · `actor-scope`
+메커니즘이 요구하는 `actor` 축을 유도합니다. 이 저장소의 라이브 설정은 각 하나씩
 싣습니다(`tests-are-the-writers`, `commits-come-from-the-main-session`). `supply`의 키는 고정 소스
 일곱이나 선언 자신의 `sources` 이름이어야 하고, 그 밖의 키는 거부됩니다. 변경이 지니지 않은 소스는
 없는 것이고, 그것이 무슨 뜻인지는 선언의 `supply` 블록이 적습니다. `error`(기본값)는 호출을 판정

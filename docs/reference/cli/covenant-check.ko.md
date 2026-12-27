@@ -26,15 +26,13 @@ pdks covenant check [--diff | --input-failure] [--enforce advise|block] [--unatt
 무관하고, 플래그의 값은 비어 있거나 `--`로 시작할 수 없습니다. 그 밖의 인자는 사용법 오류입니다.
 stdin은 EOF까지 읽습니다.
 
-세션에서 [위임 파일](../configuration/index.ko.md#delegation)을 편집하면 판정 전에 검증합니다. 결과
-전문이 없거나 유효하지 않으면 `--enforce advise`에서도 종료 코드 2입니다. 변경 집합 표면의 diff는
-변경된 줄을 담으므로 로더는 작업 트리의 설정을 읽습니다.
+파일 도구로 루트 설정을 편집하면 규율과 정책 블록의 잠금을 항목별로 확인합니다. 세션에서 잠금을
+위반하면 사람이 증인 밸브를 열지 않는 한 `policy-lock`이 `--enforce`와 무관하게 차단합니다.
+`--diff`에서는 `--enforce`를 따르며 기본값은 `advise`입니다. 변경 집합 표면에는 증인 밸브가
+없습니다.
 
-선택한 변경 집합과 작업 트리에서 전후 문맥이 맞는 위임 파일은 패치를 역방향이나 순방향으로 적용해
-비교합니다. 어느 쪽도 일치하지 않으면 약화 진단이 제한될 수 있습니다. 스테이징한 설정 자체를
-검증하려면 [Git 훅](../../how-to/git-hooks.ko.md#validate-staged)에서 diff 검사 전에
-`pdks covenant validate --staged`를 실행하세요. 이 명령은 Git 저장소 루트에서 `--staged`만 받으며
-판정 행을 쓰지 않습니다.
+diff 검사는 작업 트리의 설정을 읽습니다. 스테이징한 설정은 diff 검사 전에 저장소 루트에서
+`pdks covenant validate --staged`로 따로 검증하세요.
 
 `--input-failure`는 어댑터가 관측을 만들지 못한 사유를 전달합니다. stdin은 비어 있지 않은 문자열
 `reason`을 가진 JSON 객체입니다. 예를 들면 `{"reason":"payload must be an object"}`입니다. 명령은
@@ -333,8 +331,8 @@ pdks covenant test candidate.yaml "$id" cases.json
 ## Git에서 규율 변경 비교하기
 
 저장소 최상위에서 `pdks covenant compare --staged`로 HEAD와 인덱스를,
-`pdks covenant compare --worktree`로 인덱스와 작업 트리를 비교합니다. 양쪽은 각 시점의 루트 설정과
-위임 파일을 사용합니다. 명령은 인덱스와 설정, 운영 로그를 그대로 둡니다.
+`pdks covenant compare --worktree`로 인덱스와 작업 트리를 비교합니다. 양쪽은 각 시점의 루트 설정을
+사용합니다. 명령은 인덱스와 설정, 운영 로그를 그대로 둡니다.
 
 [로컬 예제](#covenant-test)의 임시 디렉터리에서 같은 `id`, `before.yaml`, `candidate.yaml`,
 `cases.json`을 사용하세요. 준비 과정에서 로컬 커밋을 하나 만듭니다.
@@ -356,26 +354,10 @@ pdks covenant compare --worktree
 두 번 모두 `keep`은 `passed`를 유지하고 나머지 세 사례는 `advised`에서 `blocked`로 바뀝니다. 마지막
 비교는 `"changes":[]`를 반환합니다.
 
-위임을 추가하거나 없애거나 경로 또는 모드를 바꾸면 최상위 `authority`에 전후 설정이 나옵니다. 위임이
-없는 쪽은 `null`입니다. 위임 파일이 비어 있어도 비교합니다. 예를 들어 같은 규율을 담은
-`one.yaml`에서 `two.yaml`로 위임 경로만 바꾸고 스테이징하면 다음 결과가 나옵니다.
+`changes`에는 바뀐 규율 ID마다 한 행이 있습니다. 규율의 잠금과 해제는 `changes[].kinds`에 `locked`와
+`unlocked`로 표시합니다. 정책 블록이 바뀌면 최상위 `policy` 배열에 블록 이름(`block`)과 변경
+유형(`kinds`)만 표시합니다.
 
-```json
-{
-  "before": "HEAD",
-  "after": "index",
-  "changes": [],
-  "authority": {
-    "before": { "mode": "review", "path": "one.yaml" },
-    "after": { "mode": "review", "path": "two.yaml" }
-  }
-}
-```
-
-`changes`에는 바뀐 규율 ID마다 한 행이 있습니다.
-
-- 행의 `authority`는 같은 ID의 관리 권한(`root`, `review`, `open`)이 바뀔 때 전후 값을 순서대로
-  표시합니다. 규율을 그대로 옮기면 `"authority":["root","review"]`와 함께 `"kinds":[]`가 나옵니다.
 - `kinds`는 추가와 삭제를 `added`와 `deleted`로 표시합니다. 이름을 바꾸면 삭제와 추가가 나옵니다.
   초안 전환과 활성화는 `draft`와 `activated`, 강제 수준 상향과 하향은 `raised`와 `lowered`입니다.
   강제 수준을 생략하면 `advise`입니다. 초안도 설명이 바뀌면 `why`로 표시하며 본문은 출력하지
@@ -387,8 +369,8 @@ pdks covenant compare --worktree
 
 한쪽에 루트 설정이 없으면 빈 목록으로 봅니다. 기대와 달라도 비교가 끝나면 종료 코드는 `0`입니다.
 잘못된 입력, Git 오류, 양쪽 모두 설정이 없는 경우, `--cases`의 ID가 양쪽 모두 비활성 또는 부재인
-경우, 출력할 ID·사례명·위임 경로에 어느 한쪽의 증인 토큰이 든 경우에는 표준 출력을 비우고 표준
-오류에 이유를 쓰며 `2`로 종료합니다.
+경우, 출력할 ID·사례명에 어느 한쪽의 증인 토큰이 든 경우에는 표준 출력을 비우고 표준 오류에 이유를
+쓰며 `2`로 종료합니다.
 
 <a id="covenant-check-see-also"></a>
 ## 같이 보기
