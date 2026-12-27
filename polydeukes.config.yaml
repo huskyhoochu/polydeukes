@@ -34,150 +34,68 @@ memory:
 # passing it) and what a commit can never show (gitignored build output: the Rust release
 # executable lefthook runs).
 protectedPaths:
-  - "target/release/pdks"
-  - ".cargo/config.toml"
-  - ".claude/hooks"
-  - ".claude/settings.json"
-  - ".codex/hooks"
-  - ".codex/hooks.json"
-  - ".codex/config.toml"
-  - ".claude/settings.local.json"
-  - ".polydeukes/bin"
-  - "lefthook.yml"
-  - "lefthook-local.yml"
-  - ".lefthook-local"
-  - "biome.json"
-  - "biome-plugins"
-  - ".git/hooks"
-  - ".agents/hooks.json"
-  - ".polydeukes/antigravity-sessions"
+  locked: true
+  paths:
+    - "target/release/pdks"
+    - ".cargo/config.toml"
+    - ".claude/hooks"
+    - ".claude/settings.json"
+    - ".codex/hooks"
+    - ".codex/hooks.json"
+    - ".codex/config.toml"
+    - ".claude/settings.local.json"
+    - ".polydeukes/bin"
+    - "lefthook.yml"
+    - "lefthook-local.yml"
+    - ".lefthook-local"
+    - "biome.json"
+    - "biome-plugins"
+    - ".git/hooks"
+    - ".agents/hooks.json"
+    - ".polydeukes/antigravity-sessions"
 
 # The valve: this token alone on a message's first line opens a blocked judgment for
 # ttlMinutes. Provenance is the defence — no agent can forge a human turn.
 witness:
+  locked: true
   token: "pdks witness"
   ttlMinutes: 30
 
-# Result verification: the change-set surface judges declarations before work is recorded.
-# The session surface also judges entries computable from one call's changed file and file sources.
-# A changes reader belongs here and is skipped on the session surface, which observes no change set.
+# Each entry runs where its evidence exists: file text and paths on both surfaces, a changes reader
+# on the change set, and a command, transcript or actor reader on the session.
 disciplines:
   # ---- the change axis: what an edit adds, keeps, or moves
   - id: "covenant-vocabulary"
     why: "domain-terms bans control-framing vocabulary in package sources and tests; only new occurrences break, so existing debt is forgiven."
-    declare:
-      mechanism: "added-only"
-      scope:
-        source: "target.path"
-        include: ["^packages/[^/]+/(src|tests|__tests__)/"]
-      supply: { pre: "empty", post: "empty" }
-      extract:
-        before:
-          - { op: "source", of: "pre" }
-          - { op: "lines" }
-          - { op: "keyByPattern", re: '\b(guard|harness|kb|waiver?)\b' }
-        after:
-          - { op: "source", of: "post" }
-          - { op: "lines" }
-          - { op: "keyByPattern", re: '\b(guard|harness|kb|waiver?)\b' }
-        added:
-          - { op: "onlyIn", of: "after", notIn: "before", count: true }
-      relate:
-        - id: "nothing-added"
-          relation: { op: "empty", of: "added" }
-          message: "adds {key}: {value}"
+    forbid:
+      added:
+        files: "^packages/[^/]+/(src|tests|__tests__)/"
+        pattern: '\b(guard|harness|kb|waiver?)\b'
+        message: "adds {key}: {value}"
   - id: "english-only-sources"
     why: "code comments and test titles are English-only; Korean belongs in docs and conversation."
-    declare:
-      mechanism: "added-only"
-      scope:
-        source: "target.path"
-        include: ["^packages/[^/]+/(src|tests|__tests__)/"]
+    forbid:
+      added:
+        files: "^packages/[^/]+/(src|tests|__tests__)/"
         exclude: ["^packages/pdks-memory/tests/", "^packages/pdks/tests/explain/repo/"]
-      supply: { pre: "empty", post: "empty" }
-      extract:
-        before:
-          - { op: "source", of: "pre" }
-          - { op: "lines" }
-          - { op: "keyByPattern", re: "([가-힣]+)" }
-        after:
-          - { op: "source", of: "post" }
-          - { op: "lines" }
-          - { op: "keyByPattern", re: "([가-힣]+)" }
-        added:
-          - { op: "onlyIn", of: "after", notIn: "before", count: true }
-      relate:
-        - id: "nothing-added"
-          relation: { op: "empty", of: "added" }
-          message: "adds {key}: {value}"
+        pattern: "([가-힣]+)"
+        message: "adds {key}: {value}"
   - id: "comments-state-facts"
     why: "a published comment may only say what the reader can open: a ticket id or a wiki coordinate resolves on one machine, and an audit grade or a cycle-phase name records how we worked rather than what the code does. state the fact instead."
-    declare:
-      mechanism: "added-only"
-      scope:
-        source: "target.path"
-        include: ["^packages/[^/]+/(src|tests|__tests__)/"]
-        exclude: ["^packages/pdks/tests/explain/repo/"]
-      supply: { pre: "empty", post: "empty" }
-      extract:
-        coordinatesBefore:
-          - { op: "source", of: "pre" }
-          - { op: "lines" }
-          - {
-              op: "keyByPattern",
-              re: '(\b(?:COVENANT|CORE|CONFIG|ADAPTER|DISPATCH|POSTURE|DIAG|LEDGER|ALGEBRA|EXTRACT|CLI|DIST|DOCS|STARLARK|VERIFY|MEMORY|SURFACE|CONTRACT)-\d|§|\bAC[ -]\d|\b[AB](?:1[0-9]|[1-9])\b|\.(?:dev-log|research|prd)\.|_docs/)',
-            }
-        coordinatesAfter:
-          - { op: "source", of: "post" }
-          - { op: "lines" }
-          - {
-              op: "keyByPattern",
-              re: '(\b(?:COVENANT|CORE|CONFIG|ADAPTER|DISPATCH|POSTURE|DIAG|LEDGER|ALGEBRA|EXTRACT|CLI|DIST|DOCS|STARLARK|VERIFY|MEMORY|SURFACE|CONTRACT)-\d|§|\bAC[ -]\d|\b[AB](?:1[0-9]|[1-9])\b|\.(?:dev-log|research|prd)\.|_docs/)',
-            }
-        coordinatesAdded:
-          - { op: "onlyIn", of: "coordinatesAfter", notIn: "coordinatesBefore", count: true }
-        gradesBefore:
-          - { op: "source", of: "pre" }
-          - { op: "lines" }
-          - {
-              op: "keyByPattern",
-              re: '(\bP[01]\b|\b(?:RED|GREEN|AUDIT|VALIDATE) phase\b|Mutation caught|PR #\d)',
-            }
-        gradesAfter:
-          - { op: "source", of: "post" }
-          - { op: "lines" }
-          - {
-              op: "keyByPattern",
-              re: '(\bP[01]\b|\b(?:RED|GREEN|AUDIT|VALIDATE) phase\b|Mutation caught|PR #\d)',
-            }
-        gradesAdded:
-          - { op: "onlyIn", of: "gradesAfter", notIn: "gradesBefore", count: true }
-      relate:
-        - id: "no-wiki-coordinate"
-          relation: { op: "empty", of: "coordinatesAdded" }
-          message: "adds a coordinate the reader cannot open — {key}: {value}"
-        - id: "no-process-grade"
-          relation: { op: "empty", of: "gradesAdded" }
-          message: "adds a process grade — {key}: {value}"
+    forbid:
+      added:
+        files: "^packages/[^/]+/(src|tests|__tests__)/"
+        exclude: "^packages/pdks/tests/explain/repo/"
+        patterns:
+          - '(\b(?:COVENANT|CORE|CONFIG|ADAPTER|DISPATCH|POSTURE|DIAG|LEDGER|ALGEBRA|EXTRACT|CLI|DIST|DOCS|STARLARK|VERIFY|MEMORY|SURFACE|CONTRACT)-\d|§|\bAC[ -]\d|\b[AB](?:1[0-9]|[1-9])\b|\.(?:dev-log|research|prd)\.|_docs/)'
+          - '(\bP[01]\b|\b(?:RED|GREEN|AUDIT|VALIDATE) phase\b|Mutation caught|PR #\d)'
+        message: "adds a coordinate the reader cannot open or a process grade — {key}: {value}"
   - id: "changelog-keeps-every-release"
     why: "a release heading is a record: once CHANGELOG carries a version it never loses it. release-please prepends, a hand edit may fix a line, and neither removes a heading."
-    declare:
-      mechanism: "one-way-marker"
-      scope: { source: "target.path", include: ['^CHANGELOG\.md$'] }
-      supply: { pre: "empty", post: "empty" }
-      extract:
-        before:
-          - { op: "source", of: "pre" }
-          - { op: "lines" }
-          - { op: "keyByPattern", re: '^(## \[?\d+\.\d+\.\d+)' }
-        after:
-          - { op: "source", of: "post" }
-          - { op: "lines" }
-          - { op: "keyByPattern", re: '^(## \[?\d+\.\d+\.\d+)' }
-      relate:
-        - id: "release-kept"
-          relation: { op: "subset", of: "before", in: "after" }
-          message: "release heading removed: {value}"
+    keepLines:
+      files: '^CHANGELOG\.md$'
+      pattern: '^(## \[?\d+\.\d+\.\d+)'
+      message: "release heading removed: {value}"
   - id: "valve-is-not-the-agents"
     why: "the witness token and its window belong to the human: a config edit, even one the valve let through, leaves the witness block as it was."
     declare:
@@ -197,25 +115,13 @@ disciplines:
   # ---- the world axis: what other files say
   - id: "schema-enums-agree"
     why: "the mechanism catalogue is mirrored into two JSON schemas; a name added to one and not the other validates in the editor and fails at load."
-    declare:
-      mechanism: "pairing"
-      scope: { source: "target.path", include: ["^schema/"] }
-      sources:
-        entry: { file: "schema/polydeukes.schema.json" }
-        grammar: { file: "schema/algebra-declaration.schema.json" }
-      extract:
-        entryNames:
-          - { op: "source", of: "entry" }
-          - { op: "json" }
-          - { op: "select", path: "$defs.declarationBody.properties.mechanism.enum" }
-        grammarNames:
-          - { op: "source", of: "grammar" }
-          - { op: "json" }
-          - { op: "select", path: "properties.mechanism.enum" }
-      relate:
-        - id: "same-names"
-          relation: { op: "equal", of: ["entryNames", "grammarNames"] }
-          message: "mechanism enum differs: {value}"
+    matchJson:
+      files: "^schema/"
+      left:
+        file: "schema/polydeukes.schema.json"
+        path: "$defs.declarationBody.properties.mechanism.enum"
+      right: { file: "schema/algebra-declaration.schema.json", path: "properties.mechanism.enum" }
+      message: "mechanism enum differs: {value}"
   - id: "agent-models-in-tiers"
     why: "an agent file names a model tier only from the allowlist in model-tiers.md; moving a seat is a one-line change to that file that a reviewer sees."
     declare:
@@ -239,347 +145,134 @@ disciplines:
           message: "model {key} is not a tier model-tiers.md lists"
   - id: "pdks-tests-spawn-the-executable"
     why: "packages/pdks has no library target and every test spawns the executable from tests/; a test module under src/ splits the crate's tests across two layouts."
-    declare:
-      mechanism: "added-only"
-      scope: { source: "target.path", include: ['^packages/pdks/src/.*\.rs$'] }
-      supply: { pre: "empty", post: "empty" }
-      extract:
-        before:
-          - { op: "source", of: "pre" }
-          - { op: "lines" }
-          - { op: "keyByPattern", re: '(#\[(?:test|cfg(?:_attr)?\([^\]]*\btest\b[^\]]*)\])' }
-        after:
-          - { op: "source", of: "post" }
-          - { op: "lines" }
-          - { op: "keyByPattern", re: '(#\[(?:test|cfg(?:_attr)?\([^\]]*\btest\b[^\]]*)\])' }
-        added:
-          - { op: "onlyIn", of: "after", notIn: "before", count: true }
-      relate:
-        - id: "nothing-added"
-          relation: { op: "empty", of: "added" }
-          message: "adds {key} under src/; write the test in packages/pdks/tests/"
+    forbid:
+      added:
+        files: '^packages/pdks/src/.*\.rs$'
+        pattern: '(#\[(?:test|cfg(?:_attr)?\([^\]]*\btest\b[^\]]*)\])'
+        message: "adds {key} under src/; write the test in packages/pdks/tests/"
 
   # ---- the change set: what a set of changes must carry together
   - id: "docs-stay-bilingual"
     why: "English is the default and Korean mirrors live in *.ko.md; a commit that changes one side of a pair and not the other ships two documents that disagree. only presence in the change set is judged."
-    declare:
-      mechanism: "companion"
-      scope:
-        source: "target.path"
-        include: ['\.md$']
-        exclude:
-          [
-            '^\.claude/',
-            '^AGENTS(?:\.(?:ko|local))?\.md$',
-            '^CLAUDE(?:\.local)?\.md$',
-            '^CHANGELOG\.md$',
-            '^CONTEXT\.md$',
-            '^packages/documentation/PRODUCT\.md$',
-          ]
-      extract:
-        en:
-          - { op: "source", of: "target.path" }
-          - { op: "keyByPattern", re: '^(.+?)(?<!\.ko)\.md$' }
-        ko:
-          - { op: "source", of: "target.path" }
-          - { op: "keyByPattern", re: '^(.+)\.ko\.md$' }
-        enChanged:
-          - { op: "source", of: "changes" }
-          - { op: "items" }
-          - { op: "keyByPattern", re: '^(.+?)(?<!\.ko)\.md$' }
-        koChanged:
-          - { op: "source", of: "changes" }
-          - { op: "items" }
-          - { op: "keyByPattern", re: '^(.+)\.ko\.md$' }
-      relate:
-        - id: "ko-follows"
-          relation: { op: "implies", of: "en", requires: "koChanged" }
-          message: "{value} changed without {key}.ko.md"
-        - id: "en-follows"
-          relation: { op: "implies", of: "ko", requires: "enChanged" }
-          message: "{value} changed without {key}.md"
+    requireCompanion:
+      files: '\.md$'
+      exclude:
+        - '^\.claude/'
+        - '^AGENTS(?:\.(?:ko|local))?\.md$'
+        - '^CLAUDE(?:\.local)?\.md$'
+        - '^CHANGELOG\.md$'
+        - '^CONTEXT\.md$'
+        - '^packages/documentation/PRODUCT\.md$'
+      pair: { left: '^(.+?)(?<!\.ko)\.md$', right: '^(.+)\.ko\.md$' }
+      message:
+        left: "{value} changed without {key}.ko.md"
+        right: "{value} changed without {key}.md"
 
-# Process and human evidence: declarations reading command, transcript, sidecar, or actor.
-# Only the session surface judges these entries. Placement follows what a declaration reads;
-# an entry in the wrong list is a config error.
-sessionDisciplines:
   # ---- the command line: what a shell call runs
   - id: "hooks-stay-armed"
     why: "a command that disarms, reroutes, or skips the commit gates is a gate bypass in itself; the gate definitions it neutralizes are on the protected list, so this entry blocks too."
     enforce: block
-    declare:
-      mechanism: "forbidden-command"
-      scope: { source: "command" }
-      extract:
-        hits:
-          - { op: "source", of: "command" }
-          - { op: "lines" }
-          - {
-              op: "matches",
-              re: 'LEFTHOOK=(0|false|no|off)\b|core\.hooksPath|--no-verify\b|--no-gpg-sign\b',
-            }
-      relate:
-        - id: "gates-armed"
-          relation: { op: "empty", of: "hits" }
-          message: "command line disarms a commit gate: {value}"
+    locked: true
+    forbid:
+      command:
+        pattern: 'LEFTHOOK=(0|false|no|off)\b|core\.hooksPath|--no-verify\b|--no-gpg-sign\b'
+        message: "command line disarms a commit gate: {value}"
   - id: "work-stays-recoverable"
     why: "a command that destroys uncommitted work, or force-pushes with no lease on the remote state, forecloses recovery; recovery is a human decision, so the way through is the witness valve."
     enforce: block
-    declare:
-      mechanism: "forbidden-command"
-      scope: { source: "command" }
-      extract:
-        hits:
-          - { op: "source", of: "command" }
-          - { op: "lines" }
-          - {
-              op: "matches",
-              re: 'git reset\b.*--hard|git clean\b.*-f|git checkout -- \.|git push\b.*--force(?![\w-])',
-            }
-      relate:
-        - id: "recoverable"
-          relation: { op: "empty", of: "hits" }
-          message: "command line destroys uncommitted or remote state: {value}"
+    locked: true
+    forbid:
+      command:
+        pattern: 'git reset\b.*--hard|git clean\b.*-f|git checkout -- \.|git push\b.*--force(?![\w-])'
+        message: "command line destroys uncommitted or remote state: {value}"
   - id: "pnpm-only"
     why: "the runtime pins pnpm; npm/yarn mutations desync the lockfile. read-only npm (view, info) stays allowed for version measurement."
-    declare:
-      mechanism: "forbidden-command"
-      scope: { source: "command" }
-      extract:
-        hits:
-          - { op: "source", of: "command" }
-          - { op: "lines" }
-          - {
-              op: "matches",
-              re: '\bnpm (install|i|ci|add|uninstall|remove|rm|update|up|link|publish)\b|(^|[;&|(]\s*)yarn\b',
-            }
-      relate:
-        - id: "no-npm-mutation"
-          relation: { op: "empty", of: "hits" }
-          message: "command line mutates dependencies outside pnpm: {value}"
+    forbid:
+      command:
+        pattern: '\bnpm (install|i|ci|add|uninstall|remove|rm|update|up|link|publish)\b|(^|[;&|(]\s*)yarn\b'
+        message: "command line mutates dependencies outside pnpm: {value}"
   - id: "knowledge-reads-go-through-memory"
     why: "knowledge is read through pdks-memory (search, show, obligations); a shell grep, rg, or find over _docs/knowledge reads around it, and the query log that counts which sections are used never sees the lookup."
-    declare:
-      mechanism: "forbidden-command"
-      scope: { source: "command" }
-      extract:
-        hits:
-          - { op: "source", of: "command" }
-          - { op: "lines" }
-          - {
-              op: "matches",
-              re: '(^|[;&|(]\s*)(grep|rg|find)\b[^;&|]*_docs/knowledge|(^|[;&|(]\s*)ls\b[^;&|]*_docs/knowledge[^;&]*\|\s*(grep|rg)\b',
-            }
-      relate:
-        - id: "reads-through-memory"
-          relation: { op: "empty", of: "hits" }
-          message: "command line searches _docs/knowledge directly instead of pdks memory: {value}"
+    forbid:
+      command:
+        pattern: '(^|[;&|(]\s*)(grep|rg|find)\b[^;&|]*_docs/knowledge|(^|[;&|(]\s*)ls\b[^;&|]*_docs/knowledge[^;&]*\|\s*(grep|rg)\b'
+        message: "command line searches _docs/knowledge directly instead of pdks memory: {value}"
   - id: "output-is-read-whole"
     why: "a gate or a search piped into head or tail reads as the whole result: on 2026-09-28 a grep piped to head showed 10 of 21 files, the twelfth was the test that failed the release, and a gate piped into tail exits with tail's status. redirect it to a file, echo exit=$?, then read or count the file."
-    declare:
-      mechanism: "forbidden-command"
-      scope: { source: "command" }
-      extract:
-        hits:
-          - { op: "source", of: "command" }
-          - { op: "lines" }
-          - {
-              op: "matches",
-              re: '\b(?:git\s+(?:push|commit)|cargo\s+(?:test|clippy)|pnpm\b[^|;&\n]*\b(?:test|check|typecheck|build)|vitest|grep|rg|find)\b(?:[^|;&\n]|>&\d)*\|\s*(?:head|tail)\b(?!\s+-[fF]\b)',
-            }
-      relate:
-        - id: "not-truncated"
-          relation: { op: "empty", of: "hits" }
-          message: "command line cuts a gate's or a search's output with head or tail: {value}"
+    forbid:
+      command:
+        pattern: '\b(?:git\s+(?:push|commit)|cargo\s+(?:test|clippy)|pnpm\b[^|;&\n]*\b(?:test|check|typecheck|build)|vitest|grep|rg|find)\b(?:[^|;&\n]|>&\d)*\|\s*(?:head|tail)\b(?!\s+-[fF]\b)'
+        message: "command line cuts a gate's or a search's output with head or tail: {value}"
   - id: "deletes-name-their-target"
     why: "a delete names what it removes. rm of the root, the home directory, the current directory, its parent or everything in it (/, ~, $HOME, ., .., *) removes what no task asked for."
     enforce: block
-    declare:
-      mechanism: "forbidden-command"
-      scope: { source: "command" }
-      extract:
-        hits:
-          - { op: "source", of: "command" }
-          - { op: "lines" }
-          - {
-              op: "matches",
-              re: '(?:^|[;&|(\x60\x22\x27]|\$\()\s*(?:(?:sudo|exec|nohup|env|xargs|command|time)\s+(?:-\S+\s+)*)*rm\s+(?:\S+\s+)*?(?:/|/\*|~|~/|~/\*|\$\{?HOME\}?/?\*?|\.|\./|\./\*|\.\.|\.\./|\*)(?=\s|$|[;&|)\x22\x27])',
-            }
-      relate:
-        - id: "none-wholesale"
-          relation: { op: "empty", of: "hits" }
-          message: "command line deletes a whole directory tree it did not name: {value}"
+    locked: true
+    forbid:
+      command:
+        pattern: '(?:^|[;&|(\x60\x22\x27]|\$\()\s*(?:(?:sudo|exec|nohup|env|xargs|command|time)\s+(?:-\S+\s+)*)*rm\s+(?:\S+\s+)*?(?:/|/\*|~|~/|~/\*|\$\{?HOME\}?/?\*?|\.|\./|\./\*|\.\.|\.\./|\*)(?=\s|$|[;&|)\x22\x27])'
+        message: "command line deletes a whole directory tree it did not name: {value}"
   - id: "processes-end-by-pid"
     why: "a process is ended by the PID read for it (kill <pid>). a name, a pattern or every process at once (pkill, killall, kill -1) reaches processes the task never named, such as another session's."
     enforce: block
-    declare:
-      mechanism: "forbidden-command"
-      scope: { source: "command" }
-      extract:
-        hits:
-          - { op: "source", of: "command" }
-          - { op: "lines" }
-          - {
-              op: "matches",
-              re: '(?:^|[;&|(\x60\x22\x27]|\$\()\s*(?:(?:sudo|exec|nohup|env|xargs|command|time)\s+(?:-\S+\s+)*)*(?:pkill|killall)(?=\s)|\bkill\s+(?:-\S+\s+)*-1(?=\s*(?:$|[;&|)\x22\x27]))',
-            }
-      relate:
-        - id: "none-by-name"
-          relation: { op: "empty", of: "hits" }
-          message: "command line ends processes by name or all at once: {value}"
+    locked: true
+    forbid:
+      command:
+        pattern: '(?:^|[;&|(\x60\x22\x27]|\$\()\s*(?:(?:sudo|exec|nohup|env|xargs|command|time)\s+(?:-\S+\s+)*)*(?:pkill|killall)(?=\s)|\bkill\s+(?:-\S+\s+)*-1(?=\s*(?:$|[;&|)\x22\x27]))'
+        message: "command line ends processes by name or all at once: {value}"
 
   # ---- the history axis: what the session did before this call
   - id: "manifest-needs-evidence"
     why: "a dependency version must be measured before it is written: training knowledge is not evidence of what npm currently resolves."
-    declare:
-      mechanism: "precedent"
-      scope: { source: "target.path", include: ['^(packages/[^/]+/)?package\.json$'] }
-      sources: { session: { transcript: true } }
-      supply: { session: "pass" }
-      extract:
-        npmView:
-          - { op: "source", of: "session" }
-          - { op: "toolUses", names: ["Bash"] }
-          - { op: "filter", when: [{ field: "succeeded", eq: true }] }
-          - { op: "select", path: "args.command" }
-          - { op: "matches", re: '\bnpm view ' }
-      relate:
-        - id: "npm-view"
-          relation: { op: "nonEmpty", of: "npmView" }
-          message: "no successful npm view precedes this manifest edit"
+    requireBefore:
+      files: '^(packages/[^/]+/)?package\.json$'
+      require:
+        - command: '\bnpm view '
+      message: "no successful npm view precedes this manifest edit"
   - id: "covenant-needs-knowledge-read"
     why: "the Rust judge carries the most measured history in the store; editing its judges or their tests without reading one is how a closed defect gets reopened under a new spelling."
-    declare:
-      mechanism: "precedent"
-      scope: { source: "target.path", include: ["^packages/pdks/(src|tests)/"] }
-      sources: { session: { transcript: true } }
-      supply: { session: "pass" }
-      extract:
-        shellReads:
-          - { op: "source", of: "session" }
-          - { op: "toolUses", names: ["Bash"] }
-          - { op: "filter", when: [{ field: "succeeded", eq: true }] }
-          - { op: "select", path: "args.command" }
-          - { op: "matches", re: '\bpdks[- ]memory show\b.*\bcovenant\.(adr|dev-log|research)\.' }
-        fileReads:
-          - { op: "source", of: "session" }
-          - { op: "toolUses", names: ["Read"] }
-          - { op: "filter", when: [{ field: "succeeded", eq: true }] }
-          - { op: "select", path: "args.file_path" }
-          - { op: "matches", re: '\bcovenant\.(adr|dev-log|research)\.' }
-        reads:
-          - { op: "union", of: ["shellReads", "fileReads"] }
-      relate:
-        - id: "read-first"
-          relation: { op: "nonEmpty", of: "reads" }
-          message: "no successful read of a covenant.adr, covenant.dev-log, or covenant.research entry precedes this edit"
+    requireBefore:
+      files: "^packages/pdks/(src|tests)/"
+      require:
+        - anyOf:
+            - command: '\bpdks[- ]memory show\b.*\bcovenant\.(adr|dev-log|research)\.'
+            - read: 'covenant\.(adr|dev-log|research)\.[\w.-]+'
+      message: "no successful read of a covenant.adr, covenant.dev-log, or covenant.research entry precedes this edit"
   - id: "core-needs-knowledge-read"
     why: "the judge's core module holds the declaration grammar and config loading every judgment runs on, so a change made without its recorded boundaries reaches every discipline before it is noticed."
-    declare:
-      mechanism: "precedent"
-      scope: { source: "target.path", include: ["^packages/pdks/src/core/"] }
-      sources: { session: { transcript: true } }
-      supply: { session: "pass" }
-      extract:
-        shellReads:
-          - { op: "source", of: "session" }
-          - { op: "toolUses", names: ["Bash"] }
-          - { op: "filter", when: [{ field: "succeeded", eq: true }] }
-          - { op: "select", path: "args.command" }
-          - { op: "matches", re: '\bpdks[- ]memory show\b.*\bcore\.(dev-log|research)\.' }
-        fileReads:
-          - { op: "source", of: "session" }
-          - { op: "toolUses", names: ["Read"] }
-          - { op: "filter", when: [{ field: "succeeded", eq: true }] }
-          - { op: "select", path: "args.file_path" }
-          - { op: "matches", re: '\bcore\.(dev-log|research)\.' }
-        reads:
-          - { op: "union", of: ["shellReads", "fileReads"] }
-      relate:
-        - id: "read-first"
-          relation: { op: "nonEmpty", of: "reads" }
-          message: "no successful read of a core.dev-log or core.research entry precedes this edit"
+    requireBefore:
+      files: "^packages/pdks/src/core/"
+      require:
+        - anyOf:
+            - command: '\bpdks[- ]memory show\b.*\bcore\.(dev-log|research)\.'
+            - read: 'core\.(dev-log|research)\.[\w.-]+'
+      message: "no successful read of a core.dev-log or core.research entry precedes this edit"
   - id: "adapter-needs-knowledge-read"
     why: "the adapter translates an external payload contract this project does not own; the store holds what live probing found that contract to be, and that is exactly what recall gets wrong."
-    declare:
-      mechanism: "precedent"
-      scope: { source: "target.path", include: ["^packages/pdks-(claude-code|codex)/(src|tests)/"] }
-      sources: { session: { transcript: true } }
-      supply: { session: "pass" }
-      extract:
-        shellReads:
-          - { op: "source", of: "session" }
-          - { op: "toolUses", names: ["Bash"] }
-          - { op: "filter", when: [{ field: "succeeded", eq: true }] }
-          - { op: "select", path: "args.command" }
-          - { op: "matches", re: '\bpdks[- ]memory show\b.*\badapter\.(dev-log|research)\.' }
-        fileReads:
-          - { op: "source", of: "session" }
-          - { op: "toolUses", names: ["Read"] }
-          - { op: "filter", when: [{ field: "succeeded", eq: true }] }
-          - { op: "select", path: "args.file_path" }
-          - { op: "matches", re: '\badapter\.(dev-log|research)\.' }
-        reads:
-          - { op: "union", of: ["shellReads", "fileReads"] }
-      relate:
-        - id: "read-first"
-          relation: { op: "nonEmpty", of: "reads" }
-          message: "no successful read of an adapter.dev-log or adapter.research entry precedes this edit"
+    requireBefore:
+      files: "^packages/pdks-(claude-code|codex)/(src|tests)/"
+      require:
+        - anyOf:
+            - command: '\bpdks[- ]memory show\b.*\badapter\.(dev-log|research)\.'
+            - read: 'adapter\.(dev-log|research)\.[\w.-]+'
+      message: "no successful read of an adapter.dev-log or adapter.research entry precedes this edit"
   - id: "prd-needs-its-method-read"
     why: "a PRD names its writing method in its own header, and citing that file is not reading it. the shape of earlier PRDs is easy to copy and the method is what catches an unsatisfiable criterion — measured 2026-09-08, when a requirement table citing this method carried a criterion no implementation could ever satisfy."
-    declare:
-      mechanism: "precedent"
-      scope: { source: "target.path", include: ["^_docs/prd/"] }
-      sources: { session: { transcript: true } }
-      supply: { session: "pass" }
-      extract:
-        shellReads:
-          - { op: "source", of: "session" }
-          - { op: "toolUses", names: ["Bash"] }
-          - { op: "filter", when: [{ field: "succeeded", eq: true }] }
-          - { op: "select", path: "args.command" }
-          - {
-              op: "matches",
-              re: '(\b(cat|head|tail|less|bat|grep|rg|sed|awk)\b|\bpdks[- ]memory show\b).*\bfirst-principles-prd\b',
-            }
-        fileReads:
-          - { op: "source", of: "session" }
-          - { op: "toolUses", names: ["Read"] }
-          - { op: "filter", when: [{ field: "succeeded", eq: true }] }
-          - { op: "select", path: "args.file_path" }
-          - { op: "matches", re: '\bfirst-principles-prd\b' }
-        reads:
-          - { op: "union", of: ["shellReads", "fileReads"] }
-      relate:
-        - id: "read-first"
-          relation: { op: "nonEmpty", of: "reads" }
-          message: "no successful read of foundation.research.first-principles-prd precedes this PRD edit"
+    requireBefore:
+      files: "^_docs/prd/"
+      require:
+        - anyOf:
+            - command: '(\b(cat|head|tail|less|bat|grep|rg|sed|awk)\b|\bpdks[- ]memory show\b).*\bfirst-principles-prd\b'
+            - read: 'foundation\.research\.first-principles-prd\.md'
+      message: "no successful read of foundation.research.first-principles-prd precedes this PRD edit"
   - id: "workflow-read-before-dispatch"
     why: "a dispatched workflow does what its file says, not what its name suggests: on 2026-09-28 a publish run was dispatched from main without reading publish.yml, whose guard refuses any commit that is not the release tag. the read must precede the dispatch; the check sees whether a workflow file was read, not which one."
-    declare:
-      mechanism: "precedent"
-      scope: { source: "command", include: ['\bgh\s+workflow\s+run\b'] }
-      sources: { session: { transcript: true } }
-      supply: { session: "pass" }
-      extract:
-        shellReads:
-          - { op: "source", of: "session" }
-          - { op: "toolUses", names: ["Bash"] }
-          - { op: "filter", when: [{ field: "succeeded", eq: true }] }
-          - { op: "select", path: "args.command" }
-          - { op: "matches", re: '\b(cat|less|bat|grep|rg|sed|awk)\b.*\.github/workflows/' }
-        fileReads:
-          - { op: "source", of: "session" }
-          - { op: "toolUses", names: ["Read"] }
-          - { op: "filter", when: [{ field: "succeeded", eq: true }] }
-          - { op: "select", path: "args.file_path" }
-          - { op: "matches", re: '\.github/workflows/' }
-        reads:
-          - { op: "union", of: ["shellReads", "fileReads"] }
-      relate:
-        - id: "read-first"
-          relation: { op: "nonEmpty", of: "reads" }
-          message: "no successful read of a .github/workflows file precedes this dispatch"
+    requireBefore:
+      onCommand: '\bgh\s+workflow\s+run\b'
+      require:
+        - anyOf:
+            - command: '\b(cat|less|bat|grep|rg|sed|awk)\b.*\.github/workflows/'
+            - read: '\.github/workflows/[\w.-]+'
+      message: "no successful read of a .github/workflows file precedes this dispatch"
   - id: "tests-before-implementation"
     why: "the implementer subagent writes to pass tests that already exist; a spawn order the other way is implementation first with tests fitted after."
     declare:
@@ -638,35 +331,18 @@ sessionDisciplines:
           relation: { op: "nonEmpty", of: "ticket" }
           message: "no /ticket turn precedes this branch creation"
 
+  # ---- the actor axis: who made the call
   - id: "tests-are-the-writers"
     why: "a test file is the test-writer subagent output; an implementer that edits one is fitting the test to the code."
-    declare:
-      mechanism: "producer-owned"
-      scope:
-        { source: "target.path", include: ['^packages/[^/]+/(__tests__/.*\.test\.ts$|tests/)'] }
-      supply: { actor: "pass" }
-      extract:
-        implementer:
-          - { op: "source", of: "actor" }
-          - { op: "select", path: "agentType" }
-          - { op: "matches", re: "^tdd-implementer$" }
-      relate:
-        - id: "not-the-implementer"
-          relation: { op: "empty", of: "implementer" }
-          message: "the implementer subagent wrote a test file"
-
+    forbid:
+      actor:
+        files: '^packages/[^/]+/(__tests__/.*\.test\.ts$|tests/)'
+        actor: "^tdd-implementer$"
+        message: "the implementer subagent wrote a test file"
   - id: "commits-come-from-the-main-session"
     why: "a merge or a commit is the user call relayed by the main session; a subagent that commits has decided it alone."
-    declare:
-      mechanism: "actor-scope"
-      scope:
-        { source: "command", include: ['(^|[;&|(]\s*)(git\s+(commit|push)|tea\s+pr\s+merge)\b'] }
-      supply: { actor: "pass" }
-      extract:
-        subagent:
-          - { op: "source", of: "actor" }
-          - { op: "select", path: "agentType" }
-      relate:
-        - id: "main-session-only"
-          relation: { op: "empty", of: "subagent" }
-          message: "subagent {value} ran a commit command"
+    forbid:
+      actor:
+        onCommand: '(^|[;&|(]\s*)(git\s+(commit|push)|tea\s+pr\s+merge)\b'
+        actor: "*"
+        message: "subagent {value} ran a commit command"
