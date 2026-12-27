@@ -19,17 +19,11 @@ entries. If the file exists without that key, append the whole block.
 disciplines:
   - id: "file-names-follow-the-convention"
     why: "consistent file names make source paths easier to read and find."
-    declare:
-      mechanism: "naming"
-      scope: { source: "target.path", include: ["^src/"] }
-      extract:
-        invalidNames:
-          - { op: "source", of: "target.path" }
-          - { op: "matches", re: "[^/]*[A-Z_][^/]*$" }
-      relate:
-        - id: "file-name"
-          relation: { op: "empty", of: "invalidNames" }
-          message: "use a file name without uppercase letters or underscores: {value}"
+    forbid:
+      path:
+        files: "^src/"
+        pattern: "[^/]*[A-Z_][^/]*$"
+        message: "use a file name without uppercase letters or underscores: {value}"
 ```
 
 <a id="agent-prompt"></a>
@@ -56,17 +50,11 @@ Check changed patterns with separate inputs. Do not commit or push.
 disciplines:
   - id: "file-names-follow-the-convention"
     why: "consistent file names make source paths easier to read and find."
-    declare:
-      mechanism: "naming"
-      scope: { source: "target.path", include: ["^src/"] }
-      extract:
-        invalidNames:
-          - { op: "source", of: "target.path" }
-          - { op: "matches", re: "[^/]*[A-Z_][^/]*$" }
-      relate:
-        - id: "file-name"
-          relation: { op: "empty", of: "invalidNames" }
-          message: "use a file name without uppercase letters or underscores: {value}"
+    forbid:
+      path:
+        files: "^src/"
+        pattern: "[^/]*[A-Z_][^/]*$"
+        message: "use a file name without uppercase letters or underscores: {value}"
 ```
 ````
 
@@ -176,8 +164,8 @@ No output; exit code: 0.
 The appended `.polydeukes/roi.log` rows are below. Timestamps vary by run.
 
 ```text
-2026-11-12T11:49:13.542Z	advised	file-names-follow-the-convention	src/Cart.ts	[{"id":"file-name","witnesses":[{"key":"0","value":"src/Cart.ts"}],"total":1}]
-2026-11-12T11:49:13.545Z	advised	file-names-follow-the-convention	src/Cart.ts	[{"id":"file-name","witnesses":[{"key":"0","value":"src/Cart.ts"}],"total":1}]
+2026-11-12T11:49:13.542Z	advised	file-names-follow-the-convention	src/Cart.ts	[{"id":"path-allowed","witnesses":[{"key":"0","value":"src/Cart.ts"}],"total":1}]
+2026-11-12T11:49:13.545Z	advised	file-names-follow-the-convention	src/Cart.ts	[{"id":"path-allowed","witnesses":[{"key":"0","value":"src/Cart.ts"}],"total":1}]
 2026-11-12T11:49:13.547Z	passed	file-names-follow-the-convention	src/cart-item.ts
 ```
 
@@ -228,7 +216,7 @@ covenant advisory: 1 verdict(s) recorded as advised, not blocked
 Exit code: 0. The appended row is:
 
 ```text
-2026-11-12T11:49:13.550Z	advised	file-names-follow-the-convention	src/Cart.ts	[{"id":"file-name","witnesses":[{"key":"0","value":"src/Cart.ts"}],"total":1}]
+2026-11-12T11:49:13.550Z	advised	file-names-follow-the-convention	src/Cart.ts	[{"id":"path-allowed","witnesses":[{"key":"0","value":"src/Cart.ts"}],"total":1}]
 ```
 
 **In a real session**
@@ -240,8 +228,10 @@ pdks explain
 Exit code: 0. Its session entry line is:
 
 ```text
-  declare  file-names-follow-the-convention naming · change · empty file-name · scope target.path · include 1 · exclude 0 · sources 0 · valve — · why ✓ · unattended: judge
+  declare  file-names-follow-the-convention naming · change · empty path-allowed · scope target.path · include 1 · exclude 0 · sources 0 · valve — · why ✓ · unattended: judge
 ```
+
+Run `pdks explain --ir` (or inspect `.polydeukes/generated.yaml`) to view the compiled declaration.
 
 There is no `enforce: block` on this line. After connecting an adapter, perform a matching edit or
 command and confirm this entry's row in `.polydeukes/roi.log`. See
@@ -251,11 +241,11 @@ surfaces](../how-to/connect-surfaces.md).
 <a id="change-it"></a>
 ## Change it
 
-Change `scope.include` for the folders to check and `matches.re` for the invalid file-name pattern.
-`[^/]*[A-Z_][^/]*$` checks only the last path component. If existing files use other names, add
-their paths to `scope.exclude`. For example, add `exclude: ['^src/Cart\.ts$']` inside `scope`. The
-`src/Cart.ts` edit above then prints nothing, exits 0, and records only `passed covenant-check` for
-`src/Cart.ts`; this discipline does not judge the excluded file.
+Change `forbid.path.files` for the folders to check and `forbid.path.pattern` for the invalid
+file-name pattern. `[^/]*[A-Z_][^/]*$` checks only the last path component. If existing files use
+other names, add `exclude` inside `forbid.path`, such as `exclude: '^src/Cart\.ts$'` (or a list of
+patterns). The `src/Cart.ts` edit above then prints nothing, exits 0, and records only
+`passed covenant-check` for `src/Cart.ts`; this discipline does not judge the excluded file.
 
 Add `enforce: block` to the entry at the same indentation as `why` to block in a session. A manual
 run also needs `--enforce block`: the violating input then exits 2 and records `blocked`. Without

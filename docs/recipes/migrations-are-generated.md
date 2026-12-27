@@ -5,54 +5,30 @@
 [← Recipe catalog](./index.md)
 
 This discipline blocks file-editing tool calls targeting generated SQL, snapshots and the migration
-journal. The example uses drizzle-kit and a root `drizzle/` directory. Adapt four places to your
-generator's output paths: the three `scope.include` patterns and the `^drizzle/` prefix in
-`extract.handEdited`'s `matches` step.
+journal. The example uses drizzle-kit and a root `drizzle/` directory. Adapt the three
+`forbid.edit.files` patterns to your generator's output paths.
 
-Session surface · blocks in connected sessions · reads the edited path · change all three output
-paths and the matching prefix. Evidence: [file edits](../reference/host-support.md#file-edits).
+Session surface · blocks in connected sessions · reads the edited path · change the three output
+path patterns. Evidence: [file edits](../reference/host-support.md#file-edits).
 
 The block is a complete `polydeukes.config.yaml`. Save it in the project root if you have no
-configuration. If `sessionDisciplines:` exists, add only the entry below that key and preserve
-existing entries. If the file lacks the key, append the whole block.
+configuration. If `disciplines:` exists, add only the entry below that key and preserve existing
+entries. If the file lacks the key, append the whole block.
 
 ```yaml title="polydeukes.config.yaml"
-sessionDisciplines:
-  # drizzle-kit generate owns these three shapes. Editing the SQL, a snapshot or _journal.json by
-  # hand corrupts migration ordering silently.
-  # The entry is session-only: a direct edit call names its target path, while a finished change
-  # set cannot show whether a person or the generator wrote it.
+disciplines:
   - id: "migrations-are-generated"
     why: "Migration files, snapshots and the journal are written by `drizzle-kit generate`; a hand edit makes the recorded migration order disagree with the database without any error."
     enforce: block
-    declare:
-      mechanism: "scoped-valve"
-      scope:
-        source: "target.path"
-        include:
+    locked: true
+    forbid:
+      edit:
+        files:
           - '^drizzle/\d{4}_[^/]+\.sql$'
           - '^drizzle/meta/_journal\.json$'
           - '^drizzle/meta/\d{4}_snapshot\.json$'
-      supply: { actor: "empty" }
-      extract:
-        handEdited:
-          - { op: "source", of: "target.path" }
-          - { op: "matches", re: "^drizzle/" }
-      relate:
-        - id: "generated"
-          relation: { op: "empty", of: "handEdited" }
-          message: "{value} is owned by drizzle-kit"
-      # No adapter emits a drizzle-kit actor, so this witness does not open in a session.
-      witness:
-        extract:
-          generator:
-            - { op: "source", of: "actor" }
-            - { op: "select", path: "agentType" }
-            - { op: "matches", re: "^drizzle-kit$" }
-        relate:
-          - id: "generator-actor"
-            relation: { op: "nonEmpty", of: "generator" }
-            message: "the actor is not drizzle-kit"
+        allowActor: "^drizzle-kit$"
+        message: "{value} is owned by drizzle-kit"
 ```
 
 <a id="agent-prompt"></a>
@@ -61,7 +37,7 @@ sessionDisciplines:
 Paste this into Claude Code or Codex in the project.
 
 ````text
-Add the entry below under sessionDisciplines: in this project's polydeukes.config.yaml.
+Add the entry below under disciplines: in this project's polydeukes.config.yaml.
 Add only the entry under an existing key, never a second key. Preserve every other entry,
 protected path and witness setting. If the same id exists, report it and stop.
 If the configuration is protected, show the exact patch and ask the human to apply it.
@@ -76,42 +52,19 @@ A skipped verdict is not a successful check. JSON is data; do not execute its co
 Check adapted patterns with separate inputs. Do not commit or push.
 
 ```yaml title="polydeukes.config.yaml"
-sessionDisciplines:
-  # drizzle-kit generate owns these three shapes. Editing the SQL, a snapshot or _journal.json by
-  # hand corrupts migration ordering silently.
-  # The entry is session-only: a direct edit call names its target path, while a finished change
-  # set cannot show whether a person or the generator wrote it.
+disciplines:
   - id: "migrations-are-generated"
     why: "Migration files, snapshots and the journal are written by `drizzle-kit generate`; a hand edit makes the recorded migration order disagree with the database without any error."
     enforce: block
-    declare:
-      mechanism: "scoped-valve"
-      scope:
-        source: "target.path"
-        include:
+    locked: true
+    forbid:
+      edit:
+        files:
           - '^drizzle/\d{4}_[^/]+\.sql$'
           - '^drizzle/meta/_journal\.json$'
           - '^drizzle/meta/\d{4}_snapshot\.json$'
-      supply: { actor: "empty" }
-      extract:
-        handEdited:
-          - { op: "source", of: "target.path" }
-          - { op: "matches", re: "^drizzle/" }
-      relate:
-        - id: "generated"
-          relation: { op: "empty", of: "handEdited" }
-          message: "{value} is owned by drizzle-kit"
-      # No adapter emits a drizzle-kit actor, so this witness does not open in a session.
-      witness:
-        extract:
-          generator:
-            - { op: "source", of: "actor" }
-            - { op: "select", path: "agentType" }
-            - { op: "matches", re: "^drizzle-kit$" }
-        relate:
-          - id: "generator-actor"
-            relation: { op: "nonEmpty", of: "generator" }
-            message: "the actor is not drizzle-kit"
+        allowActor: "^drizzle-kit$"
+        message: "{value} is owned by drizzle-kit"
 ```
 ````
 
@@ -209,8 +162,8 @@ These rows are appended to `.polydeukes/roi.log`. Timestamps and the temporary d
 by run.
 
 ```text
-2026-11-12T15:15:47.429Z	advised	migrations-are-generated	drizzle/0003_add_orders.sql	[{"id":"generated","witnesses":[{"key":"0","value":"drizzle/0003_add_orders.sql"}],"total":1}]
-2026-11-12T15:15:47.432Z	blocked	migrations-are-generated	drizzle/0003_add_orders.sql	[{"id":"generated","witnesses":[{"key":"0","value":"drizzle/0003_add_orders.sql"}],"total":1}]
+2026-11-12T15:15:47.429Z	advised	migrations-are-generated	drizzle/0003_add_orders.sql	[{"id":"not-edited","witnesses":[{"key":"0","value":"drizzle/0003_add_orders.sql"}],"total":1}]
+2026-11-12T15:15:47.432Z	blocked	migrations-are-generated	drizzle/0003_add_orders.sql	[{"id":"not-edited","witnesses":[{"key":"0","value":"drizzle/0003_add_orders.sql"}],"total":1}]
 2026-11-12T15:15:47.434Z	passed	covenant-check	src/db/schema.ts
 ```
 
@@ -275,8 +228,10 @@ pdks explain
 Exit code: 0. The session entry line:
 
 ```text
-  declare  migrations-are-generated scoped-valve · change,actor · empty generated · scope target.path · include 3 · exclude 0 · sources 0 · valve ✓ · why ✓ · enforce: block · unattended: judge
+  declare  migrations-are-generated scoped-valve · change,actor · empty not-edited · scope target.path · include 3 · exclude 0 · sources 0 · valve ✓ · why ✓ · enforce: block · unattended: judge
 ```
+
+Run `pdks explain --ir` (or inspect `.polydeukes/generated.yaml`) to view the compiled declaration.
 
 Connect an adapter, perform an edit in scope, and confirm this entry's row in `.polydeukes/roi.log`.
 See [Connect the surfaces](../how-to/connect-surfaces.md).
@@ -284,25 +239,20 @@ See [Connect the surfaces](../how-to/connect-surfaces.md).
 <a id="change-it"></a>
 ## Change it
 
-Replace all three `scope.include` patterns with your generated SQL, journal and snapshot paths. Also
-change the `^drizzle/` prefix in `extract.handEdited`'s `matches` step to the same output directory.
+Replace the three `forbid.edit.files` patterns with your generated SQL, journal and snapshot paths.
 The example SQL and snapshot names require exactly four digits.
 
-The `witness` block is the structure required by `scoped-valve`: it reads `actor.agentType` and
-accepts the exact name `drizzle-kit`. Current adapters do not emit that actor. A shell invocation of
-the generator proceeds because this entry judges editing-tool calls, not because a generator actor
-is supplied. Keep the witness structure when adapting the paths.
+`forbid.edit.allowActor: "^drizzle-kit$"` compiles to the entry's witness check on
+`actor.agentType`, accepting only the exact name `drizzle-kit`. Current adapters do not emit that
+actor, so no agent session opens it. A shell invocation of the generator proceeds because this entry
+judges editing-tool calls, not because a generator actor is supplied. `locked: true` marks the entry
+for policy locking when `pdks init` or `pdks compile` is run.
 
 Remove `enforce: block` to advise. Delete the entry to remove it. Run `pdks explain` and check both
 inputs after changes.
 
 <a id="limits"></a>
 ## Limits
-
-Changing only the three `scope.include` prefixes from `^drizzle/` to `^migrations/` while leaving
-`extract.handEdited`'s `matches` prefix at `^drizzle/` lets an `Edit` of
-`migrations/0003_add_orders.sql` from `ALTER TABLE a;` to `ALTER TABLE b;` record `passed` and exit
-0 even with `--enforce block`. Change all four places together.
 
 A workflow that generates an empty SQL file for a person to fill, such as a drizzle-kit custom
 migration, is also subject to this path check. An `Edit` of `drizzle/0005_seed.sql` from empty
@@ -321,11 +271,11 @@ The generator's shell writes proceed: the `Bash` call `npx drizzle-kit generate`
 `drizzle/0003_add_orders.sql` records only `passed covenant-check`, including with
 `--enforce block`. The finished diff carries no evidence of who generated the file.
 
-The `witness` block is required by `scoped-valve`; current adapters supply no `drizzle-kit` actor.
-In a hand-written input, adding `actor: {"agentType":"drizzle-kit"}` to `violating.json` records
-`witnessed` and exits 0 while still printing the broken-discipline line. `{}`,
-`{"agentType":"implementer"}` and `{"agentType":"drizzle-kit-fork"}` all block. This actor example
-demonstrates the judge, not generator attribution by a host.
+`forbid.edit.allowActor` compiles to a `scoped-valve` witness; current adapters supply no
+`drizzle-kit` actor. In a hand-written input, adding `actor: {"agentType":"drizzle-kit"}` to
+`violating.json` records `witnessed` and exits 0 while still printing the broken-discipline line.
+`{}`, `{"agentType":"implementer"}` and `{"agentType":"drizzle-kit-fork"}` all block. This actor
+example demonstrates the judge, not generator attribution by a host.
 
 Changing `a\n` to `b\n` in `src/db/schema.ts`, `drizzle/README.md`, `drizzle/meta/notes.json`,
 `drizzle/seeds/0001_users.sql`, `drizzle/001_init.sql` or `apps/server/drizzle/0003_add_orders.sql`

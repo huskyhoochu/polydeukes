@@ -2,7 +2,7 @@
   "description": "The work-stays-recoverable recipe entry blocks a shell call that force-deletes untracked files.",
   "args": ["--enforce", "block"],
   "tree": {
-    "polydeukes.config.yaml": "sessionDisciplines:\n  - id: \"work-stays-recoverable\"\n    why: \"a command that destroys uncommitted work, or force-pushes without a lease on the remote state, cannot be undone.\"\n    enforce: block\n    declare:\n      mechanism: \"forbidden-command\"\n      scope: { source: \"command\" }\n      extract:\n        hits:\n          - { op: \"source\", of: \"command\" }\n          - { op: \"lines\" }\n          - {\n              op: \"matches\",\n              re: 'git reset\\b.*--hard|git clean\\b.*-f|git checkout -- \\.(?:\\s|$)|git push\\b.*--force(?![\\w-])',\n            }\n      relate:\n        - id: \"recoverable\"\n          relation: { op: \"empty\", of: \"hits\" }\n          message: \"command line destroys uncommitted or remote state: {value}\"\n"
+    "polydeukes.config.yaml": "disciplines:\n  - id: \"work-stays-recoverable\"\n    why: \"a command that destroys uncommitted work, or force-pushes without a lease on the remote state, cannot be undone.\"\n    enforce: block\n    forbid:\n      command:\n        pattern: 'git reset\\b.*--hard|git clean\\b.*-f|git checkout -- \\.(?:\\s|$)|git push\\b.*--force(?![\\w-])'\n        message: \"command line destroys uncommitted or remote state: {value}\"\n"
   },
   "stdin": {
     "toolCalls": [
@@ -31,7 +31,7 @@
         "blocked",
         "work-stays-recoverable",
         "-",
-        "[{\"id\":\"recoverable\",\"witnesses\":[{\"key\":\"1\",\"value\":\"git clean -fd\"}],\"total\":1}]"
+        "[{\"id\":\"command-absent\",\"witnesses\":[{\"key\":\"1\",\"value\":\"git clean -fd\"}],\"total\":1}]"
       ]
     ]
   }

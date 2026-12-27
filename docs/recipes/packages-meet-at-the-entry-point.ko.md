@@ -10,7 +10,7 @@
 레시피는 패키지 진입점 아래의 경로를 봅니다. 주석 줄 안의 언급은 판정을 받고 지나갑니다.
 
 세션 표면과 변경 집합 표면 · 연결된 세션에서 차단 · 추가된 일치 텍스트를 읽음 · 수정할 값: 소스
-범위와 import 패턴 두 곳. 증거: [파일 편집](../reference/host-support.ko.md#file-edits).
+범위와 import 패턴. 증거: [파일 편집](../reference/host-support.ko.md#file-edits).
 
 아래는 완전한 `polydeukes.config.yaml`입니다. 설정이 없으면 프로젝트 루트에 저장하세요.
 `disciplines:`가 이미 있으면 그 아래의 항목만 추가하고 기존 항목을 유지하세요. 파일에 해당 키가
@@ -21,35 +21,12 @@ disciplines:
   - id: "packages-meet-at-the-entry-point"
     why: "A package reaches another package only through its entry point, so each package can move its own files without breaking the others. The pattern reads an import, export or dynamic import whose specifier goes past another package's entry point (@acme/<package>/<anything>) or climbs out of the package with ../../."
     enforce: block
-    declare:
-      mechanism: "added-only"
-      scope:
-        source: "target.path"
-        include: ['^packages/[^/]+/src/.+\.tsx?$']
-      supply: { pre: "empty", post: "empty" }
-      extract:
-        before:
-          - { op: "source", of: "pre" }
-          - { op: "lines" }
-          - { op: "matches", re: '^(?!\s*(?://|/\*|\*))' }
-          - {
-              op: "allMatches",
-              re: '((?:\bfrom|\bimport|\bimport\s*\()\s*[''"](?:@acme/[^/''"]+/[^''"]+|\.\./\.\./[^''"]*)[''"])',
-            }
-        after:
-          - { op: "source", of: "post" }
-          - { op: "lines" }
-          - { op: "matches", re: '^(?!\s*(?://|/\*|\*))' }
-          - {
-              op: "allMatches",
-              re: '((?:\bfrom|\bimport|\bimport\s*\()\s*[''"](?:@acme/[^/''"]+/[^''"]+|\.\./\.\./[^''"]*)[''"])',
-            }
-        added:
-          - { op: "onlyIn", of: "after", notIn: "before", count: true }
-      relate:
-        - id: "no-deep-import"
-          relation: { op: "empty", of: "added" }
-          message: "imports past a package entry point: {key}"
+    forbid:
+      added:
+        files: '^packages/[^/]+/src/.+\.tsx?$'
+        ignoreComments: true
+        pattern: '((?:\bfrom|\bimport|\bimport\s*\()\s*[''"](?:@acme/[^/''"]+/[^''"]+|\.\./\.\./[^''"]*)[''"])'
+        message: "imports past a package entry point: {key}"
 ```
 
 <a id="agent-prompt"></a>
@@ -77,35 +54,12 @@ disciplines:
   - id: "packages-meet-at-the-entry-point"
     why: "A package reaches another package only through its entry point, so each package can move its own files without breaking the others. The pattern reads an import, export or dynamic import whose specifier goes past another package's entry point (@acme/<package>/<anything>) or climbs out of the package with ../../."
     enforce: block
-    declare:
-      mechanism: "added-only"
-      scope:
-        source: "target.path"
-        include: ['^packages/[^/]+/src/.+\.tsx?$']
-      supply: { pre: "empty", post: "empty" }
-      extract:
-        before:
-          - { op: "source", of: "pre" }
-          - { op: "lines" }
-          - { op: "matches", re: '^(?!\s*(?://|/\*|\*))' }
-          - {
-              op: "allMatches",
-              re: '((?:\bfrom|\bimport|\bimport\s*\()\s*[''"](?:@acme/[^/''"]+/[^''"]+|\.\./\.\./[^''"]*)[''"])',
-            }
-        after:
-          - { op: "source", of: "post" }
-          - { op: "lines" }
-          - { op: "matches", re: '^(?!\s*(?://|/\*|\*))' }
-          - {
-              op: "allMatches",
-              re: '((?:\bfrom|\bimport|\bimport\s*\()\s*[''"](?:@acme/[^/''"]+/[^''"]+|\.\./\.\./[^''"]*)[''"])',
-            }
-        added:
-          - { op: "onlyIn", of: "after", notIn: "before", count: true }
-      relate:
-        - id: "no-deep-import"
-          relation: { op: "empty", of: "added" }
-          message: "imports past a package entry point: {key}"
+    forbid:
+      added:
+        files: '^packages/[^/]+/src/.+\.tsx?$'
+        ignoreComments: true
+        pattern: '((?:\bfrom|\bimport|\bimport\s*\()\s*[''"](?:@acme/[^/''"]+/[^''"]+|\.\./\.\./[^''"]*)[''"])'
+        message: "imports past a package entry point: {key}"
 ```
 ````
 
@@ -207,8 +161,8 @@ pdks covenant check --enforce block < valid.json
 `.polydeukes/roi.log`에 추가된 행입니다. 실행마다 타임스탬프와 임시 디렉터리 경로는 달라집니다.
 
 ```text
-2026-11-12T15:15:47.779Z	advised	packages-meet-at-the-entry-point	packages/web/src/page.ts	[{"id":"no-deep-import","witnesses":[{"key":"from \"@acme/billing/src/price\"","value":"from \"@acme/billing/src/price\""}],"total":1}]
-2026-11-12T15:15:47.782Z	blocked	packages-meet-at-the-entry-point	packages/web/src/page.ts	[{"id":"no-deep-import","witnesses":[{"key":"from \"@acme/billing/src/price\"","value":"from \"@acme/billing/src/price\""}],"total":1}]
+2026-11-12T15:15:47.779Z	advised	packages-meet-at-the-entry-point	packages/web/src/page.ts	[{"id":"nothing-added","witnesses":[{"key":"from \"@acme/billing/src/price\"","value":"from \"@acme/billing/src/price\""}],"total":1}]
+2026-11-12T15:15:47.782Z	blocked	packages-meet-at-the-entry-point	packages/web/src/page.ts	[{"id":"nothing-added","witnesses":[{"key":"from \"@acme/billing/src/price\"","value":"from \"@acme/billing/src/price\""}],"total":1}]
 2026-11-12T15:15:47.785Z	passed	packages-meet-at-the-entry-point	packages/web/src/page.ts
 ```
 
@@ -284,7 +238,7 @@ covenant advisory: 1 verdict(s) recorded as advised, not blocked
 종료 코드: 0. 추가된 행:
 
 ```text
-2026-11-12T15:15:47.789Z	advised	packages-meet-at-the-entry-point	packages/web/src/page.ts	[{"id":"no-deep-import","witnesses":[{"key":"from \"@acme/billing/src/price\"","value":"from \"@acme/billing/src/price\""}],"total":1}]
+2026-11-12T15:15:47.789Z	advised	packages-meet-at-the-entry-point	packages/web/src/page.ts	[{"id":"nothing-added","witnesses":[{"key":"from \"@acme/billing/src/price\"","value":"from \"@acme/billing/src/price\""}],"total":1}]
 ```
 
 같은 diff를 `--diff --enforce block`으로 실행하면 종료 코드 2와 `blocked`를 기록합니다.
@@ -298,8 +252,10 @@ pdks explain
 종료 코드: 0. 항목의 세션 줄:
 
 ```text
-  declare  packages-meet-at-the-entry-point added-only · change · empty no-deep-import · scope target.path · include 1 · exclude 0 · sources 0 · valve — · why ✓ · enforce: block · unattended: judge
+  declare  packages-meet-at-the-entry-point added-only · change · empty nothing-added · scope target.path · include 1 · exclude 0 · sources 0 · valve — · why ✓ · enforce: block · unattended: judge
 ```
+
+컴파일된 선언을 확인하려면 `pdks explain --ir`을 실행하거나 `.polydeukes/generated.yaml`을 보세요.
 
 어댑터를 연결하고 범위 안의 편집을 수행한 뒤 `.polydeukes/roi.log`에서 이 항목의 행을 확인하세요.
 [표면 연결하기](../how-to/connect-surfaces.ko.md)를 참고하세요.
@@ -307,13 +263,13 @@ pdks explain
 <a id="change-it"></a>
 ## 바꿔 쓰기
 
-`packages/<이름>/src/`를 읽는 `scope.include` 정규식을 소스 구조에 맞춰 바꾸세요. `before`와
-`after`의 import 패턴에 있는 `@acme/`를 사용하는 패키지 범위로 바꾸고 두 패턴을 같게 유지하세요.
-허용할 상대 경로에 따라 `../../` 대안을 유지하거나 바꾸세요.
+`packages/<이름>/src/`를 읽는 `forbid.added.files` 정규식을 소스 구조에 맞춰 바꾸세요.
+`forbid.added.pattern`의 `@acme/`를 사용하는 패키지 범위로 바꾸고, 허용할 상대 경로에 따라 `../../`
+대안을 유지하거나 바꾸세요.
 
 예시는 `@acme/<패키지>` 아래의 모든 하위 경로를 같은 방식으로 판정합니다. 패키지가 공개한 하위
-경로를 허용하려면 두 패턴에서 해당 경로를 허용하도록 바꾸고 따로 검사하세요. 줄 필터는 공백 뒤에
-`//`, `/*`, `*`로 시작하는 줄을 제외합니다.
+경로를 허용하려면 `forbid.added.pattern`에서 해당 경로를 허용하도록 바꾸고 따로 검사하세요.
+`ignoreComments: true`는 공백 뒤에 `//`, `/*`, `*`로 시작하는 줄을 제외합니다.
 
 권고로 바꾸려면 `enforce: block`을 지우세요. 규율을 없애려면 항목을 삭제하세요. 수정 후
 `pdks explain`과 두 입력 검사를 실행하세요.

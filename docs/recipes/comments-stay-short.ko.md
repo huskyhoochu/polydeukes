@@ -8,7 +8,7 @@
 권고합니다. 편집 전후에 일치하는 주석 묶음을 비교하므로 기존 주석은 그대로 둘 수 있습니다.
 
 세션 표면과 변경 집합 표면 · 기본 강제 수준: 권고 · 편집 전후 파일 내용을 읽음 · 수정할 값: 소스
-경로와 길이 패턴 두 곳. 증거: [파일 편집](../reference/host-support.ko.md#file-edits).
+경로와 길이 패턴. 증거: [파일 편집](../reference/host-support.ko.md#file-edits).
 
 아래는 완전한 `polydeukes.config.yaml`입니다. 설정이 없으면 프로젝트 루트에 저장하세요.
 `disciplines:`가 이미 있으면 그 아래의 항목만 추가하고 기존 항목을 유지하세요. 파일에 해당 키가
@@ -18,25 +18,12 @@
 disciplines:
   - id: "comments-stay-short"
     why: "A comment is one line placed between code, never a paragraph. A run of four or more // lines is narration, a restated diff or a design note that belongs in the pull request or a design document. TSDoc blocks on exported symbols are not // lines."
-    declare:
-      mechanism: "added-only"
-      scope:
-        source: "target.path"
-        include: ['^src/.+\.(ts|tsx|js|mjs)$']
-      supply: { pre: "empty", post: "empty" }
-      extract:
-        before:
-          - { op: "source", of: "pre" }
-          - { op: "allMatches", re: '(?:\n[ \t]*//[^\n]*){4,}' }
-        after:
-          - { op: "source", of: "post" }
-          - { op: "allMatches", re: '(?:\n[ \t]*//[^\n]*){4,}' }
-        added:
-          - { op: "onlyIn", of: "after", notIn: "before", count: true }
-      relate:
-        - id: "no-comment-paragraph"
-          relation: { op: "empty", of: "added" }
-          message: "adds a run of four or more comment lines: {value}"
+    forbid:
+      added:
+        files: '^src/.+\.(ts|tsx|js|mjs)$'
+        multiline: true
+        pattern: '(?:\n[ \t]*//[^\n]*){4,}'
+        message: "adds a run of four or more comment lines: {value}"
 ```
 
 <a id="agent-prompt"></a>
@@ -63,25 +50,12 @@ Check adapted patterns with separate inputs. Do not commit or push.
 disciplines:
   - id: "comments-stay-short"
     why: "A comment is one line placed between code, never a paragraph. A run of four or more // lines is narration, a restated diff or a design note that belongs in the pull request or a design document. TSDoc blocks on exported symbols are not // lines."
-    declare:
-      mechanism: "added-only"
-      scope:
-        source: "target.path"
-        include: ['^src/.+\.(ts|tsx|js|mjs)$']
-      supply: { pre: "empty", post: "empty" }
-      extract:
-        before:
-          - { op: "source", of: "pre" }
-          - { op: "allMatches", re: '(?:\n[ \t]*//[^\n]*){4,}' }
-        after:
-          - { op: "source", of: "post" }
-          - { op: "allMatches", re: '(?:\n[ \t]*//[^\n]*){4,}' }
-        added:
-          - { op: "onlyIn", of: "after", notIn: "before", count: true }
-      relate:
-        - id: "no-comment-paragraph"
-          relation: { op: "empty", of: "added" }
-          message: "adds a run of four or more comment lines: {value}"
+    forbid:
+      added:
+        files: '^src/.+\.(ts|tsx|js|mjs)$'
+        multiline: true
+        pattern: '(?:\n[ \t]*//[^\n]*){4,}'
+        message: "adds a run of four or more comment lines: {value}"
 ```
 ````
 
@@ -191,8 +165,8 @@ pdks covenant check --enforce block < valid.json
 `.polydeukes/roi.log`에 추가된 행입니다. 실행마다 타임스탬프와 임시 디렉터리 경로는 달라집니다.
 
 ```text
-2026-11-12T15:15:47.076Z	advised	comments-stay-short	src/service.ts	[{"id":"no-comment-paragraph","witnesses":[{"key":"\n// note 1\n// note 2\n// note 3\n// note 4","value":"\n// note 1\n// note 2\n// note 3\n// note 4"}],"total":1}]
-2026-11-12T15:15:47.079Z	advised	comments-stay-short	src/service.ts	[{"id":"no-comment-paragraph","witnesses":[{"key":"\n// note 1\n// note 2\n// note 3\n// note 4","value":"\n// note 1\n// note 2\n// note 3\n// note 4"}],"total":1}]
+2026-11-12T15:15:47.076Z	advised	comments-stay-short	src/service.ts	[{"id":"nothing-added","witnesses":[{"key":"\n// note 1\n// note 2\n// note 3\n// note 4","value":"\n// note 1\n// note 2\n// note 3\n// note 4"}],"total":1}]
+2026-11-12T15:15:47.079Z	advised	comments-stay-short	src/service.ts	[{"id":"nothing-added","witnesses":[{"key":"\n// note 1\n// note 2\n// note 3\n// note 4","value":"\n// note 1\n// note 2\n// note 3\n// note 4"}],"total":1}]
 2026-11-12T15:15:47.083Z	passed	comments-stay-short	src/service.ts
 ```
 
@@ -276,7 +250,7 @@ covenant advisory: 1 verdict(s) recorded as advised, not blocked
 종료 코드: 0. 추가된 행:
 
 ```text
-2026-11-12T15:15:47.086Z	advised	comments-stay-short	src/service.ts	[{"id":"no-comment-paragraph","witnesses":[{"key":"\n// one\n// two\n// three\n// four","value":"\n// one\n// two\n// three\n// four"}],"total":1}]
+2026-11-12T15:15:47.086Z	advised	comments-stay-short	src/service.ts	[{"id":"nothing-added","witnesses":[{"key":"\n// one\n// two\n// three\n// four","value":"\n// one\n// two\n// three\n// four"}],"total":1}]
 ```
 
 **실제 세션에서**
@@ -288,8 +262,10 @@ pdks explain
 종료 코드: 0. 항목의 세션 줄:
 
 ```text
-  declare  comments-stay-short added-only · change · empty no-comment-paragraph · scope target.path · include 1 · exclude 0 · sources 0 · valve — · why ✓ · unattended: judge
+  declare  comments-stay-short added-only · change · empty nothing-added · scope target.path · include 1 · exclude 0 · sources 0 · valve — · why ✓ · unattended: judge
 ```
+
+컴파일된 선언을 확인하려면 `pdks explain --ir`을 실행하거나 `.polydeukes/generated.yaml`을 보세요.
 
 어댑터를 연결하고 범위 안의 편집을 수행한 뒤 `.polydeukes/roi.log`에서 이 항목의 행을 확인하세요.
 [표면 연결하기](../how-to/connect-surfaces.ko.md)를 참고하세요.
@@ -297,16 +273,18 @@ pdks explain
 <a id="change-it"></a>
 ## 바꿔 쓰기
 
-소스 폴더와 확장자에 맞춰 `scope.include`를 바꾸세요. 「네 줄」을 바꾸려면 `before`와 `after`의
-`{4,}`를 같은 최소 줄 수로 바꾸고 `why`와 `message`도 맞추세요.
+소스 폴더와 확장자에 맞춰 `forbid.added.files`를 바꾸세요. 패턴이 한 줄씩이 아니라 여러 줄에 걸쳐
+일치하도록 `multiline: true`를 유지하세요. 「네 줄」을 바꾸려면 `forbid.added.pattern`의 `{4,}`를
+원하는 최소 줄 수로 바꾸고 `why`와 `message`도 맞추세요.
 
 `why`와 같은 들여쓰기에 `enforce: block`을 추가하세요. 바꾼 설정에서
 `pdks covenant check --enforce block < violating.json`은 종료 코드 2와 `blocked`를 기록합니다.
 플래그 없이 실행하면 종료 코드 0과 `advised`를 기록합니다. 원래 설정은 플래그를 붙여도 권고합니다.
 
-연속된 주석 대신 파일 하나에 추가한 `//` 줄을 스무 줄로 제한하려면 두 `allMatches` 단계를 각각
-`lines`, `re: '^(//.*)$'`를 쓰는 `keyByPattern` 순서로 바꾸세요. `added`의 `onlyIn` 뒤에
-`{ op: "drop", n: 20 }`을 추가하고 `count: true`와 `empty` 관계는 유지하세요. 설명과 메시지도
+연속된 주석 대신 파일 하나에 추가한 `//` 줄을 스무 줄로 제한하려면 선언을 직접 작성하는 `declare`
+블록으로 전환하세요(`pdks explain --ir` 출력에서 시작할 수 있습니다). 두 `allMatches` 단계를 각각
+`lines`, `re: '^(//.*)$'`를 쓰는 `keyByPattern` 순서로 바꾸고, `added`의 `onlyIn` 뒤에
+`{ op: "drop", n: 20 }`을 추가하며 `count: true`와 `empty` 관계는 유지하세요. 설명과 메시지도
 맞추세요. 스무 줄 추가는 지나가고 스물한 줄 추가는 권고합니다. 기존 줄은 세지 않지만 문구를 고친
 줄은 셉니다. `lines`가 앞뒤 공백을 제거하므로 들여쓴 줄도 셉니다. 같은 줄이 반복되어도 각각 한 줄로
 셉니다.

@@ -5,11 +5,11 @@
 [← Recipe catalog](./index.md)
 
 This recipe uses `src/billing/internal/` as its example. Replace the module path with your own in
-`scope.exclude` and both extraction patterns. This discipline advises when a file outside
+`forbid.added.exclude` and `forbid.added.pattern`. This discipline advises when a file outside
 `src/billing/`, under `src/`, gains a line with a quoted path containing the `billing/internal`
 components. It matches line text; it does not parse import statements.
 
-Session and change-set surfaces · advises by default · change the paths and patterns. Host support:
+Session and change-set surfaces · advises by default · change the paths and pattern. Host support:
 [file edits](../reference/host-support.md#file-edits).
 
 The block below is a complete `polydeukes.config.yaml`. Save it in the project root if you have no
@@ -20,28 +20,12 @@ entries. If the file exists without that key, append the whole block.
 disciplines:
   - id: "internal-modules-stay-internal"
     why: "imports from other modules should use the billing public entry point."
-    declare:
-      mechanism: "added-only"
-      scope:
-        source: "target.path"
-        include: ["^src/"]
-        exclude: ["^src/billing/"]
-      supply: { pre: "empty", post: "empty" }
-      extract:
-        before:
-          - { op: "source", of: "pre" }
-          - { op: "lines" }
-          - { op: "keyByPattern", re: '["'']((?:[^"'']*/)?billing/internal(?:/[^"'']*)?)["'']' }
-        after:
-          - { op: "source", of: "post" }
-          - { op: "lines" }
-          - { op: "keyByPattern", re: '["'']((?:[^"'']*/)?billing/internal(?:/[^"'']*)?)["'']' }
-        added:
-          - { op: "onlyIn", of: "after", notIn: "before", count: true }
-      relate:
-        - id: "nothing-added"
-          relation: { op: "empty", of: "added" }
-          message: "adds {key}: {value}"
+    forbid:
+      added:
+        files: "^src/"
+        exclude: "^src/billing/"
+        pattern: '["'']((?:[^"'']*/)?billing/internal(?:/[^"'']*)?)["'']'
+        message: "adds {key}: {value}"
 ```
 
 <a id="agent-prompt"></a>
@@ -68,28 +52,12 @@ Check changed patterns with separate inputs. Do not commit or push.
 disciplines:
   - id: "internal-modules-stay-internal"
     why: "imports from other modules should use the billing public entry point."
-    declare:
-      mechanism: "added-only"
-      scope:
-        source: "target.path"
-        include: ["^src/"]
-        exclude: ["^src/billing/"]
-      supply: { pre: "empty", post: "empty" }
-      extract:
-        before:
-          - { op: "source", of: "pre" }
-          - { op: "lines" }
-          - { op: "keyByPattern", re: '["'']((?:[^"'']*/)?billing/internal(?:/[^"'']*)?)["'']' }
-        after:
-          - { op: "source", of: "post" }
-          - { op: "lines" }
-          - { op: "keyByPattern", re: '["'']((?:[^"'']*/)?billing/internal(?:/[^"'']*)?)["'']' }
-        added:
-          - { op: "onlyIn", of: "after", notIn: "before", count: true }
-      relate:
-        - id: "nothing-added"
-          relation: { op: "empty", of: "added" }
-          message: "adds {key}: {value}"
+    forbid:
+      added:
+        files: "^src/"
+        exclude: "^src/billing/"
+        pattern: '["'']((?:[^"'']*/)?billing/internal(?:/[^"'']*)?)["'']'
+        message: "adds {key}: {value}"
 ```
 ````
 
@@ -296,6 +264,8 @@ Exit code: 0. Its session entry line is:
   declare  internal-modules-stay-internal added-only · change · empty nothing-added · scope target.path · include 1 · exclude 1 · sources 0 · valve — · why ✓ · unattended: judge
 ```
 
+Run `pdks explain --ir` (or inspect `.polydeukes/generated.yaml`) to view the compiled declaration.
+
 There is no `enforce: block` on this line. After connecting an adapter, perform a matching edit or
 command and confirm this entry's row in `.polydeukes/roi.log`. See
 [Connect the
@@ -304,11 +274,11 @@ surfaces](../how-to/connect-surfaces.md).
 <a id="change-it"></a>
 ## Change it
 
-Replace `^src/` with your source prefix. Replace `^src/billing/` in `scope.exclude` with the
-module's own folder and replace `billing/internal` in both `before` and `after`. Keep those two
-patterns identical, including their capture group and `count: true`. The exclusion applies to files
-being edited; the extraction patterns match paths mentioned in their contents. Use the module's
-public entry point, such as `src/billing`, in callers.
+Replace `^src/` in `forbid.added.files` with your source prefix. Replace `^src/billing/` in
+`forbid.added.exclude` with the module's own folder and replace `billing/internal` in
+`forbid.added.pattern`, keeping the capture group so `{key}` in `forbid.added.message` captures the
+matched path. `exclude` applies to files being edited; `pattern` matches paths mentioned in their
+contents. Use the module's public entry point, such as `src/billing`, in callers.
 
 Add `enforce: block` to the entry at the same indentation as `why` to block in a session. A manual
 run also needs `--enforce block`: the violating input then exits 2 and records `blocked`. Without

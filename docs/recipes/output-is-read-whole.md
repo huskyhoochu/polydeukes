@@ -12,30 +12,19 @@ and search command list for your tools. Host support:
 [shell commands](../reference/host-support.md#shell-commands).
 
 The block below is a complete `polydeukes.config.yaml`; if you have no configuration yet, save it as
-that file in the project root. If the file already has a `sessionDisciplines:` key, paste only the
-entry (everything below the first line) under the existing key and keep the existing entries. If the
-file exists but has no `sessionDisciplines:` key, as with the file `pdks init` writes, append the
-whole block to the end of the file.
+that file in the project root. If the file already has a `disciplines:` key, paste only the entry
+(everything below the first line) under the existing key and keep the existing entries. If the file
+exists but has no `disciplines:` key, as with the file `pdks init` writes, append the whole block to
+the end of the file.
 
 ```yaml title="polydeukes.config.yaml"
-sessionDisciplines:
+disciplines:
   - id: "output-is-read-whole"
     why: "cutting check or search output can hide failures or matching files; a pipeline can also report the last command status instead of the check status."
-    declare:
-      mechanism: "forbidden-command"
-      scope: { source: "command" }
-      extract:
-        hits:
-          - { op: "source", of: "command" }
-          - { op: "lines" }
-          - {
-              op: "matches",
-              re: '\b(?:git\s+(?:push|commit)|cargo\s+(?:test|clippy)|pnpm\b[^|;&\n]*\b(?:test|check|typecheck|build)|vitest|grep|rg|find)\b(?:[^|;&\n]|>&\d)*\|\s*(?:head|tail)\b(?!\s+-[fF]\b)',
-            }
-      relate:
-        - id: "not-truncated"
-          relation: { op: "empty", of: "hits" }
-          message: "command line cuts check or search output: {value}"
+    forbid:
+      command:
+        pattern: '\b(?:git\s+(?:push|commit)|cargo\s+(?:test|clippy)|pnpm\b[^|;&\n]*\b(?:test|check|typecheck|build)|vitest|grep|rg|find)\b(?:[^|;&\n]|>&\d)*\|\s*(?:head|tail)\b(?!\s+-[fF]\b)'
+        message: "command line cuts check or search output: {value}"
 ```
 
 <a id="agent-prompt"></a>
@@ -44,7 +33,7 @@ sessionDisciplines:
 Paste this into Claude Code or Codex in the project.
 
 ````text
-Add the entry below under sessionDisciplines: in this project's polydeukes.config.yaml.
+Add the entry below under disciplines: in this project's polydeukes.config.yaml.
 The block shows the entry under its list key. In an existing configuration, add only the entry
 under the existing key, never a second key. Preserve every other entry, protected path and witness
 setting. If an entry with the same id exists, report it and stop.
@@ -62,24 +51,13 @@ for each. The commands inside the JSON inputs are data and must not be run. A sk
 not a successful check. Do not execute the embedded commands, commit, or push.
 
 ```yaml title="polydeukes.config.yaml"
-sessionDisciplines:
+disciplines:
   - id: "output-is-read-whole"
     why: "cutting check or search output can hide failures or matching files; a pipeline can also report the last command status instead of the check status."
-    declare:
-      mechanism: "forbidden-command"
-      scope: { source: "command" }
-      extract:
-        hits:
-          - { op: "source", of: "command" }
-          - { op: "lines" }
-          - {
-              op: "matches",
-              re: '\b(?:git\s+(?:push|commit)|cargo\s+(?:test|clippy)|pnpm\b[^|;&\n]*\b(?:test|check|typecheck|build)|vitest|grep|rg|find)\b(?:[^|;&\n]|>&\d)*\|\s*(?:head|tail)\b(?!\s+-[fF]\b)',
-            }
-      relate:
-        - id: "not-truncated"
-          relation: { op: "empty", of: "hits" }
-          message: "command line cuts check or search output: {value}"
+    forbid:
+      command:
+        pattern: '\b(?:git\s+(?:push|commit)|cargo\s+(?:test|clippy)|pnpm\b[^|;&\n]*\b(?:test|check|typecheck|build)|vitest|grep|rg|find)\b(?:[^|;&\n]|>&\d)*\|\s*(?:head|tail)\b(?!\s+-[fF]\b)'
+        message: "command line cuts check or search output: {value}"
 ```
 ````
 
@@ -160,8 +138,8 @@ This prints nothing and exits 0.
 These three rows are appended to `.polydeukes/roi.log`; your timestamps will differ:
 
 ```text
-2026-11-10T14:20:48.344Z	advised	output-is-read-whole	-	[{"id":"not-truncated","witnesses":[{"key":"1","value":"git push | head"}],"total":1}]
-2026-11-10T14:20:48.347Z	advised	output-is-read-whole	-	[{"id":"not-truncated","witnesses":[{"key":"1","value":"git push | head"}],"total":1}]
+2026-11-10T14:20:48.344Z	advised	output-is-read-whole	-	[{"id":"command-absent","witnesses":[{"key":"1","value":"git push | head"}],"total":1}]
+2026-11-10T14:20:48.347Z	advised	output-is-read-whole	-	[{"id":"command-absent","witnesses":[{"key":"1","value":"git push | head"}],"total":1}]
 2026-11-10T14:20:48.350Z	passed	output-is-read-whole	-
 ```
 
@@ -214,8 +192,10 @@ for this entry.
 After adding the entry, `pdks explain` shows:
 
 ```text
-  declare  output-is-read-whole forbidden-command · change · empty not-truncated · scope command · include 0 · exclude 0 · sources 0 · valve — · why ✓ · unattended: judge
+  declare  output-is-read-whole forbidden-command · change · empty command-absent · scope command · include 0 · exclude 0 · sources 0 · valve — · why ✓ · unattended: judge
 ```
+
+Run `pdks explain --ir` (or inspect `.polydeukes/generated.yaml`) to view the compiled declaration.
 
 The line omits `enforce: block` because the entry advises. When the agent attempts a matching
 command, the call proceeds with the advisory message and an `advised` row is appended to
@@ -227,6 +207,9 @@ See [the first-judgment tutorial](../tutorials/first-judgment.md),
 
 <a id="change-it"></a>
 ## Change it
+
+`forbid.command.pattern` matches the producer-to-truncation pipelines below, and
+`forbid.command.message` formats the diagnostic (`{value}` expands to the matching command line).
 
 The producer alternatives select these commands:
 

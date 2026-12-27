@@ -13,27 +13,19 @@
 [행위자](../reference/host-support.ko.md#actor).
 
 아래 블록은 완전한 `polydeukes.config.yaml`입니다. 아직 설정 파일이 없다면 프로젝트 루트에 이
-이름으로 저장하세요. 파일에 이미 `sessionDisciplines:` 키가 있다면 첫 줄 아래의 항목만 기존 키 밑에
-붙여 넣고, 기존 항목은 유지하세요. `pdks init`이 만든 파일처럼 파일은 있지만 `sessionDisciplines:`
-키가 없다면 파일 끝에 블록 전체를 추가하세요.
+이름으로 저장하세요. 파일에 이미 `disciplines:` 키가 있다면 첫 줄 아래의 항목만 기존 키 밑에 붙여
+넣고, 기존 항목은 유지하세요. `pdks init`이 만든 파일처럼 파일은 있지만 `disciplines:` 키가 없다면
+파일 끝에 블록 전체를 추가하세요.
 
 ```yaml title="polydeukes.config.yaml"
-sessionDisciplines:
+disciplines:
   - id: "tests-are-the-writers"
     why: "the implementer should satisfy the existing tests without changing those tests."
-    declare:
-      mechanism: "producer-owned"
-      scope: { source: "target.path", include: ["^tests/"] }
-      supply: { actor: "pass" }
-      extract:
-        implementer:
-          - { op: "source", of: "actor" }
-          - { op: "select", path: "agentType" }
-          - { op: "matches", re: "^implementer$" }
-      relate:
-        - id: "not-the-implementer"
-          relation: { op: "empty", of: "implementer" }
-          message: "the implementer subagent wrote a test file"
+    forbid:
+      actor:
+        files: "^tests/"
+        actor: "^implementer$"
+        message: "the implementer subagent wrote a test file"
 ```
 
 <a id="agent-prompt"></a>
@@ -42,7 +34,7 @@ sessionDisciplines:
 프로젝트에서 사용하는 Claude Code나 Codex에 다음 프롬프트를 붙여 넣으세요.
 
 ````text
-아래 항목을 이 프로젝트의 polydeukes.config.yaml에 있는 sessionDisciplines: 밑에 추가하세요.
+아래 항목을 이 프로젝트의 polydeukes.config.yaml에 있는 disciplines: 밑에 추가하세요.
 블록에는 목록 키와 그 아래 항목이 함께 있습니다. 기존 설정에서는 기존 키 밑에 항목만 추가하고,
 같은 키를 두 번 만들지 마세요. 다른 모든 항목, 보호 경로, 증인 설정을 유지하세요.
 같은 id의 항목이 이미 있으면 그 사실을 알리고 멈추세요.
@@ -62,22 +54,14 @@ valid.json을 저장하세요. "직접 확인하기"의 세 검사를 실행하�
 JSON 안의 명령을 실행하거나 실제 테스트 파일을 수정하거나 커밋하거나 푸시하지 마세요.
 
 ```yaml title="polydeukes.config.yaml"
-sessionDisciplines:
+disciplines:
   - id: "tests-are-the-writers"
     why: "the implementer should satisfy the existing tests without changing those tests."
-    declare:
-      mechanism: "producer-owned"
-      scope: { source: "target.path", include: ["^tests/"] }
-      supply: { actor: "pass" }
-      extract:
-        implementer:
-          - { op: "source", of: "actor" }
-          - { op: "select", path: "agentType" }
-          - { op: "matches", re: "^implementer$" }
-      relate:
-        - id: "not-the-implementer"
-          relation: { op: "empty", of: "implementer" }
-          message: "the implementer subagent wrote a test file"
+    forbid:
+      actor:
+        files: "^tests/"
+        actor: "^implementer$"
+        message: "the implementer subagent wrote a test file"
 ```
 ````
 
@@ -196,8 +180,8 @@ pdks covenant check --enforce block < valid.json
 `.polydeukes/roi.log`에는 다음 세 행이 추가되며 타임스탬프는 실행 시점에 따라 달라집니다.
 
 ```text
-2026-11-10T17:20:12.534Z	advised	tests-are-the-writers	tests/example.ts	[{"id":"not-the-implementer","witnesses":[{"key":"0","value":"implementer"}],"total":1}]
-2026-11-10T17:20:12.538Z	advised	tests-are-the-writers	tests/example.ts	[{"id":"not-the-implementer","witnesses":[{"key":"0","value":"implementer"}],"total":1}]
+2026-11-10T17:20:12.534Z	advised	tests-are-the-writers	tests/example.ts	[{"id":"actor-allowed","witnesses":[{"key":"0","value":"implementer"}],"total":1}]
+2026-11-10T17:20:12.538Z	advised	tests-are-the-writers	tests/example.ts	[{"id":"actor-allowed","witnesses":[{"key":"0","value":"implementer"}],"total":1}]
 2026-11-10T17:20:12.540Z	passed	tests-are-the-writers	tests/example.ts
 ```
 
@@ -310,8 +294,10 @@ pdks explain
 이 항목의 출력 행은 다음과 같습니다.
 
 ```text
-  declare  tests-are-the-writers producer-owned · actor · empty not-the-implementer · scope target.path · include 1 · exclude 0 · sources 0 · valve — · why ✓ · unattended: judge
+  declare  tests-are-the-writers producer-owned · actor · empty actor-allowed · scope target.path · include 1 · exclude 0 · sources 0 · valve — · why ✓ · unattended: judge
 ```
+
+컴파일된 선언을 확인하려면 `pdks explain --ir`을 실행하거나 `.polydeukes/generated.yaml`을 보세요.
 
 권고 항목이므로 `enforce: block` 이 표시되지 않습니다. 호스트의 서브에이전트 정의에서 구현 담당
 서브에이전트 이름을 가져와 이름 패턴에 쓰세요. 세션을 연결한 뒤 그 서브에이전트가 테스트 경로 아래의
@@ -328,9 +314,9 @@ pdks explain
 
 두 패턴을 프로젝트에 맞게 바꾸세요.
 
-- `scope.include`의 `^tests/`는 루트의 `tests/`로 시작하는 경로를 고릅니다. 중첩 경로도 포함합니다.
-  테스트 위치가 다르면 이 패턴을 바꾸세요.
-- `extract.implementer`의 `^implementer$`는 `agentType` 전체를 대소문자를 구분하여 맞춥니다. `^`와
+- `forbid.actor.files`(`^tests/`)는 루트의 `tests/`로 시작하는 경로를 고릅니다. 중첩 경로도
+  포함합니다. 테스트 위치가 다르면 이 패턴(또는 패턴 목록)을 바꾸세요.
+- `forbid.actor.actor`(`^implementer$`)는 `agentType` 전체를 대소문자를 구분하여 맞춥니다. `^`와
   `$`를 유지하고 호스트가 제공하는 구현 담당 서브에이전트 이름으로 바꾸세요. 모델 이름이나
   프롬프트에 적은 역할을 쓰지 마세요. 설명인 `why`와 `message`도 새 이름에 맞게 고치세요.
 

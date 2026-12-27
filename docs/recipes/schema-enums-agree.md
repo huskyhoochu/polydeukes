@@ -8,7 +8,7 @@ This applies when your project has two valid JSON schemas whose selected enum ar
 the same values. This discipline compares those values when either file changes.
 
 Session and change-set surfaces · advises by default; inputs it cannot judge are blocked · change
-both file paths, the scope pattern, and both selectors. Host support:
+both file paths and both selectors. Host support:
 [file edits](../reference/host-support.md#file-edits).
 
 The block below is a complete `polydeukes.config.yaml`. Save it at the project root if no
@@ -19,25 +19,10 @@ preserve the existing entries. If the file exists without that key, append the w
 disciplines:
   - id: "schema-enums-agree"
     why: "two schemas describing the same property must accept the same enum values."
-    declare:
-      mechanism: "pairing"
-      scope: { source: "target.path", include: ['^schemas/(request|response)\.json$'] }
-      sources:
-        left: { file: "schemas/request.json" }
-        right: { file: "schemas/response.json" }
-      extract:
-        leftValues:
-          - { op: "source", of: "left" }
-          - { op: "json" }
-          - { op: "select", path: "properties.status.enum" }
-        rightValues:
-          - { op: "source", of: "right" }
-          - { op: "json" }
-          - { op: "select", path: "properties.status.enum" }
-      relate:
-        - id: "same-names"
-          relation: { op: "equal", of: ["leftValues", "rightValues"] }
-          message: "schema enum differs: {value}"
+    matchJson:
+      left: { file: "schemas/request.json", path: "properties.status.enum" }
+      right: { file: "schemas/response.json", path: "properties.status.enum" }
+      message: "schema enum differs: {value}"
 ```
 
 <a id="agent-prompt"></a>
@@ -62,25 +47,10 @@ the check does not apply it. A skipped verdict is not a successful check. Do not
 disciplines:
   - id: "schema-enums-agree"
     why: "two schemas describing the same property must accept the same enum values."
-    declare:
-      mechanism: "pairing"
-      scope: { source: "target.path", include: ['^schemas/(request|response)\.json$'] }
-      sources:
-        left: { file: "schemas/request.json" }
-        right: { file: "schemas/response.json" }
-      extract:
-        leftValues:
-          - { op: "source", of: "left" }
-          - { op: "json" }
-          - { op: "select", path: "properties.status.enum" }
-        rightValues:
-          - { op: "source", of: "right" }
-          - { op: "json" }
-          - { op: "select", path: "properties.status.enum" }
-      relate:
-        - id: "same-names"
-          relation: { op: "equal", of: ["leftValues", "rightValues"] }
-          message: "schema enum differs: {value}"
+    matchJson:
+      left: { file: "schemas/request.json", path: "properties.status.enum" }
+      right: { file: "schemas/response.json", path: "properties.status.enum" }
+      message: "schema enum differs: {value}"
 ```
 ````
 
@@ -190,8 +160,8 @@ This prints nothing and exits 0. The three rows appended to `.polydeukes/roi.log
 timestamps will differ.
 
 ```text
-2026-11-10T15:38:55.855Z	advised	schema-enums-agree	schemas/request.json	[{"id":"same-names","witnesses":[{"key":"1","value":"closed","side":"left"}],"total":1}]
-2026-11-10T15:38:55.859Z	advised	schema-enums-agree	schemas/request.json	[{"id":"same-names","witnesses":[{"key":"1","value":"closed","side":"left"}],"total":1}]
+2026-11-10T15:38:55.855Z	advised	schema-enums-agree	schemas/request.json	[{"id":"values-agree","witnesses":[{"key":"1","value":"closed","side":"left"}],"total":1}]
+2026-11-10T15:38:55.859Z	advised	schema-enums-agree	schemas/request.json	[{"id":"values-agree","witnesses":[{"key":"1","value":"closed","side":"left"}],"total":1}]
 2026-11-10T15:38:55.862Z	passed	schema-enums-agree	schemas/request.json
 ```
 
@@ -271,7 +241,7 @@ covenant advisory: 1 verdict(s) recorded as advised, not blocked
 Exit code: 0. The appended row is:
 
 ```text
-2026-11-10T15:38:55.881Z	advised	schema-enums-agree	schemas/request.json	[{"id":"same-names","witnesses":[{"key":"0","value":"closed","side":"left"},{"key":"0","value":"open","side":"right"}],"total":2}]
+2026-11-10T15:38:55.881Z	advised	schema-enums-agree	schemas/request.json	[{"id":"values-agree","witnesses":[{"key":"0","value":"closed","side":"left"},{"key":"0","value":"open","side":"right"}],"total":2}]
 ```
 
 A supplied diff replacing request `["open"]` with `["closed"]` also passes if both files on disk
@@ -320,8 +290,10 @@ covenant advisory: 1 verdict(s) recorded as advised, not blocked
 Run `pdks explain` (exit 0). The entry line is:
 
 ```text
-  declare  schema-enums-agree pairing · world · equal same-names · scope target.path · include 1 · exclude 0 · sources 2 · valve — · why ✓ · unattended: judge
+  declare  schema-enums-agree pairing · world · equal values-agree · scope target.path · include 2 · exclude 0 · sources 2 · valve — · why ✓ · unattended: judge
 ```
+
+Run `pdks explain --ir` (or inspect `.polydeukes/generated.yaml`) to view the compiled declaration.
 
 The line omits `enforce: block` because the entry advises. For the diff producer and pipeline
 failure handling, see [Git checks](../how-to/git-hooks.md#without-a-hook).
@@ -329,16 +301,14 @@ failure handling, see [Git checks](../how-to/git-hooks.md#without-a-hook).
 <a id="change-it"></a>
 ## Change it
 
-Change `sources.left.file` (`schemas/request.json`) and `sources.right.file`
-(`schemas/response.json`) to your two files. Update `scope.include` as well:
-`^schemas/(request|response)\.json$` must name exactly those same two paths, including any changed
-folder, basenames and escaped dots. Changing only `sources` leaves edits to the new files outside
-scope.
+Change `matchJson.left.file` (`schemas/request.json`) and `matchJson.right.file`
+(`schemas/response.json`) to your two files. Without an explicit `files:` field, `matchJson`
+automatically judges edits to either named file.
 
-Change both `select.path` values: the one under `leftValues` and the one under `rightValues`. These
-are dot paths such as `properties.status.enum`, not JSON Pointer paths such as
-`/properties/status/enum`. The two schemas can use different layouts, so choose each selector
-separately and confirm it reaches an enum array.
+Change `matchJson.left.path` and `matchJson.right.path` to your two selectors. These are dot paths
+such as `properties.status.enum`, not JSON Pointer paths such as `/properties/status/enum`. The two
+schemas can use different layouts, so choose each selector separately and confirm it reaches an enum
+array.
 
 Add `enforce: block` to the entry at the indentation of `why` to make a session block a judged edit.
 A manual run also needs `--enforce block`; without it, the run still advises. Delete the entry to

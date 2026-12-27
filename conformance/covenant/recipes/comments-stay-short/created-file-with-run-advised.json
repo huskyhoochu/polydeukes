@@ -2,7 +2,7 @@
   "description": "A new file containing a four-line run advises.",
   "args": [],
   "tree": {
-    "polydeukes.config.yaml": "disciplines:\n  - id: \"comments-stay-short\"\n    why: \"A comment is one line placed between code, never a paragraph. A run of four or more // lines is narration, a restated diff or a design note that belongs in the pull request or a design document. TSDoc blocks on exported symbols are not // lines.\"\n    declare:\n      mechanism: \"added-only\"\n      scope:\n        source: \"target.path\"\n        include: ['^src/.+\\.(ts|tsx|js|mjs)$']\n      supply: { pre: \"empty\", post: \"empty\" }\n      extract:\n        before:\n          - { op: \"source\", of: \"pre\" }\n          - { op: \"allMatches\", re: '(?:\\n[ \\t]*//[^\\n]*){4,}' }\n        after:\n          - { op: \"source\", of: \"post\" }\n          - { op: \"allMatches\", re: '(?:\\n[ \\t]*//[^\\n]*){4,}' }\n        added:\n          - { op: \"onlyIn\", of: \"after\", notIn: \"before\", count: true }\n      relate:\n        - id: \"no-comment-paragraph\"\n          relation: { op: \"empty\", of: \"added\" }\n          message: \"adds a run of four or more comment lines: {value}\"\n",
+    "polydeukes.config.yaml": "disciplines:\n  - id: \"comments-stay-short\"\n    why: \"A comment is one line placed between code, never a paragraph. A run of four or more // lines is narration, a restated diff or a design note that belongs in the pull request or a design document. TSDoc blocks on exported symbols are not // lines.\"\n    forbid:\n      added:\n        files: '^src/.+\\.(ts|tsx|js|mjs)$'\n        multiline: true\n        pattern: '(?:\\n[ \\t]*//[^\\n]*){4,}'\n        message: \"adds a run of four or more comment lines: {value}\"\n",
     ".polydeukes/baseline.json": "{\"entries\":{}}\n"
   },
   "stdin": {
@@ -43,7 +43,7 @@
         "advised",
         "comments-stay-short",
         "src/service.ts",
-        "[{\"id\":\"no-comment-paragraph\",\"witnesses\":[{\"key\":\"\\n// note 1\\n// note 2\\n// note 3\\n// note 4\",\"value\":\"\\n// note 1\\n// note 2\\n// note 3\\n// note 4\"}],\"total\":1}]"
+        "[{\"id\":\"nothing-added\",\"witnesses\":[{\"key\":\"\\n// note 1\\n// note 2\\n// note 3\\n// note 4\",\"value\":\"\\n// note 1\\n// note 2\\n// note 3\\n// note 4\"}],\"total\":1}]"
       ]
     ]
   }

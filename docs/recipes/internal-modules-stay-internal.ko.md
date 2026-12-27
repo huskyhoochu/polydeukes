@@ -4,10 +4,10 @@
 
 [← 레시피 카탈로그](./index.ko.md)
 
-이 레시피는 `src/billing/internal/`을 예로 듭니다. `scope.exclude`와 추출 패턴 두 곳의 모듈 경로를
-자기 프로젝트에 맞게 바꾸세요. 이 규율(discipline)은 `src/billing/` 밖의 `src/` 파일에 따옴표 안
-경로가 `billing/internal` 구성 요소를 포함하는 줄이 더해지면 권고합니다. 줄의 글자를 맞추며 import
-문을 해석하지 않습니다.
+이 레시피는 `src/billing/internal/`을 예로 듭니다. `forbid.added.exclude`와 `forbid.added.pattern`의
+모듈 경로를 자기 프로젝트에 맞게 바꾸세요. 이 규율(discipline)은 `src/billing/` 밖의 `src/` 파일에
+따옴표 안 경로가 `billing/internal` 구성 요소를 포함하는 줄이 더해지면 권고합니다. 줄의 글자를
+맞추며 import 문을 해석하지 않습니다.
 
 세션 표면과 변경 집합 표면 · 기본 강제 수준은 권고 · 경로와 패턴을 바꾸세요. 호스트 지원:
 [파일
@@ -21,28 +21,12 @@
 disciplines:
   - id: "internal-modules-stay-internal"
     why: "imports from other modules should use the billing public entry point."
-    declare:
-      mechanism: "added-only"
-      scope:
-        source: "target.path"
-        include: ["^src/"]
-        exclude: ["^src/billing/"]
-      supply: { pre: "empty", post: "empty" }
-      extract:
-        before:
-          - { op: "source", of: "pre" }
-          - { op: "lines" }
-          - { op: "keyByPattern", re: '["'']((?:[^"'']*/)?billing/internal(?:/[^"'']*)?)["'']' }
-        after:
-          - { op: "source", of: "post" }
-          - { op: "lines" }
-          - { op: "keyByPattern", re: '["'']((?:[^"'']*/)?billing/internal(?:/[^"'']*)?)["'']' }
-        added:
-          - { op: "onlyIn", of: "after", notIn: "before", count: true }
-      relate:
-        - id: "nothing-added"
-          relation: { op: "empty", of: "added" }
-          message: "adds {key}: {value}"
+    forbid:
+      added:
+        files: "^src/"
+        exclude: "^src/billing/"
+        pattern: '["'']((?:[^"'']*/)?billing/internal(?:/[^"'']*)?)["'']'
+        message: "adds {key}: {value}"
 ```
 
 <a id="agent-prompt"></a>
@@ -68,28 +52,12 @@ valid.json을 --enforce block으로 검사하세요. 각각의 판정 결과 단
 disciplines:
   - id: "internal-modules-stay-internal"
     why: "imports from other modules should use the billing public entry point."
-    declare:
-      mechanism: "added-only"
-      scope:
-        source: "target.path"
-        include: ["^src/"]
-        exclude: ["^src/billing/"]
-      supply: { pre: "empty", post: "empty" }
-      extract:
-        before:
-          - { op: "source", of: "pre" }
-          - { op: "lines" }
-          - { op: "keyByPattern", re: '["'']((?:[^"'']*/)?billing/internal(?:/[^"'']*)?)["'']' }
-        after:
-          - { op: "source", of: "post" }
-          - { op: "lines" }
-          - { op: "keyByPattern", re: '["'']((?:[^"'']*/)?billing/internal(?:/[^"'']*)?)["'']' }
-        added:
-          - { op: "onlyIn", of: "after", notIn: "before", count: true }
-      relate:
-        - id: "nothing-added"
-          relation: { op: "empty", of: "added" }
-          message: "adds {key}: {value}"
+    forbid:
+      added:
+        files: "^src/"
+        exclude: "^src/billing/"
+        pattern: '["'']((?:[^"'']*/)?billing/internal(?:/[^"'']*)?)["'']'
+        message: "adds {key}: {value}"
 ```
 ````
 
@@ -296,6 +264,8 @@ pdks explain
   declare  internal-modules-stay-internal added-only · change · empty nothing-added · scope target.path · include 1 · exclude 1 · sources 0 · valve — · why ✓ · unattended: judge
 ```
 
+컴파일된 선언을 확인하려면 `pdks explain --ir`을 실행하거나 `.polydeukes/generated.yaml`을 보세요.
+
 이 행에는 `enforce: block`이 표시되지 않습니다. 어댑터를 연결한 뒤 범위 안의 편집이나 명령을
 실행하고 `.polydeukes/roi.log`에서 이 항목의 행을 확인하세요.
 [표면 연결 안내](../how-to/connect-surfaces.ko.md)를 참고하세요.
@@ -303,10 +273,11 @@ pdks explain
 <a id="change-it"></a>
 ## 수정하기
 
-`^src/`를 소스 경로 접두로 바꾸세요. `scope.exclude`의 `^src/billing/`을 모듈 자체의 폴더로 바꾸고
-`before`와 `after` 두 곳의 `billing/internal`을 바꾸세요. 두 패턴을 캡처 그룹까지 서로 같게 두고
-`count: true`를 유지하세요. 제외 경로는 편집 대상 파일에, 추출 패턴은 파일 내용에서 언급한 경로에
-적용됩니다. 호출하는 쪽에서는 `src/billing` 같은 공개 진입점을 쓰세요.
+`forbid.added.files`의 `^src/`를 소스 경로 접두로 바꾸세요. `forbid.added.exclude`의
+`^src/billing/`을 모듈 자체의 폴더로 바꾸고 `forbid.added.pattern`의 `billing/internal`을 바꾸세요.
+캡처 그룹을 유지하면 `forbid.added.message`의 `{key}`가 일치한 경로를 받습니다. `exclude`는 편집
+대상 파일에, `pattern`은 파일 내용에서 언급한 경로에 적용됩니다. 호출하는 쪽에서는 `src/billing`
+같은 공개 진입점을 쓰세요.
 
 세션에서 차단하려면 `why`와 같은 들여쓰기로 항목에 `enforce: block`을 추가하세요. 직접 실행할 때는
 `--enforce block`도 필요합니다. 위반 입력은 종료 코드 2로 끝나고 `blocked`를 기록합니다. 이 플래그

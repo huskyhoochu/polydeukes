@@ -10,7 +10,7 @@ beginning with `../../` in `packages/<name>/src/`.
 this recipe checks paths below a package entry point. Mentions on comment lines pass.
 
 Session and change-set surfaces · blocks in connected sessions · reads added matching text · change
-the source scope and both import patterns. Evidence:
+the source scope and import pattern. Evidence:
 [file edits](../reference/host-support.md#file-edits).
 
 The block is a complete `polydeukes.config.yaml`. Save it in the project root if you have no
@@ -22,35 +22,12 @@ disciplines:
   - id: "packages-meet-at-the-entry-point"
     why: "A package reaches another package only through its entry point, so each package can move its own files without breaking the others. The pattern reads an import, export or dynamic import whose specifier goes past another package's entry point (@acme/<package>/<anything>) or climbs out of the package with ../../."
     enforce: block
-    declare:
-      mechanism: "added-only"
-      scope:
-        source: "target.path"
-        include: ['^packages/[^/]+/src/.+\.tsx?$']
-      supply: { pre: "empty", post: "empty" }
-      extract:
-        before:
-          - { op: "source", of: "pre" }
-          - { op: "lines" }
-          - { op: "matches", re: '^(?!\s*(?://|/\*|\*))' }
-          - {
-              op: "allMatches",
-              re: '((?:\bfrom|\bimport|\bimport\s*\()\s*[''"](?:@acme/[^/''"]+/[^''"]+|\.\./\.\./[^''"]*)[''"])',
-            }
-        after:
-          - { op: "source", of: "post" }
-          - { op: "lines" }
-          - { op: "matches", re: '^(?!\s*(?://|/\*|\*))' }
-          - {
-              op: "allMatches",
-              re: '((?:\bfrom|\bimport|\bimport\s*\()\s*[''"](?:@acme/[^/''"]+/[^''"]+|\.\./\.\./[^''"]*)[''"])',
-            }
-        added:
-          - { op: "onlyIn", of: "after", notIn: "before", count: true }
-      relate:
-        - id: "no-deep-import"
-          relation: { op: "empty", of: "added" }
-          message: "imports past a package entry point: {key}"
+    forbid:
+      added:
+        files: '^packages/[^/]+/src/.+\.tsx?$'
+        ignoreComments: true
+        pattern: '((?:\bfrom|\bimport|\bimport\s*\()\s*[''"](?:@acme/[^/''"]+/[^''"]+|\.\./\.\./[^''"]*)[''"])'
+        message: "imports past a package entry point: {key}"
 ```
 
 <a id="agent-prompt"></a>
@@ -78,35 +55,12 @@ disciplines:
   - id: "packages-meet-at-the-entry-point"
     why: "A package reaches another package only through its entry point, so each package can move its own files without breaking the others. The pattern reads an import, export or dynamic import whose specifier goes past another package's entry point (@acme/<package>/<anything>) or climbs out of the package with ../../."
     enforce: block
-    declare:
-      mechanism: "added-only"
-      scope:
-        source: "target.path"
-        include: ['^packages/[^/]+/src/.+\.tsx?$']
-      supply: { pre: "empty", post: "empty" }
-      extract:
-        before:
-          - { op: "source", of: "pre" }
-          - { op: "lines" }
-          - { op: "matches", re: '^(?!\s*(?://|/\*|\*))' }
-          - {
-              op: "allMatches",
-              re: '((?:\bfrom|\bimport|\bimport\s*\()\s*[''"](?:@acme/[^/''"]+/[^''"]+|\.\./\.\./[^''"]*)[''"])',
-            }
-        after:
-          - { op: "source", of: "post" }
-          - { op: "lines" }
-          - { op: "matches", re: '^(?!\s*(?://|/\*|\*))' }
-          - {
-              op: "allMatches",
-              re: '((?:\bfrom|\bimport|\bimport\s*\()\s*[''"](?:@acme/[^/''"]+/[^''"]+|\.\./\.\./[^''"]*)[''"])',
-            }
-        added:
-          - { op: "onlyIn", of: "after", notIn: "before", count: true }
-      relate:
-        - id: "no-deep-import"
-          relation: { op: "empty", of: "added" }
-          message: "imports past a package entry point: {key}"
+    forbid:
+      added:
+        files: '^packages/[^/]+/src/.+\.tsx?$'
+        ignoreComments: true
+        pattern: '((?:\bfrom|\bimport|\bimport\s*\()\s*[''"](?:@acme/[^/''"]+/[^''"]+|\.\./\.\./[^''"]*)[''"])'
+        message: "imports past a package entry point: {key}"
 ```
 ````
 
@@ -209,8 +163,8 @@ These rows are appended to `.polydeukes/roi.log`. Timestamps and the temporary d
 by run.
 
 ```text
-2026-11-12T15:15:47.779Z	advised	packages-meet-at-the-entry-point	packages/web/src/page.ts	[{"id":"no-deep-import","witnesses":[{"key":"from \"@acme/billing/src/price\"","value":"from \"@acme/billing/src/price\""}],"total":1}]
-2026-11-12T15:15:47.782Z	blocked	packages-meet-at-the-entry-point	packages/web/src/page.ts	[{"id":"no-deep-import","witnesses":[{"key":"from \"@acme/billing/src/price\"","value":"from \"@acme/billing/src/price\""}],"total":1}]
+2026-11-12T15:15:47.779Z	advised	packages-meet-at-the-entry-point	packages/web/src/page.ts	[{"id":"nothing-added","witnesses":[{"key":"from \"@acme/billing/src/price\"","value":"from \"@acme/billing/src/price\""}],"total":1}]
+2026-11-12T15:15:47.782Z	blocked	packages-meet-at-the-entry-point	packages/web/src/page.ts	[{"id":"nothing-added","witnesses":[{"key":"from \"@acme/billing/src/price\"","value":"from \"@acme/billing/src/price\""}],"total":1}]
 2026-11-12T15:15:47.785Z	passed	packages-meet-at-the-entry-point	packages/web/src/page.ts
 ```
 
@@ -284,7 +238,7 @@ covenant advisory: 1 verdict(s) recorded as advised, not blocked
 Exit code: 0. Appended row:
 
 ```text
-2026-11-12T15:15:47.789Z	advised	packages-meet-at-the-entry-point	packages/web/src/page.ts	[{"id":"no-deep-import","witnesses":[{"key":"from \"@acme/billing/src/price\"","value":"from \"@acme/billing/src/price\""}],"total":1}]
+2026-11-12T15:15:47.789Z	advised	packages-meet-at-the-entry-point	packages/web/src/page.ts	[{"id":"nothing-added","witnesses":[{"key":"from \"@acme/billing/src/price\"","value":"from \"@acme/billing/src/price\""}],"total":1}]
 ```
 
 The same diff with `--diff --enforce block` exits 2 and records `blocked`.
@@ -298,8 +252,10 @@ pdks explain
 Exit code: 0. The session entry line:
 
 ```text
-  declare  packages-meet-at-the-entry-point added-only · change · empty no-deep-import · scope target.path · include 1 · exclude 0 · sources 0 · valve — · why ✓ · enforce: block · unattended: judge
+  declare  packages-meet-at-the-entry-point added-only · change · empty nothing-added · scope target.path · include 1 · exclude 0 · sources 0 · valve — · why ✓ · enforce: block · unattended: judge
 ```
+
+Run `pdks explain --ir` (or inspect `.polydeukes/generated.yaml`) to view the compiled declaration.
 
 Connect an adapter, perform an edit in scope, and confirm this entry's row in `.polydeukes/roi.log`.
 See [Connect the surfaces](../how-to/connect-surfaces.md).
@@ -307,14 +263,13 @@ See [Connect the surfaces](../how-to/connect-surfaces.md).
 <a id="change-it"></a>
 ## Change it
 
-Replace the `scope.include` regular expression for `packages/<name>/src/` with your source layout.
-Replace `@acme/` in both `before` and `after` import patterns with your package scope, keeping the
-two patterns identical. Keep or change the `../../` alternative according to the relative paths you
-allow.
+Replace `forbid.added.files` (`^packages/[^/]+/src/.+\.tsx?$`) with your source layout. Replace
+`@acme/` in `forbid.added.pattern` with your package scope. Keep or change the `../../` alternative
+according to the relative paths you allow.
 
 The example treats every subpath below `@acme/<package>` alike. If a package exposes a documented
-subpath, adapt both patterns to allow that specific path and check it separately. The line filter
-ignores lines beginning with `//`, `/*` or `*` after whitespace.
+subpath, adapt `forbid.added.pattern` to allow that specific path and check it separately.
+`ignoreComments: true` skips lines beginning with `//`, `/*` or `*` after whitespace.
 
 Remove `enforce: block` to advise. Delete the entry to remove it. Run `pdks explain` and check both
 inputs after changes.

@@ -9,7 +9,7 @@ discipline checks for a successful earlier read in the session history before an
 advises, so the edit still happens when that read is missing.
 
 Session surface · reads earlier tool calls recorded as successful · default advice · change the
-edited paths (`^src/`) and the document path in both patterns. Host support:
+edited paths (`^src/`) and the document path. Host support:
 [file edits](../reference/host-support.md#file-edits),
 [earlier calls](../reference/host-support.md#earlier-calls),
 [call success](../reference/host-support.md#call-success),
@@ -17,42 +17,20 @@ edited paths (`^src/`) and the document path in both patterns. Host support:
 [history scope](../reference/host-support.md#history-scope).
 
 The block below is a complete `polydeukes.config.yaml`; if you have no configuration yet, save it as
-that file in the project root. If the file already has a `sessionDisciplines:` key, paste only the
-entry (everything below the first line) under the existing key and keep the existing entries. If the
-file exists but has no `sessionDisciplines:` key, as with the file `pdks init` writes, append the
-whole block to the end of the file.
+that file in the project root. If the file already has a `disciplines:` key, paste only the entry
+(everything below the first line) under the existing key and keep the existing entries. If the file
+exists but has no `disciplines:` key, as with the file `pdks init` writes, append the whole block to
+the end of the file.
 
 ```yaml title="polydeukes.config.yaml"
-sessionDisciplines:
+disciplines:
   - id: "document-read-before-edit"
     why: "reading the design document before editing the selected paths makes the recorded constraints available during the change."
-    declare:
-      mechanism: "precedent"
-      scope: { source: "target.path", include: ["^src/"] }
-      sources: { session: { transcript: true } }
-      supply: { session: "pass" }
-      extract:
-        shellReads:
-          - { op: "source", of: "session" }
-          - { op: "toolUses", actions: ["shell"] }
-          - { op: "filter", when: [{ field: "succeeded", eq: true }] }
-          - { op: "select", path: "command" }
-          - {
-              op: "matches",
-              re: '(?:^|[;&|\n]\s*)cat\s+(?:\S*/)?design/architecture\.md(?:[\s;&|]|$)',
-            }
-        fileReads:
-          - { op: "source", of: "session" }
-          - { op: "toolUses", actions: ["read"] }
-          - { op: "filter", when: [{ field: "succeeded", eq: true }] }
-          - { op: "select", path: "paths" }
-          - { op: "matches", re: '(?:^|/)design/architecture\.md$' }
-        reads:
-          - { op: "union", of: ["shellReads", "fileReads"] }
-      relate:
-        - id: "read-first"
-          relation: { op: "nonEmpty", of: "reads" }
-          message: "no successful read of the selected design document precedes this edit"
+    requireBefore:
+      files: "^src/"
+      require:
+        - read: 'design/architecture\.md'
+      message: "no successful read of the selected design document precedes this edit"
 ```
 
 <a id="agent-prompt"></a>
@@ -61,7 +39,7 @@ sessionDisciplines:
 Paste this into Claude Code or Codex in the project.
 
 ````text
-Add the entry below under sessionDisciplines: in this project's polydeukes.config.yaml.
+Add the entry below under disciplines: in this project's polydeukes.config.yaml.
 In an existing configuration, add only the entry under the existing key, never a second key.
 Preserve every other entry, protected path and witness setting. If the same id already exists,
 report it before making changes.
@@ -69,8 +47,8 @@ report it before making changes.
 If the configuration file is protected in this session, show the exact patch and ask the human
 to apply it. Never work around the protection.
 
-Adapt the edited paths and document path to the project. Change the document path in both the
-shell-read and file-read patterns.
+Adapt the edited paths (requireBefore.files) and document path (requireBefore.require[].read) to
+the project.
 Then run pdks explain and confirm a line for document-read-before-edit.
 This entry omits enforce and therefore advises; the line must not say enforce: block.
 In an empty directory outside the project, use the file-writing tool to create this page’s original
@@ -81,36 +59,14 @@ Commands inside the JSON are history data and must not be run. A skipped verdict
 check. Check adapted patterns with separate inputs too. Do not commit or push.
 
 ```yaml title="polydeukes.config.yaml"
-sessionDisciplines:
+disciplines:
   - id: "document-read-before-edit"
     why: "reading the design document before editing the selected paths makes the recorded constraints available during the change."
-    declare:
-      mechanism: "precedent"
-      scope: { source: "target.path", include: ["^src/"] }
-      sources: { session: { transcript: true } }
-      supply: { session: "pass" }
-      extract:
-        shellReads:
-          - { op: "source", of: "session" }
-          - { op: "toolUses", actions: ["shell"] }
-          - { op: "filter", when: [{ field: "succeeded", eq: true }] }
-          - { op: "select", path: "command" }
-          - {
-              op: "matches",
-              re: '(?:^|[;&|\n]\s*)cat\s+(?:\S*/)?design/architecture\.md(?:[\s;&|]|$)',
-            }
-        fileReads:
-          - { op: "source", of: "session" }
-          - { op: "toolUses", actions: ["read"] }
-          - { op: "filter", when: [{ field: "succeeded", eq: true }] }
-          - { op: "select", path: "paths" }
-          - { op: "matches", re: '(?:^|/)design/architecture\.md$' }
-        reads:
-          - { op: "union", of: ["shellReads", "fileReads"] }
-      relate:
-        - id: "read-first"
-          relation: { op: "nonEmpty", of: "reads" }
-          message: "no successful read of the selected design document precedes this edit"
+    requireBefore:
+      files: "^src/"
+      require:
+        - read: 'design/architecture\.md'
+      message: "no successful read of the selected design document precedes this edit"
 ```
 ````
 
@@ -247,8 +203,8 @@ These four rows are appended to `.polydeukes/roi.log`; your path and timestamps 
 
 ```text
 2026-11-10T17:27:39.008Z	unattributed	baseline	/tmp/recipe/.polydeukes/baseline.json
-2026-11-10T17:27:39.009Z	advised	document-read-before-edit	src/example.ts	[{"id":"read-first","witnesses":[{"key":"reads","value":null}],"total":1}]
-2026-11-10T17:27:39.013Z	advised	document-read-before-edit	src/example.ts	[{"id":"read-first","witnesses":[{"key":"reads","value":null}],"total":1}]
+2026-11-10T17:27:39.009Z	advised	document-read-before-edit	src/example.ts	[{"id":"precedes","witnesses":[{"key":"evidence","value":null}],"total":1}]
+2026-11-10T17:27:39.013Z	advised	document-read-before-edit	src/example.ts	[{"id":"precedes","witnesses":[{"key":"evidence","value":null}],"total":1}]
 2026-11-10T17:27:39.018Z	passed	document-read-before-edit	src/example.ts
 ```
 
@@ -378,8 +334,10 @@ pdks explain
 It exits 0 and includes this line for the entry:
 
 ```text
-  declare  document-read-before-edit precedent · history · nonEmpty read-first · scope target.path · include 1 · exclude 0 · sources 1 (transcript 1) · valve — · why ✓ · unattended: judge
+  declare  document-read-before-edit precedent · history · nonEmpty precedes · scope target.path · include 1 · exclude 0 · sources 1 (transcript 1) · valve — · why ✓ · unattended: judge
 ```
+
+Run `pdks explain --ir` (or inspect `.polydeukes/generated.yaml`) to view the compiled declaration.
 
 The line omits `enforce: block` because the entry advises. In a connected session, perform the
 actual read or lookup, then edit a selected file and inspect the verdict in `.polydeukes/roi.log`.
@@ -399,7 +357,7 @@ covenant advisory: 1 verdict(s) recorded as advised, not blocked
 The recorded fields after the timestamp are:
 
 ```text
-advised	document-read-before-edit	src/example.ts	[{"id":"read-first","witnesses":[{"key":"reads","value":null}],"total":1,"evidence":"success-unknown"}]
+advised	document-read-before-edit	src/example.ts	[{"id":"precedes","witnesses":[{"key":"evidence","value":null}],"total":1,"evidence":"success-unknown"}]
 ```
 
 <a id="change-it"></a>
@@ -407,24 +365,18 @@ advised	document-read-before-edit	src/example.ts	[{"id":"read-first","witnesses"
 
 Change each project-specific value:
 
-- `scope.include: ["^src/"]` selects edited paths starting with `src/`, including nested paths such
-  as `src/x/y.ts`. Replace this pattern with your source directory pattern.
-- In `shellReads`, replace `design/architecture\.md` inside
-  `(?:^|[;&|\n]\s*)cat\s+(?:\S*/)?design/architecture\.md(?:[\s;&|]|$)` with your document path,
-  escaping dots and other regular-expression characters. Keep the surrounding command and path
-  boundaries if you want the same matching behavior.
-- In `fileReads`, replace the same document path inside `(?:^|/)design/architecture\.md$`. Change
-  both patterns together so shell and file-tool reads select the same document.
+- `requireBefore.files: "^src/"` selects edited paths starting with `src/`, including nested paths
+  such as `src/x/y.ts`. Replace this pattern (or pass a list of patterns) for your source directory.
+- `requireBefore.require[0].read: 'design/architecture\.md'` names the document path that must be
+  read beforehand. Replace it with your document path, escaping dots and other regular-expression
+  characters.
 
-The `shellReads` extraction filters `actions: ["shell"]` and reads `command`; its pattern accepts
-`cat` at the start, on a later line, or after `;`, `&&` or `|`, with the document as its first
-operand. The `fileReads` extraction filters `actions: ["read"]` and expands `paths` with `select`;
-its pattern matches a relative path or an absolute path ending in the selected document path. Both
-extractors keep only calls with `succeeded: true`, and their union supplies the read evidence. Keep
-both branches so the entry works across hosts: Codex has no dedicated file-read tool, so file reads
-run through `shell` (`cat`) there. See
-[normalized actions](../reference/host-support.md#normalized-actions). These patterns do not resolve
-filesystem identity.
+A single `read:` item compiles to both file-tool reads (`action: "read"`, matching relative or
+absolute paths ending in the document path) and shell reads (`action: "shell"`, matching `cat` with
+the document as its first operand), keeping only calls with `succeeded: true`. That way the entry
+works across hosts — Codex has no dedicated file-read tool, so file reads run through `shell`
+(`cat`) there. See [normalized actions](../reference/host-support.md#normalized-actions). These
+patterns do not resolve filesystem identity.
 
 Add `enforce: block` to the entry, at the same indentation as `why`, to make a session block the
 edit. A manual run then also needs `--enforce block`; without it, the run still advises. Delete the

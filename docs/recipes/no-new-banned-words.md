@@ -19,27 +19,11 @@ entries. If the file exists without that key, append the whole block.
 disciplines:
   - id: "no-new-banned-words"
     why: "new uses of the selected words make project terminology inconsistent; existing matching lines may remain."
-    declare:
-      mechanism: "added-only"
-      scope:
-        source: "target.path"
-        include: ["^(src|tests)/"]
-      supply: { pre: "empty", post: "empty" }
-      extract:
-        before:
-          - { op: "source", of: "pre" }
-          - { op: "lines" }
-          - { op: "keyByPattern", re: '\b(blacklist|whitelist)\b' }
-        after:
-          - { op: "source", of: "post" }
-          - { op: "lines" }
-          - { op: "keyByPattern", re: '\b(blacklist|whitelist)\b' }
-        added:
-          - { op: "onlyIn", of: "after", notIn: "before", count: true }
-      relate:
-        - id: "nothing-added"
-          relation: { op: "empty", of: "added" }
-          message: "adds {key}: {value}"
+    forbid:
+      added:
+        files: "^(src|tests)/"
+        pattern: '\b(blacklist|whitelist)\b'
+        message: "adds {key}: {value}"
 ```
 
 <a id="agent-prompt"></a>
@@ -69,27 +53,11 @@ Do not commit or push in the project.
 disciplines:
   - id: "no-new-banned-words"
     why: "new uses of the selected words make project terminology inconsistent; existing matching lines may remain."
-    declare:
-      mechanism: "added-only"
-      scope:
-        source: "target.path"
-        include: ["^(src|tests)/"]
-      supply: { pre: "empty", post: "empty" }
-      extract:
-        before:
-          - { op: "source", of: "pre" }
-          - { op: "lines" }
-          - { op: "keyByPattern", re: '\b(blacklist|whitelist)\b' }
-        after:
-          - { op: "source", of: "post" }
-          - { op: "lines" }
-          - { op: "keyByPattern", re: '\b(blacklist|whitelist)\b' }
-        added:
-          - { op: "onlyIn", of: "after", notIn: "before", count: true }
-      relate:
-        - id: "nothing-added"
-          relation: { op: "empty", of: "added" }
-          message: "adds {key}: {value}"
+    forbid:
+      added:
+        files: "^(src|tests)/"
+        pattern: '\b(blacklist|whitelist)\b'
+        message: "adds {key}: {value}"
 ```
 ````
 
@@ -293,6 +261,8 @@ Run `pdks explain`; its session entry line is:
   declare  no-new-banned-words added-only · change · empty nothing-added · scope target.path · include 1 · exclude 0 · sources 0 · valve — · why ✓ · unattended: judge
 ```
 
+Run `pdks explain --ir` (or inspect `.polydeukes/generated.yaml`) to view the compiled declaration.
+
 There is no `enforce: block` on this line. Confirm an `advised` or `passed` row for this entry after
 connecting the adapter.
 
@@ -303,12 +273,13 @@ hook](../how-to/git-hooks.md#without-a-hook).
 <a id="change-it"></a>
 ## Change it
 
-Replace `src` and `tests` in `scope.include` (`^(src|tests)/`) with your source folders. The prefix
-includes nested directories too. Replace `blacklist|whitelist` in both `before` and `after`, keeping
-the two patterns identical. Keep the capture group, the word boundaries `\b`, and `count: true`;
-escape any regular-expression punctuation in your chosen words. Matching is case-sensitive. To match
-identifier forms, drop the `\b` boundaries for embedded words and/or add `(?i)` for case-insensitive
-matching in both patterns. Then try matching and passing inputs again.
+Replace `src` and `tests` in `forbid.added.files` (`^(src|tests)/`) with your source folders; you
+can also pass a list of path patterns. The prefix includes nested directories too. Replace
+`blacklist|whitelist` in `forbid.added.pattern`. Keep the capture group and the word boundaries
+`\b`, and escape any regular-expression punctuation in your chosen words. Matching is
+case-sensitive. To match identifier forms, drop the `\b` boundaries for embedded words and/or add
+`(?i)` for case-insensitive matching. `forbid.added.message` formats the diagnostic (`{key}` is the
+captured word and `{value}` is the matching line). Then try matching and passing inputs again.
 
 Add `enforce: block` to the entry, at the same indentation as `why`, to make a session block the
 edit. A manual run then also needs `--enforce block`; otherwise it still advises. Delete the entry

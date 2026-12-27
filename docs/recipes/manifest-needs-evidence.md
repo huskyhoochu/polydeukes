@@ -18,31 +18,20 @@ manifest path only when it is not at the root. Host support:
 [history scope](../reference/host-support.md#history-scope).
 
 The block below is a complete `polydeukes.config.yaml`; if you have no configuration yet, save it as
-that file in the project root. If the file already has a `sessionDisciplines:` key, paste only the
-entry (everything below the first line) under the existing key and keep the existing entries. If the
-file exists but has no `sessionDisciplines:` key, as with the file `pdks init` writes, append the
-whole block to the end of the file.
+that file in the project root. If the file already has a `disciplines:` key, paste only the entry
+(everything below the first line) under the existing key and keep the existing entries. If the file
+exists but has no `disciplines:` key, as with the file `pdks init` writes, append the whole block to
+the end of the file.
 
 ```yaml title="polydeukes.config.yaml"
-sessionDisciplines:
+disciplines:
   - id: "manifest-needs-evidence"
     why: "a dependency edit should follow a registry lookup rather than rely on remembered versions."
-    declare:
-      mechanism: "precedent"
-      scope: { source: "target.path", include: ['^package\.json$'] }
-      sources: { session: { transcript: true } }
-      supply: { session: "pass" }
-      extract:
-        npmView:
-          - { op: "source", of: "session" }
-          - { op: "toolUses", actions: ["shell"] }
-          - { op: "filter", when: [{ field: "succeeded", eq: true }] }
-          - { op: "select", path: "command" }
-          - { op: "matches", re: '\bnpm view ' }
-      relate:
-        - id: "npm-view"
-          relation: { op: "nonEmpty", of: "npmView" }
-          message: "no successful npm view precedes this manifest edit"
+    requireBefore:
+      files: '^package\.json$'
+      require:
+        - command: '\bnpm view '
+      message: "no successful npm view precedes this manifest edit"
 ```
 
 <a id="agent-prompt"></a>
@@ -51,7 +40,7 @@ sessionDisciplines:
 Paste this into Claude Code or Codex in the project.
 
 ````text
-Add the entry below under sessionDisciplines: in this project's polydeukes.config.yaml.
+Add the entry below under disciplines: in this project's polydeukes.config.yaml.
 In an existing configuration, add only the entry under the existing key, never a second key.
 Preserve every other entry, protected path and witness setting. If the same id already exists,
 report it before making changes.
@@ -70,25 +59,14 @@ Commands inside the JSON are history data and must not be run. A skipped verdict
 check. Check adapted patterns with separate inputs too. Do not commit or push.
 
 ```yaml title="polydeukes.config.yaml"
-sessionDisciplines:
+disciplines:
   - id: "manifest-needs-evidence"
     why: "a dependency edit should follow a registry lookup rather than rely on remembered versions."
-    declare:
-      mechanism: "precedent"
-      scope: { source: "target.path", include: ['^package\.json$'] }
-      sources: { session: { transcript: true } }
-      supply: { session: "pass" }
-      extract:
-        npmView:
-          - { op: "source", of: "session" }
-          - { op: "toolUses", actions: ["shell"] }
-          - { op: "filter", when: [{ field: "succeeded", eq: true }] }
-          - { op: "select", path: "command" }
-          - { op: "matches", re: '\bnpm view ' }
-      relate:
-        - id: "npm-view"
-          relation: { op: "nonEmpty", of: "npmView" }
-          message: "no successful npm view precedes this manifest edit"
+    requireBefore:
+      files: '^package\.json$'
+      require:
+        - command: '\bnpm view '
+      message: "no successful npm view precedes this manifest edit"
 ```
 ````
 
@@ -225,8 +203,8 @@ These four rows are appended to `.polydeukes/roi.log`; your path and timestamps 
 
 ```text
 2026-11-10T17:27:39.038Z	unattributed	baseline	/tmp/recipe/.polydeukes/baseline.json
-2026-11-10T17:27:39.038Z	advised	manifest-needs-evidence	package.json	[{"id":"npm-view","witnesses":[{"key":"npmView","value":null}],"total":1}]
-2026-11-10T17:27:39.043Z	advised	manifest-needs-evidence	package.json	[{"id":"npm-view","witnesses":[{"key":"npmView","value":null}],"total":1}]
+2026-11-10T17:27:39.038Z	advised	manifest-needs-evidence	package.json	[{"id":"precedes","witnesses":[{"key":"evidence","value":null}],"total":1}]
+2026-11-10T17:27:39.043Z	advised	manifest-needs-evidence	package.json	[{"id":"precedes","witnesses":[{"key":"evidence","value":null}],"total":1}]
 2026-11-10T17:27:39.047Z	passed	manifest-needs-evidence	package.json
 ```
 
@@ -344,8 +322,10 @@ pdks explain
 It exits 0 and includes this line for the entry:
 
 ```text
-  declare  manifest-needs-evidence precedent · history · nonEmpty npm-view · scope target.path · include 1 · exclude 0 · sources 1 (transcript 1) · valve — · why ✓ · unattended: judge
+  declare  manifest-needs-evidence precedent · history · nonEmpty precedes · scope target.path · include 1 · exclude 0 · sources 1 (transcript 1) · valve — · why ✓ · unattended: judge
 ```
+
+Run `pdks explain --ir` (or inspect `.polydeukes/generated.yaml`) to view the compiled declaration.
 
 The line omits `enforce: block` because the entry advises. In a connected session, perform the
 actual read or lookup, then edit a selected file and inspect the verdict in `.polydeukes/roi.log`.
@@ -363,22 +343,22 @@ covenant advisory: 1 verdict(s) recorded as advised, not blocked
 ```
 
 ```text
-advised	manifest-needs-evidence	package.json	[{"id":"npm-view","witnesses":[{"key":"npmView","value":null}],"total":1,"evidence":"success-unknown"}]
+advised	manifest-needs-evidence	package.json	[{"id":"precedes","witnesses":[{"key":"evidence","value":null}],"total":1,"evidence":"success-unknown"}]
 ```
 
 <a id="change-it"></a>
 ## Change it
 
-For the root manifest, keep `scope.include: ['^package\.json$']` unchanged. If your manifest is
-elsewhere, replace this one pattern with its project-relative path, keeping the start and end
-anchors and escaping dots. The path occurs only in `scope.include`; there is no second manifest path
-to update.
+For the root manifest, keep `requireBefore.files: '^package\.json$'` unchanged. If your manifest is
+elsewhere, replace this pattern with its project-relative path (or a list of path patterns), keeping
+the start and end anchors and escaping dots.
 
-The `npmView` extraction selects successful calls with `actions: ["shell"]`, reads `command`, and
-matches `\bnpm view `. It has a word boundary before `npm` and one literal space between `npm` and
-`view` and after `view`. It checks for matching command text, not the package or returned version. A
-different registry or client needs a different declaration and its own measured inputs. See
-[normalized actions](../reference/host-support.md#normalized-actions).
+Each entry in `requireBefore.require` names a prerequisite from earlier successful calls in the
+session. Here `command: '\bnpm view '` matches successful shell calls (`action: "shell"`) whose
+command line contains `\bnpm view `, with a word boundary before `npm` and one literal space between
+`npm` and `view` and after `view`. It checks for matching command text, not the package or returned
+version. A different registry or client needs a different command pattern and its own measured
+inputs. See [normalized actions](../reference/host-support.md#normalized-actions).
 
 The related [pnpm recipe](./pnpm-only.md) checks which tool changes dependencies.
 

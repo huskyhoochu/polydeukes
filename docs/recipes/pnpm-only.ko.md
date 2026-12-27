@@ -12,29 +12,18 @@
 [셸 명령](../reference/host-support.ko.md#shell-commands).
 
 아래 블록은 완전한 `polydeukes.config.yaml`입니다. 아직 설정 파일이 없다면 프로젝트 루트에 이
-이름으로 저장하세요. 파일에 이미 `sessionDisciplines:` 키가 있다면 첫 줄 아래의 항목만 기존 키 밑에
-붙여 넣고, 기존 항목은 유지하세요. `pdks init`이 만든 파일처럼 파일은 있지만 `sessionDisciplines:`
-키가 없다면 파일 끝에 블록 전체를 추가하세요.
+이름으로 저장하세요. 파일에 이미 `disciplines:` 키가 있다면 첫 줄 아래의 항목만 기존 키 밑에 붙여
+넣고, 기존 항목은 유지하세요. `pdks init`이 만든 파일처럼 파일은 있지만 `disciplines:` 키가 없다면
+파일 끝에 블록 전체를 추가하세요.
 
 ```yaml title="polydeukes.config.yaml"
-sessionDisciplines:
+disciplines:
   - id: "pnpm-only"
     why: "this project uses pnpm; another package manager can leave dependency files inconsistent."
-    declare:
-      mechanism: "forbidden-command"
-      scope: { source: "command" }
-      extract:
-        hits:
-          - { op: "source", of: "command" }
-          - { op: "lines" }
-          - {
-              op: "matches",
-              re: '\bnpm (install|i|ci|add|uninstall|remove|rm|update|up|link|publish)\b|(^|[;&|(]\s*)yarn\b',
-            }
-      relate:
-        - id: "no-npm-mutation"
-          relation: { op: "empty", of: "hits" }
-          message: "command line uses a package manager outside pnpm: {value}"
+    forbid:
+      command:
+        pattern: '\bnpm (install|i|ci|add|uninstall|remove|rm|update|up|link|publish)\b|(^|[;&|(]\s*)yarn\b'
+        message: "command line uses a package manager outside pnpm: {value}"
 ```
 
 <a id="agent-prompt"></a>
@@ -43,7 +32,7 @@ sessionDisciplines:
 프로젝트에서 사용하는 Claude Code나 Codex에 다음 프롬프트를 붙여 넣으세요.
 
 ````text
-아래 항목을 이 프로젝트의 polydeukes.config.yaml에 있는 sessionDisciplines: 밑에 추가하세요.
+아래 항목을 이 프로젝트의 polydeukes.config.yaml에 있는 disciplines: 밑에 추가하세요.
 블록에는 목록 키와 그 아래 항목이 함께 있습니다. 기존 설정에서는 기존 키 밑에 항목만 추가하고,
 같은 키를 두 번 만들지 마세요. 다른 모든 항목, 보호 경로, 증인 설정을 유지하세요.
 같은 id의 항목이 이미 있으면 그 사실을 알리고 멈추세요.
@@ -61,24 +50,13 @@ JSON 입력 안의 명령은 데이터이므로 실행하면 안 됩니다. skip
 JSON 안의 명령을 실행하거나 커밋하거나 푸시하지 마세요.
 
 ```yaml title="polydeukes.config.yaml"
-sessionDisciplines:
+disciplines:
   - id: "pnpm-only"
     why: "this project uses pnpm; another package manager can leave dependency files inconsistent."
-    declare:
-      mechanism: "forbidden-command"
-      scope: { source: "command" }
-      extract:
-        hits:
-          - { op: "source", of: "command" }
-          - { op: "lines" }
-          - {
-              op: "matches",
-              re: '\bnpm (install|i|ci|add|uninstall|remove|rm|update|up|link|publish)\b|(^|[;&|(]\s*)yarn\b',
-            }
-      relate:
-        - id: "no-npm-mutation"
-          relation: { op: "empty", of: "hits" }
-          message: "command line uses a package manager outside pnpm: {value}"
+    forbid:
+      command:
+        pattern: '\bnpm (install|i|ci|add|uninstall|remove|rm|update|up|link|publish)\b|(^|[;&|(]\s*)yarn\b'
+        message: "command line uses a package manager outside pnpm: {value}"
 ```
 ````
 
@@ -159,8 +137,8 @@ pdks covenant check --enforce block < valid.json
 `.polydeukes/roi.log`에는 다음 세 행이 추가되며, 타임스탬프는 실행 시점에 따라 달라집니다.
 
 ```text
-2026-11-10T14:20:48.404Z	advised	pnpm-only	-	[{"id":"no-npm-mutation","witnesses":[{"key":"1","value":"npm install example"}],"total":1}]
-2026-11-10T14:20:48.407Z	advised	pnpm-only	-	[{"id":"no-npm-mutation","witnesses":[{"key":"1","value":"npm install example"}],"total":1}]
+2026-11-10T14:20:48.404Z	advised	pnpm-only	-	[{"id":"command-absent","witnesses":[{"key":"1","value":"npm install example"}],"total":1}]
+2026-11-10T14:20:48.407Z	advised	pnpm-only	-	[{"id":"command-absent","witnesses":[{"key":"1","value":"npm install example"}],"total":1}]
 2026-11-10T14:20:48.409Z	passed	pnpm-only	-
 ```
 
@@ -224,7 +202,7 @@ covenant advisory: 1 verdict(s) recorded as advised, not blocked
 종료 코드는 0입니다. 두 행이 추가됩니다.
 
 ```text
-2026-11-10T14:20:48.414Z	advised	pnpm-only	-	[{"id":"no-npm-mutation","witnesses":[{"key":"1","value":"(yarn install)"}],"total":1}]
+2026-11-10T14:20:48.414Z	advised	pnpm-only	-	[{"id":"command-absent","witnesses":[{"key":"1","value":"(yarn install)"}],"total":1}]
 2026-11-10T14:20:48.414Z	skipped	shell-unjudgeable	-	no-observation
 ```
 
@@ -241,8 +219,10 @@ covenant advisory: 1 verdict(s) recorded as advised, not blocked
 항목을 추가한 뒤 `pdks explain`을 실행하면 다음 행이 나옵니다.
 
 ```text
-  declare  pnpm-only         forbidden-command · change · empty no-npm-mutation · scope command · include 0 · exclude 0 · sources 0 · valve — · why ✓ · unattended: judge
+  declare  pnpm-only         forbidden-command · change · empty command-absent · scope command · include 0 · exclude 0 · sources 0 · valve — · why ✓ · unattended: judge
 ```
+
+컴파일된 선언을 확인하려면 `pdks explain --ir`을 실행하거나 `.polydeukes/generated.yaml`을 보세요.
 
 이 항목은 권고하므로 출력 행에 `enforce: block`이 없습니다. 에이전트가 일치하는 명령을 시도하면 권고
 메시지와 함께 호출이 계속되고 `.polydeukes/roi.log`에 `advised` 행이 추가됩니다.
@@ -254,7 +234,8 @@ covenant advisory: 1 verdict(s) recorded as advised, not blocked
 <a id="change-it"></a>
 ## 수정하기
 
-정규식에는 두 가지 대안이 있습니다.
+`forbid.command.pattern`에는 두 가지 대안이 있으며, `forbid.command.message`는 진단 문구를
+구성합니다 (`{value}`는 일치한 명령줄로 바뀝니다).
 
 - `\bnpm (install|i|ci|add|uninstall|remove|rm|update|up|link|publish)\b`: npm의 `install`, `i`,
   `ci`, `add`, `uninstall`, `remove`, `rm`, `update`, `up`, `link`, `publish`. `npm` 뒤에는 리터럴

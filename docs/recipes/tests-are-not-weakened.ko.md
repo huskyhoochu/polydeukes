@@ -20,31 +20,11 @@
 disciplines:
   - id: "tests-are-not-weakened"
     why: "new skipped tests, snapshot assertions, and timeout settings need review."
-    declare:
-      mechanism: "added-only"
-      scope: { source: "target.path", include: ['\.(test|spec)\.[jt]sx?$'] }
-      supply: { pre: "empty", post: "empty" }
-      extract:
-        before:
-          - { op: "source", of: "pre" }
-          - { op: "lines" }
-          - {
-              op: "keyByPattern",
-              re: '(\.skip\s*\(|\b(?:xit|xdescribe|toMatchSnapshot|toMatchInlineSnapshot)\s*\(|\b(?:jest|vi)\.setTimeout\s*\(|\bthis\.timeout\s*\(|\b(?:testTimeout|hookTimeout|timeout)\s*:)',
-            }
-        after:
-          - { op: "source", of: "post" }
-          - { op: "lines" }
-          - {
-              op: "keyByPattern",
-              re: '(\.skip\s*\(|\b(?:xit|xdescribe|toMatchSnapshot|toMatchInlineSnapshot)\s*\(|\b(?:jest|vi)\.setTimeout\s*\(|\bthis\.timeout\s*\(|\b(?:testTimeout|hookTimeout|timeout)\s*:)',
-            }
-        added:
-          - { op: "onlyIn", of: "after", notIn: "before", count: true }
-      relate:
-        - id: "nothing-added"
-          relation: { op: "empty", of: "added" }
-          message: "adds {key}: {value}"
+    forbid:
+      added:
+        files: '\.(test|spec)\.[jt]sx?$'
+        pattern: '(\.skip\s*\(|\b(?:xit|xdescribe|toMatchSnapshot|toMatchInlineSnapshot)\s*\(|\b(?:jest|vi)\.setTimeout\s*\(|\bthis\.timeout\s*\(|\b(?:testTimeout|hookTimeout|timeout)\s*:)'
+        message: "adds {key}: {value}"
 ```
 
 <a id="agent-prompt"></a>
@@ -70,31 +50,11 @@ valid.json을 --enforce block으로 검사하세요. 각각의 판정 결과 단
 disciplines:
   - id: "tests-are-not-weakened"
     why: "new skipped tests, snapshot assertions, and timeout settings need review."
-    declare:
-      mechanism: "added-only"
-      scope: { source: "target.path", include: ['\.(test|spec)\.[jt]sx?$'] }
-      supply: { pre: "empty", post: "empty" }
-      extract:
-        before:
-          - { op: "source", of: "pre" }
-          - { op: "lines" }
-          - {
-              op: "keyByPattern",
-              re: '(\.skip\s*\(|\b(?:xit|xdescribe|toMatchSnapshot|toMatchInlineSnapshot)\s*\(|\b(?:jest|vi)\.setTimeout\s*\(|\bthis\.timeout\s*\(|\b(?:testTimeout|hookTimeout|timeout)\s*:)',
-            }
-        after:
-          - { op: "source", of: "post" }
-          - { op: "lines" }
-          - {
-              op: "keyByPattern",
-              re: '(\.skip\s*\(|\b(?:xit|xdescribe|toMatchSnapshot|toMatchInlineSnapshot)\s*\(|\b(?:jest|vi)\.setTimeout\s*\(|\bthis\.timeout\s*\(|\b(?:testTimeout|hookTimeout|timeout)\s*:)',
-            }
-        added:
-          - { op: "onlyIn", of: "after", notIn: "before", count: true }
-      relate:
-        - id: "nothing-added"
-          relation: { op: "empty", of: "added" }
-          message: "adds {key}: {value}"
+    forbid:
+      added:
+        files: '\.(test|spec)\.[jt]sx?$'
+        pattern: '(\.skip\s*\(|\b(?:xit|xdescribe|toMatchSnapshot|toMatchInlineSnapshot)\s*\(|\b(?:jest|vi)\.setTimeout\s*\(|\bthis\.timeout\s*\(|\b(?:testTimeout|hookTimeout|timeout)\s*:)'
+        message: "adds {key}: {value}"
 ```
 ````
 
@@ -299,6 +259,8 @@ pdks explain
   declare  tests-are-not-weakened added-only · change · empty nothing-added · scope target.path · include 1 · exclude 0 · sources 0 · valve — · why ✓ · unattended: judge
 ```
 
+컴파일된 선언을 확인하려면 `pdks explain --ir`을 실행하거나 `.polydeukes/generated.yaml`을 보세요.
+
 이 행에는 `enforce: block`이 표시되지 않습니다. 어댑터를 연결한 뒤 범위 안의 편집이나 명령을
 실행하고 `.polydeukes/roi.log`에서 이 항목의 행을 확인하세요.
 [표면 연결 안내](../how-to/connect-surfaces.ko.md)를 참고하세요.
@@ -306,18 +268,18 @@ pdks explain
 <a id="change-it"></a>
 ## 수정하기
 
-`scope.include`로 검사할 테스트 파일을 고르세요. 설정 파일의 타임아웃도 보려면 그 경로의 패턴을
-`scope.include`에 더하세요. 패턴의 갈래는 세 종류입니다.
+`forbid.added.files`로 검사할 테스트 파일을 고르세요. 설정 파일의 타임아웃도 보려면 `files`를
+목록으로 바꿔 그 경로 패턴을 더하세요. `forbid.added.pattern`의 갈래는 세 종류입니다.
 
 - 건너뛰기 표시: `\.skip\s*\(`와 이름 묶음 안의 `xit|xdescribe`입니다.
 - 스냅샷 단언: 이름 묶음 안의 `toMatchSnapshot|toMatchInlineSnapshot`입니다.
 - 타임아웃 설정: `\b(?:jest|vi)\.setTimeout\s*\(`, `\bthis\.timeout\s*\(`,
   `\b(?:testTimeout|hookTimeout|timeout)\s*:`입니다.
 
-검사에서 뺄 표기는 `before`와 `after` 양쪽에서 해당 갈래와 인접한 `|`를 지우세요. 예를 들어 스냅샷
-단언을 허용하려면 두 패턴에서 `|toMatchSnapshot|toMatchInlineSnapshot`을 지우세요. 바깥 캡처 그룹과
-`count: true`는 유지하세요. 메시지의 `{key}`에는 `.skip(`나 `jest.setTimeout(`처럼 더해진 표기가,
-`{value}`에는 그 줄이 나옵니다.
+검사에서 뺄 표기는 `forbid.added.pattern`에서 해당 갈래와 인접한 `|`를 지우세요. 예를 들어 스냅샷
+단언을 허용하려면 `|toMatchSnapshot|toMatchInlineSnapshot`을 지우세요. 바깥 캡처 그룹을 유지하면
+`forbid.added.message`의 `{key}`에는 `.skip(`나 `jest.setTimeout(`처럼 더해진 표기가, `{value}`에는
+그 줄이 나옵니다.
 
 세션에서 차단하려면 `why`와 같은 들여쓰기로 항목에 `enforce: block`을 추가하세요. 직접 실행할 때는
 `--enforce block`도 필요합니다. 위반 입력은 종료 코드 2로 끝나고 `blocked`를 기록합니다. 이 플래그
@@ -344,7 +306,7 @@ pdks explain
 예를 들어 `it.skip("a", () => {});` 다음 줄에 `it("b", () => {});`가 있는 내용을
 `it("a", () => {});` 다음 줄에 `it.skip("b", () => {});`가 있도록 바꾸면 `passed`를 기록합니다.
 
-`scope.include`는 테스트 파일만 고릅니다. `vitest.config.ts`에
+`forbid.added.files`는 테스트 파일만 고릅니다. `vitest.config.ts`에
 `export default { test: { testTimeout: 60000 } };`를 더하는 편집은 범위 밖이라
 `passed covenant-check`만 기록합니다.
 

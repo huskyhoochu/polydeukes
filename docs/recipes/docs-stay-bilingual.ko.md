@@ -18,31 +18,14 @@ Markdown 문서를 쌍으로 관리할 때 적용합니다. 같은 변경 집합
 disciplines:
   - id: "docs-stay-bilingual"
     why: "paired documents should be updated together; this checks only that both paths occur in the change set."
-    declare:
-      mechanism: "companion"
-      scope: { source: "target.path", include: ['^manual/.*\.md$'] }
-      extract:
-        en:
-          - { op: "source", of: "target.path" }
-          - { op: "keyByPattern", re: '^(.+?)(?<!\.ko)\.md$' }
-        ko:
-          - { op: "source", of: "target.path" }
-          - { op: "keyByPattern", re: '^(.+)\.ko\.md$' }
-        enChanged:
-          - { op: "source", of: "changes" }
-          - { op: "items" }
-          - { op: "keyByPattern", re: '^(.+?)(?<!\.ko)\.md$' }
-        koChanged:
-          - { op: "source", of: "changes" }
-          - { op: "items" }
-          - { op: "keyByPattern", re: '^(.+)\.ko\.md$' }
-      relate:
-        - id: "ko-follows"
-          relation: { op: "implies", of: "en", requires: "koChanged" }
-          message: "{value} changed without {key}.ko.md"
-        - id: "en-follows"
-          relation: { op: "implies", of: "ko", requires: "enChanged" }
-          message: "{value} changed without {key}.md"
+    requireCompanion:
+      files: '^manual/.*\.md$'
+      pair:
+        left: '^(.+?)(?<!\.ko)\.md$'
+        right: '^(.+)\.ko\.md$'
+      message:
+        left: "{value} changed without {key}.ko.md"
+        right: "{value} changed without {key}.md"
 ```
 
 <a id="agent-prompt"></a>
@@ -66,31 +49,14 @@ skipped 판정 결과는 검사 성공이 아닙니다. 프로젝트에서 커�
 disciplines:
   - id: "docs-stay-bilingual"
     why: "paired documents should be updated together; this checks only that both paths occur in the change set."
-    declare:
-      mechanism: "companion"
-      scope: { source: "target.path", include: ['^manual/.*\.md$'] }
-      extract:
-        en:
-          - { op: "source", of: "target.path" }
-          - { op: "keyByPattern", re: '^(.+?)(?<!\.ko)\.md$' }
-        ko:
-          - { op: "source", of: "target.path" }
-          - { op: "keyByPattern", re: '^(.+)\.ko\.md$' }
-        enChanged:
-          - { op: "source", of: "changes" }
-          - { op: "items" }
-          - { op: "keyByPattern", re: '^(.+?)(?<!\.ko)\.md$' }
-        koChanged:
-          - { op: "source", of: "changes" }
-          - { op: "items" }
-          - { op: "keyByPattern", re: '^(.+)\.ko\.md$' }
-      relate:
-        - id: "ko-follows"
-          relation: { op: "implies", of: "en", requires: "koChanged" }
-          message: "{value} changed without {key}.ko.md"
-        - id: "en-follows"
-          relation: { op: "implies", of: "ko", requires: "enChanged" }
-          message: "{value} changed without {key}.md"
+    requireCompanion:
+      files: '^manual/.*\.md$'
+      pair:
+        left: '^(.+?)(?<!\.ko)\.md$'
+        right: '^(.+)\.ko\.md$'
+      message:
+        left: "{value} changed without {key}.ko.md"
+        right: "{value} changed without {key}.md"
 ```
 ````
 
@@ -142,8 +108,8 @@ git diff --no-color --no-ext-diff --no-textconv --src-prefix=a/ --dst-prefix=b/ 
 달라집니다.
 
 ```text
-2026-11-10T15:38:55.948Z	advised	docs-stay-bilingual	manual/start.md	[{"id":"ko-follows","witnesses":[{"key":"manual/start","value":"manual/start.md"}],"total":1}]
-2026-11-10T15:38:55.953Z	advised	docs-stay-bilingual	manual/start.md	[{"id":"ko-follows","witnesses":[{"key":"manual/start","value":"manual/start.md"}],"total":1}]
+2026-11-10T15:38:55.948Z	advised	docs-stay-bilingual	manual/start.md	[{"id":"right-follows","witnesses":[{"key":"manual/start","value":"manual/start.md"}],"total":1}]
+2026-11-10T15:38:55.953Z	advised	docs-stay-bilingual	manual/start.md	[{"id":"right-follows","witnesses":[{"key":"manual/start","value":"manual/start.md"}],"total":1}]
 2026-11-10T15:38:55.960Z	passed	docs-stay-bilingual	manual/start.ko.md
 2026-11-10T15:38:55.960Z	passed	docs-stay-bilingual	manual/start.md
 ```
@@ -199,8 +165,10 @@ covenant advisory: 2 verdict(s) recorded as advised, not blocked
 `pdks explain`을 실행하세요(종료 코드 0). 항목의 행은 다음과 같습니다.
 
 ```text
-  declare  docs-stay-bilingual companion · change · implies ko-follows, en-follows · scope target.path · include 1 · exclude 0 · sources 0 · valve — · why ✓
+  declare  docs-stay-bilingual companion · change · implies right-follows, left-follows · scope target.path · include 1 · exclude 0 · sources 0 · valve — · why ✓
 ```
+
+컴파일된 선언을 확인하려면 `pdks explain --ir`을 실행하거나 `.polydeukes/generated.yaml`을 보세요.
 
 세션 절에는 다음이 표시됩니다.
 
@@ -216,18 +184,19 @@ covenant advisory: 2 verdict(s) recorded as advised, not blocked
 <a id="change-it"></a>
 ## 바꿔 쓰기
 
-`scope.include`의 `^manual/.*\.md$`에서 `manual/`을 모든 문서에 짝이 있는 폴더로 바꾸세요. `.ko`
-대신 `.ja` 같은 접미사를 쓰려면 `keyByPattern.re` 네 곳을 모두 바꾸세요.
+`requireCompanion.files`의 `^manual/.*\.md$`에서 `manual/`을 모든 문서에 짝이 있는 폴더로 바꾸세요.
+`.ko` 대신 `.ja` 같은 접미사를 쓰려면 `requireCompanion.pair` 아래 두 패턴을 바꾸세요.
 
-- `en`과 `enChanged`: 두 곳의 부정형 후방 탐색 `(?<!\.ko)`를 `(?<!\.ja)`로 바꾸세요.
-- `ko`와 `koChanged`: 두 곳의 `\.ko\.md$`를 `\.ja\.md$`로 바꾸세요.
+- `pair.left`: 부정형 후방 탐색 `(?<!\.ko)`를 `(?<!\.ja)`로 바꾸세요.
+- `pair.right`: `\.ko\.md$`를 `\.ja\.md$`로 바꾸세요.
 
-메시지 둘도 확인하세요. `ko-follows.message`는 새 짝 접미사인 `{key}.ja.md`를 가리켜야 합니다.
-`en-follows.message`는 접미사 없는 짝인 `{key}.md`를 계속 가리켜야 합니다. 접미사 없는 파일명 형식도
-바꾼다면 그 메시지와 해당 패턴 둘을 함께 바꾸세요. `{value}`와 `{key}`는 치환 자리로 유지하세요.
+`requireCompanion.message` 아래 메시지 둘도 확인하세요. `left`는 왼쪽 파일이 짝 없이 바뀔 때 표시할
+문구(`{key}.ja.md`), `right`는 오른쪽 파일이 접미사 없는 짝 없이 바뀔 때 표시할
+문구(`{key}.md`)입니다. 접미사 없는 파일명 형식도 바꾼다면 `message.right`와 `pair.left`를 함께
+바꾸세요. `{value}`와 `{key}`는 치환 자리로 유지하세요.
 
-`manual/README.md`처럼 짝이 없는 파일은 쌍을 갖춘 더 좁은 폴더를 선택하거나 `scope` 안의 `include`
-옆에 `exclude: ['^manual/README\.md$']`를 추가해 제외하세요.
+`manual/README.md`처럼 짝이 없는 파일은 쌍을 갖춘 더 좁은 폴더를 선택하거나 `requireCompanion` 안의
+`files` 옆에 `exclude: '^manual/README\.md$'`(또는 패턴 목록)를 추가해 제외하세요.
 
 항목에 `why`와 같은 들여쓰기로 `enforce: block`을 추가하세요. 앞의 짝 없는 `manual/start.md` 변경을
 `--enforce block`과 함께 `--diff`로 실행하면 종료 코드 2로 끝나며 `blocked`를 기록합니다. 그

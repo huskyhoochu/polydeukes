@@ -19,17 +19,11 @@
 disciplines:
   - id: "file-names-follow-the-convention"
     why: "consistent file names make source paths easier to read and find."
-    declare:
-      mechanism: "naming"
-      scope: { source: "target.path", include: ["^src/"] }
-      extract:
-        invalidNames:
-          - { op: "source", of: "target.path" }
-          - { op: "matches", re: "[^/]*[A-Z_][^/]*$" }
-      relate:
-        - id: "file-name"
-          relation: { op: "empty", of: "invalidNames" }
-          message: "use a file name without uppercase letters or underscores: {value}"
+    forbid:
+      path:
+        files: "^src/"
+        pattern: "[^/]*[A-Z_][^/]*$"
+        message: "use a file name without uppercase letters or underscores: {value}"
 ```
 
 <a id="agent-prompt"></a>
@@ -55,17 +49,11 @@ valid.json을 --enforce block으로 검사하세요. 각각의 판정 결과 단
 disciplines:
   - id: "file-names-follow-the-convention"
     why: "consistent file names make source paths easier to read and find."
-    declare:
-      mechanism: "naming"
-      scope: { source: "target.path", include: ["^src/"] }
-      extract:
-        invalidNames:
-          - { op: "source", of: "target.path" }
-          - { op: "matches", re: "[^/]*[A-Z_][^/]*$" }
-      relate:
-        - id: "file-name"
-          relation: { op: "empty", of: "invalidNames" }
-          message: "use a file name without uppercase letters or underscores: {value}"
+    forbid:
+      path:
+        files: "^src/"
+        pattern: "[^/]*[A-Z_][^/]*$"
+        message: "use a file name without uppercase letters or underscores: {value}"
 ```
 ````
 
@@ -174,8 +162,8 @@ pdks covenant check --enforce block < valid.json
 `.polydeukes/roi.log`에 다음 행이 추가됩니다. 시각은 실행할 때마다 달라집니다.
 
 ```text
-2026-11-12T11:49:13.542Z	advised	file-names-follow-the-convention	src/Cart.ts	[{"id":"file-name","witnesses":[{"key":"0","value":"src/Cart.ts"}],"total":1}]
-2026-11-12T11:49:13.545Z	advised	file-names-follow-the-convention	src/Cart.ts	[{"id":"file-name","witnesses":[{"key":"0","value":"src/Cart.ts"}],"total":1}]
+2026-11-12T11:49:13.542Z	advised	file-names-follow-the-convention	src/Cart.ts	[{"id":"path-allowed","witnesses":[{"key":"0","value":"src/Cart.ts"}],"total":1}]
+2026-11-12T11:49:13.545Z	advised	file-names-follow-the-convention	src/Cart.ts	[{"id":"path-allowed","witnesses":[{"key":"0","value":"src/Cart.ts"}],"total":1}]
 2026-11-12T11:49:13.547Z	passed	file-names-follow-the-convention	src/cart-item.ts
 ```
 
@@ -225,7 +213,7 @@ covenant advisory: 1 verdict(s) recorded as advised, not blocked
 종료 코드는 0입니다. 다음 행이 추가됩니다:
 
 ```text
-2026-11-12T11:49:13.550Z	advised	file-names-follow-the-convention	src/Cart.ts	[{"id":"file-name","witnesses":[{"key":"0","value":"src/Cart.ts"}],"total":1}]
+2026-11-12T11:49:13.550Z	advised	file-names-follow-the-convention	src/Cart.ts	[{"id":"path-allowed","witnesses":[{"key":"0","value":"src/Cart.ts"}],"total":1}]
 ```
 
 **실제 세션에서 확인하기**
@@ -237,8 +225,10 @@ pdks explain
 종료 코드는 0입니다. 세션 항목의 행은 다음과 같습니다:
 
 ```text
-  declare  file-names-follow-the-convention naming · change · empty file-name · scope target.path · include 1 · exclude 0 · sources 0 · valve — · why ✓ · unattended: judge
+  declare  file-names-follow-the-convention naming · change · empty path-allowed · scope target.path · include 1 · exclude 0 · sources 0 · valve — · why ✓ · unattended: judge
 ```
+
+컴파일된 선언을 확인하려면 `pdks explain --ir`을 실행하거나 `.polydeukes/generated.yaml`을 보세요.
 
 이 행에는 `enforce: block`이 표시되지 않습니다. 어댑터를 연결한 뒤 범위 안의 편집이나 명령을
 실행하고 `.polydeukes/roi.log`에서 이 항목의 행을 확인하세요.
@@ -247,9 +237,9 @@ pdks explain
 <a id="change-it"></a>
 ## 수정하기
 
-검사할 폴더는 `scope.include`에서, 허용하지 않는 파일 이름 패턴은 `matches.re`에서 바꾸세요.
-`[^/]*[A-Z_][^/]*$`는 마지막 경로 구성 요소만 봅니다. 기존 파일이 다른 이름을 쓴다면 해당 경로를
-`scope.exclude`에 넣으세요. 예를 들어 `scope` 안에 `exclude: ['^src/Cart\.ts$']`를 추가하면 위의
+검사할 폴더는 `forbid.path.files`에서, 허용하지 않는 파일 이름 패턴은 `forbid.path.pattern`에서
+바꾸세요. `[^/]*[A-Z_][^/]*$`는 마지막 경로 구성 요소만 봅니다. 기존 파일이 다른 이름을 쓴다면
+`forbid.path` 안에 `exclude: '^src/Cart\.ts$'`(또는 패턴 목록)를 추가하세요. 그러면 위의
 `src/Cart.ts` 편집은 아무것도 출력하지 않고 종료 코드 0으로 끝납니다. `src/Cart.ts`의
 `passed covenant-check` 행만 남고 이 규율의 판정은 받지 않습니다.
 

@@ -2,7 +2,7 @@
   "description": "The pnpm-only recipe entry advises yarn inside a parenthesis, and a skipped shell-unjudgeable row is recorded beside it, exit 0.",
   "args": ["--enforce", "block"],
   "tree": {
-    "polydeukes.config.yaml": "sessionDisciplines:\n  - id: \"pnpm-only\"\n    why: \"this project uses pnpm; another package manager can leave dependency files inconsistent.\"\n    declare:\n      mechanism: \"forbidden-command\"\n      scope: { source: \"command\" }\n      extract:\n        hits:\n          - { op: \"source\", of: \"command\" }\n          - { op: \"lines\" }\n          - {\n              op: \"matches\",\n              re: '\\bnpm (install|i|ci|add|uninstall|remove|rm|update|up|link|publish)\\b|(^|[;&|(]\\s*)yarn\\b',\n            }\n      relate:\n        - id: \"no-npm-mutation\"\n          relation: { op: \"empty\", of: \"hits\" }\n          message: \"command line uses a package manager outside pnpm: {value}\"\n"
+    "polydeukes.config.yaml": "disciplines:\n  - id: \"pnpm-only\"\n    why: \"this project uses pnpm; another package manager can leave dependency files inconsistent.\"\n    forbid:\n      command:\n        pattern: '\\bnpm (install|i|ci|add|uninstall|remove|rm|update|up|link|publish)\\b|(^|[;&|(]\\s*)yarn\\b'\n        message: \"command line uses a package manager outside pnpm: {value}\"\n"
   },
   "stdin": {
     "toolCalls": [
@@ -32,7 +32,7 @@
         "advised",
         "pnpm-only",
         "-",
-        "[{\"id\":\"no-npm-mutation\",\"witnesses\":[{\"key\":\"1\",\"value\":\"(yarn install)\"}],\"total\":1}]"
+        "[{\"id\":\"command-absent\",\"witnesses\":[{\"key\":\"1\",\"value\":\"(yarn install)\"}],\"total\":1}]"
       ],
       ["skipped", "shell-unjudgeable", "-", "no-observation"]
     ]

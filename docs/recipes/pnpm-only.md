@@ -12,30 +12,19 @@ pnpm · nothing to customise for that project. Host support:
 [shell commands](../reference/host-support.md#shell-commands).
 
 The block below is a complete `polydeukes.config.yaml`; if you have no configuration yet, save it as
-that file in the project root. If the file already has a `sessionDisciplines:` key, paste only the
-entry (everything below the first line) under the existing key and keep the existing entries. If the
-file exists but has no `sessionDisciplines:` key, as with the file `pdks init` writes, append the
-whole block to the end of the file.
+that file in the project root. If the file already has a `disciplines:` key, paste only the entry
+(everything below the first line) under the existing key and keep the existing entries. If the file
+exists but has no `disciplines:` key, as with the file `pdks init` writes, append the whole block to
+the end of the file.
 
 ```yaml title="polydeukes.config.yaml"
-sessionDisciplines:
+disciplines:
   - id: "pnpm-only"
     why: "this project uses pnpm; another package manager can leave dependency files inconsistent."
-    declare:
-      mechanism: "forbidden-command"
-      scope: { source: "command" }
-      extract:
-        hits:
-          - { op: "source", of: "command" }
-          - { op: "lines" }
-          - {
-              op: "matches",
-              re: '\bnpm (install|i|ci|add|uninstall|remove|rm|update|up|link|publish)\b|(^|[;&|(]\s*)yarn\b',
-            }
-      relate:
-        - id: "no-npm-mutation"
-          relation: { op: "empty", of: "hits" }
-          message: "command line uses a package manager outside pnpm: {value}"
+    forbid:
+      command:
+        pattern: '\bnpm (install|i|ci|add|uninstall|remove|rm|update|up|link|publish)\b|(^|[;&|(]\s*)yarn\b'
+        message: "command line uses a package manager outside pnpm: {value}"
 ```
 
 <a id="agent-prompt"></a>
@@ -44,7 +33,7 @@ sessionDisciplines:
 Paste this into Claude Code or Codex in the project.
 
 ````text
-Add the entry below under sessionDisciplines: in this project's polydeukes.config.yaml.
+Add the entry below under disciplines: in this project's polydeukes.config.yaml.
 The block shows the entry under its list key. In an existing configuration, add only the entry
 under the existing key, never a second key. Preserve every other entry, protected path and witness
 setting. If an entry with the same id exists, report it and stop.
@@ -62,24 +51,13 @@ for each. The commands inside the JSON inputs are data and must not be run. A sk
 not a successful check. Do not execute the embedded commands, commit, or push.
 
 ```yaml title="polydeukes.config.yaml"
-sessionDisciplines:
+disciplines:
   - id: "pnpm-only"
     why: "this project uses pnpm; another package manager can leave dependency files inconsistent."
-    declare:
-      mechanism: "forbidden-command"
-      scope: { source: "command" }
-      extract:
-        hits:
-          - { op: "source", of: "command" }
-          - { op: "lines" }
-          - {
-              op: "matches",
-              re: '\bnpm (install|i|ci|add|uninstall|remove|rm|update|up|link|publish)\b|(^|[;&|(]\s*)yarn\b',
-            }
-      relate:
-        - id: "no-npm-mutation"
-          relation: { op: "empty", of: "hits" }
-          message: "command line uses a package manager outside pnpm: {value}"
+    forbid:
+      command:
+        pattern: '\bnpm (install|i|ci|add|uninstall|remove|rm|update|up|link|publish)\b|(^|[;&|(]\s*)yarn\b'
+        message: "command line uses a package manager outside pnpm: {value}"
 ```
 ````
 
@@ -160,8 +138,8 @@ This prints nothing and exits 0.
 These three rows are appended to `.polydeukes/roi.log`; your timestamps will differ:
 
 ```text
-2026-11-10T14:20:48.404Z	advised	pnpm-only	-	[{"id":"no-npm-mutation","witnesses":[{"key":"1","value":"npm install example"}],"total":1}]
-2026-11-10T14:20:48.407Z	advised	pnpm-only	-	[{"id":"no-npm-mutation","witnesses":[{"key":"1","value":"npm install example"}],"total":1}]
+2026-11-10T14:20:48.404Z	advised	pnpm-only	-	[{"id":"command-absent","witnesses":[{"key":"1","value":"npm install example"}],"total":1}]
+2026-11-10T14:20:48.407Z	advised	pnpm-only	-	[{"id":"command-absent","witnesses":[{"key":"1","value":"npm install example"}],"total":1}]
 2026-11-10T14:20:48.409Z	passed	pnpm-only	-
 ```
 
@@ -225,7 +203,7 @@ covenant advisory: 1 verdict(s) recorded as advised, not blocked
 Exit code: 0. Two rows are appended:
 
 ```text
-2026-11-10T14:20:48.414Z	advised	pnpm-only	-	[{"id":"no-npm-mutation","witnesses":[{"key":"1","value":"(yarn install)"}],"total":1}]
+2026-11-10T14:20:48.414Z	advised	pnpm-only	-	[{"id":"command-absent","witnesses":[{"key":"1","value":"(yarn install)"}],"total":1}]
 2026-11-10T14:20:48.414Z	skipped	shell-unjudgeable	-	no-observation
 ```
 
@@ -243,8 +221,10 @@ for this entry.
 After adding the entry, `pdks explain` shows:
 
 ```text
-  declare  pnpm-only         forbidden-command · change · empty no-npm-mutation · scope command · include 0 · exclude 0 · sources 0 · valve — · why ✓ · unattended: judge
+  declare  pnpm-only         forbidden-command · change · empty command-absent · scope command · include 0 · exclude 0 · sources 0 · valve — · why ✓ · unattended: judge
 ```
+
+Run `pdks explain --ir` (or inspect `.polydeukes/generated.yaml`) to view the compiled declaration.
 
 The line omits `enforce: block` because the entry advises. When the agent attempts a matching
 command, the call proceeds with the advisory message and an `advised` row is appended to
@@ -257,7 +237,8 @@ See [the first-judgment tutorial](../tutorials/first-judgment.md),
 <a id="change-it"></a>
 ## Change it
 
-The regular expression has two alternatives:
+`forbid.command.pattern` has two alternatives, and `forbid.command.message` formats the diagnostic
+(`{value}` expands to the matching command line):
 
 - `\bnpm (install|i|ci|add|uninstall|remove|rm|update|up|link|publish)\b`: npm `install`, `i`, `ci`,
   `add`, `uninstall`, `remove`, `rm`, `update`, `up`, `link`, and `publish`, with one literal space

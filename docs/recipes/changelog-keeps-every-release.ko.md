@@ -7,7 +7,7 @@
 프로젝트의 CHANGELOG.md가 `## 1.2.3` 또는 `## [1.2.3]` 형식의 릴리스 제목을 쓸 때 적용합니다. 이
 규율(discipline)은 일치하는 제목 줄이 사라지거나 바뀌면 권고합니다.
 
-세션 표면과 변경 집합 표면 · 기본 강제 수준은 권고 · 형식이 다르면 변경 이력 경로와 두 제목 패턴을
+세션 표면과 변경 집합 표면 · 기본 강제 수준은 권고 · 형식이 다르면 변경 이력 경로와 제목 패턴을
 바꾸세요. 호스트 지원: [파일 편집](../reference/host-support.ko.md#file-edits).
 
 아래 블록은 완전한 `polydeukes.config.yaml`입니다. 설정이 없다면 프로젝트 루트에 저장하세요. 이미
@@ -18,23 +18,10 @@
 disciplines:
   - id: "changelog-keeps-every-release"
     why: "published release headings must remain available when a changelog is edited."
-    declare:
-      mechanism: "one-way-marker"
-      scope: { source: "target.path", include: ['^CHANGELOG\.md$'] }
-      supply: { pre: "empty", post: "empty" }
-      extract:
-        before:
-          - { op: "source", of: "pre" }
-          - { op: "lines" }
-          - { op: "keyByPattern", re: '^(## \[?\d+\.\d+\.\d+)' }
-        after:
-          - { op: "source", of: "post" }
-          - { op: "lines" }
-          - { op: "keyByPattern", re: '^(## \[?\d+\.\d+\.\d+)' }
-      relate:
-        - id: "release-kept"
-          relation: { op: "subset", of: "before", in: "after" }
-          message: "release heading removed: {value}"
+    keepLines:
+      files: '^CHANGELOG\.md$'
+      pattern: '^(## \[?\d+\.\d+\.\d+)'
+      message: "release heading removed: {value}"
 ```
 
 <a id="agent-prompt"></a>
@@ -64,23 +51,10 @@ skipped 판정 결과는 검사 성공이 아닙니다. JSON은 입력 데이터
 disciplines:
   - id: "changelog-keeps-every-release"
     why: "published release headings must remain available when a changelog is edited."
-    declare:
-      mechanism: "one-way-marker"
-      scope: { source: "target.path", include: ['^CHANGELOG\.md$'] }
-      supply: { pre: "empty", post: "empty" }
-      extract:
-        before:
-          - { op: "source", of: "pre" }
-          - { op: "lines" }
-          - { op: "keyByPattern", re: '^(## \[?\d+\.\d+\.\d+)' }
-        after:
-          - { op: "source", of: "post" }
-          - { op: "lines" }
-          - { op: "keyByPattern", re: '^(## \[?\d+\.\d+\.\d+)' }
-      relate:
-        - id: "release-kept"
-          relation: { op: "subset", of: "before", in: "after" }
-          message: "release heading removed: {value}"
+    keepLines:
+      files: '^CHANGELOG\.md$'
+      pattern: '^(## \[?\d+\.\d+\.\d+)'
+      message: "release heading removed: {value}"
 ```
 ````
 
@@ -191,8 +165,8 @@ pdks covenant check --enforce block < valid.json
 타임스탬프는 실행 시점에 따라 달라집니다.
 
 ```text
-2026-11-10T15:39:13.068Z	advised	changelog-keeps-every-release	CHANGELOG.md	[{"id":"release-kept","witnesses":[{"key":"## 1.2.3","value":"## 1.2.3"}],"total":1}]
-2026-11-10T15:39:13.071Z	advised	changelog-keeps-every-release	CHANGELOG.md	[{"id":"release-kept","witnesses":[{"key":"## 1.2.3","value":"## 1.2.3"}],"total":1}]
+2026-11-10T15:39:13.068Z	advised	changelog-keeps-every-release	CHANGELOG.md	[{"id":"lines-kept","witnesses":[{"key":"## 1.2.3","value":"## 1.2.3"}],"total":1}]
+2026-11-10T15:39:13.071Z	advised	changelog-keeps-every-release	CHANGELOG.md	[{"id":"lines-kept","witnesses":[{"key":"## 1.2.3","value":"## 1.2.3"}],"total":1}]
 2026-11-10T15:39:13.074Z	passed	changelog-keeps-every-release	CHANGELOG.md
 ```
 
@@ -269,7 +243,7 @@ covenant advisory: 1 verdict(s) recorded as advised, not blocked
 종료 코드는 0입니다. 추가된 행은 다음과 같습니다.
 
 ```text
-2026-11-10T15:39:13.138Z	advised	changelog-keeps-every-release	CHANGELOG.md	[{"id":"release-kept","witnesses":[{"key":"## 1.2.3","value":"## 1.2.3"}],"total":1}]
+2026-11-10T15:39:13.138Z	advised	changelog-keeps-every-release	CHANGELOG.md	[{"id":"lines-kept","witnesses":[{"key":"## 1.2.3","value":"## 1.2.3"}],"total":1}]
 ```
 
 추적하지 않는 새 파일은 인덱스에 추가하기 전까지 `git diff`에 나타나지 않습니다. 세션에서 셸 쓰기의
@@ -280,8 +254,10 @@ covenant advisory: 1 verdict(s) recorded as advised, not blocked
 `pdks explain`을 실행하면 세션 항목 행은 다음과 같습니다.
 
 ```text
-  declare  changelog-keeps-every-release one-way-marker · change · subset release-kept · scope target.path · include 1 · exclude 0 · sources 0 · valve — · why ✓ · unattended: judge
+  declare  changelog-keeps-every-release one-way-marker · change · subset lines-kept · scope target.path · include 1 · exclude 0 · sources 0 · valve — · why ✓ · unattended: judge
 ```
+
+컴파일된 선언을 확인하려면 `pdks explain --ir`을 실행하거나 `.polydeukes/generated.yaml`을 보세요.
 
 이 행에는 `enforce: block`이 없습니다. 어댑터를 연결한 뒤 이 항목의 `advised` 또는 `passed` 행을
 확인하세요.
@@ -292,10 +268,10 @@ covenant advisory: 1 verdict(s) recorded as advised, not blocked
 <a id="change-it"></a>
 ## 바꾸기
 
-변경 이력 위치가 다르면 `scope.include`의 `^CHANGELOG\.md$`를 바꾸되 시작과 끝 표시, 점의
-이스케이프를 유지하세요. 제목 형식이 다르면 `before`와 `after` 양쪽의 `^(## \[?\d+\.\d+\.\d+)`를
-바꾸고 두 패턴을 같게 유지하세요. 첫 캡처는 증인의 키가 되지만 관계는 그 키만이 아니라 보존된 제목
-줄 전체를 비교합니다. 제시한 경로와 제목 형식이라면 값을 바꿀 필요가 없습니다.
+변경 이력 위치가 다르면 `keepLines.files`의 `^CHANGELOG\.md$`를 바꾸되 시작과 끝 표시, 점의
+이스케이프를 유지하세요. 제목 형식이 다르면 `keepLines.pattern`의 `^(## \[?\d+\.\d+\.\d+)`를
+바꾸세요. 첫 캡처는 증인의 키가 되지만 판정은 그 키만이 아니라 보존된 제목 줄 전체를 비교합니다.
+제시한 경로와 제목 형식이라면 값을 바꿀 필요가 없습니다.
 
 세션에서 편집을 차단하려면 항목의 `why`와 같은 들여쓰기로 `enforce: block`을 추가하세요. 직접 실행할
 때는 `--enforce block`도 필요하며, 없으면 계속 권고합니다. 규율을 없애려면 항목을 삭제하세요. 수정한

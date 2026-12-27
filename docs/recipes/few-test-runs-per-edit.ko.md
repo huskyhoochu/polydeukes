@@ -20,11 +20,13 @@
 범위](../reference/host-support.ko.md#history-scope).
 
 아래 블록은 완전한 `polydeukes.config.yaml`입니다. 설정이 없다면 프로젝트 루트에 저장하세요. 이미
-`sessionDisciplines:` 키가 있으면 그 아래 항목만 추가하고 기존 항목을 유지하세요. 파일은 있지만 키가
-없다면 블록 전체를 끝에 추가하세요.
+`disciplines:` 키가 있으면 그 아래 항목만 추가하고 기존 항목을 유지하세요. 파일은 있지만 키가 없다면
+블록 전체를 끝에 추가하세요. 이 레시피는 마지막으로 성공한 편집 이후의 슬라이딩 윈도우에서 횟수를
+세야 하므로(`afterLast`, `drop`), 규율 작성 키워드 대신 선언을 직접 작성하는 `declare` 블록을
+씁니다.
 
 ```yaml title="polydeukes.config.yaml"
-sessionDisciplines:
+disciplines:
   - id: "few-test-runs-per-edit"
     why: "several test runs without an edit between them repeat the same check; read the first failure."
     declare:
@@ -66,7 +68,7 @@ sessionDisciplines:
 프로젝트에서 사용하는 Claude Code나 Codex에 다음 프롬프트를 붙여 넣으세요.
 
 ````text
-아래 항목을 이 프로젝트의 polydeukes.config.yaml에 있는 sessionDisciplines: 밑에 추가하세요.
+아래 항목을 이 프로젝트의 polydeukes.config.yaml에 있는 disciplines: 밑에 추가하세요.
 기존 키 밑에 항목만 추가하고 같은 키를 두 번 만들지 마세요. 다른 항목, 보호 경로, 증인 설정을
 유지하세요. 같은 id가 있으면 변경 전에 보고하세요.
 설정 파일이 보호되어 있다면 정확한 패치를 보여 주고 사람이 적용하도록 요청하세요.
@@ -80,7 +82,7 @@ valid.json을 --enforce block으로 검사하세요. 각각의 판정 결과 단
 수정한 패턴도 별도의 입력으로 확인하세요. 커밋하거나 푸시하지 마세요.
 
 ```yaml title="polydeukes.config.yaml"
-sessionDisciplines:
+disciplines:
   - id: "few-test-runs-per-edit"
     why: "several test runs without an edit between them repeat the same check; read the first failure."
     declare:

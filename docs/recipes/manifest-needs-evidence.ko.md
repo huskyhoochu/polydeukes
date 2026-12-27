@@ -16,30 +16,19 @@
 [이력 범위](../reference/host-support.ko.md#history-scope).
 
 아래 블록은 완전한 `polydeukes.config.yaml`입니다. 아직 설정 파일이 없다면 프로젝트 루트에 이
-이름으로 저장하세요. 파일에 이미 `sessionDisciplines:` 키가 있다면 첫 줄 아래의 항목만 기존 키 밑에
-붙여 넣고, 기존 항목은 유지하세요. `pdks init`이 만든 파일처럼 파일은 있지만 `sessionDisciplines:`
-키가 없다면 파일 끝에 블록 전체를 추가하세요.
+이름으로 저장하세요. 파일에 이미 `disciplines:` 키가 있다면 첫 줄 아래의 항목만 기존 키 밑에 붙여
+넣고, 기존 항목은 유지하세요. `pdks init`이 만든 파일처럼 파일은 있지만 `disciplines:` 키가 없다면
+파일 끝에 블록 전체를 추가하세요.
 
 ```yaml title="polydeukes.config.yaml"
-sessionDisciplines:
+disciplines:
   - id: "manifest-needs-evidence"
     why: "a dependency edit should follow a registry lookup rather than rely on remembered versions."
-    declare:
-      mechanism: "precedent"
-      scope: { source: "target.path", include: ['^package\.json$'] }
-      sources: { session: { transcript: true } }
-      supply: { session: "pass" }
-      extract:
-        npmView:
-          - { op: "source", of: "session" }
-          - { op: "toolUses", actions: ["shell"] }
-          - { op: "filter", when: [{ field: "succeeded", eq: true }] }
-          - { op: "select", path: "command" }
-          - { op: "matches", re: '\bnpm view ' }
-      relate:
-        - id: "npm-view"
-          relation: { op: "nonEmpty", of: "npmView" }
-          message: "no successful npm view precedes this manifest edit"
+    requireBefore:
+      files: '^package\.json$'
+      require:
+        - command: '\bnpm view '
+      message: "no successful npm view precedes this manifest edit"
 ```
 
 <a id="agent-prompt"></a>
@@ -48,7 +37,7 @@ sessionDisciplines:
 프로젝트에서 사용하는 Claude Code나 Codex에 다음 프롬프트를 붙여 넣으세요.
 
 ````text
-아래 항목을 이 프로젝트의 polydeukes.config.yaml에 있는 sessionDisciplines: 밑에 추가하세요.
+아래 항목을 이 프로젝트의 polydeukes.config.yaml에 있는 disciplines: 밑에 추가하세요.
 기존 설정에서는 기존 키 밑에 항목만 추가하고 같은 키를 두 번 만들지 마세요. 다른 모든 항목,
 보호 경로, 증인 설정을 유지하세요. 같은 id가 이미 있으면 변경 전에 그 사실을 보고하세요.
 
@@ -66,25 +55,14 @@ JSON 안의 명령은 이력 데이터이므로 실행하지 마세요. skipped 
 수정한 패턴도 별도의 입력으로 확인하세요. 커밋하거나 푸시하지 마세요.
 
 ```yaml title="polydeukes.config.yaml"
-sessionDisciplines:
+disciplines:
   - id: "manifest-needs-evidence"
     why: "a dependency edit should follow a registry lookup rather than rely on remembered versions."
-    declare:
-      mechanism: "precedent"
-      scope: { source: "target.path", include: ['^package\.json$'] }
-      sources: { session: { transcript: true } }
-      supply: { session: "pass" }
-      extract:
-        npmView:
-          - { op: "source", of: "session" }
-          - { op: "toolUses", actions: ["shell"] }
-          - { op: "filter", when: [{ field: "succeeded", eq: true }] }
-          - { op: "select", path: "command" }
-          - { op: "matches", re: '\bnpm view ' }
-      relate:
-        - id: "npm-view"
-          relation: { op: "nonEmpty", of: "npmView" }
-          message: "no successful npm view precedes this manifest edit"
+    requireBefore:
+      files: '^package\.json$'
+      require:
+        - command: '\bnpm view '
+      message: "no successful npm view precedes this manifest edit"
 ```
 ````
 
@@ -221,8 +199,8 @@ pdks covenant check --enforce block < valid.json
 
 ```text
 2026-11-10T17:27:39.038Z	unattributed	baseline	/tmp/recipe/.polydeukes/baseline.json
-2026-11-10T17:27:39.038Z	advised	manifest-needs-evidence	package.json	[{"id":"npm-view","witnesses":[{"key":"npmView","value":null}],"total":1}]
-2026-11-10T17:27:39.043Z	advised	manifest-needs-evidence	package.json	[{"id":"npm-view","witnesses":[{"key":"npmView","value":null}],"total":1}]
+2026-11-10T17:27:39.038Z	advised	manifest-needs-evidence	package.json	[{"id":"precedes","witnesses":[{"key":"evidence","value":null}],"total":1}]
+2026-11-10T17:27:39.043Z	advised	manifest-needs-evidence	package.json	[{"id":"precedes","witnesses":[{"key":"evidence","value":null}],"total":1}]
 2026-11-10T17:27:39.047Z	passed	manifest-needs-evidence	package.json
 ```
 
@@ -339,8 +317,10 @@ pdks explain
 종료 코드는 0이며 이 항목의 행은 다음과 같습니다.
 
 ```text
-  declare  manifest-needs-evidence precedent · history · nonEmpty npm-view · scope target.path · include 1 · exclude 0 · sources 1 (transcript 1) · valve — · why ✓ · unattended: judge
+  declare  manifest-needs-evidence precedent · history · nonEmpty precedes · scope target.path · include 1 · exclude 0 · sources 1 (transcript 1) · valve — · why ✓ · unattended: judge
 ```
+
+컴파일된 선언을 확인하려면 `pdks explain --ir`을 실행하거나 `.polydeukes/generated.yaml`을 보세요.
 
 권고 항목이므로 `enforce: block`은 표시되지 않습니다. 연결된 세션에서 실제 읽기나 조회를 한 뒤
 선택한 파일을 수정하고 `.polydeukes/roi.log`의 판정 결과를 확인하세요.
@@ -358,20 +338,21 @@ covenant advisory: 1 verdict(s) recorded as advised, not blocked
 ```
 
 ```text
-advised	manifest-needs-evidence	package.json	[{"id":"npm-view","witnesses":[{"key":"npmView","value":null}],"total":1,"evidence":"success-unknown"}]
+advised	manifest-needs-evidence	package.json	[{"id":"precedes","witnesses":[{"key":"evidence","value":null}],"total":1,"evidence":"success-unknown"}]
 ```
 
 <a id="change-it"></a>
 ## 수정하기
 
-루트 매니페스트라면 `scope.include: ['^package\.json$']`를 그대로 두세요. 다른 위치에 있다면 이 패턴
-하나를 프로젝트 기준 상대 경로로 바꾸고, 시작과 끝 앵커를 유지하며 점을 이스케이프하세요. 경로는
-`scope.include`에만 있으므로 두 번째로 바꿀 매니페스트 경로는 없습니다.
+루트 매니페스트라면 `requireBefore.files: '^package\.json$'`를 그대로 두세요. 다른 위치에 있다면 이
+패턴을 프로젝트 기준 상대 경로(또는 경로 패턴 목록)로 바꾸고, 시작과 끝 앵커를 유지하며 점을
+이스케이프하세요.
 
-`npmView` 추출은 `actions: ["shell"]`로 성공한 셸 호출을 골라 `command`를 읽고 `\bnpm view `에
-일치하는 글자를 찾습니다. `npm` 앞에는 낱말 경계가 있고, `npm`과 `view` 사이 및 `view` 뒤에는 리터럴
+`requireBefore.require`의 각 항목은 세션에서 앞서 성공한 호출에 요구할 조건을 적습니다. 여기의
+`command: '\bnpm view '`는 `action: "shell"`로 성공한 셸 호출 가운데 명령줄이 `\bnpm view `와
+일치하는 호출을 찾습니다. `npm` 앞에는 낱말 경계가 있고, `npm`과 `view` 사이 및 `view` 뒤에는 리터럴
 공백 하나가 있습니다. 패키지나 반환된 버전이 아니라 명령 글자가 일치하는지 확인합니다. 다른
-레지스트리나 클라이언트에는 다른 선언과 별도로 측정한 입력이 필요합니다.
+레지스트리나 클라이언트에는 다른 명령 패턴과 별도로 측정한 입력이 필요합니다.
 [정규화 액션](../reference/host-support.ko.md#normalized-actions)을 참고하세요.
 
 관련된 [pnpm 레시피](./pnpm-only.ko.md)는 어떤 도구가 의존성을 바꾸는지 확인합니다.

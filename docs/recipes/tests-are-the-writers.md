@@ -13,28 +13,20 @@ the subagent name. Host support: [file edits](../reference/host-support.md#file-
 [actor](../reference/host-support.md#actor).
 
 The block below is a complete `polydeukes.config.yaml`; if you have no configuration yet, save it as
-that file in the project root. If the file already has a `sessionDisciplines:` key, paste only the
-entry (everything below the first line) under the existing key and keep the existing entries. If the
-file exists but has no `sessionDisciplines:` key, as with the file `pdks init` writes, append the
-whole block to the end of the file.
+that file in the project root. If the file already has a `disciplines:` key, paste only the entry
+(everything below the first line) under the existing key and keep the existing entries. If the file
+exists but has no `disciplines:` key, as with the file `pdks init` writes, append the whole block to
+the end of the file.
 
 ```yaml title="polydeukes.config.yaml"
-sessionDisciplines:
+disciplines:
   - id: "tests-are-the-writers"
     why: "the implementer should satisfy the existing tests without changing those tests."
-    declare:
-      mechanism: "producer-owned"
-      scope: { source: "target.path", include: ["^tests/"] }
-      supply: { actor: "pass" }
-      extract:
-        implementer:
-          - { op: "source", of: "actor" }
-          - { op: "select", path: "agentType" }
-          - { op: "matches", re: "^implementer$" }
-      relate:
-        - id: "not-the-implementer"
-          relation: { op: "empty", of: "implementer" }
-          message: "the implementer subagent wrote a test file"
+    forbid:
+      actor:
+        files: "^tests/"
+        actor: "^implementer$"
+        message: "the implementer subagent wrote a test file"
 ```
 
 <a id="agent-prompt"></a>
@@ -43,7 +35,7 @@ sessionDisciplines:
 Paste this into Claude Code or Codex in the project.
 
 ````text
-Add the entry below under sessionDisciplines: in this project's polydeukes.config.yaml.
+Add the entry below under disciplines: in this project's polydeukes.config.yaml.
 The block shows the entry under its list key. In an existing configuration, add only the entry
 under the existing key, never a second key. Preserve every other entry, protected path and witness
 setting. If an entry with the same id exists, report it and wait.
@@ -63,22 +55,14 @@ A skipped verdict is not a successful check. These inputs demonstrate judgment, 
 actor identity. Do not execute embedded commands, edit real tests, commit, or push.
 
 ```yaml title="polydeukes.config.yaml"
-sessionDisciplines:
+disciplines:
   - id: "tests-are-the-writers"
     why: "the implementer should satisfy the existing tests without changing those tests."
-    declare:
-      mechanism: "producer-owned"
-      scope: { source: "target.path", include: ["^tests/"] }
-      supply: { actor: "pass" }
-      extract:
-        implementer:
-          - { op: "source", of: "actor" }
-          - { op: "select", path: "agentType" }
-          - { op: "matches", re: "^implementer$" }
-      relate:
-        - id: "not-the-implementer"
-          relation: { op: "empty", of: "implementer" }
-          message: "the implementer subagent wrote a test file"
+    forbid:
+      actor:
+        files: "^tests/"
+        actor: "^implementer$"
+        message: "the implementer subagent wrote a test file"
 ```
 ````
 
@@ -197,8 +181,8 @@ This prints nothing and exits 0.
 These three rows are appended to `.polydeukes/roi.log`; your timestamps will differ:
 
 ```text
-2026-11-10T17:20:12.534Z	advised	tests-are-the-writers	tests/example.ts	[{"id":"not-the-implementer","witnesses":[{"key":"0","value":"implementer"}],"total":1}]
-2026-11-10T17:20:12.538Z	advised	tests-are-the-writers	tests/example.ts	[{"id":"not-the-implementer","witnesses":[{"key":"0","value":"implementer"}],"total":1}]
+2026-11-10T17:20:12.534Z	advised	tests-are-the-writers	tests/example.ts	[{"id":"actor-allowed","witnesses":[{"key":"0","value":"implementer"}],"total":1}]
+2026-11-10T17:20:12.538Z	advised	tests-are-the-writers	tests/example.ts	[{"id":"actor-allowed","witnesses":[{"key":"0","value":"implementer"}],"total":1}]
 2026-11-10T17:20:12.540Z	passed	tests-are-the-writers	tests/example.ts
 ```
 
@@ -311,8 +295,10 @@ pdks explain
 The line for this entry is:
 
 ```text
-  declare  tests-are-the-writers producer-owned · actor · empty not-the-implementer · scope target.path · include 1 · exclude 0 · sources 0 · valve — · why ✓ · unattended: judge
+  declare  tests-are-the-writers producer-owned · actor · empty actor-allowed · scope target.path · include 1 · exclude 0 · sources 0 · valve — · why ✓ · unattended: judge
 ```
+
+Run `pdks explain --ir` (or inspect `.polydeukes/generated.yaml`) to view the compiled declaration.
 
 The line omits `enforce: block` because the entry advises. Take the implementing subagent name from
 the host's own subagent definition and use it in the name pattern. After connecting the session,
@@ -329,9 +315,9 @@ See the [Claude Code adapter](../reference/packages/adapter-claude-code.md),
 
 Adapt both patterns to your project:
 
-- `^tests/` in `scope.include` selects paths starting at the root `tests/` directory, including
-  nested paths. Change this pattern when your tests live elsewhere.
-- `^implementer$` in `extract.implementer` matches the whole `agentType`, case-sensitively. Keep `^`
+- `forbid.actor.files` (`^tests/`) selects paths starting at the root `tests/` directory, including
+  nested paths. Change this pattern (or pass a list of patterns) when your tests live elsewhere.
+- `forbid.actor.actor` (`^implementer$`) matches the whole `agentType`, case-sensitively. Keep `^`
   and `$` and replace the name with the implementing subagent name supplied by your host. Use
   neither a model name nor a role written in a prompt. Update `why` and `message` to describe the
   new name too.

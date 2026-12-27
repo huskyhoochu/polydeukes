@@ -2,7 +2,7 @@
   "description": "A shell write to the changelog is skipped with no-observation.",
   "args": [],
   "tree": {
-    "polydeukes.config.yaml": "disciplines:\n  - id: \"changelog-keeps-every-release\"\n    why: \"published release headings must remain available when a changelog is edited.\"\n    declare:\n      mechanism: \"one-way-marker\"\n      scope: { source: \"target.path\", include: ['^CHANGELOG\\.md$'] }\n      supply: { pre: \"empty\", post: \"empty\" }\n      extract:\n        before:\n          - { op: \"source\", of: \"pre\" }\n          - { op: \"lines\" }\n          - { op: \"keyByPattern\", re: '^(## \\[?\\d+\\.\\d+\\.\\d+)' }\n        after:\n          - { op: \"source\", of: \"post\" }\n          - { op: \"lines\" }\n          - { op: \"keyByPattern\", re: '^(## \\[?\\d+\\.\\d+\\.\\d+)' }\n      relate:\n        - id: \"release-kept\"\n          relation: { op: \"subset\", of: \"before\", in: \"after\" }\n          message: \"release heading removed: {value}\"\n"
+    "polydeukes.config.yaml": "disciplines:\n  - id: \"changelog-keeps-every-release\"\n    why: \"published release headings must remain available when a changelog is edited.\"\n    keepLines:\n      files: '^CHANGELOG\\.md$'\n      pattern: '^(## \\[?\\d+\\.\\d+\\.\\d+)'\n      message: \"release heading removed: {value}\"\n"
   },
   "stdin": {
     "toolCalls": [

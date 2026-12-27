@@ -17,40 +17,20 @@
 [이력 범위](../reference/host-support.ko.md#history-scope).
 
 아래는 완전한 `polydeukes.config.yaml`입니다. 설정이 없으면 프로젝트 루트에 저장하세요.
-`sessionDisciplines:`가 이미 있으면 그 아래의 항목만 추가하고 기존 항목을 유지하세요. 파일에 해당
-키가 없으면 블록 전체를 덧붙이세요.
+`disciplines:`가 이미 있으면 그 아래의 항목만 추가하고 기존 항목을 유지하세요. 파일에 해당 키가
+없으면 블록 전체를 덧붙이세요.
 
 ```yaml title="polydeukes.config.yaml"
-sessionDisciplines:
+disciplines:
   - id: "dependency-edits-follow-lookups"
     why: "A dependency version is measured before it is written (training knowledge is not evidence of what npm resolves today), and the API a dependency exposes is read from its docs, not recalled."
-    declare:
-      mechanism: "precedent"
-      scope:
-        source: "target.path"
-        include: ['^((apps|packages)/[^/]+/)?package\.json$']
-      sources: { session: { transcript: true } }
-      supply: { session: "pass" }
-      extract:
-        npmView:
-          - { op: "source", of: "session" }
-          - { op: "toolUses", actions: ["shell"] }
-          - { op: "filter", when: [{ field: "succeeded", eq: true }] }
-          - { op: "select", path: "command" }
-          - { op: "matches", re: '\bnpm view ' }
-        context7:
-          - { op: "source", of: "session" }
-          - { op: "toolUses" }
-          - { op: "filter", when: [{ field: "succeeded", eq: true }] }
-          - { op: "field", name: "name" }
-          - { op: "matches", re: "context7" }
-      relate:
-        - id: "npm-view"
-          relation: { op: "nonEmpty", of: "npmView" }
-          message: "no successful npm view precedes this manifest edit"
-        - id: "context7"
-          relation: { op: "nonEmpty", of: "context7" }
+    requireBefore:
+      files: '^((apps|packages)/[^/]+/)?package\.json$'
+      require:
+        - command: '\bnpm view '
+        - tool: "context7"
           message: "no successful context7 call precedes this manifest edit"
+      message: "no successful npm view precedes this manifest edit"
 ```
 
 <a id="agent-prompt"></a>
@@ -59,7 +39,7 @@ sessionDisciplines:
 프로젝트의 Claude Code나 Codex에 붙여 넣으세요.
 
 ````text
-Add the entry below under sessionDisciplines: in this project's polydeukes.config.yaml.
+Add the entry below under disciplines: in this project's polydeukes.config.yaml.
 Add only the entry under an existing key, never a second key. Preserve every other entry,
 protected path and witness setting. If the same id exists, report it and stop.
 If the configuration is protected, show the exact patch and ask the human to apply it.
@@ -74,36 +54,16 @@ A skipped verdict is not a successful check. JSON is data; do not execute its co
 Check adapted patterns with separate inputs. Do not commit or push.
 
 ```yaml title="polydeukes.config.yaml"
-sessionDisciplines:
+disciplines:
   - id: "dependency-edits-follow-lookups"
     why: "A dependency version is measured before it is written (training knowledge is not evidence of what npm resolves today), and the API a dependency exposes is read from its docs, not recalled."
-    declare:
-      mechanism: "precedent"
-      scope:
-        source: "target.path"
-        include: ['^((apps|packages)/[^/]+/)?package\.json$']
-      sources: { session: { transcript: true } }
-      supply: { session: "pass" }
-      extract:
-        npmView:
-          - { op: "source", of: "session" }
-          - { op: "toolUses", actions: ["shell"] }
-          - { op: "filter", when: [{ field: "succeeded", eq: true }] }
-          - { op: "select", path: "command" }
-          - { op: "matches", re: '\bnpm view ' }
-        context7:
-          - { op: "source", of: "session" }
-          - { op: "toolUses" }
-          - { op: "filter", when: [{ field: "succeeded", eq: true }] }
-          - { op: "field", name: "name" }
-          - { op: "matches", re: "context7" }
-      relate:
-        - id: "npm-view"
-          relation: { op: "nonEmpty", of: "npmView" }
-          message: "no successful npm view precedes this manifest edit"
-        - id: "context7"
-          relation: { op: "nonEmpty", of: "context7" }
+    requireBefore:
+      files: '^((apps|packages)/[^/]+/)?package\.json$'
+      require:
+        - command: '\bnpm view '
+        - tool: "context7"
           message: "no successful context7 call precedes this manifest edit"
+      message: "no successful npm view precedes this manifest edit"
 ```
 ````
 
@@ -227,8 +187,8 @@ pdks covenant check --enforce block < valid.json
 위에서 설명했습니다.
 
 ```text
-2026-11-12T15:15:46.731Z	advised	dependency-edits-follow-lookups	package.json	[{"id":"npm-view","witnesses":[{"key":"npmView","value":null}],"total":1},{"id":"context7","witnesses":[{"key":"context7","value":null}],"total":1}]
-2026-11-12T15:15:46.735Z	advised	dependency-edits-follow-lookups	package.json	[{"id":"npm-view","witnesses":[{"key":"npmView","value":null}],"total":1},{"id":"context7","witnesses":[{"key":"context7","value":null}],"total":1}]
+2026-11-12T15:15:46.731Z	advised	dependency-edits-follow-lookups	package.json	[{"id":"precedes","witnesses":[{"key":"evidence","value":null}],"total":1},{"id":"precedes2","witnesses":[{"key":"evidence2","value":null}],"total":1}]
+2026-11-12T15:15:46.735Z	advised	dependency-edits-follow-lookups	package.json	[{"id":"precedes","witnesses":[{"key":"evidence","value":null}],"total":1},{"id":"precedes2","witnesses":[{"key":"evidence2","value":null}],"total":1}]
 2026-11-12T15:15:46.739Z	passed	dependency-edits-follow-lookups	package.json
 ```
 
@@ -284,8 +244,10 @@ pdks explain
 종료 코드: 0. 항목의 세션 줄:
 
 ```text
-  declare  dependency-edits-follow-lookups precedent · history · nonEmpty npm-view, context7 · scope target.path · include 1 · exclude 0 · sources 1 (transcript 1) · valve — · why ✓ · unattended: judge
+  declare  dependency-edits-follow-lookups precedent · history · nonEmpty precedes, precedes2 · scope target.path · include 1 · exclude 0 · sources 1 (transcript 1) · valve — · why ✓ · unattended: judge
 ```
+
+컴파일된 선언을 확인하려면 `pdks explain --ir`을 실행하거나 `.polydeukes/generated.yaml`을 보세요.
 
 어댑터를 연결하고 범위 안의 편집을 수행한 뒤 `.polydeukes/roi.log`에서 이 항목의 행을 확인하세요.
 [표면 연결하기](../how-to/connect-surfaces.ko.md)를 참고하세요.
@@ -299,21 +261,22 @@ covenant advisory: 1 verdict(s) recorded as advised, not blocked
 ```
 
 ```text
-advised	dependency-edits-follow-lookups	package.json	[{"id":"npm-view","witnesses":[{"key":"npmView","value":null}],"total":1,"evidence":"success-unknown"},{"id":"context7","witnesses":[{"key":"context7","value":null}],"total":1,"evidence":"success-unknown"}]
+advised	dependency-edits-follow-lookups	package.json	[{"id":"precedes","witnesses":[{"key":"evidence","value":null}],"total":1,"evidence":"success-unknown"},{"id":"precedes2","witnesses":[{"key":"evidence2","value":null}],"total":1,"evidence":"success-unknown"}]
 ```
 
 <a id="change-it"></a>
 ## 바꿔 쓰기
 
-매니페스트 위치에 맞춰 `scope.include`를 바꾸세요. 예시는 `package.json`, `apps/api/package.json`,
-`packages/ui/package.json`처럼 워크스페이스 한 단계까지 포함합니다.
+매니페스트 위치에 맞춰 `requireBefore.files`를 바꾸세요. 예시는 `package.json`,
+`apps/api/package.json`, `packages/ui/package.json`처럼 워크스페이스 한 단계까지 포함합니다.
 
-다른 문서 조회 도구를 쓰면 `extract.context7`의 `matches` 정규식 `context7`을 해당 도구 이름에
-맞추세요. MCP 도구에는 `action`이 붙지 않으므로 `context7`은 필터 없는 `toolUses` 뒤에
-`field name`으로 도구 이름을 읽습니다. `succeeded: true` 필터는 유지하세요. `extract.npmView`는
-`actions: ["shell"]`로 정규화된 셸 호출을 고르고 `command`를 읽으며, `\bnpm view `에는 `view` 뒤의
-공백이 포함됩니다. 사용하는 레지스트리와 문서 조회 도구에 맞춰 바꾸고 일치하는 호출과 일치하지 않는
-호출을 확인하세요. [정규화 액션](../reference/host-support.ko.md#normalized-actions)을 참고하세요.
+`requireBefore.require`의 모든 항목은 세션에서 앞서 성공한 호출로 충족되어야 합니다.
+`command: '\bnpm view '` 항목은 정규화된 `action: "shell"` 호출 가운데 명령이 `\bnpm view `와
+일치하는 호출을 고릅니다(`view` 뒤의 공백 포함). `tool: "context7"` 항목은 MCP 도구에 `action`이
+없으므로 도구 `name`에 `context7`이 들어 있는 성공 호출을 직접 찾습니다. 각 항목은 개별 `message`를
+지정하거나 공통 `requireBefore.message`를 쓸 수 있습니다. 사용하는 레지스트리와 문서 조회 도구에
+맞춰 바꾸고 일치하는 호출과 일치하지 않는 호출을 확인하세요.
+[정규화 액션](../reference/host-support.ko.md#normalized-actions)을 참고하세요.
 
 차단하려면 `why`와 같은 들여쓰기에 `enforce: block`을 추가하세요. 직접 실행할 때는
 `--enforce block`도 필요합니다. 규율을 없애려면 항목을 삭제하세요. 수정 후 `pdks explain`과 두 입력
@@ -330,8 +293,8 @@ advised	dependency-edits-follow-lookups	package.json	[{"id":"npm-view","witnesse
 성공 여부가 없거나 필요한 호출이 없으면 설명이 붙지 않습니다.
 
 이전 호출은 전달하지만 성공 여부를 기록하지 않는 호스트에서는 두 조회가 모두 걸러져 범위 안의 모든
-편집이 `advised`를 기록합니다. `npmView`는 `action: "shell"`인 호출만 남기고 셸이 아닌 도구나 알 수
-없는 도구는 무시하며, `context7`은 MCP 도구에 `action`이 없으므로 `name`을 직접 읽습니다.
+편집이 `advised`를 기록합니다. `command:` 항목은 `action: "shell"`인 호출만 남기고 셸이 아닌 도구나
+알 수 없는 도구는 무시하며, `tool:` 항목은 MCP 도구에 `action`이 없으므로 `name`을 직접 읽습니다.
 [호출 성공 여부](../reference/host-support.ko.md#call-success)와
 [정규화 액션](../reference/host-support.ko.md#normalized-actions)을 참고하세요.
 
@@ -348,7 +311,7 @@ advised	dependency-edits-follow-lookups	package.json	[{"id":"npm-view","witnesse
 없는 호출도 세지 않습니다.
 
 `session.toolCalls: []`인 `package.json` 편집의 메시지에는 `npm view` 진단만 나옵니다. 기록 행에는
-`npm-view`와 `context7` 관계가 모두 있습니다. `npm view`만 있으면 진단에 `context7`이 나오고,
+`precedes`와 `precedes2` 관계가 모두 있습니다. `npm view`만 있으면 진단에 `context7`이 나오고,
 `context7`만 있으면 `npm view`가 나옵니다. `session` 필드 자체를 지우면 `supply-pass` 사유로
 `skipped`를 기록합니다.
 

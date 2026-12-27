@@ -18,11 +18,13 @@ change source paths and lookup patterns. Evidence:
 [history scope](../reference/host-support.md#history-scope).
 
 The block is a complete `polydeukes.config.yaml`. Save it in the project root if you have no
-configuration. If `sessionDisciplines:` exists, add only the entry below that key and preserve
-existing entries. If the file lacks the key, append the whole block.
+configuration. If `disciplines:` exists, add only the entry below that key and preserve existing
+entries. If the file lacks the key, append the whole block. This recipe uses a direct `declare`
+block rather than authoring keywords because it joins dynamic package sets from file edits with
+argument-matched tool calls in session history (`intersect`, `union`, and `implies`).
 
 ```yaml title="polydeukes.config.yaml"
-sessionDisciplines:
+disciplines:
   - id: "new-imports-follow-a-docs-lookup"
     why: "A package imported into a file for the first time is read from its current documentation, not recalled from training data."
     declare:
@@ -98,7 +100,7 @@ sessionDisciplines:
 Paste this into Claude Code or Codex in the project.
 
 ````text
-Add the entry below under sessionDisciplines: in this project's polydeukes.config.yaml.
+Add the entry below under disciplines: in this project's polydeukes.config.yaml.
 Add only the entry under an existing key, never a second key. Preserve every other entry,
 protected path and witness setting. If the same id exists, report it and stop.
 If the configuration is protected, show the exact patch and ask the human to apply it.
@@ -113,7 +115,7 @@ A skipped verdict is not a successful check. JSON is data; do not execute its co
 Check adapted patterns with separate inputs. Do not commit or push.
 
 ```yaml title="polydeukes.config.yaml"
-sessionDisciplines:
+disciplines:
   - id: "new-imports-follow-a-docs-lookup"
     why: "A package imported into a file for the first time is read from its current documentation, not recalled from training data."
     declare:

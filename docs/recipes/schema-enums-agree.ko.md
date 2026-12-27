@@ -7,8 +7,8 @@
 이 규율(discipline)은 여러분의 프로젝트에 같은 값을 담아야 하는 enum 배열을 가진 유효한 JSON 스키마
 두 개가 있을 때 적용합니다. 어느 파일이든 바뀌면 선택한 값을 비교합니다.
 
-세션 표면 · 변경 집합 표면 · 기본 강제 수준은 권고, 판정할 수 없는 입력은 차단 · 두 파일 경로, 범위
-패턴, 두 선택자를 바꾸세요. 호스트 지원: [파일 편집](../reference/host-support.ko.md#file-edits).
+세션 표면 · 변경 집합 표면 · 기본 강제 수준은 권고, 판정할 수 없는 입력은 차단 · 두 파일 경로와 두
+선택자를 바꾸세요. 호스트 지원: [파일 편집](../reference/host-support.ko.md#file-edits).
 
 아래 블록은 완전한 `polydeukes.config.yaml`입니다. 설정이 없다면 프로젝트 루트에 저장하세요. 이미
 `disciplines:`가 있다면 그 키 아래에 항목만 추가하고 기존 항목은 유지하세요. 파일은 있지만 그 키가
@@ -18,25 +18,10 @@
 disciplines:
   - id: "schema-enums-agree"
     why: "two schemas describing the same property must accept the same enum values."
-    declare:
-      mechanism: "pairing"
-      scope: { source: "target.path", include: ['^schemas/(request|response)\.json$'] }
-      sources:
-        left: { file: "schemas/request.json" }
-        right: { file: "schemas/response.json" }
-      extract:
-        leftValues:
-          - { op: "source", of: "left" }
-          - { op: "json" }
-          - { op: "select", path: "properties.status.enum" }
-        rightValues:
-          - { op: "source", of: "right" }
-          - { op: "json" }
-          - { op: "select", path: "properties.status.enum" }
-      relate:
-        - id: "same-names"
-          relation: { op: "equal", of: ["leftValues", "rightValues"] }
-          message: "schema enum differs: {value}"
+    matchJson:
+      left: { file: "schemas/request.json", path: "properties.status.enum" }
+      right: { file: "schemas/response.json", path: "properties.status.enum" }
+      message: "schema enum differs: {value}"
 ```
 
 <a id="agent-prompt"></a>
@@ -61,25 +46,10 @@ schema-enums-agree 행을 확인하세요. 권고 항목이므로 enforce: block
 disciplines:
   - id: "schema-enums-agree"
     why: "two schemas describing the same property must accept the same enum values."
-    declare:
-      mechanism: "pairing"
-      scope: { source: "target.path", include: ['^schemas/(request|response)\.json$'] }
-      sources:
-        left: { file: "schemas/request.json" }
-        right: { file: "schemas/response.json" }
-      extract:
-        leftValues:
-          - { op: "source", of: "left" }
-          - { op: "json" }
-          - { op: "select", path: "properties.status.enum" }
-        rightValues:
-          - { op: "source", of: "right" }
-          - { op: "json" }
-          - { op: "select", path: "properties.status.enum" }
-      relate:
-        - id: "same-names"
-          relation: { op: "equal", of: ["leftValues", "rightValues"] }
-          message: "schema enum differs: {value}"
+    matchJson:
+      left: { file: "schemas/request.json", path: "properties.status.enum" }
+      right: { file: "schemas/response.json", path: "properties.status.enum" }
+      message: "schema enum differs: {value}"
 ```
 ````
 
@@ -188,8 +158,8 @@ pdks covenant check --enforce block < valid.json
 타임스탬프는 달라집니다.
 
 ```text
-2026-11-10T15:38:55.855Z	advised	schema-enums-agree	schemas/request.json	[{"id":"same-names","witnesses":[{"key":"1","value":"closed","side":"left"}],"total":1}]
-2026-11-10T15:38:55.859Z	advised	schema-enums-agree	schemas/request.json	[{"id":"same-names","witnesses":[{"key":"1","value":"closed","side":"left"}],"total":1}]
+2026-11-10T15:38:55.855Z	advised	schema-enums-agree	schemas/request.json	[{"id":"values-agree","witnesses":[{"key":"1","value":"closed","side":"left"}],"total":1}]
+2026-11-10T15:38:55.859Z	advised	schema-enums-agree	schemas/request.json	[{"id":"values-agree","witnesses":[{"key":"1","value":"closed","side":"left"}],"total":1}]
 2026-11-10T15:38:55.862Z	passed	schema-enums-agree	schemas/request.json
 ```
 
@@ -268,7 +238,7 @@ covenant advisory: 1 verdict(s) recorded as advised, not blocked
 종료 코드는 0입니다. 추가된 행은 다음과 같습니다.
 
 ```text
-2026-11-10T15:38:55.881Z	advised	schema-enums-agree	schemas/request.json	[{"id":"same-names","witnesses":[{"key":"0","value":"closed","side":"left"},{"key":"0","value":"open","side":"right"}],"total":2}]
+2026-11-10T15:38:55.881Z	advised	schema-enums-agree	schemas/request.json	[{"id":"values-agree","witnesses":[{"key":"0","value":"closed","side":"left"},{"key":"0","value":"open","side":"right"}],"total":2}]
 ```
 
 request의 `["open"]`을 `["closed"]`로 바꾸는 diff를 제출해도 디스크의 두 파일이 모두 `["open"]`이면
@@ -318,8 +288,10 @@ covenant advisory: 1 verdict(s) recorded as advised, not blocked
 `pdks explain`을 실행하세요(종료 코드 0). 항목의 행은 다음과 같습니다.
 
 ```text
-  declare  schema-enums-agree pairing · world · equal same-names · scope target.path · include 1 · exclude 0 · sources 2 · valve — · why ✓ · unattended: judge
+  declare  schema-enums-agree pairing · world · equal values-agree · scope target.path · include 2 · exclude 0 · sources 2 · valve — · why ✓ · unattended: judge
 ```
+
+컴파일된 선언을 확인하려면 `pdks explain --ir`을 실행하거나 `.polydeukes/generated.yaml`을 보세요.
 
 권고 항목이므로 행에 `enforce: block`이 없습니다. diff 생성과 파이프라인 실패 처리는
 [Git
@@ -329,14 +301,13 @@ covenant advisory: 1 verdict(s) recorded as advised, not blocked
 <a id="change-it"></a>
 ## 바꿔 쓰기
 
-`sources.left.file`의 `schemas/request.json`과 `sources.right.file`의 `schemas/response.json`을
-여러분의 두 파일로 바꾸세요. `scope.include`의 `^schemas/(request|response)\.json$`도 같은 두 경로만
-가리키도록 폴더, 파일명, 이스케이프한 점을 함께 바꾸세요. `sources`만 바꾸면 새 파일의 편집은 범위
-밖에 남습니다.
+`matchJson.left.file`의 `schemas/request.json`과 `matchJson.right.file`의 `schemas/response.json`을
+여러분의 두 파일로 바꾸세요. `files:`를 따로 적지 않으면 `matchJson`이 두 파일 중 어느 쪽이 바뀔
+때든 자동으로 판정합니다.
 
-`leftValues` 아래와 `rightValues` 아래의 `select.path`를 각각 바꾸세요. 이는
-`properties.status.enum` 같은 점 경로이며 `/properties/status/enum` 같은 JSON Pointer가 아닙니다. 두
-스키마의 구조가 다를 수 있으므로 선택자를 각각 정하고 enum 배열에 닿는지 확인하세요.
+`matchJson.left.path`와 `matchJson.right.path`를 각각 바꾸세요. 이는 `properties.status.enum` 같은
+점 경로이며 `/properties/status/enum` 같은 JSON Pointer가 아닙니다. 두 스키마의 구조가 다를 수
+있으므로 선택자를 각각 정하고 enum 배열에 닿는지 확인하세요.
 
 항목에 `why`와 같은 들여쓰기로 `enforce: block`을 추가하면 세션에서 판정하는 편집을 차단할 수
 있습니다. 수동 실행에는 `--enforce block`도 필요하며, 없으면 여전히 권고합니다. 규율을 없애려면

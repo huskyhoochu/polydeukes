@@ -7,9 +7,8 @@
 This applies when your project uses CHANGELOG.md with `## 1.2.3` or `## [1.2.3]` release headings.
 This discipline advises when a matching heading line disappears or changes.
 
-Session and change-set surfaces · advises by default · change the changelog path and both heading
-patterns if your layout differs. Host support:
-[file edits](../reference/host-support.md#file-edits).
+Session and change-set surfaces · advises by default · change the changelog path and heading pattern
+if your layout differs. Host support: [file edits](../reference/host-support.md#file-edits).
 
 The block below is a complete `polydeukes.config.yaml`. Save it in the project root if you have no
 configuration. If `disciplines:` already exists, add only the entry below it, preserving existing
@@ -19,23 +18,10 @@ entries. If the file exists without that key, append the whole block.
 disciplines:
   - id: "changelog-keeps-every-release"
     why: "published release headings must remain available when a changelog is edited."
-    declare:
-      mechanism: "one-way-marker"
-      scope: { source: "target.path", include: ['^CHANGELOG\.md$'] }
-      supply: { pre: "empty", post: "empty" }
-      extract:
-        before:
-          - { op: "source", of: "pre" }
-          - { op: "lines" }
-          - { op: "keyByPattern", re: '^(## \[?\d+\.\d+\.\d+)' }
-        after:
-          - { op: "source", of: "post" }
-          - { op: "lines" }
-          - { op: "keyByPattern", re: '^(## \[?\d+\.\d+\.\d+)' }
-      relate:
-        - id: "release-kept"
-          relation: { op: "subset", of: "before", in: "after" }
-          message: "release heading removed: {value}"
+    keepLines:
+      files: '^CHANGELOG\.md$'
+      pattern: '^(## \[?\d+\.\d+\.\d+)'
+      message: "release heading removed: {value}"
 ```
 
 <a id="agent-prompt"></a>
@@ -65,23 +51,10 @@ Do not commit or push in the project.
 disciplines:
   - id: "changelog-keeps-every-release"
     why: "published release headings must remain available when a changelog is edited."
-    declare:
-      mechanism: "one-way-marker"
-      scope: { source: "target.path", include: ['^CHANGELOG\.md$'] }
-      supply: { pre: "empty", post: "empty" }
-      extract:
-        before:
-          - { op: "source", of: "pre" }
-          - { op: "lines" }
-          - { op: "keyByPattern", re: '^(## \[?\d+\.\d+\.\d+)' }
-        after:
-          - { op: "source", of: "post" }
-          - { op: "lines" }
-          - { op: "keyByPattern", re: '^(## \[?\d+\.\d+\.\d+)' }
-      relate:
-        - id: "release-kept"
-          relation: { op: "subset", of: "before", in: "after" }
-          message: "release heading removed: {value}"
+    keepLines:
+      files: '^CHANGELOG\.md$'
+      pattern: '^(## \[?\d+\.\d+\.\d+)'
+      message: "release heading removed: {value}"
 ```
 ````
 
@@ -192,8 +165,8 @@ This prints nothing and exits 0. These three rows are appended to `.polydeukes/r
 timestamps will differ:
 
 ```text
-2026-11-10T15:39:13.068Z	advised	changelog-keeps-every-release	CHANGELOG.md	[{"id":"release-kept","witnesses":[{"key":"## 1.2.3","value":"## 1.2.3"}],"total":1}]
-2026-11-10T15:39:13.071Z	advised	changelog-keeps-every-release	CHANGELOG.md	[{"id":"release-kept","witnesses":[{"key":"## 1.2.3","value":"## 1.2.3"}],"total":1}]
+2026-11-10T15:39:13.068Z	advised	changelog-keeps-every-release	CHANGELOG.md	[{"id":"lines-kept","witnesses":[{"key":"## 1.2.3","value":"## 1.2.3"}],"total":1}]
+2026-11-10T15:39:13.071Z	advised	changelog-keeps-every-release	CHANGELOG.md	[{"id":"lines-kept","witnesses":[{"key":"## 1.2.3","value":"## 1.2.3"}],"total":1}]
 2026-11-10T15:39:13.074Z	passed	changelog-keeps-every-release	CHANGELOG.md
 ```
 
@@ -272,7 +245,7 @@ covenant advisory: 1 verdict(s) recorded as advised, not blocked
 Exit code: 0. The appended row is:
 
 ```text
-2026-11-10T15:39:13.138Z	advised	changelog-keeps-every-release	CHANGELOG.md	[{"id":"release-kept","witnesses":[{"key":"## 1.2.3","value":"## 1.2.3"}],"total":1}]
+2026-11-10T15:39:13.138Z	advised	changelog-keeps-every-release	CHANGELOG.md	[{"id":"lines-kept","witnesses":[{"key":"## 1.2.3","value":"## 1.2.3"}],"total":1}]
 ```
 
 New untracked files do not appear in `git diff` until added to the index. The change-set surface
@@ -283,8 +256,10 @@ judges the resulting diff even when a shell write had no content observation in 
 Run `pdks explain`; its session entry line is:
 
 ```text
-  declare  changelog-keeps-every-release one-way-marker · change · subset release-kept · scope target.path · include 1 · exclude 0 · sources 0 · valve — · why ✓ · unattended: judge
+  declare  changelog-keeps-every-release one-way-marker · change · subset lines-kept · scope target.path · include 1 · exclude 0 · sources 0 · valve — · why ✓ · unattended: judge
 ```
+
+Run `pdks explain --ir` (or inspect `.polydeukes/generated.yaml`) to view the compiled declaration.
 
 There is no `enforce: block` on this line. Confirm an `advised` or `passed` row for this entry after
 connecting the adapter.
@@ -296,11 +271,11 @@ hook](../how-to/git-hooks.md#without-a-hook).
 <a id="change-it"></a>
 ## Change it
 
-For a different changelog location, replace `^CHANGELOG\.md$` in `scope.include`, preserving the
+For a different changelog location, replace `^CHANGELOG\.md$` in `keepLines.files`, preserving the
 anchors and escaping the dot. If headings use another format, change `^(## \[?\d+\.\d+\.\d+)` in
-both `before` and `after`. Keep these patterns identical. The first capture supplies the witness
-key; the relation compares the full retained heading line, not just that key. The sample needs no
-substitution for the stated path and heading forms.
+`keepLines.pattern`. The first capture supplies the witness key; the check compares the full
+retained heading line, not just that key. The sample needs no substitution for the stated path and
+heading forms.
 
 Add `enforce: block` to the entry, at the same indentation as `why`, to make a session block the
 edit. A manual run then also needs `--enforce block`; otherwise it still advises. Delete the entry

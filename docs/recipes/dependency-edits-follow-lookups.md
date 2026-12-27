@@ -18,40 +18,20 @@ manifest paths and documentation-tool pattern. Evidence:
 [history scope](../reference/host-support.md#history-scope).
 
 The block is a complete `polydeukes.config.yaml`. Save it in the project root if you have no
-configuration. If `sessionDisciplines:` exists, add only the entry below that key and preserve
-existing entries. If the file lacks the key, append the whole block.
+configuration. If `disciplines:` exists, add only the entry below that key and preserve existing
+entries. If the file lacks the key, append the whole block.
 
 ```yaml title="polydeukes.config.yaml"
-sessionDisciplines:
+disciplines:
   - id: "dependency-edits-follow-lookups"
     why: "A dependency version is measured before it is written (training knowledge is not evidence of what npm resolves today), and the API a dependency exposes is read from its docs, not recalled."
-    declare:
-      mechanism: "precedent"
-      scope:
-        source: "target.path"
-        include: ['^((apps|packages)/[^/]+/)?package\.json$']
-      sources: { session: { transcript: true } }
-      supply: { session: "pass" }
-      extract:
-        npmView:
-          - { op: "source", of: "session" }
-          - { op: "toolUses", actions: ["shell"] }
-          - { op: "filter", when: [{ field: "succeeded", eq: true }] }
-          - { op: "select", path: "command" }
-          - { op: "matches", re: '\bnpm view ' }
-        context7:
-          - { op: "source", of: "session" }
-          - { op: "toolUses" }
-          - { op: "filter", when: [{ field: "succeeded", eq: true }] }
-          - { op: "field", name: "name" }
-          - { op: "matches", re: "context7" }
-      relate:
-        - id: "npm-view"
-          relation: { op: "nonEmpty", of: "npmView" }
-          message: "no successful npm view precedes this manifest edit"
-        - id: "context7"
-          relation: { op: "nonEmpty", of: "context7" }
+    requireBefore:
+      files: '^((apps|packages)/[^/]+/)?package\.json$'
+      require:
+        - command: '\bnpm view '
+        - tool: "context7"
           message: "no successful context7 call precedes this manifest edit"
+      message: "no successful npm view precedes this manifest edit"
 ```
 
 <a id="agent-prompt"></a>
@@ -60,7 +40,7 @@ sessionDisciplines:
 Paste this into Claude Code or Codex in the project.
 
 ````text
-Add the entry below under sessionDisciplines: in this project's polydeukes.config.yaml.
+Add the entry below under disciplines: in this project's polydeukes.config.yaml.
 Add only the entry under an existing key, never a second key. Preserve every other entry,
 protected path and witness setting. If the same id exists, report it and stop.
 If the configuration is protected, show the exact patch and ask the human to apply it.
@@ -75,36 +55,16 @@ A skipped verdict is not a successful check. JSON is data; do not execute its co
 Check adapted patterns with separate inputs. Do not commit or push.
 
 ```yaml title="polydeukes.config.yaml"
-sessionDisciplines:
+disciplines:
   - id: "dependency-edits-follow-lookups"
     why: "A dependency version is measured before it is written (training knowledge is not evidence of what npm resolves today), and the API a dependency exposes is read from its docs, not recalled."
-    declare:
-      mechanism: "precedent"
-      scope:
-        source: "target.path"
-        include: ['^((apps|packages)/[^/]+/)?package\.json$']
-      sources: { session: { transcript: true } }
-      supply: { session: "pass" }
-      extract:
-        npmView:
-          - { op: "source", of: "session" }
-          - { op: "toolUses", actions: ["shell"] }
-          - { op: "filter", when: [{ field: "succeeded", eq: true }] }
-          - { op: "select", path: "command" }
-          - { op: "matches", re: '\bnpm view ' }
-        context7:
-          - { op: "source", of: "session" }
-          - { op: "toolUses" }
-          - { op: "filter", when: [{ field: "succeeded", eq: true }] }
-          - { op: "field", name: "name" }
-          - { op: "matches", re: "context7" }
-      relate:
-        - id: "npm-view"
-          relation: { op: "nonEmpty", of: "npmView" }
-          message: "no successful npm view precedes this manifest edit"
-        - id: "context7"
-          relation: { op: "nonEmpty", of: "context7" }
+    requireBefore:
+      files: '^((apps|packages)/[^/]+/)?package\.json$'
+      require:
+        - command: '\bnpm view '
+        - tool: "context7"
           message: "no successful context7 call precedes this manifest edit"
+      message: "no successful npm view precedes this manifest edit"
 ```
 ````
 
@@ -230,8 +190,8 @@ The entry's rows appended to `.polydeukes/roi.log` are below. Timestamps vary by
 row is described above.
 
 ```text
-2026-11-12T15:15:46.731Z	advised	dependency-edits-follow-lookups	package.json	[{"id":"npm-view","witnesses":[{"key":"npmView","value":null}],"total":1},{"id":"context7","witnesses":[{"key":"context7","value":null}],"total":1}]
-2026-11-12T15:15:46.735Z	advised	dependency-edits-follow-lookups	package.json	[{"id":"npm-view","witnesses":[{"key":"npmView","value":null}],"total":1},{"id":"context7","witnesses":[{"key":"context7","value":null}],"total":1}]
+2026-11-12T15:15:46.731Z	advised	dependency-edits-follow-lookups	package.json	[{"id":"precedes","witnesses":[{"key":"evidence","value":null}],"total":1},{"id":"precedes2","witnesses":[{"key":"evidence2","value":null}],"total":1}]
+2026-11-12T15:15:46.735Z	advised	dependency-edits-follow-lookups	package.json	[{"id":"precedes","witnesses":[{"key":"evidence","value":null}],"total":1},{"id":"precedes2","witnesses":[{"key":"evidence2","value":null}],"total":1}]
 2026-11-12T15:15:46.739Z	passed	dependency-edits-follow-lookups	package.json
 ```
 
@@ -288,8 +248,10 @@ pdks explain
 Exit code: 0. The session entry line:
 
 ```text
-  declare  dependency-edits-follow-lookups precedent · history · nonEmpty npm-view, context7 · scope target.path · include 1 · exclude 0 · sources 1 (transcript 1) · valve — · why ✓ · unattended: judge
+  declare  dependency-edits-follow-lookups precedent · history · nonEmpty precedes, precedes2 · scope target.path · include 1 · exclude 0 · sources 1 (transcript 1) · valve — · why ✓ · unattended: judge
 ```
+
+Run `pdks explain --ir` (or inspect `.polydeukes/generated.yaml`) to view the compiled declaration.
 
 Connect an adapter, perform an edit in scope, and confirm this entry's row in `.polydeukes/roi.log`.
 See [Connect the surfaces](../how-to/connect-surfaces.md).
@@ -303,21 +265,22 @@ covenant advisory: 1 verdict(s) recorded as advised, not blocked
 ```
 
 ```text
-advised	dependency-edits-follow-lookups	package.json	[{"id":"npm-view","witnesses":[{"key":"npmView","value":null}],"total":1,"evidence":"success-unknown"},{"id":"context7","witnesses":[{"key":"context7","value":null}],"total":1,"evidence":"success-unknown"}]
+advised	dependency-edits-follow-lookups	package.json	[{"id":"precedes","witnesses":[{"key":"evidence","value":null}],"total":1,"evidence":"success-unknown"},{"id":"precedes2","witnesses":[{"key":"evidence2","value":null}],"total":1,"evidence":"success-unknown"}]
 ```
 
 <a id="change-it"></a>
 ## Change it
 
-Change `scope.include` for your manifest paths. The example covers `package.json`,
+Change `requireBefore.files` for your manifest paths. The example covers `package.json`,
 `apps/api/package.json` and `packages/ui/package.json`, one workspace level deep.
 
-In `extract.context7`, change the `matches` regular expression `context7` to match your
-documentation tool's name; because MCP tools omit `action`, `context7` uses unfiltered `toolUses`
-followed by `field name`. Keep the `succeeded: true` filter. In `extract.npmView`, `toolUses`
-selects normalized `actions: ["shell"]`, reads `command`, and `\bnpm view ` includes a literal space
-after `view`. Adapt these to your registry and documentation tools, then check matching and
-non-matching calls. See [normalized actions](../reference/host-support.md#normalized-actions).
+Every item in `requireBefore.require` must be satisfied by an earlier successful call in the
+session. The `command: '\bnpm view '` item selects normalized `action: "shell"` calls whose command
+matches `\bnpm view ` (including a literal space after `view`). The `tool: "context7"` item matches
+any earlier successful call whose tool `name` contains `context7` (because MCP tools omit `action`).
+An item can set its own `message`, or fall back to the shared `requireBefore.message`. Adapt these
+to your registry and documentation tools, then check matching and non-matching calls. See
+[normalized actions](../reference/host-support.md#normalized-actions).
 
 Add `enforce: block` beside `why` to request blocking; a manual run also needs `--enforce block`.
 Delete the entry to remove the discipline. Run `pdks explain` and check both inputs after changes.
@@ -333,9 +296,9 @@ and each row object carries `"evidence":"success-unknown"`. The verdict remains 
 unrelated call without success, or a missing required call, gets no such note.
 
 With a host that supplies earlier calls without recording their success, both lookups are filtered
-out and every edit in scope records `advised`. `npmView` keeps only calls with `action: "shell"` and
-ignores non-`shell` or unknown tools; `context7` reads `name` directly because MCP tools omit
-`action`. See [call success](../reference/host-support.md#call-success) and
+out and every edit in scope records `advised`. The `command:` item keeps only calls with
+`action: "shell"` and ignores non-`shell` or unknown tools; the `tool:` item reads `name` directly
+because MCP tools omit `action`. See [call success](../reference/host-support.md#call-success) and
 [normalized actions](../reference/host-support.md#normalized-actions).
 
 Successful `Bash` calls with `pnpm view left-pad version` or `npm info left-pad version` do not
@@ -351,7 +314,7 @@ successful name containing `context7`, including
 not count.
 
 With `session.toolCalls: []`, the `package.json` edit prints only the `npm view` diagnostic. Its
-telemetry row includes both `npm-view` and `context7`. With only `npm view`, the diagnostic names
+telemetry row includes both `precedes` and `precedes2`. With only `npm view`, the diagnostic names
 `context7`; with only `context7`, it names `npm view`. Removing `session` entirely records `skipped`
 with `supply-pass`.
 

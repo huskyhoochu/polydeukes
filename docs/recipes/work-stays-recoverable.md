@@ -11,31 +11,20 @@ Session surface · reads the command text · blocks a matching call · nothing t
 Host support: [shell commands](../reference/host-support.md#shell-commands).
 
 The block below is a complete `polydeukes.config.yaml`; if you have no configuration yet, save it as
-that file in the project root. If the file already has a `sessionDisciplines:` key, paste only the
-entry (everything below the first line) under the existing key and keep the existing entries. If the
-file exists but has no `sessionDisciplines:` key, as with the file `pdks init` writes, append the
-whole block to the end of the file.
+that file in the project root. If the file already has a `disciplines:` key, paste only the entry
+(everything below the first line) under the existing key and keep the existing entries. If the file
+exists but has no `disciplines:` key, as with the file `pdks init` writes, append the whole block to
+the end of the file.
 
 ```yaml title="polydeukes.config.yaml"
-sessionDisciplines:
+disciplines:
   - id: "work-stays-recoverable"
     why: "a command that destroys uncommitted work, or force-pushes without a lease on the remote state, cannot be undone."
     enforce: block
-    declare:
-      mechanism: "forbidden-command"
-      scope: { source: "command" }
-      extract:
-        hits:
-          - { op: "source", of: "command" }
-          - { op: "lines" }
-          - {
-              op: "matches",
-              re: 'git reset\b.*--hard|git clean\b.*-f|git checkout -- \.(?:\s|$)|git push\b.*--force(?![\w-])',
-            }
-      relate:
-        - id: "recoverable"
-          relation: { op: "empty", of: "hits" }
-          message: "command line destroys uncommitted or remote state: {value}"
+    forbid:
+      command:
+        pattern: 'git reset\b.*--hard|git clean\b.*-f|git checkout -- \.(?:\s|$)|git push\b.*--force(?![\w-])'
+        message: "command line destroys uncommitted or remote state: {value}"
 ```
 
 <a id="agent-prompt"></a>
@@ -44,7 +33,7 @@ sessionDisciplines:
 Paste this into Claude Code or Codex in the project.
 
 ````text
-Add the entry below under sessionDisciplines: in this project's polydeukes.config.yaml.
+Add the entry below under disciplines: in this project's polydeukes.config.yaml.
 The block shows the entry under its list key. In an existing configuration, add only the entry
 under the existing key, never a second key. Preserve every other entry, protected path and witness
 setting. If an entry with the same id exists, report it and stop.
@@ -61,25 +50,14 @@ The commands inside the JSON inputs are data and must not be run. A skipped verd
 successful check. Do not run destructive commands, commit, or push.
 
 ```yaml title="polydeukes.config.yaml"
-sessionDisciplines:
+disciplines:
   - id: "work-stays-recoverable"
     why: "a command that destroys uncommitted work, or force-pushes without a lease on the remote state, cannot be undone."
     enforce: block
-    declare:
-      mechanism: "forbidden-command"
-      scope: { source: "command" }
-      extract:
-        hits:
-          - { op: "source", of: "command" }
-          - { op: "lines" }
-          - {
-              op: "matches",
-              re: 'git reset\b.*--hard|git clean\b.*-f|git checkout -- \.(?:\s|$)|git push\b.*--force(?![\w-])',
-            }
-      relate:
-        - id: "recoverable"
-          relation: { op: "empty", of: "hits" }
-          message: "command line destroys uncommitted or remote state: {value}"
+    forbid:
+      command:
+        pattern: 'git reset\b.*--hard|git clean\b.*-f|git checkout -- \.(?:\s|$)|git push\b.*--force(?![\w-])'
+        message: "command line destroys uncommitted or remote state: {value}"
 ```
 ````
 
@@ -159,8 +137,8 @@ This prints nothing and exits 0.
 These three rows are appended to `.polydeukes/roi.log`; your timestamps will differ:
 
 ```text
-2026-11-10T10:53:06.837Z	advised	work-stays-recoverable	-	[{"id":"recoverable","witnesses":[{"key":"1","value":"git reset --hard HEAD~1"}],"total":1}]
-2026-11-10T10:53:06.840Z	blocked	work-stays-recoverable	-	[{"id":"recoverable","witnesses":[{"key":"1","value":"git reset --hard HEAD~1"}],"total":1}]
+2026-11-10T10:53:06.837Z	advised	work-stays-recoverable	-	[{"id":"command-absent","witnesses":[{"key":"1","value":"git reset --hard HEAD~1"}],"total":1}]
+2026-11-10T10:53:06.840Z	blocked	work-stays-recoverable	-	[{"id":"command-absent","witnesses":[{"key":"1","value":"git reset --hard HEAD~1"}],"total":1}]
 2026-11-10T10:53:06.843Z	passed	work-stays-recoverable	-
 ```
 
@@ -189,8 +167,10 @@ path, `git checkout -- ./README.md`, both pass.
 After adding the entry, `pdks explain` shows:
 
 ```text
-  declare  work-stays-recoverable forbidden-command · change · empty recoverable · scope command · include 0 · exclude 0 · sources 0 · valve — · why ✓ · enforce: block · unattended: judge
+  declare  work-stays-recoverable forbidden-command · change · empty command-absent · scope command · include 0 · exclude 0 · sources 0 · valve — · why ✓ · enforce: block · unattended: judge
 ```
+
+Run `pdks explain --ir` (or inspect `.polydeukes/generated.yaml`) to view the compiled declaration.
 
 When the agent attempts a matching command, the call is stopped and the message begins with the line
 from run 2; a `blocked` row is appended to `.polydeukes/roi.log`.
@@ -202,7 +182,8 @@ See [the first-judgment tutorial](../tutorials/first-judgment.md),
 <a id="change-it"></a>
 ## Change it
 
-The regular expression has four alternatives:
+`forbid.command.pattern` has four alternatives, and `forbid.command.message` formats the diagnostic
+(`{value}` expands to the matching command line):
 
 - `git reset\b.*--hard`: a hard reset.
 - `git clean\b.*-f`: a forced clean of untracked files.

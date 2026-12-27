@@ -19,27 +19,11 @@
 disciplines:
   - id: "no-new-banned-words"
     why: "new uses of the selected words make project terminology inconsistent; existing matching lines may remain."
-    declare:
-      mechanism: "added-only"
-      scope:
-        source: "target.path"
-        include: ["^(src|tests)/"]
-      supply: { pre: "empty", post: "empty" }
-      extract:
-        before:
-          - { op: "source", of: "pre" }
-          - { op: "lines" }
-          - { op: "keyByPattern", re: '\b(blacklist|whitelist)\b' }
-        after:
-          - { op: "source", of: "post" }
-          - { op: "lines" }
-          - { op: "keyByPattern", re: '\b(blacklist|whitelist)\b' }
-        added:
-          - { op: "onlyIn", of: "after", notIn: "before", count: true }
-      relate:
-        - id: "nothing-added"
-          relation: { op: "empty", of: "added" }
-          message: "adds {key}: {value}"
+    forbid:
+      added:
+        files: "^(src|tests)/"
+        pattern: '\b(blacklist|whitelist)\b'
+        message: "adds {key}: {value}"
 ```
 
 <a id="agent-prompt"></a>
@@ -70,27 +54,11 @@ skipped 판정 결과는 검사 성공이 아닙니다. JSON은 입력 데이터
 disciplines:
   - id: "no-new-banned-words"
     why: "new uses of the selected words make project terminology inconsistent; existing matching lines may remain."
-    declare:
-      mechanism: "added-only"
-      scope:
-        source: "target.path"
-        include: ["^(src|tests)/"]
-      supply: { pre: "empty", post: "empty" }
-      extract:
-        before:
-          - { op: "source", of: "pre" }
-          - { op: "lines" }
-          - { op: "keyByPattern", re: '\b(blacklist|whitelist)\b' }
-        after:
-          - { op: "source", of: "post" }
-          - { op: "lines" }
-          - { op: "keyByPattern", re: '\b(blacklist|whitelist)\b' }
-        added:
-          - { op: "onlyIn", of: "after", notIn: "before", count: true }
-      relate:
-        - id: "nothing-added"
-          relation: { op: "empty", of: "added" }
-          message: "adds {key}: {value}"
+    forbid:
+      added:
+        files: "^(src|tests)/"
+        pattern: '\b(blacklist|whitelist)\b'
+        message: "adds {key}: {value}"
 ```
 ````
 
@@ -291,6 +259,8 @@ covenant advisory: 1 verdict(s) recorded as advised, not blocked
   declare  no-new-banned-words added-only · change · empty nothing-added · scope target.path · include 1 · exclude 0 · sources 0 · valve — · why ✓ · unattended: judge
 ```
 
+컴파일된 선언을 확인하려면 `pdks explain --ir`을 실행하거나 `.polydeukes/generated.yaml`을 보세요.
+
 이 행에는 `enforce: block`이 없습니다. 어댑터를 연결한 뒤 이 항목의 `advised` 또는 `passed` 행을
 확인하세요.
 
@@ -300,12 +270,13 @@ covenant advisory: 1 verdict(s) recorded as advised, not blocked
 <a id="change-it"></a>
 ## 바꾸기
 
-`scope.include`의 `^(src|tests)/`에서 `src`와 `tests`를 프로젝트의 소스 폴더로 바꾸세요. 접두 패턴은
-하위 디렉터리도 포함합니다. `before`와 `after` 양쪽의 `blacklist|whitelist`를 바꾸고 두 패턴을 같게
-유지하세요. 캡처 그룹, 낱말 경계 `\b`, `count: true`를 유지하고 선택한 낱말의 정규식 문장 부호는
-이스케이프하세요. 대소문자를 구분합니다. 식별자 안의 낱말도 선택하려면 양쪽 패턴에서 `\b` 경계를
-없애세요. 대소문자를 구분하지 않으려면 `(?i)`를 추가하세요. 필요에 따라 둘 다 바꾼 뒤 일치하는
-입력과 통과하는 입력을 다시 확인하세요.
+`forbid.added.files`의 `^(src|tests)/`에서 `src`와 `tests`를 프로젝트의 소스 폴더로 바꾸세요. 경로
+패턴을 목록으로 적을 수도 있으며, 접두 패턴은 하위 디렉터리도 포함합니다. `forbid.added.pattern`에서
+`blacklist|whitelist`를 바꾸세요. 캡처 그룹과 낱말 경계 `\b`를 유지하고 선택한 낱말의 정규식 문장
+부호는 이스케이프하세요. 대소문자를 구분합니다. 식별자 안의 낱말도 선택하려면 `\b` 경계를 없애고,
+대소문자를 구분하지 않으려면 `(?i)`를 추가하세요. `forbid.added.message`는 진단 문구를
+구성합니다(`{key}`는 캡처된 낱말, `{value}`는 일치한 줄). 수정한 뒤 일치하는 입력과 통과하는 입력을
+다시 확인하세요.
 
 세션에서 편집을 차단하려면 항목의 `why`와 같은 들여쓰기로 `enforce: block`을 추가하세요. 직접 실행할
 때는 `--enforce block`도 필요하며, 없으면 계속 권고합니다. 규율을 없애려면 항목을 삭제하세요. 수정한

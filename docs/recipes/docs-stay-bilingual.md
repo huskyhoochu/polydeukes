@@ -19,31 +19,14 @@ preserve the existing entries. If the file exists without that key, append the w
 disciplines:
   - id: "docs-stay-bilingual"
     why: "paired documents should be updated together; this checks only that both paths occur in the change set."
-    declare:
-      mechanism: "companion"
-      scope: { source: "target.path", include: ['^manual/.*\.md$'] }
-      extract:
-        en:
-          - { op: "source", of: "target.path" }
-          - { op: "keyByPattern", re: '^(.+?)(?<!\.ko)\.md$' }
-        ko:
-          - { op: "source", of: "target.path" }
-          - { op: "keyByPattern", re: '^(.+)\.ko\.md$' }
-        enChanged:
-          - { op: "source", of: "changes" }
-          - { op: "items" }
-          - { op: "keyByPattern", re: '^(.+?)(?<!\.ko)\.md$' }
-        koChanged:
-          - { op: "source", of: "changes" }
-          - { op: "items" }
-          - { op: "keyByPattern", re: '^(.+)\.ko\.md$' }
-      relate:
-        - id: "ko-follows"
-          relation: { op: "implies", of: "en", requires: "koChanged" }
-          message: "{value} changed without {key}.ko.md"
-        - id: "en-follows"
-          relation: { op: "implies", of: "ko", requires: "enChanged" }
-          message: "{value} changed without {key}.md"
+    requireCompanion:
+      files: '^manual/.*\.md$'
+      pair:
+        left: '^(.+?)(?<!\.ko)\.md$'
+        right: '^(.+)\.ko\.md$'
+      message:
+        left: "{value} changed without {key}.ko.md"
+        right: "{value} changed without {key}.md"
 ```
 
 <a id="agent-prompt"></a>
@@ -68,31 +51,14 @@ Do not commit in the project or push.
 disciplines:
   - id: "docs-stay-bilingual"
     why: "paired documents should be updated together; this checks only that both paths occur in the change set."
-    declare:
-      mechanism: "companion"
-      scope: { source: "target.path", include: ['^manual/.*\.md$'] }
-      extract:
-        en:
-          - { op: "source", of: "target.path" }
-          - { op: "keyByPattern", re: '^(.+?)(?<!\.ko)\.md$' }
-        ko:
-          - { op: "source", of: "target.path" }
-          - { op: "keyByPattern", re: '^(.+)\.ko\.md$' }
-        enChanged:
-          - { op: "source", of: "changes" }
-          - { op: "items" }
-          - { op: "keyByPattern", re: '^(.+?)(?<!\.ko)\.md$' }
-        koChanged:
-          - { op: "source", of: "changes" }
-          - { op: "items" }
-          - { op: "keyByPattern", re: '^(.+)\.ko\.md$' }
-      relate:
-        - id: "ko-follows"
-          relation: { op: "implies", of: "en", requires: "koChanged" }
-          message: "{value} changed without {key}.ko.md"
-        - id: "en-follows"
-          relation: { op: "implies", of: "ko", requires: "enChanged" }
-          message: "{value} changed without {key}.md"
+    requireCompanion:
+      files: '^manual/.*\.md$'
+      pair:
+        left: '^(.+?)(?<!\.ko)\.md$'
+        right: '^(.+)\.ko\.md$'
+      message:
+        left: "{value} changed without {key}.ko.md"
+        right: "{value} changed without {key}.md"
 ```
 ````
 
@@ -143,8 +109,8 @@ This prints nothing and exits 0. These rows are appended to `.polydeukes/roi.log
 will differ:
 
 ```text
-2026-11-10T15:38:55.948Z	advised	docs-stay-bilingual	manual/start.md	[{"id":"ko-follows","witnesses":[{"key":"manual/start","value":"manual/start.md"}],"total":1}]
-2026-11-10T15:38:55.953Z	advised	docs-stay-bilingual	manual/start.md	[{"id":"ko-follows","witnesses":[{"key":"manual/start","value":"manual/start.md"}],"total":1}]
+2026-11-10T15:38:55.948Z	advised	docs-stay-bilingual	manual/start.md	[{"id":"right-follows","witnesses":[{"key":"manual/start","value":"manual/start.md"}],"total":1}]
+2026-11-10T15:38:55.953Z	advised	docs-stay-bilingual	manual/start.md	[{"id":"right-follows","witnesses":[{"key":"manual/start","value":"manual/start.md"}],"total":1}]
 2026-11-10T15:38:55.960Z	passed	docs-stay-bilingual	manual/start.ko.md
 2026-11-10T15:38:55.960Z	passed	docs-stay-bilingual	manual/start.md
 ```
@@ -200,8 +166,10 @@ as JSON with the same `tools` object. It records:
 Run `pdks explain` (exit 0). The entry line is:
 
 ```text
-  declare  docs-stay-bilingual companion · change · implies ko-follows, en-follows · scope target.path · include 1 · exclude 0 · sources 0 · valve — · why ✓
+  declare  docs-stay-bilingual companion · change · implies right-follows, left-follows · scope target.path · include 1 · exclude 0 · sources 0 · valve — · why ✓
 ```
+
+Run `pdks explain --ir` (or inspect `.polydeukes/generated.yaml`) to view the compiled declaration.
 
 The session section instead shows:
 
@@ -215,19 +183,20 @@ failure handling, see [Git checks](../how-to/git-hooks.md#without-a-hook).
 <a id="change-it"></a>
 ## Change it
 
-Change `manual/` in `scope.include` (`^manual/.*\.md$`) to the folder where every document has a
-partner. To use a suffix such as `.ja` instead of `.ko`, change all four `keyByPattern.re` values:
+Change `manual/` in `requireCompanion.files` (`^manual/.*\.md$`) to the folder where every document
+has a partner. To use a suffix such as `.ja` instead of `.ko`, update both patterns under
+`requireCompanion.pair`:
 
-- `en` and `enChanged`: change the negative lookbehind `(?<!\.ko)` to `(?<!\.ja)` in both copies.
-- `ko` and `koChanged`: change `\.ko\.md$` to `\.ja\.md$` in both copies.
+- `pair.left`: change the negative lookbehind `(?<!\.ko)` to `(?<!\.ja)`.
+- `pair.right`: change `\.ko\.md$` to `\.ja\.md$`.
 
-Review both messages: `ko-follows.message` must name the new partner suffix (`{key}.ja.md`);
-`en-follows.message` must still name the unsuffixed partner (`{key}.md`). If the unsuffixed filename
-convention changes too, update that message and both unsuffixed patterns together. Keep `{value}`
-and `{key}` as substitutions.
+Review both messages under `requireCompanion.message`: `left` is shown when the left-side file
+changes without its partner (`{key}.ja.md`); `right` is shown when the right-side file changes
+without its unsuffixed partner (`{key}.md`). If the unsuffixed filename convention changes too,
+update `message.right` and `pair.left` together. Keep `{value}` and `{key}` as substitutions.
 
 For an unpaired file such as `manual/README.md`, choose a narrower paired folder or add
-`exclude: ['^manual/README\.md$']` inside `scope` beside `include`.
+`exclude: '^manual/README\.md$'` (or a list of patterns) inside `requireCompanion` beside `files`.
 
 Add `enforce: block` to the entry at the indentation of `why`. For the unpaired `manual/start.md`
 change above, a `--diff` run with `--enforce block` then exits 2 and records `blocked`; without that

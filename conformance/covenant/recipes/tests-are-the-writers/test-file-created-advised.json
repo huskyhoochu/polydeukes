@@ -2,7 +2,7 @@
   "description": "Creating a file under tests/ as the implementer advises.",
   "args": [],
   "tree": {
-    "polydeukes.config.yaml": "sessionDisciplines:\n  - id: \"tests-are-the-writers\"\n    why: \"the implementer should satisfy the existing tests without changing those tests.\"\n    declare:\n      mechanism: \"producer-owned\"\n      scope: { source: \"target.path\", include: [\"^tests/\"] }\n      supply: { actor: \"pass\" }\n      extract:\n        implementer:\n          - { op: \"source\", of: \"actor\" }\n          - { op: \"select\", path: \"agentType\" }\n          - { op: \"matches\", re: \"^implementer$\" }\n      relate:\n        - id: \"not-the-implementer\"\n          relation: { op: \"empty\", of: \"implementer\" }\n          message: \"the implementer subagent wrote a test file\"\n"
+    "polydeukes.config.yaml": "disciplines:\n  - id: \"tests-are-the-writers\"\n    why: \"the implementer should satisfy the existing tests without changing those tests.\"\n    forbid:\n      actor:\n        files: \"^tests/\"\n        actor: \"^implementer$\"\n        message: \"the implementer subagent wrote a test file\"\n"
   },
   "stdin": {
     "toolCalls": [
@@ -40,7 +40,7 @@
         "advised",
         "tests-are-the-writers",
         "tests/new.test.ts",
-        "[{\"id\":\"not-the-implementer\",\"witnesses\":[{\"key\":\"0\",\"value\":\"implementer\"}],\"total\":1}]"
+        "[{\"id\":\"actor-allowed\",\"witnesses\":[{\"key\":\"0\",\"value\":\"implementer\"}],\"total\":1}]"
       ]
     ]
   }

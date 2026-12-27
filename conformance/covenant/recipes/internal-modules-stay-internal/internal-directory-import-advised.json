@@ -2,7 +2,7 @@
   "description": "internal directory import advised.",
   "args": [],
   "tree": {
-    "polydeukes.config.yaml": "disciplines:\n  - id: \"internal-modules-stay-internal\"\n    why: \"imports from other modules should use the billing public entry point.\"\n    declare:\n      mechanism: \"added-only\"\n      scope:\n        source: \"target.path\"\n        include: [\"^src/\"]\n        exclude: [\"^src/billing/\"]\n      supply: { pre: \"empty\", post: \"empty\" }\n      extract:\n        before:\n          - { op: \"source\", of: \"pre\" }\n          - { op: \"lines\" }\n          - { op: \"keyByPattern\", re: '[\"'']((?:[^\"'']*/)?billing/internal(?:/[^\"'']*)?)[\"'']' }\n        after:\n          - { op: \"source\", of: \"post\" }\n          - { op: \"lines\" }\n          - { op: \"keyByPattern\", re: '[\"'']((?:[^\"'']*/)?billing/internal(?:/[^\"'']*)?)[\"'']' }\n        added:\n          - { op: \"onlyIn\", of: \"after\", notIn: \"before\", count: true }\n      relate:\n        - id: \"nothing-added\"\n          relation: { op: \"empty\", of: \"added\" }\n          message: \"adds {key}: {value}\"\n"
+    "polydeukes.config.yaml": "disciplines:\n  - id: \"internal-modules-stay-internal\"\n    why: \"imports from other modules should use the billing public entry point.\"\n    forbid:\n      added:\n        files: \"^src/\"\n        exclude: \"^src/billing/\"\n        pattern: '[\"'']((?:[^\"'']*/)?billing/internal(?:/[^\"'']*)?)[\"'']'\n        message: \"adds {key}: {value}\"\n"
   },
   "stdin": {
     "toolCalls": [

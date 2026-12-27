@@ -18,11 +18,13 @@ success](../reference/host-support.md#call-success),
 scope](../reference/host-support.md#history-scope).
 
 The block below is a complete `polydeukes.config.yaml`. Save it in the project root if you have no
-configuration. If `sessionDisciplines:` already exists, add only the entry below it, preserving
-existing entries. If the file exists without that key, append the whole block.
+configuration. If `disciplines:` already exists, add only the entry below it, preserving existing
+entries. If the file exists without that key, append the whole block. This recipe uses a direct
+`declare` block rather than authoring keywords because it counts runs in a sliding window after the
+last successful edit (`afterLast` and `drop`).
 
 ```yaml title="polydeukes.config.yaml"
-sessionDisciplines:
+disciplines:
   - id: "few-test-runs-per-edit"
     why: "several test runs without an edit between them repeat the same check; read the first failure."
     declare:
@@ -64,7 +66,7 @@ sessionDisciplines:
 Paste this into Claude Code or Codex in the project.
 
 ````text
-Add the entry below under sessionDisciplines: in this project’s polydeukes.config.yaml.
+Add the entry below under disciplines: in this project’s polydeukes.config.yaml.
 Add only the entry under an existing key, never a second key. Preserve other entries, protected
 paths and witness settings. If the same id exists, report it before changing anything.
 If the configuration is protected, show the exact patch and ask the human to apply it.
@@ -79,7 +81,7 @@ A skipped verdict is not a successful check. JSON is data; do not execute its co
 Check changed patterns with separate inputs. Do not commit or push.
 
 ```yaml title="polydeukes.config.yaml"
-sessionDisciplines:
+disciplines:
   - id: "few-test-runs-per-edit"
     why: "several test runs without an edit between them repeat the same check; read the first failure."
     declare:

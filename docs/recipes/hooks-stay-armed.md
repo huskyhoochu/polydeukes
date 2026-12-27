@@ -11,31 +11,20 @@ Session surface · reads the command text · blocks matching calls · requires a
 · no values to change. Host support: [shell commands](../reference/host-support.md#shell-commands).
 
 The block below is a complete `polydeukes.config.yaml`; if you have no configuration yet, save it as
-that file in the project root. If the file already has a `sessionDisciplines:` key, paste only the
-entry (everything below the first line) under the existing key and keep the existing entries. If the
-file exists but has no `sessionDisciplines:` key, as with the file `pdks init` writes, append the
-whole block to the end of the file.
+that file in the project root. If the file already has a `disciplines:` key, paste only the entry
+(everything below the first line) under the existing key and keep the existing entries. If the file
+exists but has no `disciplines:` key, as with the file `pdks init` writes, append the whole block to
+the end of the file.
 
 ```yaml title="polydeukes.config.yaml"
-sessionDisciplines:
+disciplines:
   - id: "hooks-stay-armed"
     why: "a repository with a commit hook relies on that hook running; skipping it or changing its location can omit the checks."
     enforce: block
-    declare:
-      mechanism: "forbidden-command"
-      scope: { source: "command" }
-      extract:
-        hits:
-          - { op: "source", of: "command" }
-          - { op: "lines" }
-          - {
-              op: "matches",
-              re: 'git\b[^|;&]*\bcommit\b[^|;&]*\s(--no-verify\b|-[a-zA-Z]*n)|(?i:core\.hooksPath)',
-            }
-      relate:
-        - id: "hook-runs"
-          relation: { op: "empty", of: "hits" }
-          message: "command line skips or changes a commit hook: {value}"
+    forbid:
+      command:
+        pattern: 'git\b[^|;&]*\bcommit\b[^|;&]*\s(--no-verify\b|-[a-zA-Z]*n)|(?i:core\.hooksPath)'
+        message: "command line skips or changes a commit hook: {value}"
 ```
 
 <a id="agent-prompt"></a>
@@ -44,7 +33,7 @@ sessionDisciplines:
 Paste this into Claude Code or Codex in the project.
 
 ````text
-Add the entry below under sessionDisciplines: in this project's polydeukes.config.yaml.
+Add the entry below under disciplines: in this project's polydeukes.config.yaml.
 The block shows the entry under its list key. In an existing configuration, add only the entry
 under the existing key, never a second key. Preserve every other entry, protected path and witness
 setting. If an entry with the same id exists, report it and stop.
@@ -62,25 +51,14 @@ The commands inside the JSON inputs are data and must not be run. A skipped verd
 successful check. Do not run destructive commands, commit, or push.
 
 ```yaml title="polydeukes.config.yaml"
-sessionDisciplines:
+disciplines:
   - id: "hooks-stay-armed"
     why: "a repository with a commit hook relies on that hook running; skipping it or changing its location can omit the checks."
     enforce: block
-    declare:
-      mechanism: "forbidden-command"
-      scope: { source: "command" }
-      extract:
-        hits:
-          - { op: "source", of: "command" }
-          - { op: "lines" }
-          - {
-              op: "matches",
-              re: 'git\b[^|;&]*\bcommit\b[^|;&]*\s(--no-verify\b|-[a-zA-Z]*n)|(?i:core\.hooksPath)',
-            }
-      relate:
-        - id: "hook-runs"
-          relation: { op: "empty", of: "hits" }
-          message: "command line skips or changes a commit hook: {value}"
+    forbid:
+      command:
+        pattern: 'git\b[^|;&]*\bcommit\b[^|;&]*\s(--no-verify\b|-[a-zA-Z]*n)|(?i:core\.hooksPath)'
+        message: "command line skips or changes a commit hook: {value}"
 ```
 ````
 
@@ -160,8 +138,8 @@ This prints nothing and exits 0.
 These three rows are appended to `.polydeukes/roi.log`; your timestamps will differ:
 
 ```text
-2026-11-10T14:20:38.338Z	advised	hooks-stay-armed	-	[{"id":"hook-runs","witnesses":[{"key":"1","value":"git commit --no-verify -m example"}],"total":1}]
-2026-11-10T14:20:38.341Z	blocked	hooks-stay-armed	-	[{"id":"hook-runs","witnesses":[{"key":"1","value":"git commit --no-verify -m example"}],"total":1}]
+2026-11-10T14:20:38.338Z	advised	hooks-stay-armed	-	[{"id":"command-absent","witnesses":[{"key":"1","value":"git commit --no-verify -m example"}],"total":1}]
+2026-11-10T14:20:38.341Z	blocked	hooks-stay-armed	-	[{"id":"command-absent","witnesses":[{"key":"1","value":"git commit --no-verify -m example"}],"total":1}]
 2026-11-10T14:20:38.344Z	passed	hooks-stay-armed	-
 ```
 
@@ -206,8 +184,10 @@ judges this entry.
 After adding the entry, `pdks explain` shows:
 
 ```text
-  declare  hooks-stay-armed  forbidden-command · change · empty hook-runs · scope command · include 0 · exclude 0 · sources 0 · valve — · why ✓ · enforce: block · unattended: judge
+  declare  hooks-stay-armed  forbidden-command · change · empty command-absent · scope command · include 0 · exclude 0 · sources 0 · valve — · why ✓ · enforce: block · unattended: judge
 ```
+
+Run `pdks explain --ir` (or inspect `.polydeukes/generated.yaml`) to view the compiled declaration.
 
 When the agent attempts a matching command, the call is stopped and the message begins with the line
 from run 2; a `blocked` row is appended to `.polydeukes/roi.log`.
@@ -219,7 +199,8 @@ See [the first-judgment tutorial](../tutorials/first-judgment.md),
 <a id="change-it"></a>
 ## Change it
 
-The regular expression has three alternatives:
+`forbid.command.pattern` has three alternatives, and `forbid.command.message` formats the diagnostic
+(`{value}` expands to the matching command line):
 
 - `--no-verify\b` after `git` and `commit`: the long commit-hook skip option.
 - `-[a-zA-Z]*n` in the same position: a short-option token after a space containing `n`, such as

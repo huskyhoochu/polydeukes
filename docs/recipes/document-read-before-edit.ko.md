@@ -8,49 +8,27 @@
 규율(discipline)은 수정 전에 성공한 문서 읽기가 세션 이력에 있는지 확인합니다. 기본 강제 수준은
 권고이므로 읽기 기록이 없어도 수정은 그대로 진행됩니다.
 
-세션 표면 · 성공으로 기록된 이전 도구 호출을 읽음 · 기본은 권고 · 편집 경로 `^src/` 와 두 패턴의
-문서 경로를 수정. 호스트 지원: [파일 편집](../reference/host-support.ko.md#file-edits),
+세션 표면 · 성공으로 기록된 이전 도구 호출을 읽음 · 기본은 권고 · 편집 경로 `^src/`와 문서 경로를
+수정. 호스트 지원: [파일 편집](../reference/host-support.ko.md#file-edits),
 [이전 호출](../reference/host-support.ko.md#earlier-calls),
 [호출 성공 여부](../reference/host-support.ko.md#call-success),
 [정규화 액션](../reference/host-support.ko.md#normalized-actions) 및
 [이력 범위](../reference/host-support.ko.md#history-scope).
 
 아래 블록은 완전한 `polydeukes.config.yaml`입니다. 아직 설정 파일이 없다면 프로젝트 루트에 이
-이름으로 저장하세요. 파일에 이미 `sessionDisciplines:` 키가 있다면 첫 줄 아래의 항목만 기존 키 밑에
-붙여 넣고, 기존 항목은 유지하세요. `pdks init`이 만든 파일처럼 파일은 있지만 `sessionDisciplines:`
-키가 없다면 파일 끝에 블록 전체를 추가하세요.
+이름으로 저장하세요. 파일에 이미 `disciplines:` 키가 있다면 첫 줄 아래의 항목만 기존 키 밑에 붙여
+넣고, 기존 항목은 유지하세요. `pdks init`이 만든 파일처럼 파일은 있지만 `disciplines:` 키가 없다면
+파일 끝에 블록 전체를 추가하세요.
 
 ```yaml title="polydeukes.config.yaml"
-sessionDisciplines:
+disciplines:
   - id: "document-read-before-edit"
     why: "reading the design document before editing the selected paths makes the recorded constraints available during the change."
-    declare:
-      mechanism: "precedent"
-      scope: { source: "target.path", include: ["^src/"] }
-      sources: { session: { transcript: true } }
-      supply: { session: "pass" }
-      extract:
-        shellReads:
-          - { op: "source", of: "session" }
-          - { op: "toolUses", actions: ["shell"] }
-          - { op: "filter", when: [{ field: "succeeded", eq: true }] }
-          - { op: "select", path: "command" }
-          - {
-              op: "matches",
-              re: '(?:^|[;&|\n]\s*)cat\s+(?:\S*/)?design/architecture\.md(?:[\s;&|]|$)',
-            }
-        fileReads:
-          - { op: "source", of: "session" }
-          - { op: "toolUses", actions: ["read"] }
-          - { op: "filter", when: [{ field: "succeeded", eq: true }] }
-          - { op: "select", path: "paths" }
-          - { op: "matches", re: '(?:^|/)design/architecture\.md$' }
-        reads:
-          - { op: "union", of: ["shellReads", "fileReads"] }
-      relate:
-        - id: "read-first"
-          relation: { op: "nonEmpty", of: "reads" }
-          message: "no successful read of the selected design document precedes this edit"
+    requireBefore:
+      files: "^src/"
+      require:
+        - read: 'design/architecture\.md'
+      message: "no successful read of the selected design document precedes this edit"
 ```
 
 <a id="agent-prompt"></a>
@@ -59,14 +37,14 @@ sessionDisciplines:
 프로젝트에서 사용하는 Claude Code나 Codex에 다음 프롬프트를 붙여 넣으세요.
 
 ````text
-아래 항목을 이 프로젝트의 polydeukes.config.yaml에 있는 sessionDisciplines: 밑에 추가하세요.
+아래 항목을 이 프로젝트의 polydeukes.config.yaml에 있는 disciplines: 밑에 추가하세요.
 기존 설정에서는 기존 키 밑에 항목만 추가하고 같은 키를 두 번 만들지 마세요. 다른 모든 항목,
 보호 경로, 증인 설정을 유지하세요. 같은 id가 이미 있으면 변경 전에 그 사실을 보고하세요.
 
 이 세션에서 설정 파일이 보호되어 있다면 정확한 패치를 보여 주고 사람이 적용하도록 요청하세요.
 보호를 우회하지 마세요.
 
-편집 경로와 문서 경로를 프로젝트에 맞추세요. 문서 경로는 셸 읽기와 파일 읽기 패턴 양쪽에서 바꾸세요.
+편집 경로(requireBefore.files)와 문서 경로(requireBefore.require[].read)를 프로젝트에 맞추세요.
 그다음 pdks explain을 실행하여 document-read-before-edit 행을 확인하세요.
 이 항목은 enforce를 생략하여 권고합니다. enforce: block이 표시되면 안 됩니다.
 프로젝트 밖의 빈 디렉터리에 파일 쓰기 도구로 이 페이지의 원래 YAML, violating.json,
@@ -77,36 +55,14 @@ JSON 안의 명령은 이력 데이터이므로 실행하지 마세요. skipped 
 수정한 패턴도 별도의 입력으로 확인하세요. 커밋하거나 푸시하지 마세요.
 
 ```yaml title="polydeukes.config.yaml"
-sessionDisciplines:
+disciplines:
   - id: "document-read-before-edit"
     why: "reading the design document before editing the selected paths makes the recorded constraints available during the change."
-    declare:
-      mechanism: "precedent"
-      scope: { source: "target.path", include: ["^src/"] }
-      sources: { session: { transcript: true } }
-      supply: { session: "pass" }
-      extract:
-        shellReads:
-          - { op: "source", of: "session" }
-          - { op: "toolUses", actions: ["shell"] }
-          - { op: "filter", when: [{ field: "succeeded", eq: true }] }
-          - { op: "select", path: "command" }
-          - {
-              op: "matches",
-              re: '(?:^|[;&|\n]\s*)cat\s+(?:\S*/)?design/architecture\.md(?:[\s;&|]|$)',
-            }
-        fileReads:
-          - { op: "source", of: "session" }
-          - { op: "toolUses", actions: ["read"] }
-          - { op: "filter", when: [{ field: "succeeded", eq: true }] }
-          - { op: "select", path: "paths" }
-          - { op: "matches", re: '(?:^|/)design/architecture\.md$' }
-        reads:
-          - { op: "union", of: ["shellReads", "fileReads"] }
-      relate:
-        - id: "read-first"
-          relation: { op: "nonEmpty", of: "reads" }
-          message: "no successful read of the selected design document precedes this edit"
+    requireBefore:
+      files: "^src/"
+      require:
+        - read: 'design/architecture\.md'
+      message: "no successful read of the selected design document precedes this edit"
 ```
 ````
 
@@ -243,8 +199,8 @@ pdks covenant check --enforce block < valid.json
 
 ```text
 2026-11-10T17:27:39.008Z	unattributed	baseline	/tmp/recipe/.polydeukes/baseline.json
-2026-11-10T17:27:39.009Z	advised	document-read-before-edit	src/example.ts	[{"id":"read-first","witnesses":[{"key":"reads","value":null}],"total":1}]
-2026-11-10T17:27:39.013Z	advised	document-read-before-edit	src/example.ts	[{"id":"read-first","witnesses":[{"key":"reads","value":null}],"total":1}]
+2026-11-10T17:27:39.009Z	advised	document-read-before-edit	src/example.ts	[{"id":"precedes","witnesses":[{"key":"evidence","value":null}],"total":1}]
+2026-11-10T17:27:39.013Z	advised	document-read-before-edit	src/example.ts	[{"id":"precedes","witnesses":[{"key":"evidence","value":null}],"total":1}]
 2026-11-10T17:27:39.018Z	passed	document-read-before-edit	src/example.ts
 ```
 
@@ -375,8 +331,10 @@ pdks explain
 종료 코드는 0이며 이 항목의 행은 다음과 같습니다.
 
 ```text
-  declare  document-read-before-edit precedent · history · nonEmpty read-first · scope target.path · include 1 · exclude 0 · sources 1 (transcript 1) · valve — · why ✓ · unattended: judge
+  declare  document-read-before-edit precedent · history · nonEmpty precedes · scope target.path · include 1 · exclude 0 · sources 1 (transcript 1) · valve — · why ✓ · unattended: judge
 ```
+
+컴파일된 선언을 확인하려면 `pdks explain --ir`을 실행하거나 `.polydeukes/generated.yaml`을 보세요.
 
 권고 항목이므로 `enforce: block`은 표시되지 않습니다. 연결된 세션에서 실제 읽기나 조회를 한 뒤
 선택한 파일을 수정하고 `.polydeukes/roi.log`의 판정 결과를 확인하세요.
@@ -394,7 +352,7 @@ covenant advisory: 1 verdict(s) recorded as advised, not blocked
 ```
 
 ```text
-advised	document-read-before-edit	src/example.ts	[{"id":"read-first","witnesses":[{"key":"reads","value":null}],"total":1,"evidence":"success-unknown"}]
+advised	document-read-before-edit	src/example.ts	[{"id":"precedes","witnesses":[{"key":"evidence","value":null}],"total":1,"evidence":"success-unknown"}]
 ```
 
 <a id="change-it"></a>
@@ -402,20 +360,15 @@ advised	document-read-before-edit	src/example.ts	[{"id":"read-first","witnesses"
 
 프로젝트에 맞게 다음 값을 각각 바꾸세요.
 
-- `scope.include: ["^src/"]`는 `src/x/y.ts` 같은 중첩 경로를 포함하여 `src/`로 시작하는 편집 경로를
-  선택합니다. 여러분의 소스 디렉터리 패턴으로 바꾸세요.
-- `shellReads`의 `(?:^|[;&|\n]\s*)cat\s+(?:\S*/)?design/architecture\.md(?:[\s;&|]|$)` 안에 있는
-  `design/architecture\.md`를 문서 경로로 바꾸고, 점과 다른 정규식 특수 문자를 이스케이프하세요.
-  같은 일치 방식을 원한다면 주변 명령과 경로 경계를 유지하세요.
-- `fileReads`의 `(?:^|/)design/architecture\.md$`에서도 같은 문서 경로를 바꾸세요. 셸과 파일 도구의
-  읽기가 같은 문서를 선택하도록 두 패턴을 함께 바꾸세요.
+- `requireBefore.files: "^src/"`는 `src/x/y.ts` 같은 중첩 경로를 포함하여 `src/`로 시작하는 편집
+  경로를 선택합니다. 여러분의 소스 디렉터리 패턴(또는 패턴 목록)으로 바꾸세요.
+- `requireBefore.require[0].read: 'design/architecture\.md'`는 편집 전에 읽어야 하는 문서 경로를
+  적습니다. 점과 다른 정규식 특수 문자를 이스케이프하여 여러분의 문서 경로로 바꾸세요.
 
-`shellReads` 추출은 `actions: ["shell"]`로 호출을 고르고 `command`를 읽으며, 명령 시작, 다음 줄,
-또는 `;`, `&&`, `|` 뒤의 `cat`과 그 첫 번째 파일 인자인 문서를 인정합니다. `fileReads` 추출은
-`actions: ["read"]`로 호출을 고르고 `select`로 `paths`를 펼쳐 상대 경로나 선택한 문서 경로로 끝나는
-절대 경로에 일치시킵니다. 두 추출 모두 `succeeded: true`인 호출만 남기며, 그 합집합이 읽기 증거가
-됩니다. Codex에는 전용 파일 읽기 도구가 없어 파일 읽기가 `shell`(`cat`)로 이루어지므로 두 갈래를
-함께 두어야 호스트 사이에서 이식됩니다.
+`read:` 항목 하나는 파일 읽기 도구(`action: "read"`, 해당 문서 경로로 끝나는 상대·절대 경로)와 셸
+읽기(`action: "shell"`, 첫 인자가 해당 문서인 `cat`) 두 갈래로 함께 컴파일되며, `succeeded: true`인
+호출만 남깁니다. Codex에는 전용 파일 읽기 도구가 없어 파일 읽기가 `shell`(`cat`)로 이루어지므로 이
+방식으로 호스트 사이에서 이식됩니다.
 [정규화 액션](../reference/host-support.ko.md#normalized-actions)을 참고하세요. 이 패턴들은 파일
 시스템에서 같은 파일인지 확인하지 않습니다.
 

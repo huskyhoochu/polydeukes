@@ -19,31 +19,11 @@ entries. If the file exists without that key, append the whole block.
 disciplines:
   - id: "tests-are-not-weakened"
     why: "new skipped tests, snapshot assertions, and timeout settings need review."
-    declare:
-      mechanism: "added-only"
-      scope: { source: "target.path", include: ['\.(test|spec)\.[jt]sx?$'] }
-      supply: { pre: "empty", post: "empty" }
-      extract:
-        before:
-          - { op: "source", of: "pre" }
-          - { op: "lines" }
-          - {
-              op: "keyByPattern",
-              re: '(\.skip\s*\(|\b(?:xit|xdescribe|toMatchSnapshot|toMatchInlineSnapshot)\s*\(|\b(?:jest|vi)\.setTimeout\s*\(|\bthis\.timeout\s*\(|\b(?:testTimeout|hookTimeout|timeout)\s*:)',
-            }
-        after:
-          - { op: "source", of: "post" }
-          - { op: "lines" }
-          - {
-              op: "keyByPattern",
-              re: '(\.skip\s*\(|\b(?:xit|xdescribe|toMatchSnapshot|toMatchInlineSnapshot)\s*\(|\b(?:jest|vi)\.setTimeout\s*\(|\bthis\.timeout\s*\(|\b(?:testTimeout|hookTimeout|timeout)\s*:)',
-            }
-        added:
-          - { op: "onlyIn", of: "after", notIn: "before", count: true }
-      relate:
-        - id: "nothing-added"
-          relation: { op: "empty", of: "added" }
-          message: "adds {key}: {value}"
+    forbid:
+      added:
+        files: '\.(test|spec)\.[jt]sx?$'
+        pattern: '(\.skip\s*\(|\b(?:xit|xdescribe|toMatchSnapshot|toMatchInlineSnapshot)\s*\(|\b(?:jest|vi)\.setTimeout\s*\(|\bthis\.timeout\s*\(|\b(?:testTimeout|hookTimeout|timeout)\s*:)'
+        message: "adds {key}: {value}"
 ```
 
 <a id="agent-prompt"></a>
@@ -70,31 +50,11 @@ Check changed patterns with separate inputs. Do not commit or push.
 disciplines:
   - id: "tests-are-not-weakened"
     why: "new skipped tests, snapshot assertions, and timeout settings need review."
-    declare:
-      mechanism: "added-only"
-      scope: { source: "target.path", include: ['\.(test|spec)\.[jt]sx?$'] }
-      supply: { pre: "empty", post: "empty" }
-      extract:
-        before:
-          - { op: "source", of: "pre" }
-          - { op: "lines" }
-          - {
-              op: "keyByPattern",
-              re: '(\.skip\s*\(|\b(?:xit|xdescribe|toMatchSnapshot|toMatchInlineSnapshot)\s*\(|\b(?:jest|vi)\.setTimeout\s*\(|\bthis\.timeout\s*\(|\b(?:testTimeout|hookTimeout|timeout)\s*:)',
-            }
-        after:
-          - { op: "source", of: "post" }
-          - { op: "lines" }
-          - {
-              op: "keyByPattern",
-              re: '(\.skip\s*\(|\b(?:xit|xdescribe|toMatchSnapshot|toMatchInlineSnapshot)\s*\(|\b(?:jest|vi)\.setTimeout\s*\(|\bthis\.timeout\s*\(|\b(?:testTimeout|hookTimeout|timeout)\s*:)',
-            }
-        added:
-          - { op: "onlyIn", of: "after", notIn: "before", count: true }
-      relate:
-        - id: "nothing-added"
-          relation: { op: "empty", of: "added" }
-          message: "adds {key}: {value}"
+    forbid:
+      added:
+        files: '\.(test|spec)\.[jt]sx?$'
+        pattern: '(\.skip\s*\(|\b(?:xit|xdescribe|toMatchSnapshot|toMatchInlineSnapshot)\s*\(|\b(?:jest|vi)\.setTimeout\s*\(|\bthis\.timeout\s*\(|\b(?:testTimeout|hookTimeout|timeout)\s*:)'
+        message: "adds {key}: {value}"
 ```
 ````
 
@@ -299,6 +259,8 @@ Exit code: 0. Its session entry line is:
   declare  tests-are-not-weakened added-only · change · empty nothing-added · scope target.path · include 1 · exclude 0 · sources 0 · valve — · why ✓ · unattended: judge
 ```
 
+Run `pdks explain --ir` (or inspect `.polydeukes/generated.yaml`) to view the compiled declaration.
+
 There is no `enforce: block` on this line. After connecting an adapter, perform a matching edit or
 command and confirm this entry's row in `.polydeukes/roi.log`. See
 [Connect the
@@ -307,17 +269,18 @@ surfaces](../how-to/connect-surfaces.md).
 <a id="change-it"></a>
 ## Change it
 
-Change `scope.include` to select your test files. To check timeouts in configuration files too, add
-a pattern for their paths to `scope.include`. The pattern has three kinds of alternatives:
+Change `forbid.added.files` to select your test files. To check timeouts in configuration files too,
+turn `files` into a list that includes their path pattern. `forbid.added.pattern` has three kinds of
+alternatives:
 
 - Skip markers: `\.skip\s*\(` and `xit|xdescribe` in the grouped names.
 - Snapshot assertions: `toMatchSnapshot|toMatchInlineSnapshot` in the grouped names.
 - Timeout settings: `\b(?:jest|vi)\.setTimeout\s*\(`, `\bthis\.timeout\s*\(`, and
   `\b(?:testTimeout|hookTimeout|timeout)\s*:`.
 
-To stop checking a spelling, remove its alternative and the adjacent `|` in both `before` and
-`after`. For example, remove `|toMatchSnapshot|toMatchInlineSnapshot` from both patterns to allow
-snapshot assertions. Keep the outer capture group and `count: true`. The message's `{key}` is the
+To stop checking a spelling, remove its alternative and the adjacent `|` from
+`forbid.added.pattern`. For example, remove `|toMatchSnapshot|toMatchInlineSnapshot` to allow
+snapshot assertions. Keep the outer capture group so `{key}` in `forbid.added.message` captures the
 added matched spelling, such as `.skip(` or `jest.setTimeout(`; `{value}` is its line.
 
 Add `enforce: block` to the entry at the same indentation as `why` to block in a session. A manual
@@ -347,8 +310,9 @@ spelling stays the same within a file. For example, changing `it.skip("a", () =>
 `it("b", () => {});` on the next line to `it("a", () => {});` followed by `it.skip("b", () => {});`
 on the next line records `passed`.
 
-`scope.include` selects only test files. Adding `export default { test: { testTimeout: 60000 } };`
-to `vitest.config.ts` is outside scope and records only `passed covenant-check`.
+`forbid.added.files` selects only test files. Adding
+`export default { test: { testTimeout: 60000 } };` to `vitest.config.ts` is outside scope and
+records only `passed covenant-check`.
 
 The following shell write records `skipped` with `no-observation`, prints nothing, and exits 0:
 

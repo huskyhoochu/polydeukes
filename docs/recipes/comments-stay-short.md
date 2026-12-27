@@ -8,7 +8,7 @@ This discipline advises when one edit adds a run of four or more consecutive `//
 `src/`. It compares matching runs before and after the edit, so existing comment runs can remain.
 
 Session and change-set surfaces · advises by default · reads before and after file content · change
-source paths and both run-length patterns. Evidence:
+source paths and run-length pattern. Evidence:
 [file edits](../reference/host-support.md#file-edits).
 
 The block is a complete `polydeukes.config.yaml`. Save it in the project root if you have no
@@ -19,25 +19,12 @@ entries. If the file lacks the key, append the whole block.
 disciplines:
   - id: "comments-stay-short"
     why: "A comment is one line placed between code, never a paragraph. A run of four or more // lines is narration, a restated diff or a design note that belongs in the pull request or a design document. TSDoc blocks on exported symbols are not // lines."
-    declare:
-      mechanism: "added-only"
-      scope:
-        source: "target.path"
-        include: ['^src/.+\.(ts|tsx|js|mjs)$']
-      supply: { pre: "empty", post: "empty" }
-      extract:
-        before:
-          - { op: "source", of: "pre" }
-          - { op: "allMatches", re: '(?:\n[ \t]*//[^\n]*){4,}' }
-        after:
-          - { op: "source", of: "post" }
-          - { op: "allMatches", re: '(?:\n[ \t]*//[^\n]*){4,}' }
-        added:
-          - { op: "onlyIn", of: "after", notIn: "before", count: true }
-      relate:
-        - id: "no-comment-paragraph"
-          relation: { op: "empty", of: "added" }
-          message: "adds a run of four or more comment lines: {value}"
+    forbid:
+      added:
+        files: '^src/.+\.(ts|tsx|js|mjs)$'
+        multiline: true
+        pattern: '(?:\n[ \t]*//[^\n]*){4,}'
+        message: "adds a run of four or more comment lines: {value}"
 ```
 
 <a id="agent-prompt"></a>
@@ -64,25 +51,12 @@ Check adapted patterns with separate inputs. Do not commit or push.
 disciplines:
   - id: "comments-stay-short"
     why: "A comment is one line placed between code, never a paragraph. A run of four or more // lines is narration, a restated diff or a design note that belongs in the pull request or a design document. TSDoc blocks on exported symbols are not // lines."
-    declare:
-      mechanism: "added-only"
-      scope:
-        source: "target.path"
-        include: ['^src/.+\.(ts|tsx|js|mjs)$']
-      supply: { pre: "empty", post: "empty" }
-      extract:
-        before:
-          - { op: "source", of: "pre" }
-          - { op: "allMatches", re: '(?:\n[ \t]*//[^\n]*){4,}' }
-        after:
-          - { op: "source", of: "post" }
-          - { op: "allMatches", re: '(?:\n[ \t]*//[^\n]*){4,}' }
-        added:
-          - { op: "onlyIn", of: "after", notIn: "before", count: true }
-      relate:
-        - id: "no-comment-paragraph"
-          relation: { op: "empty", of: "added" }
-          message: "adds a run of four or more comment lines: {value}"
+    forbid:
+      added:
+        files: '^src/.+\.(ts|tsx|js|mjs)$'
+        multiline: true
+        pattern: '(?:\n[ \t]*//[^\n]*){4,}'
+        message: "adds a run of four or more comment lines: {value}"
 ```
 ````
 
@@ -194,8 +168,8 @@ These rows are appended to `.polydeukes/roi.log`. Timestamps and the temporary d
 by run.
 
 ```text
-2026-11-12T15:15:47.076Z	advised	comments-stay-short	src/service.ts	[{"id":"no-comment-paragraph","witnesses":[{"key":"\n// note 1\n// note 2\n// note 3\n// note 4","value":"\n// note 1\n// note 2\n// note 3\n// note 4"}],"total":1}]
-2026-11-12T15:15:47.079Z	advised	comments-stay-short	src/service.ts	[{"id":"no-comment-paragraph","witnesses":[{"key":"\n// note 1\n// note 2\n// note 3\n// note 4","value":"\n// note 1\n// note 2\n// note 3\n// note 4"}],"total":1}]
+2026-11-12T15:15:47.076Z	advised	comments-stay-short	src/service.ts	[{"id":"nothing-added","witnesses":[{"key":"\n// note 1\n// note 2\n// note 3\n// note 4","value":"\n// note 1\n// note 2\n// note 3\n// note 4"}],"total":1}]
+2026-11-12T15:15:47.079Z	advised	comments-stay-short	src/service.ts	[{"id":"nothing-added","witnesses":[{"key":"\n// note 1\n// note 2\n// note 3\n// note 4","value":"\n// note 1\n// note 2\n// note 3\n// note 4"}],"total":1}]
 2026-11-12T15:15:47.083Z	passed	comments-stay-short	src/service.ts
 ```
 
@@ -279,7 +253,7 @@ covenant advisory: 1 verdict(s) recorded as advised, not blocked
 Exit code: 0. Appended row:
 
 ```text
-2026-11-12T15:15:47.086Z	advised	comments-stay-short	src/service.ts	[{"id":"no-comment-paragraph","witnesses":[{"key":"\n// one\n// two\n// three\n// four","value":"\n// one\n// two\n// three\n// four"}],"total":1}]
+2026-11-12T15:15:47.086Z	advised	comments-stay-short	src/service.ts	[{"id":"nothing-added","witnesses":[{"key":"\n// one\n// two\n// three\n// four","value":"\n// one\n// two\n// three\n// four"}],"total":1}]
 ```
 
 **In a real session**
@@ -291,8 +265,10 @@ pdks explain
 Exit code: 0. The session entry line:
 
 ```text
-  declare  comments-stay-short added-only · change · empty no-comment-paragraph · scope target.path · include 1 · exclude 0 · sources 0 · valve — · why ✓ · unattended: judge
+  declare  comments-stay-short added-only · change · empty nothing-added · scope target.path · include 1 · exclude 0 · sources 0 · valve — · why ✓ · unattended: judge
 ```
+
+Run `pdks explain --ir` (or inspect `.polydeukes/generated.yaml`) to view the compiled declaration.
 
 Connect an adapter, perform an edit in scope, and confirm this entry's row in `.polydeukes/roi.log`.
 See [Connect the surfaces](../how-to/connect-surfaces.md).
@@ -300,20 +276,21 @@ See [Connect the surfaces](../how-to/connect-surfaces.md).
 <a id="change-it"></a>
 ## Change it
 
-Change `scope.include` for your source folders and extensions. To change “four lines”, replace
-`{4,}` in both `before` and `after` with the same minimum, and update `why` and `message` to
-describe it.
+Change `forbid.added.files` for your source folders and extensions. Keep `multiline: true` so the
+pattern matches across lines rather than one line at a time. To change “four lines”, replace `{4,}`
+in `forbid.added.pattern` with your minimum, and update `why` and `message` to describe it.
 
 Add `enforce: block` beside `why`. With that change,
 `pdks covenant check --enforce block < violating.json` exits 2 and records `blocked`; without the
 flag, it exits 0 and records `advised`. The original configuration still advises with the flag.
 
-For a limit of twenty added `//` lines per file instead of consecutive runs, replace each
-`allMatches` step with `lines` followed by `keyByPattern` using `re: '^(//.*)$'`. After `onlyIn` in
-`added`, append `{ op: "drop", n: 20 }`; retain `count: true` and the empty relation. Update the
-explanation and message. Twenty added lines pass; twenty-one advise. Existing lines do not count,
-reworded lines do, and indented lines count because `lines` trims them. This counts individual
-lines, including repeated identical lines.
+For a limit of twenty added `//` lines per file instead of consecutive runs, switch to a direct
+`declare` block (start from `pdks explain --ir` output): replace each `allMatches` step with `lines`
+followed by `keyByPattern` using `re: '^(//.*)$'`, and append `{ op: "drop", n: 20 }` after `onlyIn`
+in `added`, keeping `count: true` and the `empty` relation. Update the explanation and message.
+Twenty added lines pass; twenty-one advise. Existing lines do not count, reworded lines do, and
+indented lines count because `lines` trims them. This counts individual lines, including repeated
+identical lines.
 
 Delete the entry to remove it. Run `pdks explain` and check both inputs after changes.
 

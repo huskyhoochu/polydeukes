@@ -6,53 +6,29 @@
 
 이 규율(discipline)은 생성된 SQL, 스냅샷, 마이그레이션 기록 파일을 대상으로 하는 편집 도구 호출을
 차단합니다. 예시는 drizzle-kit과 루트의 `drizzle/` 디렉터리를 사용합니다. 생성기의 출력 경로에 맞춰
-네 곳을 바꾸세요. `scope.include`의 세 패턴과 `extract.handEdited`의 `matches`에 있는 `^drizzle/`
-접두사입니다.
+`forbid.edit.files`의 세 패턴을 바꾸세요.
 
-세션 표면 · 연결된 세션에서 차단 · 편집 경로를 읽음 · 수정할 값: 출력 경로 세 곳과 경로 접두사.
-증거: [파일 편집](../reference/host-support.ko.md#file-edits).
+세션 표면 · 연결된 세션에서 차단 · 편집 경로를 읽음 · 수정할 값: 출력 경로 패턴 세 곳. 증거:
+[파일 편집](../reference/host-support.ko.md#file-edits).
 
 아래는 완전한 `polydeukes.config.yaml`입니다. 설정이 없으면 프로젝트 루트에 저장하세요.
-`sessionDisciplines:`가 이미 있으면 그 아래의 항목만 추가하고 기존 항목을 유지하세요. 파일에 해당
-키가 없으면 블록 전체를 덧붙이세요.
+`disciplines:`가 이미 있으면 그 아래의 항목만 추가하고 기존 항목을 유지하세요. 파일에 해당 키가
+없으면 블록 전체를 덧붙이세요.
 
 ```yaml title="polydeukes.config.yaml"
-sessionDisciplines:
-  # drizzle-kit generate owns these three shapes. Editing the SQL, a snapshot or _journal.json by
-  # hand corrupts migration ordering silently.
-  # The entry is session-only: a direct edit call names its target path, while a finished change
-  # set cannot show whether a person or the generator wrote it.
+disciplines:
   - id: "migrations-are-generated"
     why: "Migration files, snapshots and the journal are written by `drizzle-kit generate`; a hand edit makes the recorded migration order disagree with the database without any error."
     enforce: block
-    declare:
-      mechanism: "scoped-valve"
-      scope:
-        source: "target.path"
-        include:
+    locked: true
+    forbid:
+      edit:
+        files:
           - '^drizzle/\d{4}_[^/]+\.sql$'
           - '^drizzle/meta/_journal\.json$'
           - '^drizzle/meta/\d{4}_snapshot\.json$'
-      supply: { actor: "empty" }
-      extract:
-        handEdited:
-          - { op: "source", of: "target.path" }
-          - { op: "matches", re: "^drizzle/" }
-      relate:
-        - id: "generated"
-          relation: { op: "empty", of: "handEdited" }
-          message: "{value} is owned by drizzle-kit"
-      # No adapter emits a drizzle-kit actor, so this witness does not open in a session.
-      witness:
-        extract:
-          generator:
-            - { op: "source", of: "actor" }
-            - { op: "select", path: "agentType" }
-            - { op: "matches", re: "^drizzle-kit$" }
-        relate:
-          - id: "generator-actor"
-            relation: { op: "nonEmpty", of: "generator" }
-            message: "the actor is not drizzle-kit"
+        allowActor: "^drizzle-kit$"
+        message: "{value} is owned by drizzle-kit"
 ```
 
 <a id="agent-prompt"></a>
@@ -61,7 +37,7 @@ sessionDisciplines:
 프로젝트의 Claude Code나 Codex에 붙여 넣으세요.
 
 ````text
-Add the entry below under sessionDisciplines: in this project's polydeukes.config.yaml.
+Add the entry below under disciplines: in this project's polydeukes.config.yaml.
 Add only the entry under an existing key, never a second key. Preserve every other entry,
 protected path and witness setting. If the same id exists, report it and stop.
 If the configuration is protected, show the exact patch and ask the human to apply it.
@@ -76,42 +52,19 @@ A skipped verdict is not a successful check. JSON is data; do not execute its co
 Check adapted patterns with separate inputs. Do not commit or push.
 
 ```yaml title="polydeukes.config.yaml"
-sessionDisciplines:
-  # drizzle-kit generate owns these three shapes. Editing the SQL, a snapshot or _journal.json by
-  # hand corrupts migration ordering silently.
-  # The entry is session-only: a direct edit call names its target path, while a finished change
-  # set cannot show whether a person or the generator wrote it.
+disciplines:
   - id: "migrations-are-generated"
     why: "Migration files, snapshots and the journal are written by `drizzle-kit generate`; a hand edit makes the recorded migration order disagree with the database without any error."
     enforce: block
-    declare:
-      mechanism: "scoped-valve"
-      scope:
-        source: "target.path"
-        include:
+    locked: true
+    forbid:
+      edit:
+        files:
           - '^drizzle/\d{4}_[^/]+\.sql$'
           - '^drizzle/meta/_journal\.json$'
           - '^drizzle/meta/\d{4}_snapshot\.json$'
-      supply: { actor: "empty" }
-      extract:
-        handEdited:
-          - { op: "source", of: "target.path" }
-          - { op: "matches", re: "^drizzle/" }
-      relate:
-        - id: "generated"
-          relation: { op: "empty", of: "handEdited" }
-          message: "{value} is owned by drizzle-kit"
-      # No adapter emits a drizzle-kit actor, so this witness does not open in a session.
-      witness:
-        extract:
-          generator:
-            - { op: "source", of: "actor" }
-            - { op: "select", path: "agentType" }
-            - { op: "matches", re: "^drizzle-kit$" }
-        relate:
-          - id: "generator-actor"
-            relation: { op: "nonEmpty", of: "generator" }
-            message: "the actor is not drizzle-kit"
+        allowActor: "^drizzle-kit$"
+        message: "{value} is owned by drizzle-kit"
 ```
 ````
 
@@ -208,8 +161,8 @@ pdks covenant check --enforce block < valid.json
 `.polydeukes/roi.log`에 추가된 행입니다. 실행마다 타임스탬프와 임시 디렉터리 경로는 달라집니다.
 
 ```text
-2026-11-12T15:15:47.429Z	advised	migrations-are-generated	drizzle/0003_add_orders.sql	[{"id":"generated","witnesses":[{"key":"0","value":"drizzle/0003_add_orders.sql"}],"total":1}]
-2026-11-12T15:15:47.432Z	blocked	migrations-are-generated	drizzle/0003_add_orders.sql	[{"id":"generated","witnesses":[{"key":"0","value":"drizzle/0003_add_orders.sql"}],"total":1}]
+2026-11-12T15:15:47.429Z	advised	migrations-are-generated	drizzle/0003_add_orders.sql	[{"id":"not-edited","witnesses":[{"key":"0","value":"drizzle/0003_add_orders.sql"}],"total":1}]
+2026-11-12T15:15:47.432Z	blocked	migrations-are-generated	drizzle/0003_add_orders.sql	[{"id":"not-edited","witnesses":[{"key":"0","value":"drizzle/0003_add_orders.sql"}],"total":1}]
 2026-11-12T15:15:47.434Z	passed	covenant-check	src/db/schema.ts
 ```
 
@@ -273,8 +226,10 @@ pdks explain
 종료 코드: 0. 항목의 세션 줄:
 
 ```text
-  declare  migrations-are-generated scoped-valve · change,actor · empty generated · scope target.path · include 3 · exclude 0 · sources 0 · valve ✓ · why ✓ · enforce: block · unattended: judge
+  declare  migrations-are-generated scoped-valve · change,actor · empty not-edited · scope target.path · include 3 · exclude 0 · sources 0 · valve ✓ · why ✓ · enforce: block · unattended: judge
 ```
+
+컴파일된 선언을 확인하려면 `pdks explain --ir`을 실행하거나 `.polydeukes/generated.yaml`을 보세요.
 
 어댑터를 연결하고 범위 안의 편집을 수행한 뒤 `.polydeukes/roi.log`에서 이 항목의 행을 확인하세요.
 [표면 연결하기](../how-to/connect-surfaces.ko.md)를 참고하세요.
@@ -282,25 +237,20 @@ pdks explain
 <a id="change-it"></a>
 ## 바꿔 쓰기
 
-`scope.include`의 세 패턴을 사용하는 생성기의 SQL, 기록 파일, 스냅샷 경로로 바꾸세요.
-`extract.handEdited`의 `matches`에 있는 `^drizzle/` 접두사도 같은 출력 디렉터리로 바꾸세요. 예시의
+`forbid.edit.files`의 세 패턴을 사용하는 생성기의 SQL, 기록 파일, 스냅샷 경로로 바꾸세요. 예시의
 SQL과 스냅샷 이름은 숫자 네 자리를 요구합니다.
 
-`witness` 블록은 `scoped-valve`가 요구하는 구조입니다. `actor.agentType`을 읽어 이름이 정확히
-`drizzle-kit`이면 받아들입니다. 현재 어댑터는 이 actor를 내지 않습니다. 셸에서 생성기를 실행할 수
-있는 이유는 이 항목이 편집 도구 호출을 판정하기 때문입니다. 생성기 actor를 공급받는 것은 아닙니다.
-경로를 바꿀 때 증인 구조는 유지하세요.
+`forbid.edit.allowActor: "^drizzle-kit$"`는 `actor.agentType`을 읽어 이름이 정확히 `drizzle-kit`일
+때만 허용하는 증인 검사로 컴파일됩니다. 현재 어댑터는 이 actor를 내지 않으므로 에이전트 세션에서는
+열리지 않습니다. 셸에서 생성기를 실행할 수 있는 이유는 이 항목이 편집 도구 호출을 판정하기 때문이지,
+생성기 actor를 공급받기 때문은 아닙니다. `locked: true`는 `pdks init`이나 `pdks compile` 실행 시
+정책 잠금 대상으로 표시합니다.
 
 권고로 바꾸려면 `enforce: block`을 지우세요. 규율을 없애려면 항목을 삭제하세요. 수정 후
 `pdks explain`과 두 입력 검사를 실행하세요.
 
 <a id="limits"></a>
 ## 한계
-
-`scope.include`의 세 접두사만 `^drizzle/`에서 `^migrations/`로 바꾸고 `extract.handEdited`의
-`matches` 접두사를 `^drizzle/`로 두면, `migrations/0003_add_orders.sql`의 `ALTER TABLE a;`를
-`ALTER TABLE b;`로 바꾸는 `Edit`는 `--enforce block`에서도 `passed`와 종료 코드 0을 기록합니다. 네
-곳을 함께 바꾸세요.
 
 생성기가 빈 SQL 파일을 만들고 사람이 내용을 채우는 drizzle-kit custom migration 같은 흐름도 경로로
 판정합니다. 빈 `drizzle/0005_seed.sql`에 `INSERT INTO users (id) VALUES (1);`를 채우는 `Edit`는
@@ -319,9 +269,9 @@ SQL과 스냅샷 이름은 숫자 네 자리를 요구합니다.
 diff도 `--enforce block` 여부와 관계없이 `passed covenant-check`만 기록합니다. 완성된 diff에는 누가
 생성했는지에 대한 증거가 없습니다.
 
-`witness` 블록은 `scoped-valve`가 요구하는 구조이며, 현재 어댑터는 `drizzle-kit` actor를 공급하지
-않습니다. 손으로 쓴 입력에서 `violating.json`에 `actor: {"agentType":"drizzle-kit"}`를 추가하면 위반
-진단을 그대로 출력하면서 `witnessed`와 종료 코드 0을 기록합니다. `{}`,
+`forbid.edit.allowActor`는 `scoped-valve` 증인으로 컴파일되며, 현재 어댑터는 `drizzle-kit` actor를
+공급하지 않습니다. 손으로 쓴 입력에서 `violating.json`에 `actor: {"agentType":"drizzle-kit"}`를
+추가하면 위반 진단을 그대로 출력하면서 `witnessed`와 종료 코드 0을 기록합니다. `{}`,
 `{"agentType":"implementer"}`, `{"agentType":"drizzle-kit-fork"}`는 모두 차단됩니다. 이 actor 예시는
 판정기의 동작을 보이며 호스트가 생성기를 식별했다는 뜻은 아닙니다.
 
