@@ -18,7 +18,8 @@ brew install huskyhoochu/polydeukes/pdks-claude-code
 ```
 
 첫 명령은 Rust 판정기를, 둘째 명령은 선택 확장인 Claude Code 어댑터를 설치합니다. Codex는
-`pdks-codex`, 프로젝트 기억(memory)은 `pdks-memory`를 각각 설치합니다.
+`pdks-codex`, Antigravity는 `pdks-antigravity`, 프로젝트 기억(memory)은 `pdks-memory`를 각각
+설치합니다.
 
 ### 1. 에이전트 연결
 
@@ -29,6 +30,8 @@ brew install huskyhoochu/polydeukes/pdks-claude-code
 pdks-claude-code init
 # Codex 확장을 설치했다면:
 # pdks-codex init
+# Antigravity 확장을 설치했다면:
+# pdks-antigravity init
 ```
 
 Claude Code에서는 `init` 직후 현재 세션에서도 훅이 적용될 수 있습니다. 다음 도구 호출이
@@ -119,23 +122,17 @@ git diff HEAD | pdks covenant check --diff
 <a id="supported-platforms"></a>
 ## 지원 플랫폼
 
-| 호스트      | 실행 파일          | 설치 또는 연결                            |
-| ----------- | ------------------ | ----------------------------------------- |
-| Claude Code | `pdks-claude-code` | 어댑터 설치 후 `pdks-claude-code init`    |
-| Codex CLI   | `pdks-codex`       | 어댑터 설치 후 `pdks-codex init`          |
-| Antigravity | `pdks-antigravity` | 아래 소스 설치 후 `pdks-antigravity init` |
-| Git         | `pdks`             | 판정기만 설치하고 `pdks init`             |
+| 호스트      | 실행 파일          | 설치 또는 연결                         |
+| ----------- | ------------------ | -------------------------------------- |
+| Claude Code | `pdks-claude-code` | 어댑터 설치 후 `pdks-claude-code init` |
+| Codex CLI   | `pdks-codex`       | 어댑터 설치 후 `pdks-codex init`       |
+| Antigravity | `pdks-antigravity` | 어댑터 설치 후 `pdks-antigravity init` |
+| Git         | `pdks`             | 판정기만 설치하고 `pdks init`          |
 
 미리 빌드한 실행 파일은 macOS arm64, Linux x64, Linux arm64를 지원합니다. Windows용 미리 빌드한
 릴리스는 없으며 Windows는 테스트하지 않았습니다. 호스트별 증거는
 [호스트 지원](./docs/reference/host-support.ko.md), 설치 방법은
 [설치 안내](./docs/how-to/install.ko.md)를 확인하세요.
-
-Antigravity 어댑터는 Rust 1.89 이상으로 소스에서 설치합니다. `pdks`는 별도로 설치하세요.
-
-```sh
-cargo install --locked --git https://github.com/huskyhoochu/polydeukes pdks-antigravity
-```
 
 <a id="status-and-cli"></a>
 ## 현재 상태와 CLI

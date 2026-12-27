@@ -186,15 +186,15 @@ jobs:
           set -euo pipefail
           TAG="$(git describe --tags --exact-match)"
           test "$TAG" = "v$(node -p 'require("./package.json").version')"
-          for name in pdks pdks-claude-code pdks-codex pdks-memory; do
+          for name in pdks pdks-antigravity pdks-claude-code pdks-codex pdks-memory; do
             grep -qx "version = \"${TAG#v}\"" "packages/$name/Cargo.toml"
           done
 
       - run: rustup target add ${{ matrix.target }}
 
-      - run: cargo test --release --locked --target ${{ matrix.target }} -p pdks -p pdks-claude-code -p pdks-codex -p pdks-memory
+      - run: cargo test --release --locked --target ${{ matrix.target }} -p pdks -p pdks-antigravity -p pdks-claude-code -p pdks-codex -p pdks-memory
 
-      - run: cargo build --release --locked --target ${{ matrix.target }} -p pdks -p pdks-claude-code -p pdks-codex -p pdks-memory
+      - run: cargo build --release --locked --target ${{ matrix.target }} -p pdks -p pdks-antigravity -p pdks-claude-code -p pdks-codex -p pdks-memory
 
       - name: Pack each executable
         env:
@@ -202,7 +202,7 @@ jobs:
         run: |
           set -euo pipefail
           VERSION="$(node -p 'require("./package.json").version')"
-          for name in pdks pdks-claude-code pdks-codex pdks-memory; do
+          for name in pdks pdks-antigravity pdks-claude-code pdks-codex pdks-memory; do
             scripts/pack-rust-executable.sh "$name" "$TARGET" "$VERSION" "target/$TARGET/release/$name" "$RUNNER_TEMP/rust"
           done
 
@@ -212,7 +212,7 @@ jobs:
           path: ${{ runner.temp }}/rust/*
           if-no-files-found: error
 
-  # The four executable crates go to crates.io from the same tag once both targets' tests
+  # The five executable crates go to crates.io from the same tag once both targets' tests
   # passed, since a crates.io version cannot be taken back. `cargo binstall` then finds the
   # Release archives above through each crate's `repository`. Auth, the first hand-published
   # version, and skipping a version the registry already has work as in `publish-crate`.
@@ -224,14 +224,14 @@ jobs:
         with:
           fetch-depth: 0
 
-      # rust-executables checked the four versions against the tag on this same commit.
+      # rust-executables checked the five versions against the tag on this same commit.
       - name: List the crates the registry does not have yet
         id: missing
         run: |
           set -euo pipefail
           TAG="$(git describe --tags --exact-match)"
           args=""
-          for name in pdks pdks-claude-code pdks-codex pdks-memory; do
+          for name in pdks pdks-antigravity pdks-claude-code pdks-codex pdks-memory; do
             STATUS="$(curl --retry 3 -sS -o /dev/null -w '%{http_code}' -A 'polydeukes-publish (github.com/huskyhoochu/polydeukes)' "https://crates.io/api/v1/crates/$name/${TAG#v}")"
             case "$STATUS" in
               200) ;;
@@ -251,11 +251,11 @@ jobs:
         env:
           CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
 
-  # The npm names `polydeukes`, `@polydeukes/adapter-claude-code`, `@polydeukes/adapter-codex`
-  # and `@polydeukes/memory` carry the same Rust executables, packed from the archives attached to
-  # the tag's Release with a Node launcher that runs the one for the current platform, so each
-  # upload carries the bytes the Release holds at that moment. Each package is installed and run on
-  # every platform it ships before any of them is uploaded.
+  # The npm names `polydeukes`, `@polydeukes/adapter-antigravity`, `@polydeukes/adapter-claude-code`,
+  # `@polydeukes/adapter-codex` and `@polydeukes/memory` carry the same Rust executables, packed from
+  # the archives attached to the tag's Release with a Node launcher that runs the one for the current
+  # platform, so each upload carries the bytes the Release holds at that moment. Each package is
+  # installed and run on every platform it ships before any of them is uploaded.
   npm-packages:
     needs: [rust-executables, release-assets]
     strategy:
@@ -309,7 +309,7 @@ jobs:
           path: ${{ runner.temp }}/npm-tarballs/*.tgz
           if-no-files-found: error
 
-  # Auth is npm trusted publishing (OIDC), registered for all four names. The upload is skipped
+  # Auth is npm trusted publishing (OIDC), registered for all five names. The upload is skipped
   # for a version the registry already has, so a re-run publishes only what is missing.
   publish-npm-binaries:
     needs: npm-packages
@@ -331,7 +331,7 @@ jobs:
           set -euo pipefail
           shopt -s nullglob
           tarballs=("$RUNNER_TEMP"/npm-tarballs/*.tgz)
-          test "${#tarballs[@]}" -eq 4
+          test "${#tarballs[@]}" -eq 5
           for tgz in "${tarballs[@]}"; do
             PKG_JSON="$(tar -xOf "$tgz" package/package.json)"
             NAME="$(printf '%s' "$PKG_JSON" | node -p 'JSON.parse(require("fs").readFileSync(0, "utf8")).name')"
@@ -479,7 +479,7 @@ jobs:
           path: pypi-wheels/*.whl
           if-no-files-found: error
 
-  # Auth is PyPI trusted publishing (OIDC), registered for all four names. Files PyPI already
+  # Auth is PyPI trusted publishing (OIDC), registered for all five names. Files PyPI already
   # has are skipped, so a re-run uploads only what is missing.
   publish-pypi-binaries:
     needs: pypi-wheels

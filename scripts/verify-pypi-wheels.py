@@ -39,6 +39,17 @@ def hooks_of(file):
     return [hook for group in groups for entry in group for hook in entry["hooks"]]
 
 
+def antigravity_hooks_of(file):
+    # Tool hooks sit under a matcher; the other events list their handlers directly.
+    events = json.loads(file.read_text())["polydeukes"].values()
+    return [
+        hook
+        for entries in events
+        for entry in entries
+        for hook in entry.get("hooks", [entry])
+    ]
+
+
 def write_ir(path):
     return json.dumps(
         {
@@ -88,6 +99,20 @@ def codex_remove(cwd):
     )
 
 
+def antigravity_remove(cwd):
+    return json.dumps(
+        {
+            "hookEventName": "PreToolUse",
+            "conversationId": "s-1",
+            "cwd": str(cwd),
+            "toolCall": {
+                "name": "run_command",
+                "args": {"CommandLine": "rm polydeukes.config.yaml"},
+            },
+        }
+    )
+
+
 def main():
     if len(sys.argv) != 2 or not Path(sys.argv[1]).is_dir():
         sys.exit("usage: verify-pypi-wheels.py <wheels-dir>")
@@ -100,6 +125,7 @@ def main():
             wheels[file.name.split("-")[0]] = file
     names = [
         "polydeukes",
+        "polydeukes_antigravity",
         "polydeukes_claude_code",
         "polydeukes_codex",
         "polydeukes_memory",
@@ -125,6 +151,17 @@ def main():
         def install(name):
             run([bin_dir / "pip", "install", "-q", "--no-index", wheels[name]], scratch)
 
+        def registered(name):
+            words = [
+                bin_dir / name,
+                "hook",
+                "--project-root",
+                repo,
+                "--pdks",
+                bin_dir / "pdks",
+            ]
+            return " ".join(f"'{word}'" for word in words)
+
         # The judge alone: one executable, no host registration.
         install("polydeukes")
         installed = sorted(
@@ -137,7 +174,7 @@ def main():
         if run(["pdks", "--version"], repo, env=env).strip() != f"pdks {version}":
             sys.exit("pdks --version does not name the wheel version")
         run(["pdks", "init"], repo, env=env)
-        for host in [".claude", ".codex"]:
+        for host in [".agents", ".claude", ".codex"]:
             if (repo / host).exists():
                 sys.exit(f"pdks init wrote {host}")
         run(["pdks", "covenant", "check"], repo, stdin=write_ir("notes.txt"), env=env)
@@ -165,15 +202,7 @@ def main():
 
         install("polydeukes_codex")
         run(["pdks-codex", "init"], repo, env=env)
-        words = [
-            bin_dir / "pdks-codex",
-            "hook",
-            "--project-root",
-            repo,
-            "--pdks",
-            bin_dir / "pdks",
-        ]
-        quoted = " ".join(f"'{word}'" for word in words)
+        quoted = registered("pdks-codex")
         codex_hooks = hooks_of(repo / ".codex" / "hooks.json")
         if not codex_hooks:
             sys.exit("pdks-codex init registered no hook")
@@ -181,6 +210,22 @@ def main():
             if hook["command"] != quoted:
                 sys.exit(f"pdks-codex registered {hook['command']}")
         run(["sh", "-c", quoted], repo, 2, codex_remove(repo), bare)
+
+        install("polydeukes_antigravity")
+        run(["pdks-antigravity", "init"], repo, env=env)
+        quoted = registered("pdks-antigravity")
+        antigravity_hooks = antigravity_hooks_of(repo / ".agents" / "hooks.json")
+        if not antigravity_hooks:
+            sys.exit("pdks-antigravity init registered no hook")
+        for hook in antigravity_hooks:
+            if hook["command"] != quoted:
+                sys.exit(f"pdks-antigravity registered {hook['command']}")
+        # Antigravity reads a block from stdout; the hook itself exits 0.
+        denied = run(
+            ["sh", "-c", quoted], repo, stdin=antigravity_remove(repo), env=bare
+        )
+        if json.loads(denied).get("decision") != "deny":
+            sys.exit(f"pdks-antigravity did not deny a protected write: {denied}")
 
         # `pdks memory` finds pdks-memory on PATH.
         install("polydeukes_memory")

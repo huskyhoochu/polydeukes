@@ -1,6 +1,6 @@
 // Installs the formulae homebrew-formulae.mjs wrote from a local tap and runs them:
 //   node scripts/verify-homebrew-formulae.mjs <formula-dir>
-// Run it on a Homebrew without the tap huskyhoochu/polydeukes; it removes the tap and the four
+// Run it on a Homebrew without the tap huskyhoochu/polydeukes; it removes the tap and the five
 // formulae when it ends. pdks alone installs one executable and registers no hook; each extension
 // adds its own, registered under $(brew --prefix)/bin so that `brew upgrade` keeps the path.
 import assert from 'node:assert/strict';
@@ -29,7 +29,7 @@ const version = readFileSync(join(formulae, 'pdks.rb'), 'utf8').match(/^ {2}vers
 assert(version, 'pdks.rb names no version');
 
 const tap = 'huskyhoochu/polydeukes';
-const names = ['pdks', 'pdks-claude-code', 'pdks-codex', 'pdks-memory'];
+const names = ['pdks', 'pdks-antigravity', 'pdks-claude-code', 'pdks-codex', 'pdks-memory'];
 const env = {
   ...process.env,
   HOMEBREW_NO_AUTO_UPDATE: '1',
@@ -54,6 +54,11 @@ const hooksOf = (file) =>
   Object.values(JSON.parse(readFileSync(file, 'utf8')).hooks).flatMap((groups) =>
     groups.flatMap((group) => group.hooks),
   );
+// Antigravity groups tool hooks under a matcher and lists the other events' handlers directly.
+const antigravityHooksOf = (file) =>
+  Object.values(JSON.parse(readFileSync(file, 'utf8')).polydeukes).flatMap((entries) =>
+    entries.flatMap((entry) => entry.hooks ?? [entry]),
+  );
 const write = (path) =>
   JSON.stringify({
     toolCalls: [
@@ -70,7 +75,7 @@ const write = (path) =>
 
 const prefix = brew('--prefix');
 const bin = join(prefix, 'bin');
-// The cleanup below removes the tap and the four formulae, so an installed copy stops the run here.
+// The cleanup below removes the tap and the five formulae, so an installed copy stops the run here.
 assert(!existsSync(brew('--repository', tap)), `${tap} is already tapped`);
 assert.deepEqual(
   readdirSync(bin).filter((file) => file.startsWith('pdks')),
@@ -97,6 +102,7 @@ try {
   run(join(bin, 'pdks'), ['init']);
   assert(!existsSync(join(consumer, '.claude')), 'pdks init wrote a Claude Code registration');
   assert(!existsSync(join(consumer, '.codex')), 'pdks init wrote a Codex registration');
+  assert(!existsSync(join(consumer, '.agents')), 'pdks init wrote an Antigravity registration');
   run(join(bin, 'pdks'), ['covenant', 'check', '--enforce', 'block'], {
     input: write('notes.txt'),
   });
@@ -130,7 +136,8 @@ try {
 
   // Each extension's init, found on PATH by its bare name, registers the $(brew --prefix)/bin
   // links, and the registered command blocks a protected write.
-  brew('install', `${tap}/pdks-claude-code`, `${tap}/pdks-codex`);
+  brew('install', `${tap}/pdks-antigravity`, `${tap}/pdks-claude-code`, `${tap}/pdks-codex`);
+  run('pdks-antigravity', ['init']);
   run('pdks-claude-code', ['init']);
   run('pdks-codex', ['init']);
   const hooks = hooksOf(join(consumer, '.claude/settings.json'));
@@ -139,19 +146,18 @@ try {
     assert.equal(hook.command, join(bin, 'pdks-claude-code'));
     assert.equal(hook.args[hook.args.indexOf('--pdks') + 1], join(bin, 'pdks'));
   }
-  const quoted = [
-    join(bin, 'pdks-codex'),
-    'hook',
-    '--project-root',
-    consumer,
-    '--pdks',
-    join(bin, 'pdks'),
-  ]
-    .map((word) => `'${word}'`)
-    .join(' ');
+  const command = (name) =>
+    [join(bin, name), 'hook', '--project-root', consumer, '--pdks', join(bin, 'pdks')]
+      .map((word) => `'${word}'`)
+      .join(' ');
+  const quoted = command('pdks-codex');
   const codexHooks = hooksOf(join(consumer, '.codex/hooks.json'));
   assert(codexHooks.length > 0, 'pdks-codex init registered no hook');
   for (const hook of codexHooks) assert.equal(hook.command, quoted);
+  const antigravityQuoted = command('pdks-antigravity');
+  const antigravityHooks = antigravityHooksOf(join(consumer, '.agents/hooks.json'));
+  assert(antigravityHooks.length > 0, 'pdks-antigravity init registered no hook');
+  for (const hook of antigravityHooks) assert.equal(hook.command, antigravityQuoted);
   run(hooks[0].command, hooks[0].args, {
     input: JSON.stringify({
       hook_event_name: 'PreToolUse',
@@ -177,6 +183,16 @@ try {
     }),
     expect: 2,
   });
+  // Antigravity reads a block from stdout; the hook itself exits 0.
+  const denied = run('sh', ['-c', antigravityQuoted], {
+    input: JSON.stringify({
+      hookEventName: 'PreToolUse',
+      conversationId: 's-1',
+      cwd: consumer,
+      toolCall: { name: 'run_command', args: { CommandLine: 'rm polydeukes.config.yaml' } },
+    }),
+  });
+  assert.equal(JSON.parse(denied.stdout).decision, 'deny', denied.stdout);
 } finally {
   spawnSync('brew', ['uninstall', '--force', ...names.map((name) => `${tap}/${name}`)], { env });
   spawnSync('brew', ['untap', '--force', tap], { env });

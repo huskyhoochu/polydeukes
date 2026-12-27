@@ -37,7 +37,7 @@ const source = (name, target, indent) => {
 const ruby = (value) => JSON.stringify(value);
 
 mkdirSync(out, { recursive: true });
-for (const name of ['pdks', 'pdks-claude-code', 'pdks-codex', 'pdks-memory']) {
+for (const name of ['pdks', 'pdks-antigravity', 'pdks-claude-code', 'pdks-codex', 'pdks-memory']) {
   const manifest = readFileSync(join(repository, 'packages', name, 'Cargo.toml'), 'utf8');
   const license = field(manifest, 'license') ?? field(rootManifest, 'license');
   const licenses = license.split(' AND ');

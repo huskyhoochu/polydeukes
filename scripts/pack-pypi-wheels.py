@@ -14,6 +14,7 @@ from typing import NoReturn
 REPOSITORY = Path(__file__).resolve().parent.parent
 PACKAGES = {
     "pdks": "polydeukes",
+    "pdks-antigravity": "polydeukes-antigravity",
     "pdks-claude-code": "polydeukes-claude-code",
     "pdks-codex": "polydeukes-codex",
     "pdks-memory": "polydeukes-memory",

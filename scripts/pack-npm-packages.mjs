@@ -1,4 +1,4 @@
-// Builds the four npm packages from a release's Rust executable archives:
+// Builds the five npm packages from a release's Rust executable archives:
 //   node scripts/pack-npm-packages.mjs <archives-dir> <version> <out-dir>
 // Each package carries the macOS arm64, Linux x64 and Linux arm64 executables and a Node
 // launcher that runs the one for the current platform. The script builds the packages outside
@@ -35,6 +35,7 @@ const PLATFORMS = {
 const TARGETS = Object.values(PLATFORMS);
 const PACKAGES = [
   { crate: 'pdks', npm: 'polydeukes' },
+  { crate: 'pdks-antigravity', npm: '@polydeukes/adapter-antigravity' },
   { crate: 'pdks-claude-code', npm: '@polydeukes/adapter-claude-code' },
   { crate: 'pdks-codex', npm: '@polydeukes/adapter-codex' },
   { crate: 'pdks-memory', npm: '@polydeukes/memory' },

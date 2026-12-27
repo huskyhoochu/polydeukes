@@ -58,9 +58,15 @@ const hooksOf = (file) =>
     groups.flatMap((group) => group.hooks),
   );
 
+// Antigravity groups tool hooks under a matcher and lists the other events' handlers directly.
+const antigravityHooksOf = (file) =>
+  Object.values(JSON.parse(readFileSync(file, 'utf8')).polydeukes).flatMap((entries) =>
+    entries.flatMap((entry) => entry.hooks ?? [entry]),
+  );
+
 // Each extension's init registers the platform executables under the consumer's
 // node_modules/<package>, which keep their path across an upgrade, and the registered command
-// blocks a protected write without Node in between. Returns the two registered commands.
+// blocks a protected write without Node in between. Returns a function that checks the block again.
 const checkRegistrations = (cwd) => {
   const adapter = join(cwd, 'node_modules/@polydeukes/adapter-claude-code/bin', target);
   const pdks = join(cwd, 'node_modules/polydeukes/bin', target, 'pdks');
@@ -72,17 +78,23 @@ const checkRegistrations = (cwd) => {
   }
   const codexHooks = hooksOf(join(cwd, '.codex/hooks.json'));
   assert(codexHooks.length > 0, 'pdks-codex init registered no hook');
-  const quoted = [
-    join(cwd, 'node_modules/@polydeukes/adapter-codex/bin', target, 'pdks-codex'),
-    'hook',
-    '--project-root',
-    cwd,
-    '--pdks',
-    pdks,
-  ]
-    .map((word) => `'${word}'`)
-    .join(' ');
+  const command = (host) =>
+    [
+      join(cwd, `node_modules/@polydeukes/adapter-${host}/bin`, target, `pdks-${host}`),
+      'hook',
+      '--project-root',
+      cwd,
+      '--pdks',
+      pdks,
+    ]
+      .map((word) => `'${word}'`)
+      .join(' ');
+  const quoted = command('codex');
   for (const hook of codexHooks) assert.equal(hook.command, quoted);
+  const antigravityHooks = antigravityHooksOf(join(cwd, '.agents/hooks.json'));
+  assert(antigravityHooks.length > 0, 'pdks-antigravity init registered no hook');
+  const antigravityQuoted = command('antigravity');
+  for (const hook of antigravityHooks) assert.equal(hook.command, antigravityQuoted);
   const blocks = () => {
     const nodeless = { ...env, PATH: '/usr/bin:/bin' };
     assert.notEqual(spawnSync('node', ['-v'], { env: nodeless }).status, 0, 'node is in /usr/bin');
@@ -93,6 +105,13 @@ const checkRegistrations = (cwd) => {
       env: nodeless,
     });
     run('sh', ['-c', quoted], { cwd, input: codexRemove(cwd), expect: 2, env: nodeless });
+    // Antigravity reads a block from stdout; the hook itself exits 0.
+    const denied = run('sh', ['-c', antigravityQuoted], {
+      cwd,
+      input: antigravityRemove(cwd),
+      env: nodeless,
+    });
+    assert.equal(JSON.parse(denied.stdout).decision, 'deny', denied.stdout);
   };
   blocks();
   return blocks;
@@ -118,6 +137,13 @@ const codexRemove = (cwd) =>
     tool_use_id: 'call-1',
     tool_input: { command: 'rm polydeukes.config.yaml' },
   });
+const antigravityRemove = (cwd) =>
+  JSON.stringify({
+    hookEventName: 'PreToolUse',
+    conversationId: 's-1',
+    cwd,
+    toolCall: { name: 'run_command', args: { CommandLine: 'rm polydeukes.config.yaml' } },
+  });
 const write = (path) =>
   JSON.stringify({
     toolCalls: [
@@ -134,7 +160,7 @@ const write = (path) =>
 
 try {
   mkdirSync(join(scratch, 'packs'));
-  for (const crate of ['pdks', 'pdks-claude-code', 'pdks-codex', 'pdks-memory'])
+  for (const crate of ['pdks', 'pdks-antigravity', 'pdks-claude-code', 'pdks-codex', 'pdks-memory'])
     tarballs[crate] = pack(join(out, crate), join(scratch, 'packs'));
   mkdirSync(consumer);
   writeFileSync(join(consumer, 'package.json'), '{"name":"consumer","private":true}\n');
@@ -149,13 +175,16 @@ try {
   );
   assert.equal(run('npx', ['pdks', '--version']).stdout.trim(), `pdks ${version}`);
   run('npx', ['pdks', 'init']);
-  assert(!existsSync(join(consumer, '.claude')), 'pdks init wrote a host registration');
+  for (const host of ['.agents', '.claude', '.codex'])
+    assert(!existsSync(join(consumer, host)), `pdks init wrote ${host}`);
   run('npx', ['pdks', 'covenant', 'check'], { input: write('notes.txt') });
   run('npx', ['pdks', 'covenant', 'check', '--enforce', 'block'], {
     input: write('polydeukes.config.yaml'),
     expect: 2,
   });
 
+  install('pdks-antigravity');
+  run('npx', ['pdks-antigravity', 'init']);
   install('pdks-claude-code');
   run('npx', ['pdks-claude-code', 'init']);
   install('pdks-codex');
@@ -165,7 +194,7 @@ try {
   // An upgrade replaces the packages under the same node_modules paths, so the registration
   // runs without init again.
   mkdirSync(join(scratch, 'upgrade'));
-  const upgraded = ['pdks', 'pdks-claude-code', 'pdks-codex'].map((crate) => {
+  const upgraded = ['pdks', 'pdks-antigravity', 'pdks-claude-code', 'pdks-codex'].map((crate) => {
     const dir = join(scratch, 'upgrade', crate);
     cpSync(join(out, crate), dir, { recursive: true });
     const manifest = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'));
@@ -207,9 +236,20 @@ try {
   mkdirSync(pnpmConsumer);
   writeFileSync(join(pnpmConsumer, 'package.json'), '{"name":"consumer","private":true}\n');
   run('git', ['init', '-q'], { cwd: pnpmConsumer });
-  run('pnpm', ['add', tarballs.pdks, tarballs['pdks-claude-code'], tarballs['pdks-codex']], {
-    cwd: pnpmConsumer,
-  });
+  run(
+    'pnpm',
+    [
+      'add',
+      tarballs.pdks,
+      tarballs['pdks-antigravity'],
+      tarballs['pdks-claude-code'],
+      tarballs['pdks-codex'],
+    ],
+    {
+      cwd: pnpmConsumer,
+    },
+  );
+  run('pnpm', ['exec', 'pdks-antigravity', 'init'], { cwd: pnpmConsumer });
   run('pnpm', ['exec', 'pdks-claude-code', 'init'], { cwd: pnpmConsumer });
   run('pnpm', ['exec', 'pdks-codex', 'init'], { cwd: pnpmConsumer });
   const pnpmBlocks = checkRegistrations(pnpmConsumer);

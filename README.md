@@ -18,7 +18,8 @@ brew install huskyhoochu/polydeukes/pdks-claude-code
 ```
 
 The first command installs the Rust judge; the second adds the optional Claude Code adapter. Codex
-uses `pdks-codex`; project memory uses `pdks-memory`. Each is installed separately.
+uses `pdks-codex`; Antigravity uses `pdks-antigravity`; project memory uses `pdks-memory`. Each is
+installed separately.
 
 ### 1. Connect your agent
 
@@ -29,6 +30,8 @@ hook blocks setup, run it yourself in a terminal outside the agent session.
 pdks-claude-code init
 # With the Codex extension installed instead:
 # pdks-codex init
+# With the Antigravity extension installed instead:
+# pdks-antigravity init
 ```
 
 Claude Code hooks can take effect in the current session immediately after `init`. Check the next
@@ -120,22 +123,16 @@ or `pdks docs` for the installed documentation.
 <a id="supported-platforms"></a>
 ## Supported platforms
 
-| Host        | Executable         | Install or connect                                          |
-| ----------- | ------------------ | ----------------------------------------------------------- |
-| Claude Code | `pdks-claude-code` | Install the adapter, then run `pdks-claude-code init`       |
-| Codex CLI   | `pdks-codex`       | Install the adapter, then run `pdks-codex init`             |
-| Antigravity | `pdks-antigravity` | Install from source below, then run `pdks-antigravity init` |
-| Git         | `pdks`             | Install only the judge, then run `pdks init`                |
+| Host        | Executable         | Install or connect                                    |
+| ----------- | ------------------ | ----------------------------------------------------- |
+| Claude Code | `pdks-claude-code` | Install the adapter, then run `pdks-claude-code init` |
+| Codex CLI   | `pdks-codex`       | Install the adapter, then run `pdks-codex init`       |
+| Antigravity | `pdks-antigravity` | Install the adapter, then run `pdks-antigravity init` |
+| Git         | `pdks`             | Install only the judge, then run `pdks init`          |
 
 Prebuilt executables support macOS arm64, Linux x64, and Linux arm64. Windows has no prebuilt
 release and is not tested. Evidence differs by host; see
 [host support](./docs/reference/host-support.md) and the [install guide](./docs/how-to/install.md).
-
-Install the Antigravity adapter from source with Rust 1.89 or newer. Install `pdks` separately.
-
-```sh
-cargo install --locked --git https://github.com/huskyhoochu/polydeukes pdks-antigravity
-```
 
 <a id="status-and-cli"></a>
 ## Status and CLI

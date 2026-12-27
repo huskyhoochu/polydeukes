@@ -47,6 +47,7 @@ brew install huskyhoochu/polydeukes/pdks
 ```sh
 brew install huskyhoochu/polydeukes/pdks-claude-code
 brew install huskyhoochu/polydeukes/pdks-codex
+brew install huskyhoochu/polydeukes/pdks-antigravity
 brew install huskyhoochu/polydeukes/pdks-memory
 ```
 
@@ -67,6 +68,7 @@ cargo install --locked pdks
 ```sh
 cargo install --locked pdks-claude-code
 cargo install --locked pdks-codex
+cargo install --locked pdks-antigravity
 cargo install --locked pdks-memory
 ```
 
@@ -89,6 +91,7 @@ npm install --save-dev polydeukes
 ```sh
 npm install --save-dev @polydeukes/adapter-claude-code
 npm install --save-dev @polydeukes/adapter-codex
+npm install --save-dev @polydeukes/adapter-antigravity
 npm install --save-dev @polydeukes/memory
 ```
 
@@ -114,24 +117,13 @@ uv tool install polydeukes
 ```sh
 uv tool install polydeukes-claude-code
 uv tool install polydeukes-codex
+uv tool install polydeukes-antigravity
 uv tool install polydeukes-memory
 ```
 
 각 확장을 별도 도구로 설치합니다. 도구의 bin 디렉터리가 PATH에 없다면 `uv tool update-shell`을
 실행하고 새 셸을 여세요. 활성화한 가상 환경에서 같은 이름을 pip로 설치해도 됩니다. 등록된 훅이 그
 환경의 경로를 계속 사용할 수 있어야 합니다. Python SDK는 별도 패키지 `polydeukes-sdk`입니다.
-
-<a id="source"></a>
-### Antigravity 소스 설치
-
-`pdks-antigravity`는 Homebrew, crates.io, npm, PyPI, GitHub Releases에서 제공하지 않습니다. Rust
-1.89 이상으로 아래 명령을 실행하세요. 어댑터만 설치하므로 `pdks`는 별도로 설치합니다.
-
-```sh
-cargo install --locked --git https://github.com/huskyhoochu/polydeukes pdks-antigravity
-```
-
-`pdks-antigravity init`은 `.agents/hooks.json`에 훅을 등록합니다.
 
 <a id="verify"></a>
 ## 에이전트를 연결하기 전에 확인

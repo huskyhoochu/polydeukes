@@ -47,6 +47,7 @@ Add only the extensions you want:
 ```sh
 brew install huskyhoochu/polydeukes/pdks-claude-code
 brew install huskyhoochu/polydeukes/pdks-codex
+brew install huskyhoochu/polydeukes/pdks-antigravity
 brew install huskyhoochu/polydeukes/pdks-memory
 ```
 
@@ -66,6 +67,7 @@ Add only the extensions you want:
 ```sh
 cargo install --locked pdks-claude-code
 cargo install --locked pdks-codex
+cargo install --locked pdks-antigravity
 cargo install --locked pdks-memory
 ```
 
@@ -88,6 +90,7 @@ Add only the extensions you want:
 ```sh
 npm install --save-dev @polydeukes/adapter-claude-code
 npm install --save-dev @polydeukes/adapter-codex
+npm install --save-dev @polydeukes/adapter-antigravity
 npm install --save-dev @polydeukes/memory
 ```
 
@@ -115,6 +118,7 @@ Add only the extensions you want:
 ```sh
 uv tool install polydeukes-claude-code
 uv tool install polydeukes-codex
+uv tool install polydeukes-antigravity
 uv tool install polydeukes-memory
 ```
 
@@ -122,18 +126,6 @@ Each extension is a separate tool installation. Run `uv tool update-shell` if th
 is not on PATH, then start a new shell. Alternatively, install the same names with pip in an
 activated virtual environment. Keep that environment available to the registered hook paths. The
 Python SDK is a different package, `polydeukes-sdk`.
-
-<a id="source"></a>
-### Antigravity source installation
-
-Homebrew, crates.io, npm, PyPI, and GitHub Releases do not carry `pdks-antigravity`. Run this
-command with Rust 1.89 or newer. It installs only the adapter; install `pdks` separately.
-
-```sh
-cargo install --locked --git https://github.com/huskyhoochu/polydeukes pdks-antigravity
-```
-
-`pdks-antigravity init` registers hooks in `.agents/hooks.json`.
 
 <a id="verify"></a>
 ## Verify before connecting an agent
