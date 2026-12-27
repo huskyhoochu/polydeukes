@@ -46,7 +46,7 @@ pub enum Judgment {
     /// A declaration whose absent source its own supply policy let pass.
     SupplyPass,
     /// A declaration that reads what this call does not carry: human utterances in a call no
-    /// human is part of, or the change set in one session call.
+    /// human is part of, the change set in one session call, or text of the file it does not show.
     Unobserved,
 }
 

@@ -516,17 +516,19 @@ fn block_tool_calls(block: &Block) -> Result<Vec<ToolCall>, String> {
     let added = block.added.join("\n");
 
     if let (Some(from), Some(to)) = (&block.rename_from, &block.rename_to) {
+        // A binary rename shows no text, and an empty one would claim that nothing changed.
+        let written = if block.binary {
+            json!({ "kind": "modify", "path": to })
+        } else {
+            json!({ "kind": "modify", "path": to, "pre": removed, "post": added })
+        };
         return Ok(vec![
             tool_call(
                 STAGED_DELETE,
                 from,
                 Some(json!({ "kind": "delete", "path": from })),
             ),
-            tool_call(
-                STAGED_WRITE,
-                to,
-                Some(json!({ "kind": "modify", "path": to, "pre": removed, "post": added })),
-            ),
+            tool_call(STAGED_WRITE, to, Some(written)),
         ]);
     }
 

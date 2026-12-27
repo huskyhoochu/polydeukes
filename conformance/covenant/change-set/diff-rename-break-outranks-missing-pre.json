@@ -1,0 +1,78 @@
+{
+  "description": "A break found without the old text still blocks a rename, although another relation could not be observed.",
+  "args": ["--diff", "--enforce", "block"],
+  "tree": {
+    "polydeukes.config.yaml": {
+      "disciplines": [
+        {
+          "id": "terms-stay",
+          "enforce": "block",
+          "declare": {
+            "mechanism": "added-only",
+            "scope": {
+              "source": "target.path",
+              "include": ["^TERMS\\.md$"]
+            },
+            "supply": {
+              "pre": "empty"
+            },
+            "extract": {
+              "old": [
+                {
+                  "op": "source",
+                  "of": "pre"
+                },
+                {
+                  "op": "matches",
+                  "re": "quux"
+                }
+              ],
+              "name": [
+                {
+                  "op": "source",
+                  "of": "target.path"
+                },
+                {
+                  "op": "matches",
+                  "re": "TERMS"
+                }
+              ]
+            },
+            "relate": [
+              {
+                "id": "text",
+                "relation": {
+                  "op": "empty",
+                  "of": "old"
+                },
+                "message": "has text"
+              },
+              {
+                "id": "path",
+                "relation": {
+                  "op": "empty",
+                  "of": "name"
+                },
+                "message": "moved"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "stdin": "diff --git a/TERMS.md b/WORDS.md\nsimilarity index 77%\nrename from TERMS.md\nrename to WORDS.md\nindex b6dca5a..b2c49ef 100644\n--- a/TERMS.md\n+++ b/WORDS.md\n@@ -4,5 +4,4 @@ alpha\n beta\n gamma\n delta\n-_Never_: quux\n _Never_: corge\n",
+  "expect": {
+    "exit": 2,
+    "stderr": ["discipline 'terms-stay' broken on TERMS.md: moved"],
+    "rows": [
+      [
+        "blocked",
+        "terms-stay",
+        "TERMS.md",
+        "[{\"id\":\"path\",\"witnesses\":[{\"key\":\"0\",\"value\":\"TERMS.md\"}],\"total\":1}]"
+      ],
+      ["passed", "covenant-check", "WORDS.md"]
+    ]
+  }
+}

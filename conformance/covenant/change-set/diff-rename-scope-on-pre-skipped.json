@@ -1,0 +1,53 @@
+{
+  "description": "A scope over the old text cannot be decided for a rename's old path, so the entry is skipped there and judged on the new path.",
+  "args": ["--diff", "--enforce", "block"],
+  "tree": {
+    "polydeukes.config.yaml": {
+      "disciplines": [
+        {
+          "id": "terms-stay",
+          "enforce": "block",
+          "declare": {
+            "mechanism": "added-only",
+            "scope": {
+              "source": "pre",
+              "include": ["quux"]
+            },
+            "supply": {},
+            "extract": {
+              "name": [
+                {
+                  "op": "source",
+                  "of": "target.path"
+                },
+                {
+                  "op": "matches",
+                  "re": "TERMS"
+                }
+              ]
+            },
+            "relate": [
+              {
+                "id": "path",
+                "relation": {
+                  "op": "empty",
+                  "of": "name"
+                },
+                "message": "moved"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "stdin": "diff --git a/TERMS.md b/WORDS.md\nsimilarity index 77%\nrename from TERMS.md\nrename to WORDS.md\nindex b6dca5a..b2c49ef 100644\n--- a/TERMS.md\n+++ b/WORDS.md\n@@ -4,5 +4,4 @@ alpha\n beta\n gamma\n delta\n-_Never_: quux\n _Never_: corge\n",
+  "expect": {
+    "exit": 0,
+    "stderr": [],
+    "rows": [
+      ["skipped", "terms-stay", "TERMS.md", "no-observation"],
+      ["passed", "terms-stay", "WORDS.md"]
+    ]
+  }
+}

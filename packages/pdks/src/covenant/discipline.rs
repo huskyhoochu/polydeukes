@@ -128,6 +128,27 @@ pub fn unobserved_on(surface: Surface, declaration: &Declaration) -> bool {
     surface == Surface::Session && declaration.reads_changes()
 }
 
+fn change_kind(call: &ToolCall) -> Option<&str> {
+    call.file_change.as_ref()?.get("kind")?.as_str()
+}
+
+/// The sources whose text the file had but the call does not show, as in a diff that renames a
+/// file or calls it binary. An `empty` supply policy must not stand in for them.
+fn unseen_sources(call: &ToolCall) -> &'static [&'static str] {
+    let shows = |side: &str| {
+        call.file_change
+            .as_ref()
+            .is_some_and(|change| change.get(side).is_some_and(Value::is_string))
+    };
+    match (change_kind(call), shows("pre"), shows("post")) {
+        (Some("delete"), false, _) => &["pre"],
+        (Some("modify"), false, false) => &["pre", "post", "state"],
+        (Some("modify"), false, true) => &["pre", "state"],
+        (Some("modify"), true, false) => &["post", "state"],
+        _ => &[],
+    }
+}
+
 /// The call's world and its subject: the file change when it has one, else a shell call is one
 /// world of its own under `-`. A declaration that reads only the change has nothing to read
 /// there; one that also reads the command meets the missing change through its supply policy.
@@ -165,7 +186,8 @@ fn world_of(
             // lines, so that file is read from the tree.
             Binding::File(file)
                 if *file == path
-                    && (supply.surface == Surface::Session || !world.contains_key("pre")) =>
+                    && (supply.surface == Surface::Session
+                        || !(world.contains_key("pre") || change_kind(call) == Some("modify"))) =>
             {
                 world.get("post").cloned()
             }
@@ -318,10 +340,20 @@ pub fn judge(
     let declaration = &entry.declaration;
     let (path, world) = world_of(declaration, call, shell, supply)?;
     let unattended = attendance == Attendance::Unattended;
+    let unseen = unseen_sources(call);
     let judgment = match declare::judge(declaration, &world) {
+        Verdict::OutOfScope
+            if declaration
+                .scope
+                .as_ref()
+                .is_some_and(|scope| unseen.contains(&scope.source.as_str())) =>
+        {
+            Judgment::Unobserved
+        }
         Verdict::OutOfScope => return None,
         _ if unobserved_on(supply.surface, declaration) => Judgment::Unobserved,
         _ if unattended && declaration.body_reads_user_texts() => Judgment::Unobserved,
+        Verdict::Pass if declaration.body_reads_any(unseen) => Judgment::Unobserved,
         Verdict::Pass => Judgment::Upheld,
         Verdict::SupplyPass => Judgment::SupplyPass,
         Verdict::Unjudgeable { source, reason } => Judgment::Unjudgeable(format!(
@@ -338,6 +370,11 @@ pub fn judge(
                     )
                 });
             let note = if success_unknown { SUCCESS_UNKNOWN } else { "" };
+            // Without its policy an unseen source is an error, which leaves the witness closed.
+            let mut seen_only = declaration.clone();
+            seen_only
+                .supply
+                .retain(|(source, _)| !unseen.contains(&source.as_str()));
             Judgment::Declared {
                 reason: with_why(
                     format!(
@@ -348,7 +385,7 @@ pub fn judge(
                 ),
                 witnesses: serialize_breaks(&breaks, success_unknown),
                 opens: !(unattended && declaration.witness_reads_user_texts())
-                    && declare::witness_opens(declaration, &world),
+                    && declare::witness_opens(&seen_only, &world),
             }
         }
     };

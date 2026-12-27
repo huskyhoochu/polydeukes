@@ -302,6 +302,14 @@ impl Declaration {
             .any(|name| name == "changes")
     }
 
+    /// Whether a body extraction starts from one of the named sources.
+    pub fn body_reads_any(&self, sources: &[&str]) -> bool {
+        self.pipelines
+            .iter()
+            .take(self.body_pipelines)
+            .any(|pipeline| matches!(&pipeline.head, Head::Source(name) if sources.contains(&name.as_str())))
+    }
+
     /// Whether a body extraction has a `userTexts` step.
     pub fn body_reads_user_texts(&self) -> bool {
         reads_user_texts(self.pipelines.iter().take(self.body_pipelines))

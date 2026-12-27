@@ -1,0 +1,33 @@
+{
+  "description": "A line removed by a rename blocks on the new path when the scope admits it, and the old path stays skipped.",
+  "args": ["--diff", "--enforce", "block"],
+  "tree": {
+    "polydeukes.config.yaml": {
+      "disciplines": [
+        {
+          "id": "terms-stay",
+          "enforce": "block",
+          "keepLines": {
+            "files": "\\.md$",
+            "pattern": "^(_Never_: .+)$",
+            "message": "removed: {value}"
+          }
+        }
+      ]
+    }
+  },
+  "stdin": "diff --git a/TERMS.md b/WORDS.md\nsimilarity index 77%\nrename from TERMS.md\nrename to WORDS.md\nindex b6dca5a..b2c49ef 100644\n--- a/TERMS.md\n+++ b/WORDS.md\n@@ -4,5 +4,4 @@ alpha\n beta\n gamma\n delta\n-_Never_: quux\n _Never_: corge\n",
+  "expect": {
+    "exit": 2,
+    "stderr": ["discipline 'terms-stay' broken on WORDS.md: removed: _Never_: quux"],
+    "rows": [
+      ["skipped", "terms-stay", "TERMS.md", "no-observation"],
+      [
+        "blocked",
+        "terms-stay",
+        "WORDS.md",
+        "[{\"id\":\"lines-kept\",\"witnesses\":[{\"key\":\"_Never_: quux\",\"value\":\"_Never_: quux\"}],\"total\":1}]"
+      ]
+    ]
+  }
+}

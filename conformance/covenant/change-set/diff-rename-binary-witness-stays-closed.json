@@ -1,0 +1,136 @@
+{
+  "description": "A rename whose content Git calls binary does not show the new text, so a declaration's own witness that needs the text to be absent stays closed.",
+  "args": ["--diff", "--enforce", "block"],
+  "tree": {
+    "polydeukes.config.yaml": {
+      "disciplines": [
+        {
+          "id": "remove-only",
+          "enforce": "block",
+          "declare": {
+            "mechanism": "scoped-valve",
+            "scope": {
+              "source": "target.path",
+              "include": ["^WORDS\\.md$"]
+            },
+            "supply": {
+              "post": "empty"
+            },
+            "extract": {
+              "name": [
+                {
+                  "op": "source",
+                  "of": "target.path"
+                }
+              ]
+            },
+            "relate": [
+              {
+                "id": "no-write",
+                "relation": {
+                  "op": "empty",
+                  "of": "name"
+                },
+                "message": "only deletion allowed"
+              }
+            ],
+            "witness": {
+              "extract": {
+                "after": [
+                  {
+                    "op": "source",
+                    "of": "post"
+                  }
+                ]
+              },
+              "relate": [
+                {
+                  "id": "deleted",
+                  "relation": {
+                    "op": "empty",
+                    "of": "after"
+                  },
+                  "message": "post present"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "remove-only-through-body",
+          "enforce": "block",
+          "declare": {
+            "mechanism": "scoped-valve",
+            "scope": {
+              "source": "target.path",
+              "include": ["^WORDS\\.md$"]
+            },
+            "supply": {
+              "post": "empty"
+            },
+            "extract": {
+              "name": [
+                {
+                  "op": "source",
+                  "of": "target.path"
+                }
+              ],
+              "after": [
+                {
+                  "op": "source",
+                  "of": "post"
+                }
+              ]
+            },
+            "relate": [
+              {
+                "id": "no-write",
+                "relation": {
+                  "op": "empty",
+                  "of": "name"
+                },
+                "message": "only deletion allowed"
+              }
+            ],
+            "witness": {
+              "relate": [
+                {
+                  "id": "deleted",
+                  "relation": {
+                    "op": "empty",
+                    "of": "after"
+                  },
+                  "message": "post present"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "WORDS.md": "# Terms\n\nalpha\nbeta\ngamma\ndelta\n_Never_: corge\n"
+  },
+  "stdin": "diff --git a/TERMS.md b/WORDS.md\nsimilarity index 77%\nrename from TERMS.md\nrename to WORDS.md\nindex e999487..b2c49ef 100644\nBinary files a/TERMS.md and b/WORDS.md differ\n",
+  "expect": {
+    "exit": 2,
+    "stderr": [
+      "discipline 'remove-only' broken on WORDS.md: only deletion allowed",
+      "discipline 'remove-only-through-body' broken on WORDS.md: only deletion allowed"
+    ],
+    "rows": [
+      ["passed", "covenant-check", "TERMS.md"],
+      [
+        "blocked",
+        "remove-only",
+        "WORDS.md",
+        "[{\"id\":\"no-write\",\"witnesses\":[{\"key\":\"0\",\"value\":\"WORDS.md\"}],\"total\":1}]"
+      ],
+      [
+        "blocked",
+        "remove-only-through-body",
+        "WORDS.md",
+        "[{\"id\":\"no-write\",\"witnesses\":[{\"key\":\"0\",\"value\":\"WORDS.md\"}],\"total\":1}]"
+      ]
+    ]
+  }
+}

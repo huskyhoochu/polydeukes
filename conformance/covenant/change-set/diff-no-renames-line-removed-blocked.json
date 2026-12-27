@@ -1,0 +1,33 @@
+{
+  "description": "The same change written without rename detection carries the old text and blocks on the old path.",
+  "args": ["--diff", "--enforce", "block"],
+  "tree": {
+    "polydeukes.config.yaml": {
+      "disciplines": [
+        {
+          "id": "terms-stay",
+          "enforce": "block",
+          "keepLines": {
+            "files": "^TERMS\\.md$",
+            "pattern": "^(_Never_: .+)$",
+            "message": "removed: {value}"
+          }
+        }
+      ]
+    }
+  },
+  "stdin": "diff --git a/TERMS.md b/TERMS.md\ndeleted file mode 100644\nindex b6dca5a..0000000\n--- a/TERMS.md\n+++ /dev/null\n@@ -1,8 +0,0 @@\n-# Terms\n-\n-alpha\n-beta\n-gamma\n-delta\n-_Never_: quux\n-_Never_: corge\ndiff --git a/WORDS.md b/WORDS.md\nnew file mode 100644\nindex 0000000..b2c49ef\n--- /dev/null\n+++ b/WORDS.md\n@@ -0,0 +1,7 @@\n+# Terms\n+\n+alpha\n+beta\n+gamma\n+delta\n+_Never_: corge\n",
+  "expect": {
+    "exit": 2,
+    "stderr": ["discipline 'terms-stay' broken on TERMS.md: removed: _Never_: quux"],
+    "rows": [
+      [
+        "blocked",
+        "terms-stay",
+        "TERMS.md",
+        "[{\"id\":\"lines-kept\",\"witnesses\":[{\"key\":\"_Never_: quux\",\"value\":\"_Never_: quux\"},{\"key\":\"_Never_: corge\",\"value\":\"_Never_: corge\"}],\"total\":2}]"
+      ],
+      ["passed", "covenant-check", "WORDS.md"]
+    ]
+  }
+}

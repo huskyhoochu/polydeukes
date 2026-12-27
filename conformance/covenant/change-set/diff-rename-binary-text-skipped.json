@@ -1,0 +1,159 @@
+{
+  "description": "A rename whose content Git calls binary leaves a discipline that reads the text skipped on the new path, while the path and the file in the tree are still judged.",
+  "args": ["--diff", "--enforce", "block"],
+  "tree": {
+    "polydeukes.config.yaml": {
+      "disciplines": [
+        {
+          "id": "terms-stay",
+          "enforce": "block",
+          "keepLines": {
+            "files": "\\.md$",
+            "pattern": "^(_Never_: .+)$",
+            "message": "removed: {value}"
+          }
+        },
+        {
+          "id": "no-corge-written",
+          "enforce": "block",
+          "declare": {
+            "mechanism": "added-only",
+            "scope": {
+              "source": "target.path",
+              "include": ["^WORDS\\.md$"]
+            },
+            "supply": {
+              "post": "empty"
+            },
+            "extract": {
+              "written": [
+                {
+                  "op": "source",
+                  "of": "post"
+                },
+                {
+                  "op": "lines"
+                },
+                {
+                  "op": "keyByPattern",
+                  "re": "^(_Never_: .+)$"
+                }
+              ]
+            },
+            "relate": [
+              {
+                "id": "none",
+                "relation": {
+                  "op": "empty",
+                  "of": "written"
+                },
+                "message": "wrote {value}"
+              }
+            ]
+          }
+        },
+        {
+          "id": "no-words-file",
+          "enforce": "block",
+          "forbid": {
+            "path": {
+              "files": "\\.md$",
+              "pattern": "^WORDS\\.md$",
+              "message": "names {value}"
+            }
+          }
+        },
+        {
+          "id": "tree-is-read",
+          "enforce": "block",
+          "declare": {
+            "mechanism": "controlled-vocabulary",
+            "scope": {
+              "source": "target.path",
+              "include": ["^WORDS\\.md$"]
+            },
+            "sources": {
+              "words": {
+                "file": "WORDS.md"
+              },
+              "allowed": {
+                "file": "ALLOWED.md"
+              }
+            },
+            "supply": {
+              "words": "empty",
+              "allowed": "empty"
+            },
+            "extract": {
+              "terms": [
+                {
+                  "op": "source",
+                  "of": "words"
+                },
+                {
+                  "op": "lines"
+                },
+                {
+                  "op": "keyByPattern",
+                  "re": "^(_Never_: .+)$"
+                }
+              ],
+              "allowed": [
+                {
+                  "op": "source",
+                  "of": "allowed"
+                },
+                {
+                  "op": "lines"
+                },
+                {
+                  "op": "keyByPattern",
+                  "re": "^(_Never_: .+)$"
+                }
+              ]
+            },
+            "relate": [
+              {
+                "id": "known",
+                "relation": {
+                  "op": "subset",
+                  "of": "terms",
+                  "in": "allowed"
+                },
+                "message": "holds {value}"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "WORDS.md": "# Terms\n\nalpha\nbeta\ngamma\ndelta\n_Never_: corge\n",
+    "ALLOWED.md": "_Never_: quux\n"
+  },
+  "stdin": "diff --git a/TERMS.md b/WORDS.md\nsimilarity index 77%\nrename from TERMS.md\nrename to WORDS.md\nindex b6dca5a..b2c49ef 100644\nBinary files a/TERMS.md and b/WORDS.md differ\n",
+  "expect": {
+    "exit": 2,
+    "stderr": [
+      "discipline 'no-words-file' broken on WORDS.md: names WORDS.md",
+      "discipline 'tree-is-read' broken on WORDS.md: holds _Never_: corge"
+    ],
+    "rows": [
+      ["skipped", "terms-stay", "TERMS.md", "no-observation"],
+      ["passed", "no-words-file", "TERMS.md"],
+      ["skipped", "terms-stay", "WORDS.md", "no-observation"],
+      ["skipped", "no-corge-written", "WORDS.md", "no-observation"],
+      [
+        "blocked",
+        "no-words-file",
+        "WORDS.md",
+        "[{\"id\":\"path-allowed\",\"witnesses\":[{\"key\":\"0\",\"value\":\"WORDS.md\"}],\"total\":1}]"
+      ],
+      [
+        "blocked",
+        "tree-is-read",
+        "WORDS.md",
+        "[{\"id\":\"known\",\"witnesses\":[{\"key\":\"_Never_: corge\",\"value\":\"_Never_: corge\"}],\"total\":1}]"
+      ]
+    ]
+  }
+}
