@@ -28,3 +28,23 @@ input: --diff (change set, stdin) · disciplines 4 · disciplines: advise unless
   declare  docs-stay-bilingual companion · change · implies ko-follows, en-follows · scope target.path · include 1 · exclude 1 · sources 0 · valve — · why ✓
   skip     shell-unjudgeable   a shell command whose write target this layer cannot determine
   draft    still-thinking      unpromoted — no judgment
+
+locks: 0 of 12 locked · unlocked unless `locked: true`
+  [unlocked] block      witness
+  [unlocked] block      protectedPaths
+  [unlocked] discipline db-only-under-store
+  [unlocked] discipline no-why-entry
+  [unlocked] discipline blocking-entry
+  [unlocked] draft      still-thinking
+  [unlocked] discipline docs-stay-bilingual
+  [unlocked] discipline asks-before-deploy
+  [unlocked] discipline read-before-deploy
+  [unlocked] discipline ask-then-valve
+  [unlocked] discipline said-by-select
+  [unlocked] discipline writer-is-known
+  next: once an item judges as you intend, set `locked: true` on it. An agent can add a lock;
+  from then on only a person can change, unlock or remove that item. A `protectedPaths` list takes
+  its lock as `{ locked: true, paths: [...] }`.
+
+note: entries under `sessionDisciplines:` can move to `disciplines:` as they are; what an entry
+  reads decides the surface that judges it.

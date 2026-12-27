@@ -10,37 +10,67 @@
       "type": "string"
     },
     "protectedPaths": {
-      "description": "Raw protected path patterns — normalization happens at resolve time.",
-      "type": "array",
-      "items": { "type": "string", "minLength": 1 }
+      "description": "Raw protected path patterns — normalization happens at resolve time. The object form carries the same list with a lock.",
+      "oneOf": [
+        { "$ref": "#/$defs/protectedPathList" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["paths"],
+          "properties": {
+            "locked": { "$ref": "#/$defs/locked" },
+            "paths": { "$ref": "#/$defs/protectedPathList" }
+          }
+        }
+      ]
     },
     "adapters": {
-      "description": "Adapter namespaces — keys are adapter names, values are each adapter's own settings object (contents not validated by the core schema).",
+      "description": "Adapter namespaces — keys are adapter names, values are each adapter's own settings object (contents not validated by the core schema). 'locked' is the block's lock, not a namespace.",
       "type": "object",
+      "properties": {
+        "locked": { "$ref": "#/$defs/locked" }
+      },
       "additionalProperties": { "type": "object" }
     },
     "memory": { "$ref": "#/$defs/memory" },
     "telemetry": { "$ref": "#/$defs/telemetry" },
     "disciplines": {
-      "description": "User-declared disciplines — validated data the covenant package compiles. Fully identical entries are copy-paste duplicates (by-id uniqueness is enforced by the runtime validator).",
+      "description": "User-declared disciplines — one list for every entry: the judge routes each one to the surfaces that can observe what it reads. Fully identical entries are copy-paste duplicates (by-id uniqueness is enforced by the runtime validator).",
       "type": "array",
       "uniqueItems": true,
       "items": { "$ref": "#/$defs/discipline" }
     },
     "sessionDisciplines": {
-      "description": "Disciplines only the session surface observes — every entry whose declaration binds a transcript, channel, command, or actor evidence channel. Fully identical entries are copy-paste duplicates (by-id uniqueness and the placement rule are enforced by the runtime validator).",
+      "description": "Older place for the entries only the session surface observes — every entry whose declaration binds a transcript, channel, command, or actor evidence channel. They can be written in disciplines as they are. Drafts and the keywords that read no session evidence are not accepted here (by-id uniqueness and the placement of a declare entry are checked by the runtime validator).",
       "type": "array",
       "uniqueItems": true,
-      "items": { "$ref": "#/$defs/discipline" }
+      "items": {
+        "$ref": "#/$defs/judgedDiscipline",
+        "properties": {
+          "forbid": { "properties": { "added": false, "path": false } },
+          "keepLines": false,
+          "requireCompanion": false,
+          "matchJson": false
+        }
+      }
     },
     "witness": { "$ref": "#/$defs/witness" }
   },
   "$defs": {
+    "locked": {
+      "description": "Keeps the item as it is: once true, only a person can change, unlock or remove it. Absent means false, and anyone may set it to true. One lock anywhere also keeps the witness block.",
+      "type": "boolean"
+    },
+    "protectedPathList": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
     "memory": {
       "type": "object",
       "additionalProperties": false,
       "required": ["include"],
       "properties": {
+        "locked": { "$ref": "#/$defs/locked" },
         "include": {
           "type": "array",
           "minItems": 1,
@@ -128,6 +158,7 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
+        "locked": { "$ref": "#/$defs/locked" },
         "logPath": {
           "description": "Telemetry log path. Defaults to .polydeukes/roi.log when omitted. Must be non-empty after trimming.",
           "type": "string",
@@ -142,6 +173,7 @@
       "additionalProperties": false,
       "required": ["token", "ttlMinutes"],
       "properties": {
+        "locked": { "$ref": "#/$defs/locked" },
         "token": {
           "description": "The agreed phrase a human types alone on a message's first line — quoting it mid-sentence is a mention, not an invocation (COVENANT-15). Must be non-empty after trimming; the value itself is free.",
           "type": "string",
@@ -180,37 +212,282 @@
       "enum": ["block", "advise"]
     },
     "discipline": {
-      "description": "One discipline entry — a judged entry (id + declare, optionally why and enforce), or a draft (id + why + draft: true, no declaration).",
-      "oneOf": [
-        {
-          "type": "object",
-          "additionalProperties": false,
-          "required": ["id", "why", "draft"],
-          "properties": {
-            "id": { "$ref": "#/$defs/disciplineId" },
-            "why": {
-              "description": "A draft's only body is its prose, so why is required and non-empty here.",
-              "type": "string",
-              "minLength": 1
-            },
-            "draft": {
-              "description": "Marks an unpromoted entry — declared as prose, never judged, never recorded. Only the literal true exists; false would be dead data synonymous with absence.",
-              "const": true
-            }
-          }
+      "description": "One discipline entry: a judged one or a draft.",
+      "oneOf": [{ "$ref": "#/$defs/draftDiscipline" }, { "$ref": "#/$defs/judgedDiscipline" }]
+    },
+    "draftDiscipline": {
+      "description": "An unpromoted entry: prose only, never judged.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "why", "draft"],
+      "properties": {
+        "id": { "$ref": "#/$defs/disciplineId" },
+        "why": {
+          "description": "A draft's only body is its prose, so why is required and non-empty here.",
+          "type": "string",
+          "minLength": 1
         },
+        "locked": { "$ref": "#/$defs/locked" },
+        "draft": {
+          "description": "Marks an unpromoted entry — declared as prose, never judged, never recorded. Only the literal true exists; false would be dead data synonymous with absence.",
+          "const": true
+        }
+      }
+    },
+    "judgedDiscipline": {
+      "description": "A judged entry: an id and exactly one of the five surface keywords or declare.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id"],
+      "oneOf": [
+        { "required": ["forbid"] },
+        { "required": ["requireBefore"] },
+        { "required": ["keepLines"] },
+        { "required": ["requireCompanion"] },
+        { "required": ["matchJson"] },
+        { "required": ["declare"] }
+      ],
+      "properties": {
+        "id": { "$ref": "#/$defs/disciplineId" },
+        "why": { "$ref": "#/$defs/disciplineWhy" },
+        "enforce": { "$ref": "#/$defs/enforceLevel" },
+        "locked": { "$ref": "#/$defs/locked" },
+        "forbid": { "$ref": "#/$defs/forbid" },
+        "requireBefore": { "$ref": "#/$defs/requireBefore" },
+        "keepLines": { "$ref": "#/$defs/keepLines" },
+        "requireCompanion": { "$ref": "#/$defs/requireCompanion" },
+        "matchJson": { "$ref": "#/$defs/matchJson" },
+        "declare": { "$ref": "#/$defs/declarationBody" }
+      }
+    },
+    "nonEmptyText": { "type": "string", "minLength": 1 },
+    "nonEmptyTexts": {
+      "description": "One text, or a list of them. Paths and patterns are ECMAScript regular expressions.",
+      "oneOf": [
+        { "$ref": "#/$defs/nonEmptyText" },
         {
-          "type": "object",
-          "additionalProperties": false,
-          "required": ["id", "declare"],
-          "properties": {
-            "id": { "$ref": "#/$defs/disciplineId" },
-            "why": { "$ref": "#/$defs/disciplineWhy" },
-            "enforce": { "$ref": "#/$defs/enforceLevel" },
-            "declare": { "$ref": "#/$defs/declarationBody" }
-          }
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/nonEmptyText" }
         }
       ]
+    },
+    "forbid": {
+      "description": "Refuses one thing: a command line, added text, a path, an actor, or any edit of a file. Exactly one target.",
+      "type": "object",
+      "additionalProperties": false,
+      "oneOf": [
+        { "required": ["command"] },
+        { "required": ["added"] },
+        { "required": ["path"] },
+        { "required": ["actor"] },
+        { "required": ["edit"] }
+      ],
+      "properties": {
+        "command": { "$ref": "#/$defs/forbidCommand" },
+        "added": { "$ref": "#/$defs/forbidAdded" },
+        "path": { "$ref": "#/$defs/forbidPath" },
+        "actor": { "$ref": "#/$defs/forbidActor" },
+        "edit": { "$ref": "#/$defs/forbidEdit" }
+      }
+    },
+    "forbidCommand": {
+      "description": "A command line that matches a pattern.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pattern", "message"],
+      "properties": {
+        "pattern": { "$ref": "#/$defs/nonEmptyTexts" },
+        "message": { "$ref": "#/$defs/nonEmptyText" }
+      }
+    },
+    "forbidAdded": {
+      "description": "Text a change adds. Lines already present may stay. Takes pattern or patterns, and multiline or ignoreComments but not both.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["files", "message"],
+      "oneOf": [{ "required": ["pattern"] }, { "required": ["patterns"] }],
+      "not": {
+        "required": ["multiline", "ignoreComments"],
+        "properties": {
+          "multiline": { "const": true },
+          "ignoreComments": { "const": true }
+        }
+      },
+      "properties": {
+        "files": { "$ref": "#/$defs/nonEmptyTexts" },
+        "exclude": { "$ref": "#/$defs/nonEmptyTexts" },
+        "pattern": { "$ref": "#/$defs/nonEmptyTexts" },
+        "patterns": { "$ref": "#/$defs/nonEmptyTexts" },
+        "multiline": {
+          "description": "Match over the whole text instead of line by line.",
+          "type": "boolean"
+        },
+        "ignoreComments": {
+          "description": "Skip a line that opens or continues a comment.",
+          "type": "boolean"
+        },
+        "message": { "$ref": "#/$defs/nonEmptyText" }
+      }
+    },
+    "forbidPath": {
+      "description": "A file whose path matches the pattern.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["files", "pattern", "message"],
+      "properties": {
+        "files": { "$ref": "#/$defs/nonEmptyTexts" },
+        "exclude": { "$ref": "#/$defs/nonEmptyTexts" },
+        "pattern": { "$ref": "#/$defs/nonEmptyText" },
+        "message": { "$ref": "#/$defs/nonEmptyText" }
+      }
+    },
+    "forbidActor": {
+      "description": "A subagent whose type matches actor ('*' for every subagent) editing the files or running the command.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["actor", "message"],
+      "oneOf": [{ "required": ["files"] }, { "required": ["onCommand"] }],
+      "properties": {
+        "files": { "$ref": "#/$defs/nonEmptyTexts" },
+        "onCommand": { "$ref": "#/$defs/nonEmptyTexts" },
+        "actor": { "$ref": "#/$defs/nonEmptyText" },
+        "message": { "$ref": "#/$defs/nonEmptyText" }
+      }
+    },
+    "forbidEdit": {
+      "description": "Any edit of the files, except by the actor allowActor names.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["files", "message"],
+      "properties": {
+        "files": { "$ref": "#/$defs/nonEmptyTexts" },
+        "exclude": { "$ref": "#/$defs/nonEmptyTexts" },
+        "allowActor": { "$ref": "#/$defs/nonEmptyText" },
+        "message": { "$ref": "#/$defs/nonEmptyText" }
+      }
+    },
+    "requireBefore": {
+      "description": "Earlier successful calls that must precede an edit of the files or the command. Every item of require is needed. The top-level message may be left out when every item has its own.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["require"],
+      "oneOf": [{ "required": ["files"] }, { "required": ["onCommand"] }],
+      "anyOf": [
+        { "required": ["message"] },
+        {
+          "properties": {
+            "require": {
+              "items": { "required": ["message"] }
+            }
+          }
+        }
+      ],
+      "properties": {
+        "files": { "$ref": "#/$defs/nonEmptyTexts" },
+        "onCommand": { "$ref": "#/$defs/nonEmptyTexts" },
+        "require": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/requiredEvidence" }
+        },
+        "message": { "$ref": "#/$defs/nonEmptyText" }
+      }
+    },
+    "requiredEvidence": {
+      "description": "One earlier call, or a list of alternatives of which one is enough.",
+      "type": "object",
+      "additionalProperties": false,
+      "oneOf": [
+        { "required": ["command"] },
+        { "required": ["read"] },
+        { "required": ["tool"] },
+        { "required": ["anyOf"] }
+      ],
+      "properties": {
+        "command": { "$ref": "#/$defs/nonEmptyText" },
+        "read": { "$ref": "#/$defs/readPattern" },
+        "tool": { "$ref": "#/$defs/nonEmptyText" },
+        "anyOf": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/evidenceAlternative" }
+        },
+        "message": { "$ref": "#/$defs/nonEmptyText" }
+      }
+    },
+    "evidenceAlternative": {
+      "type": "object",
+      "additionalProperties": false,
+      "oneOf": [{ "required": ["command"] }, { "required": ["read"] }, { "required": ["tool"] }],
+      "properties": {
+        "command": { "$ref": "#/$defs/nonEmptyText" },
+        "read": { "$ref": "#/$defs/readPattern" },
+        "tool": { "$ref": "#/$defs/nonEmptyText" }
+      }
+    },
+    "readPattern": {
+      "description": "Matched against the end of a path, so it takes no ^ or $ anchor.",
+      "type": "string",
+      "minLength": 1,
+      "not": { "pattern": "^\\^|[^\\\\]\\$$|^\\$$" }
+    },
+    "keepLines": {
+      "description": "Lines that match the pattern may not be removed.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["files", "pattern", "message"],
+      "properties": {
+        "files": { "$ref": "#/$defs/nonEmptyTexts" },
+        "exclude": { "$ref": "#/$defs/nonEmptyTexts" },
+        "pattern": { "$ref": "#/$defs/nonEmptyText" },
+        "message": { "$ref": "#/$defs/nonEmptyText" }
+      }
+    },
+    "requireCompanion": {
+      "description": "Two files that change together. The first capture group of each side names the pair.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["files", "pair"],
+      "properties": {
+        "files": { "$ref": "#/$defs/nonEmptyTexts" },
+        "exclude": { "$ref": "#/$defs/nonEmptyTexts" },
+        "pair": { "$ref": "#/$defs/companionSides" },
+        "message": {
+          "description": "One message, or one for each side that changed alone.",
+          "oneOf": [{ "$ref": "#/$defs/nonEmptyText" }, { "$ref": "#/$defs/companionSides" }]
+        }
+      }
+    },
+    "companionSides": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["left", "right"],
+      "properties": {
+        "left": { "$ref": "#/$defs/nonEmptyText" },
+        "right": { "$ref": "#/$defs/nonEmptyText" }
+      }
+    },
+    "matchJson": {
+      "description": "The values at two JSON paths are equal. Without files the entry judges a change to either file.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["left", "right", "message"],
+      "properties": {
+        "files": { "$ref": "#/$defs/nonEmptyTexts" },
+        "left": { "$ref": "#/$defs/jsonValue" },
+        "right": { "$ref": "#/$defs/jsonValue" },
+        "message": { "$ref": "#/$defs/nonEmptyText" }
+      }
+    },
+    "jsonValue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["file", "path"],
+      "properties": {
+        "file": { "$ref": "#/$defs/nonEmptyText" },
+        "path": { "$ref": "#/$defs/nonEmptyText" }
+      }
     },
     "declarationBody": {
       "description": "Declaration family — one judgment written as data, in the grammar of the algebra declaration schema published beside this one, minus its 'discipline' key: the entry id is the declaration's name. The blocks' interiors are validated against that schema by the runtime validator.",

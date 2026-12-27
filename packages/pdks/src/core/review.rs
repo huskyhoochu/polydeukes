@@ -55,7 +55,7 @@ impl Item<'_> {
         self.is_block && self.name == "witness"
     }
 
-    fn is_draft(&self) -> bool {
+    pub fn is_draft(&self) -> bool {
         self.fields.get("draft").is_some()
     }
 

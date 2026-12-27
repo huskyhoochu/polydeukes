@@ -63,3 +63,43 @@ input: --diff (change set, stdin) · disciplines 12 · disciplines: advise unles
   declare  docs-stay-bilingual           companion · change · implies ko-follows, en-follows · scope target.path · include 1 · exclude 5 · sources 0 · valve — · why ✓
   skip     shell-unjudgeable             a shell command whose write target this layer cannot determine
   draft    verbs-take-one-spec           unpromoted — no judgment
+
+locks: 0 of 32 locked · unlocked unless `locked: true`
+  [unlocked] block      witness
+  [unlocked] block      protectedPaths
+  [unlocked] block      memory
+  [unlocked] discipline covenant-vocabulary
+  [unlocked] discipline english-only-sources
+  [unlocked] discipline comments-state-facts
+  [unlocked] discipline barrels-only-reexport
+  [unlocked] discipline tests-import-modules
+  [unlocked] discipline core-stays-runner-agnostic
+  [unlocked] discipline sqlite-only-under-polydeukes
+  [unlocked] discipline changelog-keeps-every-release
+  [unlocked] discipline valve-is-not-the-agents
+  [unlocked] discipline schema-enums-agree
+  [unlocked] discipline agent-models-in-tiers
+  [unlocked] draft      verbs-take-one-spec
+  [unlocked] discipline docs-stay-bilingual
+  [unlocked] discipline hooks-stay-armed
+  [unlocked] discipline work-stays-recoverable
+  [unlocked] discipline pnpm-only
+  [unlocked] discipline knowledge-reads-go-through-memory
+  [unlocked] discipline output-is-read-whole
+  [unlocked] discipline manifest-needs-evidence
+  [unlocked] discipline covenant-needs-knowledge-read
+  [unlocked] discipline core-needs-knowledge-read
+  [unlocked] discipline adapter-needs-knowledge-read
+  [unlocked] discipline prd-needs-its-method-read
+  [unlocked] discipline workflow-read-before-dispatch
+  [unlocked] discipline tests-before-implementation
+  [unlocked] discipline merge-is-the-users-call
+  [unlocked] discipline branches-come-from-a-ticket
+  [unlocked] discipline tests-are-the-writers
+  [unlocked] discipline commits-come-from-the-main-session
+  next: once an item judges as you intend, set `locked: true` on it. An agent can add a lock;
+  from then on only a person can change, unlock or remove that item. A `protectedPaths` list takes
+  its lock as `{ locked: true, paths: [...] }`.
+
+note: entries under `sessionDisciplines:` can move to `disciplines:` as they are; what an entry
+  reads decides the surface that judges it.

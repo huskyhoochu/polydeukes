@@ -10,3 +10,10 @@ input: --diff (change set, stdin) · disciplines 0 · disciplines: advise unless
   registrations 2 · declare 0 · skip 1 · meta 1 · draft 0
   meta     self-mod          paths 2
   skip     shell-unjudgeable a shell command whose write target this layer cannot determine
+
+locks: 0 of 2 locked · unlocked unless `locked: true`
+  [unlocked] block      witness
+  [unlocked] block      protectedPaths
+  next: once an item judges as you intend, set `locked: true` on it. An agent can add a lock;
+  from then on only a person can change, unlock or remove that item. A `protectedPaths` list takes
+  its lock as `{ locked: true, paths: [...] }`.

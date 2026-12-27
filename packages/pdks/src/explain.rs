@@ -1,4 +1,4 @@
-//! `pdks explain` — render both surfaces' assembled registrations without judging.
+//! `pdks explain` — render both surfaces' assembled registrations and the locks without judging.
 //!
 //! The registrations come from the same assembly the judge uses, so the text reports the table
 //! that would judge. Nothing is written: no telemetry row, no baseline.
@@ -7,12 +7,13 @@ use std::fs;
 use std::path::Path;
 
 use crate::check::{assemble, staged_roster};
-use crate::core::config::{Entry, Level, Surface};
+use crate::core::config::{Config, Entry, Level, Surface};
 use crate::core::declaration::{ALL_AXES, ALL_RELATIONS, Binding};
+use crate::core::review;
 use crate::covenant::discipline::unobserved_on;
 use crate::covenant::dispatch::{Judge, Registration};
 use crate::host_support::format_hosts_line;
-use crate::load_config::{discover_config_path, parse_config_source};
+use crate::load_config::{discover_config_path, parse_config_source, parse_text};
 
 /// Names the session evidence path; the assembly needs a present value to build the
 /// conditional registration, and nothing prints it.
@@ -173,10 +174,64 @@ fn render_surface(
     all.join("\n")
 }
 
+const LOCK_HINT: &str =
+    "  next: once an item judges as you intend, set `locked: true` on it. An agent can add a lock;
+  from then on only a person can change, unlock or remove that item. A `protectedPaths` list takes
+  its lock as `{ locked: true, paths: [...] }`.";
+
+const SESSION_LIST_NOTE: &str = "note: entries under `sessionDisciplines:` can move to `disciplines:` as they are; what an entry
+  reads decides the surface that judges it.";
+
+/// Whether each policy block and discipline is locked, and how to lock the open ones.
+pub fn render_locks(config: &Config) -> String {
+    let items = review::items(config);
+    let held = items.iter().filter(|item| item.held).count();
+    let mut lines = vec![format!(
+        "locks: {held} of {} locked · unlocked unless `locked: true`",
+        items.len()
+    )];
+    if held > 0 && !items.iter().any(review::Item::is_witness) {
+        lines.push(
+            "  [locked]   block      witness · absent: only a person can add it while a lock exists"
+                .to_string(),
+        );
+    }
+    for item in &items {
+        let status = if item.held { "[locked]" } else { "[unlocked]" };
+        let kind = if item.is_block {
+            "block"
+        } else if item.is_draft() {
+            "draft"
+        } else {
+            "discipline"
+        };
+        let implied = if item.held && !item.locked() {
+            " · implied: it opens the other locks"
+        } else {
+            ""
+        };
+        lines.push(format!("  {status:<10} {kind:<10} {}{implied}", item.name));
+    }
+    if items.iter().any(|item| !item.held && !item.is_draft()) {
+        lines.push(LOCK_HINT.to_string());
+    }
+    lines.join("\n")
+}
+
 pub fn explain(root: &Path, hosts: &[String]) -> Result<String, String> {
     let config_path = discover_config_path(root)?;
     let source = fs::read(root.join(&config_path)).map_err(|error| error.to_string())?;
-    let config = parse_config_source(&String::from_utf8_lossy(&source), &config_path)?;
+    let source = String::from_utf8_lossy(&source);
+    let config = parse_config_source(&source, &config_path)?;
+    // The compiled config fills this list with routed entries, so only the text tells who wrote it.
+    let session_list_note = if parse_text(&source, &config_path)?
+        .get("sessionDisciplines")
+        .is_some()
+    {
+        format!("\n\n{SESSION_LIST_NOTE}")
+    } else {
+        String::new()
+    };
 
     let session = assemble(
         root,
@@ -208,7 +263,7 @@ pub fn explain(root: &Path, hosts: &[String]) -> Result<String, String> {
          enforce: block"
     );
     Ok(format!(
-        "pdks explain — {config_path}\n\n{}\n\n{}\n",
+        "pdks explain — {config_path}\n\n{}\n\n{}\n\n{}{session_list_note}\n",
         render_surface(
             &session_header,
             Surface::Session,
@@ -222,6 +277,7 @@ pub fn explain(root: &Path, hosts: &[String]) -> Result<String, String> {
             &change_set,
             &config.drafts,
             &[]
-        )
+        ),
+        render_locks(&config)
     ))
 }

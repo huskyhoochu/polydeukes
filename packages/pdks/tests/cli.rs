@@ -2,7 +2,8 @@
 // The expected `explain` texts in `tests/explain/<case>/expected.txt` are the output of the
 // TypeScript judge for the same config, with three edits applied by hand: the `self-mod` lines
 // lose the substring `common; ` and no longer count the config file, and ` · enforce: advise` is
-// removed wherever it appeared (` · enforce: block` stays).
+// removed wherever it appeared (` · enforce: block` stays). The `locks:` part and the note below it
+// come from this executable.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -13,6 +14,15 @@ const CONFIG: &str = "polydeukes.config.yaml";
 const CONFIG_YML: &str = "polydeukes.config.yml";
 const CONFIG_JSON: &str = "polydeukes.config.json";
 const GITIGNORE: &str = ".gitignore";
+/// The part of the starter config's report that says what is locked.
+const STARTER_LOCKS: &str = "
+locks: 0 of 2 locked · unlocked unless `locked: true`
+  [unlocked] block      witness
+  [unlocked] block      protectedPaths
+  next: once an item judges as you intend, set `locked: true` on it. An agent can add a lock;
+  from then on only a person can change, unlock or remove that item. A `protectedPaths` list takes
+  its lock as `{ locked: true, paths: [...] }`.
+";
 const USAGE: &str = "usage: pdks covenant check";
 
 static COUNTER: AtomicU32 = AtomicU32::new(0);
@@ -146,6 +156,90 @@ fn explain_matches_ts_for_the_minimal_config() {
     explain_case("minimal");
 }
 
+/// The `locks:` part of the report and what follows it.
+fn explained_locks(config: &str) -> String {
+    let sandbox = Sandbox::new();
+    sandbox.write(CONFIG_YML, config);
+    let output = sandbox.pdks(&["explain"]);
+    assert_eq!(code(&output), Some(0), "stderr: {}", err(&output));
+    let text = out(&output);
+    let start = text.find("locks: ").expect("the report has a lock part");
+    text.get(start..).unwrap_or_default().to_string()
+}
+
+const LOCKED_ENTRY: &str = "disciplines:
+  - id: kept
+    locked: true
+    keepLines: { files: a, pattern: x, message: m }
+";
+const WITNESS: &str = "witness: { token: open, ttlMinutes: 1 }\n";
+
+#[test]
+fn explain_tells_locked_items_from_unlocked_ones() {
+    // Catches: `locked: false` or an absent key shown as locked, a routed entry left out, or the
+    // witness shown as open although a lock elsewhere holds it.
+    let text = explained_locks(&format!(
+        "{WITNESS}telemetry: {{ locked: false }}
+protectedPaths: {{ locked: true, paths: [gate] }}
+{LOCKED_ENTRY}  - id: open
+    forbid: {{ command: {{ pattern: x, message: m }} }}
+"
+    ));
+
+    assert!(
+        text.starts_with(
+            "locks: 3 of 5 locked · unlocked unless `locked: true`
+  [locked]   block      witness · implied: it opens the other locks
+  [locked]   block      protectedPaths
+  [unlocked] block      telemetry
+  [locked]   discipline kept
+  [unlocked] discipline open
+  next: "
+        ),
+        "{text}"
+    );
+}
+
+#[test]
+fn explain_gives_no_lock_hint_when_only_drafts_are_open() {
+    // Catches: a hint that never goes away, one that asks to lock a draft, or a witness with a
+    // lock of its own called implied.
+    let text = explained_locks(&format!(
+        "witness: {{ token: open, ttlMinutes: 1, locked: true }}
+{LOCKED_ENTRY}  - {{ id: idea, why: w, draft: true }}
+"
+    ));
+
+    assert_eq!(
+        text,
+        "locks: 2 of 3 locked · unlocked unless `locked: true`
+  [locked]   block      witness
+  [locked]   discipline kept
+  [unlocked] draft      idea
+"
+    );
+}
+
+#[test]
+fn explain_reports_a_lock_without_a_witness() {
+    // Catches: a config whose locks no one can open in a session read as an ordinary one.
+    let absent = "witness · absent";
+
+    assert!(explained_locks(LOCKED_ENTRY).contains(absent));
+    assert!(!explained_locks(&format!("{WITNESS}{LOCKED_ENTRY}")).contains(absent));
+    assert!(!explained_locks("protectedPaths: []\n").contains(absent));
+}
+
+#[test]
+fn explain_notes_the_session_list_only_when_the_config_writes_it() {
+    // Catches: the note printed for an entry that the compiler itself routes to the session list.
+    let entry = "  - { id: probe, forbid: { command: { pattern: x, message: m } } }\n";
+    let note = "note: entries under `sessionDisciplines:` can move to `disciplines:`";
+
+    assert!(explained_locks(&format!("sessionDisciplines:\n{entry}")).contains(note));
+    assert!(!explained_locks(&format!("disciplines:\n{entry}")).contains("sessionDisciplines"));
+}
+
 #[test]
 fn explain_without_config_fails_closed_with_empty_stdout() {
     // Catches: a missing config rendering an empty report at exit 0, or the error on stdout.
@@ -176,7 +270,8 @@ fn explain_refuses_an_extra_argument_with_usage() {
 
 #[test]
 fn init_creates_a_loadable_config_and_leaves_it_alone_on_rerun() {
-    // Catches: wrong line order, a config rewrite or a repeated ignore line on rerun.
+    // Catches: wrong line order, a config rewrite or a repeated ignore line on rerun, or a lock
+    // report about a config that this run did not write.
     let sandbox = Sandbox::new();
 
     let first = sandbox.pdks(&["init"]);
@@ -184,7 +279,7 @@ fn init_creates_a_loadable_config_and_leaves_it_alone_on_rerun() {
     assert_eq!(code(&first), Some(0), "stderr: {}", err(&first));
     assert_eq!(
         out(&first),
-        "created polydeukes.config.yaml\ncreated .gitignore\n"
+        format!("created polydeukes.config.yaml\ncreated .gitignore\n{STARTER_LOCKS}")
     );
     let config = sandbox.read(CONFIG);
     assert!(config.contains("generated by `pdks init`"));
@@ -214,7 +309,9 @@ fn init_with_an_existing_ignore_line_creates_only_the_config() {
     assert_eq!(code(&output), Some(0), "stderr: {}", err(&output));
     assert_eq!(
         out(&output),
-        "created polydeukes.config.yaml\nskipped .gitignore (already present)\n"
+        format!(
+            "created polydeukes.config.yaml\nskipped .gitignore (already present)\n{STARTER_LOCKS}"
+        )
     );
     assert_eq!(sandbox.read(GITIGNORE), ".polydeukes/\n");
 }
@@ -309,7 +406,7 @@ fn init_does_not_treat_a_similar_line_as_the_ignore_entry() {
 
     assert_eq!(
         out(&output),
-        "created polydeukes.config.yaml\ncreated .gitignore\n"
+        format!("created polydeukes.config.yaml\ncreated .gitignore\n{STARTER_LOCKS}")
     );
     assert!(
         sandbox
