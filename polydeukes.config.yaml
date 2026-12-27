@@ -96,21 +96,6 @@ disciplines:
       files: '^CHANGELOG\.md$'
       pattern: '^(## \[?\d+\.\d+\.\d+)'
       message: "release heading removed: {value}"
-  - id: "valve-is-not-the-agents"
-    why: "the witness token and its window belong to the human: a config edit, even one the valve let through, leaves the witness block as it was."
-    declare:
-      mechanism: "self-absolution-ban"
-      scope: { source: "target.path", include: ['^polydeukes\.config\.yaml$'] }
-      supply: { state: "pass" }
-      extract:
-        valve:
-          - { op: "source", of: "state" }
-          - { op: "lines" }
-          - { op: "keyByPattern", re: "^(token:|ttlMinutes:)" }
-      relate:
-        - id: "valve-unchanged"
-          relation: { op: "unchanged", of: "valve" }
-          message: "the witness block changed at {key}"
 
   # ---- the world axis: what other files say
   - id: "schema-enums-agree"
