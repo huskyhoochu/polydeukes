@@ -1,0 +1,66 @@
+{
+  "description": "With human messages but no token among them, a blocking discipline on an unprotected file stays blocked and stderr says how a person can open it.",
+  "args": ["--enforce", "block"],
+  "tree": {
+    "polydeukes.config.yaml": {
+      "witness": {
+        "token": "agreed-token",
+        "ttlMinutes": 10
+      },
+      "disciplines": [
+        {
+          "id": "no-todo",
+          "declare": {
+            "mechanism": "added-only",
+            "scope": {
+              "source": "target.path",
+              "include": ["^lib/"]
+            },
+            "extract": {
+              "hit": [
+                {
+                  "op": "source",
+                  "of": "post"
+                },
+                {
+                  "op": "matches",
+                  "re": "TODO"
+                }
+              ]
+            },
+            "relate": [
+              {
+                "id": "no-todo-added",
+                "relation": {
+                  "op": "empty",
+                  "of": "hit"
+                },
+                "message": "adds a TODO marker"
+              }
+            ]
+          },
+          "enforce": "block"
+        }
+      ]
+    },
+    ".polydeukes/baseline.json": {
+      "entries": {}
+    }
+  },
+  "stdin": "{\"toolCalls\": [{\"name\": \"session-write\", \"args\": {\"file_path\": \"lib/a.txt\", \"content\": \"// TODO\"}, \"fileChange\": {\"kind\": \"create\", \"path\": \"lib/a.txt\", \"post\": \"// TODO\"}}], \"subagentSpawns\": [], \"userMessages\": [], \"tools\": {\"mutating\": [\"session-write\"], \"shell\": [], \"commandArgs\": []}, \"session\": {\"userMessages\": [{\"text\": \"please proceed\", \"timestampMs\": @@NOW_MS-60000@@}], \"toolCalls\": []}}",
+  "expect": {
+    "exit": 2,
+    "stderr": [
+      "discipline 'no-todo' broken on lib/a.txt: adds a TODO marker",
+      "a person can open this for 10 minutes by sending the witness token alone on the first line of a message"
+    ],
+    "rows": [
+      [
+        "blocked",
+        "no-todo",
+        "lib/a.txt",
+        "[{\"id\":\"no-todo-added\",\"witnesses\":[{\"key\":\"0\",\"value\":\"// TODO\"}],\"total\":1}]"
+      ]
+    ]
+  }
+}

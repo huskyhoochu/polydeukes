@@ -10,10 +10,12 @@ export interface LandingCopy {
   navGithub: string;
   heroTitle: string;
   heroLede: string;
+  heroHostGroupLabel: string;
   copyLabel: string;
   copiedLabel: string;
   heroDocsLink: string;
-  chartMyth: string;
+  heroSummary: string;
+  chartCaption: string;
   chartMore: string;
   nameHeading: string;
   nameTwins: string;
@@ -26,11 +28,24 @@ export interface LandingCopy {
   caseCaptions: string[];
   caseExitLabel: string;
   caseRecipeLink: string;
+  witnessHeading: string;
+  witnessLede: string;
+  witnessTablistLabel: string;
+  witnessSteps: {
+    id: 'blocked' | 'witness' | 'witnessed';
+    label: string;
+    caption: string;
+  }[];
+  witnessDocLink: string;
   recipesHeading: string;
   /** Title and one line for each featured recipe, in the order they are shown. */
   recipeCards: { title: string; text: string }[];
   recipesListLink: string;
   recipeEntryLabel: string;
+  recipeShowFull: string;
+  recipeShowCompact: string;
+  /** YAML comment standing in for the lines the collapsed entry omits. */
+  recipeSummaryComment: string;
   installHeading: string;
   installHomebrew: string;
   installCargo: string;
@@ -65,11 +80,14 @@ export const copy: { en: LandingCopy; ko: LandingCopy } = {
     heroTitle: 'Agents keep getting smarter. Your harness should keep up.',
     heroLede:
       "With Polydeukes you declare your harness as disciplines in configuration instead of coding it: one typed vocabulary, validated by a schema. The host's hook judges each call with the same result for the same input, and a discipline is a configuration entry you can copy into another repository.",
+    heroHostGroupLabel: 'Choose a host to install and connect',
     copyLabel: 'Copy installation command',
     copiedLabel: 'Command copied',
     heroDocsLink: 'Open documentation',
-    chartMyth:
-      'Polydeukes takes its name from the Greek myth of twins Castor and Polydeukes (Pollux in Latin). Castor was mortal; Polydeukes was immortal. When Castor died, Polydeukes shared half his immortality with his brother. The twins became Gemini. On northern winter evenings, find two bright stars together northeast of Orion.',
+    heroSummary:
+      'Native Rust executables for macOS and Linux. Connects to Claude Code, Codex CLI, Antigravity, and Git.',
+    chartCaption:
+      "Named for Gemini's immortal twin—Castor holds agent calls on the left, Pollux their verdicts on the right.",
     chartMore: 'What this name means for the product',
     nameHeading: 'What the name means',
     nameTwins:
@@ -79,16 +97,41 @@ export const copy: { en: LandingCopy; ko: LandingCopy } = {
     nameRecord:
       'Each judgment leaves a record. Code, like Castor, is replaced; the record, like Polydeukes, remains. Carrying it into the next implementation preserves what we learned.',
     casesLegend:
-      'In the opening chart, stars on the Castor side hold files edited by the agent; dotted lines connect them to stars on the Pollux side holding the verdicts for those calls.',
+      'In the opening chart, stars on the Castor side hold calls made by the agent; dotted lines connect them to stars on the Pollux side holding the verdicts for those calls.',
     casesHeading: 'Calls and verdicts',
     caseCaptions: [
-      'This discipline requires version and API lookups before dependency edits because memory may be outdated. The agent upgrades hono and adds @hono/zod-validator in package.json without npm view or documentation lookups earlier in the session. The edit proceeds, and pdks records the verdict as advised.',
-      'This discipline keeps comments short because longer explanations belong in a pull request or design document. In one edit, the agent adds four consecutive // comment lines narrating the code inside a function. The edit proceeds, and pdks records the verdict as advised.',
-      'This discipline leaves migration files to drizzle-kit because manual edits can make the recorded migration order disagree with the database. The agent directly edits SQL in an automatically generated migration file. pdks blocks the call with exit code 2 and records blocked.',
-      'This discipline requires public package entry points so moving internal files does not break other packages. The agent imports the internal file @acme/billing/src/money/round directly instead of using the public entry point @acme/billing. pdks blocks the call with exit code 2 and records blocked.',
+      'Session history: a linter cannot see earlier tool calls. The agent imports drizzle-orm into src/db/client.ts for the first time without a successful context7 documentation lookup earlier in the session. The edit proceeds, and pdks records advised.',
+      'Subagent actor: a linter cannot tell which subagent edited a file. The implementer subagent modifies tests/example.ts instead of satisfying the existing tests. The edit proceeds, and pdks records advised.',
+      'Destructive shell command: judged before execution. The agent runs git reset --hard HEAD~1, which would discard uncommitted work. pdks blocks the call and records blocked.',
+      'Generated artifact ownership: drizzle-kit owns migration files so manual edits do not desync database history. The agent edits drizzle/0007_add_invoice_status.sql directly. pdks blocks the call and records blocked.',
     ],
     caseExitLabel: 'Exit status',
     caseRecipeLink: 'View this recipe',
+    witnessHeading: 'Opening a block with a witness',
+    witnessLede:
+      'When an intentional change hits an enforce: block discipline, the human opens the valve in the session without turning the discipline off. The record stays in .polydeukes/roi.log.',
+    witnessTablistLabel: 'Witness flow steps',
+    witnessSteps: [
+      {
+        id: 'blocked',
+        label: '1. blocked',
+        caption:
+          'The call violates a blocking discipline. pdks stops the call and records blocked.',
+      },
+      {
+        id: 'witness',
+        label: '2. witness',
+        caption:
+          'On a host that supplies human turns, send the configured witness token alone on the first line within its TTL, then retry the call.',
+      },
+      {
+        id: 'witnessed',
+        label: '3. witnessed',
+        caption:
+          'The judge sees the recent human token, opens the block, and records witnessed alongside the original diagnostic.',
+      },
+    ],
+    witnessDocLink: 'Read witness and recovery',
     recipesHeading: 'Declare a discipline',
     recipeCards: [
       {
@@ -100,12 +143,14 @@ export const copy: { en: LandingCopy; ko: LandingCopy } = {
         text: 'Detects repeated test runs without an edit between them.',
       },
       {
-        title: 'Tests are written by the test writer',
-        text: 'Detects when an implementer subagent edits tests.',
+        title: 'Look up packages before dependency edits',
+        text: 'Checks that version and documentation lookups precede dependency changes.',
       },
     ],
-    recipeEntryLabel: 'The entry behind the second case',
-    recipesListLink: 'Browse all recipes',
+    recipeEntryLabel: 'The entry behind the third case',
+    recipeShowFull: 'Show full declaration',
+    recipeShowCompact: 'Show summary',
+    recipeSummaryComment: '# extract & relate → expand to view full declaration',
     installHeading: 'Install Polydeukes',
     installHomebrew: 'Homebrew',
     installCargo: 'crates.io',
@@ -139,11 +184,14 @@ export const copy: { en: LandingCopy; ko: LandingCopy } = {
     heroTitle: '에이전트가 똑똑해지는 만큼, 하네스도 함께 진화해야 합니다.',
     heroLede:
       'Polydeukes에서는 하네스를 코드로 작성하지 않고 설정 파일에 규율(discipline)로 선언합니다. 타입이 정해진 공통 어휘로 작성하고 스키마로 검증합니다. 호스트의 훅이 각 호출을 판정하며, 같은 입력에는 같은 결과를 냅니다. 규율을 선언한 설정 항목은 다른 저장소에도 복사해 쓸 수 있습니다.',
+    heroHostGroupLabel: '설치하고 연결할 호스트 선택',
     copyLabel: '설치 명령 복사하기',
     copiedLabel: '명령을 복사했습니다',
     heroDocsLink: '문서로 시작하기',
-    chartMyth:
-      '폴리데우케스라는 제품명은 그리스 신화 속 쌍둥이 카스토르와 폴리데우케스(폴룩스) 이야기에서 따왔습니다. 카스토르는 죽을 운명이었고, 폴리데우케스는 불멸의 존재였습니다. 카스토르가 죽자 폴리데우케스는 자기 불멸의 절반을 형제에게 나눠 주었습니다. 형제는 쌍둥이자리가 되었습니다. 북반구 겨울 저녁 오리온자리 북동쪽(왼쪽 위)에 나란한 밝은 두 별을 찾으세요.',
+    heroSummary:
+      'macOS·Linux용 네이티브 Rust 실행 파일. Claude Code, Codex CLI, Antigravity, Git에 연결됩니다.',
+    chartCaption:
+      '쌍둥이자리의 불멸의 형제에서 따온 이름—왼쪽 카스토르에 에이전트 호출, 오른쪽 폴룩스에 판정이 놓입니다.',
     chartMore: '이 이름이 제품에서 뜻하는 것',
     nameHeading: '이 이름에 담긴 뜻',
     nameTwins:
@@ -153,16 +201,40 @@ export const copy: { en: LandingCopy; ko: LandingCopy } = {
     nameRecord:
       '판정마다 기록이 남습니다. 코드는 카스토르처럼 교체되어도 기록은 폴리데우케스처럼 남습니다. 기록을 다음 구현으로 가져가면 배운 것은 사라지지 않습니다.',
     casesLegend:
-      '첫 화면의 카스토르 쪽 별에는 에이전트가 편집한 파일이, 점선으로 이어진 폴룩스 쪽 별에는 그 호출의 판정 결과가 놓입니다.',
+      '첫 화면의 카스토르 쪽 별에는 에이전트가 호출한 작업이, 점선으로 이어진 폴룩스 쪽 별에는 그 호출의 판정 결과가 놓입니다.',
     casesHeading: '호출과 판정 결과',
     caseCaptions: [
-      '이 규율은 낡은 기억에 의존하지 않도록 버전과 API를 먼저 조회하게 합니다. 에이전트는 npm view와 문서 조회 없이 hono를 올리고 @hono/zod-validator를 더했습니다. 편집은 진행되고 판정 결과는 advised로 기록됩니다.',
-      '이 규율은 긴 설명을 PR이나 설계 문서에 두도록 주석을 짧게 쓰게 합니다. 에이전트는 함수 안에 코드를 풀어 말하는 // 주석 네 줄을 한 번에 이어 붙였습니다. 편집은 진행되고 판정 결과는 advised로 기록됩니다.',
-      '이 규율은 순서 기록과 데이터베이스가 어긋나지 않도록 마이그레이션 파일을 drizzle-kit에 맡깁니다. 에이전트는 자동 생성된 마이그레이션 파일의 SQL을 직접 고쳤습니다. pdks는 종료 코드 2로 호출을 차단합니다(blocked).',
-      '이 규율은 파일 이동으로 다른 패키지가 깨지지 않게 공개 진입점만 쓰게 합니다. 에이전트는 @acme/billing을 거치지 않고 내부 파일 @acme/billing/src/money/round를 가져왔습니다. pdks는 종료 코드 2로 호출을 차단합니다(blocked).',
+      '세션 이력: 린터는 앞선 도구 호출을 볼 수 없습니다. 에이전트가 세션 안에서 context7 문서 조회 없이 src/db/client.ts에 drizzle-orm을 처음 import했습니다. 편집은 진행되고 판정은 advised로 기록됩니다.',
+      '서브에이전트 액터: 린터는 어떤 서브에이전트가 파일을 고쳤는지 알 수 없습니다. implementer 서브에이전트가 기존 테스트를 통과시키는 대신 tests/example.ts를 수정했습니다. 편집은 진행되고 판정은 advised로 기록됩니다.',
+      '파괴 명령 차단: 실행 직전에 판정합니다. 에이전트가 커밋되지 않은 작업을 지우는 git reset --hard HEAD~1을 호출했습니다. pdks는 호출을 차단합니다(blocked).',
+      '생성물 소유권 보호: 마이그레이션 순서를 지키도록 drizzle-kit이 파일을 소유합니다. 에이전트가 drizzle/0007_add_invoice_status.sql을 직접 고쳤습니다. pdks는 호출을 차단합니다(blocked).',
     ],
     caseExitLabel: '종료 코드',
     caseRecipeLink: '이 레시피 보기',
+    witnessHeading: '증인(witness)으로 차단 열기',
+    witnessLede:
+      '의도적인 변경이 enforce: block 규율에 걸렸을 때, 규율을 끄지 않고 세션에서 사람이 밸브를 열 수 있습니다. 판정 기록은 .polydeukes/roi.log에 그대로 남습니다.',
+    witnessTablistLabel: '증인 밸브 단계',
+    witnessSteps: [
+      {
+        id: 'blocked',
+        label: '1. blocked',
+        caption: '호출이 차단 규율을 어겼습니다. pdks는 호출을 막고 blocked를 기록합니다.',
+      },
+      {
+        id: 'witness',
+        label: '2. witness',
+        caption:
+          '사람 발화를 전달하는 호스트에서 유효 시간 안에 설정된 증인 토큰을 첫 줄에 단독으로 보내고 호출을 다시 시도합니다.',
+      },
+      {
+        id: 'witnessed',
+        label: '3. witnessed',
+        caption:
+          '판정기가 최근 사람 토큰을 확인해 차단을 열고, 원래 진단과 함께 witnessed로 기록합니다.',
+      },
+    ],
+    witnessDocLink: '증인과 복구 안내 보기',
     recipesHeading: '규율 선언하기',
     recipeCards: [
       {
@@ -174,12 +246,14 @@ export const copy: { en: LandingCopy; ko: LandingCopy } = {
         text: '사이에 편집 없이 테스트를 되풀이 실행하는 것을 감지합니다.',
       },
       {
-        title: '테스트는 테스트 작성자가',
-        text: '구현 서브에이전트가 테스트를 편집하는 것을 감지합니다.',
+        title: '의존성 변경 전 버전·문서 조회',
+        text: '패키지 버전이나 의존성을 바꾸기 전에 조회가 앞섰는지 확인합니다.',
       },
     ],
-    recipeEntryLabel: '두 번째 사례를 판정한 항목',
-    recipesListLink: '모든 레시피 보기',
+    recipeEntryLabel: '세 번째 사례를 판정한 항목',
+    recipeShowFull: '전체 선언 보기',
+    recipeShowCompact: '요약 보기',
+    recipeSummaryComment: '# extract·relate → 펼치면 전체 선언이 보입니다',
     installHeading: '설치하기',
     installHomebrew: 'Homebrew',
     installCargo: 'crates.io',

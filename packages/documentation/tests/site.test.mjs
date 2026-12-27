@@ -480,10 +480,10 @@ describe('rebuilt landing pages', () => {
     });
 
     for (const caseFile of [
-      'conformance/covenant/recipes/dependency-edits-follow-lookups/hono-upgrade-without-lookups-advised.json',
-      'conformance/covenant/recipes/comments-stay-short/narrating-comment-run-advised.json',
+      'conformance/covenant/recipes/new-imports-follow-a-docs-lookup/landing-no-lookup-advised.json',
+      'conformance/covenant/recipes/tests-are-the-writers/implementer-advised.json',
+      'conformance/covenant/recipes/work-stays-recoverable/violating-blocked.json',
       'conformance/covenant/recipes/migrations-are-generated/edited-migration-blocked.json',
-      'conformance/covenant/recipes/packages-meet-at-the-entry-point/deep-import-into-other-package-blocked.json',
     ]) {
       it(`[${lang}] shows the real stderr of ${caseFile.split('/').at(-1)} in the cases section`, () => {
         // Catches case output that was retyped and drifted from what the judge prints.
@@ -499,17 +499,101 @@ describe('rebuilt landing pages', () => {
       });
     }
 
-    it(`[${lang}] links the three featured recipes`, () => {
-      // Catches a recipe card linking to the English page from the Korean landing, or to a moved page.
-      const hrefs = tags(sectionHtml(page(file), 'recipes'), 'a').map((t) => attr(t, 'href'));
+    it(`[${lang}] renders host selector tabs in the hero with install and connect commands`, () => {
+      // Catches a hero that falls back to a bare brew command without host wiring tabs.
+      const hero = sectionHtml(page(file), 'hero');
+      const tabs = tags(hero, 'button').filter((t) => attr(t, 'role') === 'tab');
+      assert.equal(tabs.length, 3, 'three host tabs');
+      const copies = tags(hero, 'button')
+        .filter((t) => attr(t, 'data-copy') !== undefined)
+        .map((t) => decodeCode(attr(t, 'data-copy') ?? ''));
+      assert.ok(
+        copies.some((c) => c.includes('pdks-claude-code init')),
+        'has Claude Code init command',
+      );
+      assert.ok(
+        copies.some((c) => c.includes('pdks-codex init')),
+        'has Codex init command',
+      );
+      assert.ok(
+        copies.some((c) => c.includes('pdks covenant check --diff')),
+        'has Git diff command',
+      );
+    });
+
+    it(`[${lang}] renders the three-step witness flow from the real conformance fixture`, () => {
+      // Catches a witness flow that drops a step or drifts from the conformance fixture output.
+      const casesHtml = sectionHtml(page(file), 'cases');
+      const witnessTabs = tags(casesHtml, 'button').filter((t) => attr(t, 'role') === 'tab');
+      assert.equal(witnessTabs.length, 3, 'three witness steps');
+      const fixture = JSON.parse(
+        readFileSync(
+          join(root, 'conformance/covenant/witness/opens-discipline-block.json'),
+          'utf8',
+        ),
+      );
+      const shown = text(casesHtml);
+      assert.ok(
+        shown.includes(fixture.tree['polydeukes.config.yaml'].witness.token),
+        'shows configured witness token',
+      );
+      for (const line of fixture.expect.stderr) {
+        assert.ok(shown.includes(line), `witness flow lacks stderr: ${line}`);
+      }
+      assert.ok(shown.includes('witnessed'), 'shows witnessed verdict');
+
+      const blocked = JSON.parse(
+        readFileSync(
+          join(root, 'conformance/covenant/witness/blocks-discipline-before-witness.json'),
+          'utf8',
+        ),
+      ).expect;
+      const stepOne = casesHtml.match(
+        /id="witness-panel-blocked"[\s\S]*?(?=id="witness-panel-witness")/,
+      )?.[0];
+      assert.ok(stepOne, 'has a blocked step panel');
+      assert.equal(blocked.stderr.length, 2, 'the discipline line and the witness hint line');
+      for (const line of blocked.stderr) {
+        assert.ok(text(stepOne).includes(line), `blocked step lacks stderr: ${line}`);
+      }
+      assert.ok(text(stepOne).includes(`exit ${blocked.exit} `), 'shows the blocked exit status');
+    });
+
+    it(`[${lang}] writes the collapsed YAML summary comment in the page language`, () => {
+      // Catches an English comment left in the Korean landing's collapsed declaration.
+      const compact = sectionHtml(page(file), 'recipes').match(
+        /<pre\b[^>]*entry-compact[\s\S]*?<\/pre>/,
+      )?.[0];
+      assert.ok(compact, 'has a collapsed YAML summary');
+      const english = 'expand to view full declaration';
+      const korean = '펼치면 전체 선언이 보입니다';
+      assert.ok(text(compact).includes(lang === 'ko' ? korean : english));
+      assert.ok(!text(page(file)).includes(lang === 'ko' ? english : korean));
+    });
+
+    it(`[${lang}] links the three featured recipes and provides a YAML declaration toggle`, () => {
+      // Catches a recipe card linking to the English page from the Korean landing, or a missing YAML toggle.
+      const recipesHtml = sectionHtml(page(file), 'recipes');
+      const hrefs = tags(recipesHtml, 'a').map((t) => attr(t, 'href'));
       for (const slug of [
         'document-read-before-edit',
         'few-test-runs-per-edit',
-        'tests-are-the-writers',
+        'dependency-edits-follow-lookups',
       ]) {
         const target = `${prefix}/docs/recipes/${slug}/`;
         assert.ok(hrefs.includes(target), `no link to ${target}`);
       }
+      const toggle = tags(recipesHtml, 'button').find((t) => attr(t, 'aria-expanded') === 'false');
+      assert.ok(toggle, 'has collapsed YAML declaration toggle');
+      const copyBtn = tags(recipesHtml, 'button').find((t) => attr(t, 'data-copy') !== undefined);
+      assert.ok(copyBtn, 'has YAML copy button');
+      const expectedEntry = JSON.parse(
+        readFileSync(
+          join(root, 'conformance/covenant/recipes/work-stays-recoverable/violating-blocked.json'),
+          'utf8',
+        ),
+      ).tree['polydeukes.config.yaml'].trimEnd();
+      assert.equal(decodeCode(attr(copyBtn, 'data-copy') ?? ''), expectedEntry);
     });
 
     it(`[${lang}] shows the first brew install line of the install guide as code`, () => {
