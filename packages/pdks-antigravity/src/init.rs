@@ -22,6 +22,8 @@ const CONFIG_NAMES: [&str; 3] = [
     "polydeukes.config.yml",
     "polydeukes.config.json",
 ];
+const SKILL_PATH: &str = ".agents/skills/discipline-draft/SKILL.md";
+const SKILL: &str = include_str!("skill.md");
 const SELF_NAME: &str = "pdks-antigravity";
 /// npm puts `pdks.cmd`, not an executable, on a Windows PATH.
 const PDKS_NAMES: &[&str] = if cfg!(windows) {
@@ -74,6 +76,7 @@ fn init(argv0: Option<&OsStr>) -> Result<Vec<String>, String> {
     let mut lines = run_pdks_init(&pdks, &root)?;
     lines.extend(protect_hooks_file(&root)?);
     lines.push(write_hooks(&root, before.as_deref(), &hooks)?);
+    lines.push(write_skill(&root)?);
     Ok(lines)
 }
 
@@ -310,6 +313,21 @@ fn item_indent(line: &str) -> Option<&str> {
     rest.starts_with("- ")
         .then(|| line.get(..line.len() - rest.len()))
         .flatten()
+}
+
+/// The skill stays as the owner left it once it exists.
+fn write_skill(root: &Path) -> Result<String, String> {
+    let path = root.join(SKILL_PATH);
+    if path.exists() {
+        return Ok(format!("unchanged {SKILL_PATH}"));
+    }
+    if let Some(parent) = path.parent() {
+        fs::create_dir_all(parent)
+            .map_err(|error| failure(&format!("cannot create {}: {error}", parent.display())))?;
+    }
+    fs::write(&path, SKILL)
+        .map_err(|error| failure(&format!("cannot write {}: {error}", path.display())))?;
+    Ok(format!("created {SKILL_PATH}"))
 }
 
 fn write_hooks(root: &Path, before: Option<&str>, text: &str) -> Result<String, String> {

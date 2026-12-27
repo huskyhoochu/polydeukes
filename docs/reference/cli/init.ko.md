@@ -12,6 +12,7 @@
 pdks init
 pdks-claude-code init
 pdks-codex init
+pdks-antigravity init
 ```
 
 어댑터는 선택 설치입니다. [설치 안내](../../how-to/install.ko.md)를 참고하세요.
@@ -52,11 +53,24 @@ pdks-codex init
 `.codex/hooks.json, .codex/config.toml`입니다. 등록에는 프로젝트 루트, 어댑터, PATH에서 찾은
 판정기의 절대 경로가 들어갑니다. 다른 도구의 핸들러와 사용자 설정을 유지합니다.
 
+`.agents/skills/discipline-draft/SKILL.md`가 없으면 생성합니다.
+
 Codex `/hooks`에서 정의를 승인합니다. Codex 0.172.0에서 실제 측정한 결과, PostToolUse는
 `.polydeukes/codex-sessions/`에 주 에이전트와 각 서브에이전트의 도구 이력을 각자의 증거 파일로
 저장하며, 주 세션의 SessionEnd에서 `pdks-codex`가 그 세션의 주 에이전트와 모든 서브에이전트 증거
 파일을 함께 지웁니다. [사람 증거 행](../host-support.ko.md#human-evidence)을 확인하고, 호스트에 사람
 채널이 없으면 보호 편집은 소유자 터미널에서 합니다.
+
+<a id="init-antigravity"></a>
+## antigravity
+
+```sh
+pdks-antigravity init
+```
+
+`pdks init`을 실행하고 `.agents/hooks.json`을 `protectedPaths`에 추가합니다. 이 파일의 `polydeukes`
+아래에 `PreToolUse`, `PostToolUse`, `PostInvocation`, `Stop`을 등록합니다.
+`.agents/skills/discipline-draft/SKILL.md`가 없으면 생성합니다.
 
 <a id="init-results"></a>
 ## 결과와 경로 변경

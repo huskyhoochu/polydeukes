@@ -2,75 +2,48 @@
 
 [English](../how-to/write-disciplines.md) · **한국어**
 
-루트 설정의 `disciplines:` 목록에서 규율 작성 키워드 다섯 가지 중 하나를 고르세요.
+<a id="authoring"></a>
+## 약속 하나를 작성하고 확인하기
 
-- `forbid`로 명령(`command`), 추가한 줄(`added`), 경로(`path`), 주체(`actor`), 편집(`edit`) 중
-  하나를 금지합니다.
-- `requireBefore`로 세션에서 앞서 수행한 작업을 확인합니다.
-- `keepLines`로 패턴에 맞는 줄을 유지합니다.
-- `requireCompanion`으로 파일 쌍을 함께 변경했는지 확인합니다.
-- `matchJson`으로 JSON에서 선택한 두 값을 비교합니다.
+1. “`src/` 아래에 TODO를 추가하지 않습니다”처럼 관측할 수 있는 약속을 한 문장으로 쓰세요.
+2. 필요한 증거에 따라 키워드를 고르세요.
 
-```yaml
-disciplines:
-  - id: no-new-todo
-    forbid:
-      added:
-        files: "^src/"
-        pattern: ".*TODO.*"
-        message: "Resolve this TODO: {value}"
-```
+| 막으려는 일                        | 키워드             |
+| ---------------------------------- | ------------------ |
+| 셸 명령 실행                       | `forbid.command`   |
+| 일치하는 텍스트 추가               | `forbid.added`     |
+| 금지한 경로 변경                   | `forbid.path`      |
+| 하위 에이전트의 편집이나 명령 실행 | `forbid.actor`     |
+| 허용한 에이전트 외의 편집          | `forbid.edit`      |
+| 앞서 성공한 호출 없이 진행         | `requireBefore`    |
+| 표식 삭제                          | `keepLines`        |
+| 짝 중 한 파일만 변경               | `requireCompanion` |
+| 두 JSON 값의 불일치                | `matchJson`        |
 
-`pdks explain --ir`로 컴파일된 YAML을 확인하세요. `pdks compile`은 같은 내용을 읽기 전용 스냅샷
-`.polydeukes/generated.yaml`에 저장합니다. 판정기는 스냅샷을 읽지 않으므로 판정을 바꾸려면 루트
-설정을 수정하세요.
+세션에서는 명령, 행위자, 호스트가 제공한 이력을 관측합니다. 파일 편집은 변경 전후의 파일 전체를
+제공합니다. diff에서는 변경 경로 전체를 보지만 수정한 파일은 삭제한 줄과 추가한 줄만 봅니다.
 
-`advise`로 정상과 위반 사례를 모두 시험하세요. 기본값은 `locked: false`입니다. 결과를 확인한 뒤 증인
-없이 `locked: true`로 강화할 수 있습니다. 에이전트는 이 잠금을 되돌릴 수 없습니다. `policy-lock`이
-컴파일된 선언의 변경과 잠금 해제, 강제 수준 완화를 막습니다. 키워드로 표현할 수 없는 경우에만 선언을
-직접 작성하는 `declare` 블록을 쓰세요. 아래 예제에서는 선언의 구조를 살펴봅니다.
+3. 루트 설정의 `disciplines` 목록에
+   [키워드 예제](../reference/configuration/index.ko.md#disciplines)를 복사하세요. 고유한 `id`를
+   붙이고 기본값 `advise`를 유지하세요.
+4. `pdks explain`으로 ID와 판정 표면을 확인하세요.
+5. 범위 안에서 위반과 통과를 한 건씩 만드세요. 연결한 세션에서 시도하거나 변경마다
+   `git diff | pdks covenant check --diff`를 실행하세요. `.polydeukes/roi.log`에서 `advised`와
+   `passed`를 확인하세요. `forbid.edit`의 `passed`는 범위 밖 경로로 확인하세요.
 
-문법을 배우기 전에 [에이전트의 작업 삭제를 막는 레시피](../recipes/work-stays-recoverable.ko.md)를
-복사해 보세요.
+`enforce: block`과 `locked: true`는 프로젝트 담당자가 각각 결정합니다. 키워드로 표현할 수 없는
+약속에는 `declare`를 쓰세요.
 
-관계와 추출 연산의 전체 문법은 [선언 언어 참조](../reference/declaration-language/index.ko.md)에서
-확인할 수 있습니다.
+<a id="convert-declarations"></a>
+## 선언을 키워드로 옮기기
 
-<a id="design-a-discipline"></a>
-## 확인할 약속부터 정하기
-
-규율을 쓰기 전에 정상 사례 하나와 위반 사례 하나를 적습니다. “좋은 코드를 작성한다” 대신 “편집으로
-요청 래퍼 밖에 직접 요청을 추가해서는 안 된다”처럼 관측 가능한 비교로 좁힙니다.
-
-| 질문                       | 선택                                                  |
-| -------------------------- | ----------------------------------------------------- |
-| 어떤 변화에서 검사할까?    | scope에 경로 또는 명령 범위를 지정                    |
-| 무엇을 비교할까?           | 변경 전후 내용, 이름 붙인 파일, 명령, 주체, 대화 기록 |
-| 비교할 단위는?             | 줄, JSON 키, 이름, 해시처럼 추출 가능한 값            |
-| 어떤 관계가 성립해야 할까? | empty, equal, subset 등 선언 언어의 관계              |
-| 증거가 없으면?             | supply의 error, pass, empty 중 실제 의미에 맞는 정책  |
-| 언제 막을까?               | advise로 정상·위반을 확인한 뒤 block 선택             |
-
-증거가 없다는 이유로 empty를 쓰면 “관측하지 못함”을 “아무것도 없음”으로 바꿉니다. 빈 내용이 문제의
-실제 의미일 때만 사용하세요. pass는 약속이 지켜졌다는 기록이 아니라 건너뛴 관측을 남깁니다. 기본값인
-`error`는 소스가 없어 판정할 수 없는 관측을 `advise`에서도 차단합니다
-([공급 정책](../reference/declaration-language/index.ko.md#supply-policies) 참고).
-[설정 참조](../reference/configuration/index.ko.md#discipline-lists)에서 증거에 따라 어느 표면에서
-판정하는지 살펴보고 `pdks explain`으로 조립을 확인하세요.
-
-<a id="verification-loop"></a>
-## 규율을 검증하는 순서
-
-1. 임시 Git 프로젝트에서 완전한 설정과 필요한 파일을 준비합니다.
-2. `pdks explain`이 설정을 읽고 해당 규율을 조립하는지 확인합니다.
-3. 정상 입력과 위반 입력을 각각 실행하고 규율 ID·사유·텔레메트리를 확인합니다.
-4. 관측 범위 밖 입력도 넣어 의도한 파일만 검사하는지 봅니다.
-5. 실제 연결할 [표면](../concepts/judgment.ko.md#terms)에서 같은 검사를 합니다. 세션 편집은 파일
-   전체의 변경 전후 내용을 `pre`와 `post`로 공급합니다. diff 입력의 수정은 변경 구간의 `-`와 `+`
-   줄만 공급합니다([diff 변환](../reference/cli/covenant-check.ko.md#diff-translation) 참고).
-6. 일상 작업에서 권고를 관찰한 뒤 필요한 항목의 강제 수준을 올립니다.
-
-[아래 요청 래퍼 예제](#added-line-check)는 위반, 수정한 변경, 관측 범위 밖 변경을 실행합니다.
+1. 먼저 `pdks` 실행 파일을 업그레이드하세요. Git 인덱스에는 원래 설정을 유지하세요.
+2. `declare` 또는 `sessionDisciplines` 항목을 한 번에 하나씩 ID를 유지하며 `disciplines`에 다시
+   쓰세요.
+3. 스테이징하기 전에 `pdks covenant compare --worktree`를 실행하세요. `changes`에 없는 ID는 같은
+   선언으로 컴파일됩니다. 나온 ID는 위반과 통과를 한 건씩 확인하세요. 추출이나 관계의 이름만
+   바뀌어도 변경으로 집계합니다.
+4. 소유자가 선택한 대로 잠금을 설정하고 스테이징한 뒤 커밋하세요. 다음 항목도 같은 순서로 옮기세요.
 
 <a id="added-line-check"></a>
 ## 요청은 요청 래퍼를 거치게 하기

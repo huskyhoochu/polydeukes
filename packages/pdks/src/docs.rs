@@ -379,28 +379,37 @@ fn score_field(field: &str, query: &str, weight: u64) -> u64 {
     }
 }
 
-fn section_score(translation: &Translation, markdown: &str, query: &str, title: &str) -> u64 {
+/// The distinct words of a query, composed and lowercased.
+fn query_words(query: &str) -> Vec<String> {
     let normalized = query.nfc().collect::<String>().to_lowercase();
-    let mut tokens: Vec<&str> = Vec::new();
-    for token in normalized.split_whitespace() {
-        if !tokens.contains(&token) {
-            tokens.push(token);
+    let mut words: Vec<String> = Vec::new();
+    for word in normalized.split_whitespace() {
+        if !words.iter().any(|known| known == word) {
+            words.push(word.to_owned());
         }
     }
+    words
+}
+
+/// How many of the words the section matches, and the sum of their scores.
+fn section_score(
+    translation: &Translation,
+    markdown: &str,
+    words: &[String],
+    title: &str,
+) -> (usize, u64) {
     let terms = translation.terms.join(" ");
-    let mut score = 0;
-    for token in tokens {
-        let token_score = score_field(title, token, 100)
-            + score_field(&translation.title, token, 30)
-            + score_field(&translation.summary, token, 20)
-            + score_field(&terms, token, 15)
-            + score_field(markdown, token, 10);
-        if token_score == 0 {
-            return 0;
-        }
-        score += token_score;
-    }
-    score
+    let title = title.replace('`', "");
+    let scores = words.iter().map(|word| {
+        score_field(&title, word, 100)
+            + score_field(&translation.title, word, 30)
+            + score_field(&translation.summary, word, 20)
+            + score_field(&terms, word, 15)
+            + score_field(markdown, word, 10)
+    });
+    scores.fold((0, 0), |(matched, total), score| {
+        (matched + usize::from(score > 0), total + score)
+    })
 }
 
 fn search_bundle(
@@ -409,15 +418,17 @@ fn search_bundle(
     language: &'static str,
     limit: usize,
 ) -> Result<Search, String> {
-    let mut results: Vec<SearchResult> = Vec::new();
+    let words = query_words(query);
+    let mut results: Vec<(usize, SearchResult)> = Vec::new();
     for document in documents {
         let translation = document.translation(language);
         for section in parse_sections(markdown_of(&translation.path)?)? {
-            let score = section_score(translation, &section.text, query, &section.title);
-            if score == 0 {
+            let (matched, score) =
+                section_score(translation, &section.text, &words, &section.title);
+            if matched == 0 {
                 continue;
             }
-            results.push(SearchResult {
+            let result = SearchResult {
                 document_id: document.id.clone(),
                 excerpt: excerpt_for(&section.text, query),
                 source: section_source(&translation.path, &section.id),
@@ -434,13 +445,18 @@ fn search_bundle(
                 section_id: section.id,
                 title: section.title,
                 score,
-            });
+            };
+            results.push((matched, result));
         }
     }
-    results.sort_by(|left, right| {
-        right
-            .score
-            .cmp(&left.score)
+    // Sections that match only some of the words answer only when none matches them all.
+    if results.iter().any(|(matched, _)| *matched == words.len()) {
+        results.retain(|(matched, _)| *matched == words.len());
+    }
+    results.sort_by(|(left_matched, left), (right_matched, right)| {
+        right_matched
+            .cmp(left_matched)
+            .then_with(|| right.score.cmp(&left.score))
             .then_with(|| left.document_id.cmp(&right.document_id))
             .then_with(|| left.section_id.cmp(&right.section_id))
     });
@@ -448,7 +464,7 @@ fn search_bundle(
     Ok(Search {
         language,
         query: query.to_owned(),
-        results,
+        results: results.into_iter().map(|(_, result)| result).collect(),
     })
 }
 

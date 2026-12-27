@@ -19,6 +19,10 @@ This policy applies from v1.0.0.
 A guaranteed item is marked deprecated in at least one minor release before the major release that
 removes it. It keeps working until that major release.
 
+The top-level `sessionDisciplines` list and the `subagentType` argument of `toolUses` exist only for
+0.x compatibility. Neither is guaranteed. Either may be removed in a minor release starting with
+v1.1.0 without the deprecation period above.
+
 <a id="guaranteed"></a>
 ## Guaranteed surfaces
 
@@ -31,7 +35,7 @@ top-level keys and reserved discipline IDs listed below.
 
 | Item                             | Guaranteed names                                                                                                      |
 | -------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| 8 top-level keys                 | `$schema`, `protectedPaths`, `adapters`, `memory`, `telemetry`, `disciplines`, `sessionDisciplines`, `witness`        |
+| 7 top-level keys                 | `$schema`, `protectedPaths`, `adapters`, `memory`, `telemetry`, `disciplines`, `witness`                              |
 | 5 authoring keywords             | `forbid` (`command`, `added`, `path`, `actor`, `edit`), `requireBefore`, `keepLines`, `requireCompanion`, `matchJson` |
 | 5 lockable policy blocks         | `witness`, `protectedPaths`, `telemetry`, `adapters`, `memory`                                                        |
 | 7 always-reserved discipline IDs | `self-mod`, `shell-mod`, `transcript-mod`, `covenant-check`, `shell-unjudgeable`, `baseline`, `policy-lock`           |
@@ -42,9 +46,7 @@ evidence channels its compiled declaration binds: entries binding a session chan
 `channel`, `command`, or `actor`) route to the session surface, while entries binding no session
 channel route to `disciplines` (judged on both surfaces; entries reading `changes` are judged on the
 change-set surface and recorded as `skipped` on the session surface). A single entry cannot bind
-both `changes` and a session channel. Explicit `sessionDisciplines` remains accepted for backward
-compatibility and is emitted in compiled IR output; entries placed there must bind a session
-channel.
+both `changes` and a session channel.
 
 **Authoring keywords and derived IR.** Each judged discipline uses either one of the five authoring
 keywords (`forbid` with exactly one target key — `command`, `added`, `path`, `actor`, or `edit` —
@@ -165,6 +167,12 @@ The following may change in any release:
 - Optional work planned after 1.0: ledger, verify, and definition-time evaluation. These are not
   part of the v1.0 contract. They are planned as backward-compatible v1.x additions.
 
+<a id="upgrade-skill"></a>
+## Upgrade the authoring skill
+
+Adapter `init` never overwrites an existing `discipline-draft` skill. To refresh it, delete the old
+`discipline-draft/SKILL.md` and [run the adapter’s init again](./cli/init.md).
+
 <a id="upgrade-v0-30"></a>
 ## Upgrading from v0.28.x or v0.29.x to v0.30.0
 
@@ -193,8 +201,7 @@ per-item locking:
 - **`delegation` removed.** The `delegation` top-level key and the `delegation-review` reserved ID
   are removed in v0.30.0, and a configuration that still carries `delegation` fails to load. Move
   delegated disciplines directly into the root `disciplines` list, remove the `delegation` key, and
-  mark safety-critical entries with `locked: true`. Existing `sessionDisciplines` lists remain
-  accepted and can be consolidated into `disciplines` at any time.
+  mark safety-critical entries with `locked: true`.
 
 See [configuration](./configuration/index.md),
 [declaration language](./declaration-language/index.md), [CLI](./cli/covenant-check.md), and

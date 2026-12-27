@@ -10,9 +10,7 @@ the [configuration reference](../configuration/index.md).
 <a id="declaration-shape"></a>
 ## Declaration structure
 
-A judged entry has `id`, `declare`, and optional `why` and `enforce` fields. Put it in the
-[list
-that can observe its sources](../configuration/index.md#discipline-lists).
+Write a `declare` entry in `disciplines` with an `id` and optional `why`, `enforce` and `locked`.
 
 | Field inside `declare` | Required | Meaning                                                                             |
 | ---------------------- | -------- | ----------------------------------------------------------------------------------- |
@@ -73,12 +71,12 @@ Each observation supplies the sources it can prove. File changes are evaluated s
 | `post`        | Proposed file text after the change       | Creations and modifications. Absent on deletion.                                                                          |
 | `state`       | Before/after pair `{ pre, post }`         | Modifications. Its pipeline runs separately on each side.                                                                 |
 | `changes`     | Array of paths in the observed change set | Read in `disciplines` on the change-set surface; skipped on the session surface. Use `items` to extract individual paths. |
-| `command`     | Shell command text                        | Session shell calls, including calls with no file target. Literal stdin data is excluded from this source.                |
+| `command`     | Shell command text                        | Session shell calls, including calls with no file target. Includes heredoc bodies.                                        |
 | `actor`       | Object with optional `agentType`          | A session host that proves the actor: `{}` for its main session. Absent when the host supplies no actor.                  |
 
 An absent source differs from a present empty string or empty array. Use `supply` to handle absence.
 `state` does not store workflow progress between calls. Only `unchanged` accepts its paired result.
-The [command-source example](../configuration/index.md#disciplines) explains shell stdin handling.
+The [command-source example](#declaration-examples) explains shell stdin handling.
 
 <a id="source-kinds"></a>
 ## Additional source kinds
@@ -91,9 +89,10 @@ The [command-source example](../configuration/index.md#disciplines) explains she
 | `sidecar`    | `spawns: { sidecar: true }`       | JSON text containing the host's spawn records. Parse with `json` before `agentType` or `items`. |
 | `transcript` | `session: { transcript: true }`   | Session snapshot with `observedAtMs`, `toolCalls`, and `userMessages`.                          |
 
-Read a binding with `{ op: 'source', of: 'en' }`. A changed file uses its proposed `post` text;
-other named files use the surface's observation of the project. `sidecar` and `transcript` require
-`sessionDisciplines` and a host that supplies those channels. Their marker is the literal `true`.
+Read a binding with `{ op: 'source', of: 'en' }`. A session edit supplies the proposed `post` for
+the target. A diff reads named files in full from the working tree, even for a partially staged
+change or a comparison of refs. `sidecar` and `transcript` require a session host that supplies the
+channel. Both markers take the literal `true`.
 
 <a id="supply-policies"></a>
 ## Supply policies
@@ -189,7 +188,7 @@ evidence records calls only after completion at `PostToolUse` (such as Codex) se
 completed calls and therefore refuse the fifth run (four completed runs plus the current call):
 
 ```yaml
-sessionDisciplines:
+disciplines:
   - id: "few-test-runs-per-edit"
     why: "several test runs without an edit between them repeat the same check; read the first failure."
     enforce: block
@@ -397,6 +396,107 @@ The Rust judge accepts these 17 mechanism names. Mechanism constraints and
 [discipline-list
 placement](../configuration/index.md#placement-rule)
 are separate checks.
+
+<a id="declaration-examples"></a>
+## Declaration examples
+
+**Added text.** `keyByPattern` keeps the first match on each line. Capture the entire value that can
+change. Capturing only the first digit makes `4.0.5` and `4.0.6` the same key.
+
+```yaml
+disciplines:
+  - id: "no-focused-tests-in-src"
+    why: "a focused test must not land in shared source."
+    declare:
+      mechanism: "added-only"
+      scope: { source: "target.path", include: ["^src/", "^test/"] }
+      supply: { pre: "empty", post: "empty" }
+      extract:
+        before:
+          - { op: "source", of: "pre" }
+          - { op: "lines" }
+          - { op: "keyByPattern", re: '(\.only\()' }
+        after:
+          - { op: "source", of: "post" }
+          - { op: "lines" }
+          - { op: "keyByPattern", re: '(\.only\()' }
+        added:
+          - { op: "onlyIn", of: "after", notIn: "before", count: true }
+      relate:
+        - id: "nothing-added"
+          relation: { op: "empty", of: "added" }
+          message: "adds {key}: {value}"
+```
+
+**Create once.** A prior file or a missing result breaks the promise. Creating an empty file passes.
+
+```yaml
+disciplines:
+  - id: "archived-records-stay-frozen"
+    why: "an archive that can be edited is not an archive."
+    declare:
+      mechanism: "self-absolution-ban"
+      scope: { source: "target.path", include: ["^records/archive/"] }
+      supply: { pre: "empty", post: "empty" }
+      extract:
+        prior: [{ op: "source", of: "pre" }]
+        here: [{ op: "source", of: "target.path" }]
+        after: [{ op: "source", of: "post" }]
+        deleted: [{ op: "onlyIn", of: "here", notIn: "after" }]
+        touched: [{ op: "union", of: ["prior", "deleted"] }]
+      relate:
+        - { id: "frozen", relation: { op: "empty", of: "touched" }, message: "{value} is frozen" }
+```
+
+**Shell commands.** After `lines`, `^` matches the start of each line, including lines inside a
+heredoc with a quoted delimiter. A match says what the command text contains, regardless of how the
+receiving program handles its input.
+
+```yaml
+disciplines:
+  - id: "hooks-stay-armed"
+    why: "a command that disarms or reroutes the git gate is a gate bypass in itself."
+    declare:
+      mechanism: "forbidden-command"
+      scope: { source: "command" }
+      extract:
+        hits:
+          - { op: "source", of: "command" }
+          - { op: "lines" }
+          - {
+              op: "matches",
+              re: 'git\b[^|;&]*\bcommit\b[^|;&]*\s(--no-verify\b|-[a-zA-Z]*n)|(?i:core\.hooksPath)',
+            }
+      relate:
+        - { id: "gates-armed", relation: { op: "empty", of: "hits" }, message: "{value}" }
+```
+
+**Earlier calls.** Filter for success to exclude refused or failed calls. Even a successful command
+that merely mentions `npm view` can match this expression. Test that case separately.
+
+```yaml
+disciplines:
+  - id: "dependency-needs-npm-view"
+    why: "a dependency version must be measured before it is written."
+    declare:
+      mechanism: "precedent"
+      scope: { source: "target.path", include: ['^(packages/[^/]+/)?package\.json$'] }
+      sources: { session: { transcript: true } }
+      supply: { session: "pass" }
+      extract:
+        npmView:
+          - { op: "source", of: "session" }
+          - { op: "toolUses", actions: ["shell"] }
+          - { op: "filter", when: [{ field: "succeeded", eq: true }] }
+          - { op: "select", path: "command" }
+          - { op: "matches", re: '\bnpm view ' }
+      relate:
+        - {
+            id: "npm-view",
+            relation: { op: "nonEmpty", of: "npmView" },
+            message: "no successful npm view precedes this manifest edit",
+          }
+```
 
 <a id="validation"></a>
 ## Validate a declaration

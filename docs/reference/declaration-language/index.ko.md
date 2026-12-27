@@ -12,10 +12,7 @@
 <a id="declaration-shape"></a>
 ## 선언 구조
 
-판정 항목에는 `id`와 `declare`가 필요하며, `why`와 `enforce`는 선택입니다. 항목은
-[소스를 관측할 수 있는
-목록](../configuration/index.ko.md#discipline-lists)에
-작성합니다.
+`disciplines`에 `id`와 `declare`를 함께 쓰세요. `why`, `enforce`, `locked`는 선택 사항입니다.
 
 | `declare` 안의 필드 | 필수 여부 | 의미                                                                         |
 | ------------------- | --------- | ---------------------------------------------------------------------------- |
@@ -76,13 +73,12 @@ disciplines:
 | `post`        | 제안된 변경 후 파일 텍스트        | 생성과 수정입니다. 삭제에는 없습니다.                                                                                     |
 | `state`       | 변경 전후의 쌍 `{ pre, post }`    | 수정입니다. 파이프라인을 양쪽에 각각 적용합니다.                                                                          |
 | `changes`     | 관측한 변경 집합의 경로 배열      | `disciplines`에서 변경 집합 표면이 읽고 세션 표면은 건너뜁니다. `items`로 개별 경로를 추출합니다.                         |
-| `command`     | 셸 명령 텍스트                    | 파일 대상이 없는 호출을 포함한 세션 셸 호출입니다. 실행되지 않는 stdin 리터럴 데이터는 제외합니다.                        |
+| `command`     | 셸 명령 텍스트                    | 파일 대상이 없는 호출을 포함한 세션 셸 호출입니다. here 문서 본문도 포함합니다.                                           |
 | `actor`       | 선택 필드 `agentType`을 가진 객체 | 주체를 확인할 수 있는 세션 호스트가 공급합니다. 주 세션은 `{}`이며, 호스트가 주체를 공급하지 않으면 소스 자체가 없습니다. |
 
 소스가 없는 상태는 빈 문자열이나 빈 배열이 있는 상태와 다릅니다. 부재 처리는 `supply`로 정합니다.
 `state`는 호출 사이의 작업 진행 상태를 저장하지 않습니다. 쌍인 추출 결과를 받는 관계는
-`unchanged`뿐입니다. 셸 stdin 처리는 [명령 소스 예제](../configuration/index.ko.md#disciplines)에서
-설명합니다.
+`unchanged`뿐입니다. 셸 stdin 처리는 [명령 소스 예제](#declaration-examples)에서 설명합니다.
 
 <a id="source-kinds"></a>
 ## 추가 소스 종류
@@ -95,10 +91,10 @@ disciplines:
 | `sidecar`    | `spawns: { sidecar: true }`       | 호스트의 에이전트 생성 기록을 담은 JSON 텍스트입니다. `agentType`이나 `items` 전에 `json`으로 파싱합니다. |
 | `transcript` | `session: { transcript: true }`   | `observedAtMs`, `toolCalls`, `userMessages`를 담은 세션 스냅샷입니다.                                     |
 
-바인딩은 `{ op: 'source', of: 'en' }`으로 읽습니다. 현재 변경하는 파일은 제안된 `post`를 사용하고,
-나머지 파일은 해당 표면이 관측한 프로젝트 상태에서 읽습니다. `sidecar`와 `transcript`는
-`sessionDisciplines`에 작성하며, 호스트가 그 통로를 공급해야 합니다. 두 종류의 표식 값은 리터럴
-`true`입니다.
+바인딩은 `{ op: 'source', of: 'en' }`으로 읽습니다. 세션 편집은 대상 파일의 제안된 `post`를
+공급합니다. diff는 일부만 스테이징하거나 두 참조를 비교할 때도 작업 트리에서 이름을 지정한 파일
+전체를 읽습니다. `sidecar`와 `transcript`는 해당 통로를 제공하는 세션 호스트가 필요합니다. 두 표식
+값은 리터럴 `true`입니다.
 
 <a id="supply-policies"></a>
 ## 공급 정책
@@ -192,7 +188,7 @@ Claude Code)에서는 넷째 테스트 실행이 거부되고, `PostToolUse` 시
 남기는 호스트(예: Codex)에서는 완료된 네 번 뒤에 오는 다섯째 실행이 거부됩니다.
 
 ```yaml
-sessionDisciplines:
+disciplines:
   - id: "few-test-runs-per-edit"
     why: "several test runs without an edit between them repeat the same check; read the first failure."
     enforce: block
@@ -398,6 +394,106 @@ _안에_ 있는 배열은 순서를 비교합니다. `implies`는 키로 비교�
 
 Rust 판정기는 이 메커니즘 이름 17개를 받습니다. 메커니즘 제약과
 [규율 목록 배치](../configuration/index.ko.md#placement-rule)는 별도로 검사합니다.
+
+<a id="declaration-examples"></a>
+## 선언 예제
+
+**추가한 텍스트.** `keyByPattern`은 줄마다 첫 일치를 남깁니다. 바뀔 수 있는 값 전체를 캡처하세요. 첫
+숫자만 잡으면 `4.0.5`와 `4.0.6`의 키가 같아집니다.
+
+```yaml
+disciplines:
+  - id: "no-focused-tests-in-src"
+    why: "a focused test must not land in shared source."
+    declare:
+      mechanism: "added-only"
+      scope: { source: "target.path", include: ["^src/", "^test/"] }
+      supply: { pre: "empty", post: "empty" }
+      extract:
+        before:
+          - { op: "source", of: "pre" }
+          - { op: "lines" }
+          - { op: "keyByPattern", re: '(\.only\()' }
+        after:
+          - { op: "source", of: "post" }
+          - { op: "lines" }
+          - { op: "keyByPattern", re: '(\.only\()' }
+        added:
+          - { op: "onlyIn", of: "after", notIn: "before", count: true }
+      relate:
+        - id: "nothing-added"
+          relation: { op: "empty", of: "added" }
+          message: "adds {key}: {value}"
+```
+
+**한 번만 생성하기.** 기존 파일을 수정하거나 삭제하면 위반입니다. 빈 파일 생성은 통과합니다.
+
+```yaml
+disciplines:
+  - id: "archived-records-stay-frozen"
+    why: "an archive that can be edited is not an archive."
+    declare:
+      mechanism: "self-absolution-ban"
+      scope: { source: "target.path", include: ["^records/archive/"] }
+      supply: { pre: "empty", post: "empty" }
+      extract:
+        prior: [{ op: "source", of: "pre" }]
+        here: [{ op: "source", of: "target.path" }]
+        after: [{ op: "source", of: "post" }]
+        deleted: [{ op: "onlyIn", of: "here", notIn: "after" }]
+        touched: [{ op: "union", of: ["prior", "deleted"] }]
+      relate:
+        - { id: "frozen", relation: { op: "empty", of: "touched" }, message: "{value} is frozen" }
+```
+
+**셸 명령.** `lines` 뒤에서 `^`는 각 줄의 시작에 맞습니다. 구분자를 따옴표로 감싼 here 문서 본문도
+포함합니다. 명령 텍스트만 검사하므로 프로그램이 입력을 어떻게 처리했는지는 알 수 없습니다.
+
+```yaml
+disciplines:
+  - id: "hooks-stay-armed"
+    why: "a command that disarms or reroutes the git gate is a gate bypass in itself."
+    declare:
+      mechanism: "forbidden-command"
+      scope: { source: "command" }
+      extract:
+        hits:
+          - { op: "source", of: "command" }
+          - { op: "lines" }
+          - {
+              op: "matches",
+              re: 'git\b[^|;&]*\bcommit\b[^|;&]*\s(--no-verify\b|-[a-zA-Z]*n)|(?i:core\.hooksPath)',
+            }
+      relate:
+        - { id: "gates-armed", relation: { op: "empty", of: "hits" }, message: "{value}" }
+```
+
+**선행 호출.** 거부되거나 실패한 호출을 제외하려면 성공 여부로 걸러내세요. 성공한 명령에서
+`npm view`를 언급만 해도 이 식과 일치할 수 있습니다. 이 경우도 따로 확인하세요.
+
+```yaml
+disciplines:
+  - id: "dependency-needs-npm-view"
+    why: "a dependency version must be measured before it is written."
+    declare:
+      mechanism: "precedent"
+      scope: { source: "target.path", include: ['^(packages/[^/]+/)?package\.json$'] }
+      sources: { session: { transcript: true } }
+      supply: { session: "pass" }
+      extract:
+        npmView:
+          - { op: "source", of: "session" }
+          - { op: "toolUses", actions: ["shell"] }
+          - { op: "filter", when: [{ field: "succeeded", eq: true }] }
+          - { op: "select", path: "command" }
+          - { op: "matches", re: '\bnpm view ' }
+      relate:
+        - {
+            id: "npm-view",
+            relation: { op: "nonEmpty", of: "npmView" },
+            message: "no successful npm view precedes this manifest edit",
+          }
+```
 
 <a id="validation"></a>
 ## 선언 검증하기

@@ -2,79 +2,46 @@
 
 **English** · [한국어](../how-to/write-disciplines.ko.md)
 
-Start with one of five authoring keywords in the root `disciplines:` list.
+<a id="authoring"></a>
+## Write and test one promise
 
-- `forbid` rejects a matching `command`, `added` line, `path`, `actor` or `edit`.
-- `requireBefore` checks for an earlier action in the session.
-- `keepLines` preserves matching lines.
-- `requireCompanion` checks that paired files change together.
-- `matchJson` compares two JSON selections.
+1. State one observable promise, such as “An edit must not add a TODO under `src/`.”
+2. Choose a keyword by the evidence you need.
 
-```yaml
-disciplines:
-  - id: no-new-todo
-    forbid:
-      added:
-        files: "^src/"
-        pattern: ".*TODO.*"
-        message: "Resolve this TODO: {value}"
-```
+| What to stop                            | Keyword            |
+| --------------------------------------- | ------------------ |
+| A shell command                         | `forbid.command`   |
+| New matching text                       | `forbid.added`     |
+| A disallowed path                       | `forbid.path`      |
+| A subagent editing or running a command | `forbid.actor`     |
+| Edits except by an allowed agent        | `forbid.edit`      |
+| Action without a prior successful call  | `requireBefore`    |
+| Removal of a marker                     | `keepLines`        |
+| A change missing its companion          | `requireCompanion` |
+| Mismatched JSON values                  | `matchJson`        |
 
-Run `pdks explain --ir` to print the compiled YAML. `pdks compile` writes the same read-only
-snapshot to `.polydeukes/generated.yaml`. Edit the root configuration to change verdicts. The judge
-never reads the snapshot.
+Sessions see commands, actors and available history. File edits supply whole files before and after.
+A diff sees the complete set of changed paths, but only removed and added lines for a modification.
 
-Test both outcomes under `advise`. Entries start with `locked: false`. Once satisfied, set
-`locked: true` without a witness. This is one-way for an agent. `policy-lock` protects the compiled
-declaration and prevents unlocking or weakening it. Use a direct `declare` block only when the
-keywords cannot express the check. The examples below explore those declarations.
+3. Copy the [keyword example](../reference/configuration/index.md#disciplines) into the root
+   `disciplines` list. Give it a unique `id` and keep the default `advise`.
+4. Run `pdks explain` to check the ID and surface.
+5. Try one violation and one valid change in scope. Use the connected session or run
+   `git diff | pdks covenant check --diff` for each change. Look for `advised` and `passed` in
+   `.polydeukes/roi.log`. For `forbid.edit`, test a path outside scope for `passed`.
 
-Before learning the grammar, copy the
-[recipe that stops an agent from discarding work](../recipes/work-stays-recoverable.md).
+The person responsible for the project chooses `enforce: block` and `locked: true` separately. Use
+`declare` when the keywords cannot express the promise.
 
-For the complete syntax of relations and extraction steps, see the
-[Declaration language
-reference](../reference/declaration-language/index.md).
+<a id="convert-declarations"></a>
+## Convert declarations to keywords
 
-<a id="design-a-discipline"></a>
-## Start with the promise you can check
-
-Write one valid case and one violating case before writing the declaration. Narrow “write good code”
-to an observable comparison such as “An edit must not add direct requests outside the request
-wrapper.”
-
-| Question                         | Decision                                                            |
-| -------------------------------- | ------------------------------------------------------------------- |
-| Which changes should trigger it? | Scope the paths or commands                                         |
-| What evidence should it compare? | Before/after content, named files, commands, actor, or history      |
-| What is the comparison unit?     | Extract lines, JSON keys, names, hashes, or another supported value |
-| What relation should hold?       | Choose empty, equal, subset, or another declared relation           |
-| What if evidence is missing?     | Choose error, pass, or empty according to its actual meaning        |
-| When should it stop work?        | Exercise advice on valid and violating cases before choosing block  |
-
-Using empty for absent evidence changes “not observed” into “nothing there.” Use it only when that
-is the intended meaning. Pass records a skipped observation, not an upheld promise. The default,
-`error`, blocks an observation that cannot be judged because a source is absent, even at `advise`
-(see [supply policies](../reference/declaration-language/index.md#supply-policies)). Check which
-surface judges the evidence in
-[the discipline lists](../reference/configuration/index.md#discipline-lists), then inspect assembly
-with `pdks explain`.
-
-<a id="verification-loop"></a>
-## Verify a discipline in order
-
-1. Prepare a complete configuration and its source files in a temporary Git project.
-2. Check that `pdks explain` loads and assembles the discipline.
-3. Exercise a valid input and a violation; inspect the discipline ID, reason, and telemetry.
-4. Try an out-of-scope input to confirm which files the discipline observes.
-5. Repeat on the [surface](../concepts/judgment.md#terms) you will connect. Session edits supply
-   whole-file before/after content as `pre` and `post`; modifications in diff input supply only the
-   hunk’s `-` and `+` lines (see
-   [diff translation](../reference/cli/covenant-check.md#diff-translation)).
-6. Observe advice during ordinary work, then promote selected entries to blocking.
-
-The [request wrapper example below](#added-line-check) runs a violation, a repaired change, and an
-out-of-scope change.
+1. Upgrade the `pdks` executable first. Keep the original configuration in the Git index.
+2. Rewrite one `declare` or `sessionDisciplines` entry under `disciplines`, keeping its ID.
+3. Before staging, run `pdks covenant compare --worktree`. An ID absent from `changes` compiles to
+   the same declaration. For a listed ID, check one violation and one pass. Renaming an extraction
+   or relation also counts as a change.
+4. Apply the owner’s lock choice, stage and commit the entry, then repeat.
 
 <a id="added-line-check"></a>
 ## Keep requests in the request wrapper

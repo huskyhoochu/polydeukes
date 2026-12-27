@@ -33,16 +33,16 @@ pdks docs search --diff --json
 The query is one argument. Quote multiword queries. A literal identifier such as `--diff` is
 accepted as the first search argument; subsequent unknown flags are errors. Limits are integers from
 1 to 50, defaulting to 5. Search selects sections in the requested language and uses their titles,
-document metadata, and Markdown text. Every whitespace-separated query term must match; this is a
-deterministic text search, not semantic interpretation or translation.
+document metadata, and Markdown text. Title matching ignores backticks. Each whitespace-separated
+word must match. Only if no section matches every word does search return sections matching at least
+one word.
 
-Each result includes the document and section IDs, a title, a raw-text excerpt, its relative source
-path, a score, and a complete `pdks docs show` command. Higher scores come first; ties use ASCII
-document ID and section ID order. Scores are ranking values, not confidence measures.
+Results show the document and section IDs, title, excerpt, source path, score and `pdks docs show`
+command. More matched words rank first, then higher scores. Ties use document ID and then section ID
+in ASCII order.
 
-`pdks docs search` matches literal substrings without stripping Korean particles. A query such as
-`증인을` matches sections containing that form, but not sections containing only `증인`. If results
-are sparse, remove the particle and search for `증인`.
+Search keeps Korean particles. If `증인을` misses `증인`, try `증인` to match both forms. A
+multiword query may return partial matches that omit the term with the particle.
 
 <a id="show"></a>
 ## Show a document or section

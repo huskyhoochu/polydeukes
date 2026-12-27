@@ -19,6 +19,9 @@
 보장 대상 항목을 제거하려면 해당 major 릴리스 전에 최소 한 번의 minor 릴리스에서 사용 중단 예정임을
 표시합니다. 항목은 제거하는 major 릴리스 전까지 계속 작동합니다.
 
+최상위 `sessionDisciplines` 목록과 `toolUses`의 `subagentType` 인수는 0.x 호환용으로만 유지하며
+보장하지 않습니다. 두 항목은 위 예고 기간 없이 v1.1.0부터 minor 릴리스에서 제거할 수 있습니다.
+
 <a id="guaranteed"></a>
 ## 보장 대상
 
@@ -31,7 +34,7 @@
 
 | 항목                                | 보장하는 이름                                                                                                         |
 | ----------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| 최상위 키 8개                       | `$schema`, `protectedPaths`, `adapters`, `memory`, `telemetry`, `disciplines`, `sessionDisciplines`, `witness`        |
+| 최상위 키 7개                       | `$schema`, `protectedPaths`, `adapters`, `memory`, `telemetry`, `disciplines`, `witness`                              |
 | 규율 작성 키워드 5개                | `forbid` (`command`, `added`, `path`, `actor`, `edit`), `requireBefore`, `keepLines`, `requireCompanion`, `matchJson` |
 | 잠글 수 있는 정책 블록 5개          | `witness`, `protectedPaths`, `telemetry`, `adapters`, `memory`                                                        |
 | 항상 예약된 규율(discipline) ID 7개 | `self-mod`, `shell-mod`, `transcript-mod`, `covenant-check`, `shell-unjudgeable`, `baseline`, `policy-lock`           |
@@ -41,9 +44,7 @@
 분류합니다. 세션 채널(`transcript`, `channel`, `command`, `actor`)을 바인딩하는 항목은 세션 표면으로
 분류되고, 세션 채널을 바인딩하지 않는 항목은 `disciplines`로 분류되어 양쪽 표면에서 판정합니다(단,
 `changes`를 읽는 항목은 변경 집합 표면에서 판정하고 세션 표면에서는 `skipped`로 기록합니다). 단일
-항목은 `changes`와 세션 채널을 함께 바인딩할 수 없습니다. 명시적 `sessionDisciplines` 목록은 하위
-호환성을 위해 계속 허용되며 컴파일된 IR 출력에 기록됩니다. 이 목록에 두는 항목은 세션 채널을
-바인딩해야 합니다.
+항목은 `changes`와 세션 채널을 함께 바인딩할 수 없습니다.
 
 **규율 작성 키워드와 파생 IR 스냅샷.** 판정 대상 규율은 규율 작성 키워드 5개(`forbid`와 상호 배타
 대상 키 `command`·`added`·`path`·`actor`·`edit` 중 하나, `requireBefore`, `keepLines`,
@@ -161,6 +162,12 @@ IR로 컴파일되며, 선언을 직접 작성하는 `declare` 블록은 변환 
 - 1.0 이후에 계획한 선택 작업인 ledger, verify, 정의 시점 평가입니다. v1.0 계약에 포함하지 않습니다.
   하위 호환성을 유지하는 v1.x 추가 기능으로 계획합니다.
 
+<a id="upgrade-skill"></a>
+## 작성 스킬 업그레이드
+
+어댑터의 `init`은 기존 `discipline-draft` 스킬을 덮어쓰지 않습니다. 새 스킬을 받으려면 기존
+`discipline-draft/SKILL.md`를 삭제하고 [어댑터의 init을 다시 실행하세요](./cli/init.ko.md).
+
 <a id="upgrade-v0-30"></a>
 ## v0.28.x · v0.29.x에서 v0.30.0으로 업그레이드
 
@@ -186,8 +193,7 @@ v1.0.0에서 계약을 동결하기 전의 1.0 미만 minor 릴리스에서는 �
 - **`delegation` 키가 제거되었습니다.** v0.30.0에서는 최상위 `delegation` 키와 예약 ID
   `delegation-review`를 제거했으며, `delegation` 키가 남아 있는 설정은 로드에 실패합니다. 기존 위임
   파일에 있던 규율을 루트 `disciplines` 목록으로 직접 옮기고 `delegation` 키를 삭제한 뒤, 안전 핵심
-  항목에 `locked: true`를 설정하세요. 기존 `sessionDisciplines` 목록은 계속 허용되며 원할 때 단일
-  `disciplines` 목록으로 통합할 수 있습니다.
+  항목에 `locked: true`를 설정하세요.
 
 [설정](./configuration/index.ko.md), [선언 언어](./declaration-language/index.ko.md),
 [CLI](./cli/covenant-check.ko.md), [SDK 레퍼런스](./packages/core.ko.md#consumer-contract)를

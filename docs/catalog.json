@@ -1103,6 +1103,10 @@
         {
           "documentId": "configuration",
           "sectionId": "disciplines"
+        },
+        {
+          "documentId": "write-disciplines",
+          "sectionId": "authoring"
         }
       ],
       "seeAlso": "write-disciplines"

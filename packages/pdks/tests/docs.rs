@@ -836,3 +836,164 @@ mod bundle {
         }
     }
 }
+
+mod keyword_reference {
+    use super::*;
+
+    /// Each documented key, its section, and the schema definitions whose keys the section lists.
+    const KEYWORDS: [(&str, &str, &[&str]); 9] = [
+        ("forbid.command", "forbid-command", &["forbidCommand"]),
+        ("forbid.added", "forbid-added", &["forbidAdded"]),
+        ("forbid.path", "forbid-path", &["forbidPath"]),
+        ("forbid.actor", "forbid-actor", &["forbidActor"]),
+        ("forbid.edit", "forbid-edit", &["forbidEdit"]),
+        (
+            "requireBefore",
+            "require-before",
+            &["requireBefore", "requiredEvidence"],
+        ),
+        ("keepLines", "keep-lines", &["keepLines"]),
+        (
+            "requireCompanion",
+            "require-companion",
+            &["requireCompanion", "companionSides"],
+        ),
+        ("matchJson", "match-json", &["matchJson", "jsonValue"]),
+    ];
+
+    fn section(sandbox: &Sandbox, id: &str, language: &str) -> String {
+        let output = sandbox.docs(&["show", "configuration", "--section", id, "--lang", language]);
+        assert_eq!(code(&output), Some(0), "{id}: {}", err(&output));
+        out(&output)
+    }
+
+    #[test]
+    fn searching_a_key_answers_with_the_section_that_defines_it() {
+        // Catches: a page that only mentions the key ranked above its definition.
+        let sandbox = Sandbox::new();
+        let others = [
+            ("forbid", "forbid"),
+            ("enforce", "enforce"),
+            ("locked", "locked"),
+            ("protectedPaths", "protectedpaths"),
+        ];
+        let keys = KEYWORDS.iter().map(|(key, id, _)| (*key, *id));
+        for (key, id) in keys.chain(others) {
+            for language in ["en", "ko"] {
+                let value = json(&sandbox.docs(&["search", key, "--lang", language, "--json"]));
+                let first = value.pointer("/results/0").expect("a first result");
+                assert_eq!(
+                    (
+                        first.get("documentId").and_then(Value::as_str),
+                        first.get("sectionId").and_then(Value::as_str)
+                    ),
+                    (Some("configuration"), Some(id)),
+                    "{key} ({language})"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn a_keyword_section_lists_every_key_the_schema_accepts() {
+        // Catches: a key added to the schema and left out of either language's reference.
+        let schema: Value = serde_json::from_str(
+            &fs::read_to_string(
+                Path::new(env!("CARGO_MANIFEST_DIR")).join("../../schema/polydeukes.schema.json"),
+            )
+            .expect("the schema exists"),
+        )
+        .expect("the schema is JSON");
+        let sandbox = Sandbox::new();
+        for (key, id, definitions) in KEYWORDS {
+            for language in ["en", "ko"] {
+                let text = section(&sandbox, id, language);
+                for definition in definitions {
+                    let properties = schema
+                        .pointer(&format!("/$defs/{definition}/properties"))
+                        .expect("the definition has properties");
+                    for property in keys(properties) {
+                        let named = text.split('`').skip(1).step_by(2).any(|code| {
+                            code.split(|c: char| !c.is_ascii_alphanumeric())
+                                .any(|word| word == property)
+                        });
+                        assert!(named, "{key} ({language}) does not name {property}");
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn every_keyword_example_loads() {
+        // Catches: an example the judge refuses, which an agent would copy as it stands.
+        for (key, id, _) in KEYWORDS {
+            for language in ["en", "ko"] {
+                let sandbox = Sandbox::new();
+                let text = section(&sandbox, id, language);
+                let examples: Vec<&str> = text
+                    .split("```yaml\n")
+                    .skip(1)
+                    .filter_map(|rest| rest.split("```").next())
+                    .collect();
+                assert!(!examples.is_empty(), "{key} ({language}) has no example");
+                for example in examples {
+                    fs::write(sandbox.dir.join(CONFIG), example).expect("the config is writable");
+                    let output = Command::new(env!("CARGO_BIN_EXE_pdks"))
+                        .arg("explain")
+                        .current_dir(&sandbox.dir)
+                        .output()
+                        .expect("the pdks executable starts");
+                    assert_eq!(code(&output), Some(0), "{key}: {}", err(&output));
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_question_in_korean_finds_how_to_exclude_files() {
+        // Catches: a natural question answered with nothing because one word has a particle.
+        let sandbox = Sandbox::new();
+        let query = "규율에서 파일 제외";
+        let value = json(&sandbox.docs(&["search", query, "--lang", "ko", "--json"]));
+        let found = value
+            .get("results")
+            .and_then(Value::as_array)
+            .expect("results")
+            .iter()
+            .filter(|r| r.get("documentId").and_then(Value::as_str) == Some("configuration"))
+            .filter_map(|r| r.get("sectionId").and_then(Value::as_str))
+            // The parent section contains every keyword section.
+            .filter(|id| *id != "disciplines")
+            .any(|id| section(&sandbox, id, "ko").contains("`exclude`"));
+        assert!(found, "{value}");
+    }
+}
+
+mod partial_matches {
+    use super::*;
+
+    #[test]
+    fn sections_matching_some_words_answer_only_when_none_matches_all() {
+        // Catches: partial matches mixed into a complete answer, or dropped when they are all
+        // there is.
+        let sandbox = Sandbox::new();
+        let sections = |query: &str| -> Vec<String> {
+            json(&sandbox.docs(&["search", query, "--limit", "50", "--json"]))
+                .get("results")
+                .and_then(Value::as_array)
+                .expect("results")
+                .iter()
+                .map(|r| {
+                    let field = |name| r.get(name).and_then(Value::as_str).expect("a string");
+                    format!("{}#{}", field("documentId"), field("sectionId"))
+                })
+                .collect()
+        };
+        let telemetry = sections("logPath");
+        assert_eq!(sections("logPath zz-docs-no-such-word"), telemetry);
+        let both = sections("logPath witness");
+        assert!(!both.is_empty() && both.len() < telemetry.len());
+        assert!(both.iter().all(|section| telemetry.contains(section)));
+    }
+}

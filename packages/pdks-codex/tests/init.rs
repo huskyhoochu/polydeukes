@@ -237,6 +237,23 @@ mod fresh_project {
     }
 
     #[test]
+    fn writes_the_skill_once_and_keeps_an_edited_one() {
+        // Catches: no skill where Codex looks for it, or one the owner edited overwritten.
+        let skill = ".agents/skills/discipline-draft/SKILL.md";
+        let sandbox = Sandbox::new(true);
+        sandbox.init();
+        assert!(
+            sandbox
+                .read(skill)
+                .starts_with("---\nname: discipline-draft\n")
+        );
+        sandbox.write(skill, "my skill\n");
+        let output = sandbox.init();
+        assert_eq!(output.status.code(), Some(0), "stderr: {}", err(&output));
+        assert_eq!(sandbox.read(skill), "my skill\n");
+    }
+
+    #[test]
     fn reports_each_file_and_ends_with_the_trust_instruction() {
         let sandbox = Sandbox::new(true);
         let output = sandbox.init();

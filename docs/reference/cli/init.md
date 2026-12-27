@@ -12,6 +12,7 @@ the current directory.
 pdks init
 pdks-claude-code init
 pdks-codex init
+pdks-antigravity init
 ```
 
 Adapters are optional installations. See [installation](../../how-to/install.md).
@@ -52,11 +53,24 @@ Runs `pdks init` and registers `PreToolUse, PostToolUse, SessionEnd`. Protected 
 `.codex/hooks.json, .codex/config.toml`. Registration pins the absolute project root, adapter, and
 judge found on PATH. Other tools’ handlers and owner settings are preserved.
 
+Creates `.agents/skills/discipline-draft/SKILL.md` when absent.
+
 Approve the definition through Codex `/hooks`. Measured with Codex 0.172.0: PostToolUse records tool
 history in `.polydeukes/codex-sessions/`, with a separate evidence file for the main agent and each
 subagent; on a main-session SessionEnd, `pdks-codex` removes the main agent's and all subagents'
 evidence files for that session. Check the [human evidence row](../host-support.md#human-evidence)
 and make protected edits from your own terminal when the host has no human channel.
+
+<a id="init-antigravity"></a>
+## antigravity
+
+```sh
+pdks-antigravity init
+```
+
+Runs `pdks init`, adds `.agents/hooks.json` to `protectedPaths` and registers `PreToolUse`,
+`PostToolUse`, `PostInvocation` and `Stop` under `polydeukes` in that file. Creates
+`.agents/skills/discipline-draft/SKILL.md` when absent.
 
 <a id="init-results"></a>
 ## Results and path changes

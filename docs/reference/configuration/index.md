@@ -341,307 +341,244 @@ loaded fails the run closed.
 <a id="disciplines"></a>
 ## `disciplines`
 
-Each judged entry needs an `id` and one authoring keyword.
+Give each entry a unique `id` and one keyword. Optional `why` explains a block. Use
+[`declare`](../declaration-language/index.md) for checks beyond these keywords. Use ECMAScript
+regexes on repository-relative paths. In messages, `{value}` and `{key}` show the first violation’s
+value and key.
 
-`forbid` (`command`, `added`, `path`, `actor`, `edit`), `requireBefore`, `keepLines`,
-`requireCompanion`, `matchJson`
+<a id="forbid"></a>
+### `forbid`
 
-Use a direct `declare` block only for checks beyond these keywords. Optional fields are `why`,
-`enforce` and `locked`.
+Refuse exactly one target per entry.
 
-**`draft` — an unpromoted entry.** The one shape that carries no predicate:
-`{ id, why, draft: true }` with optional `locked`. A draft registers a practice as prose ahead of
-its promotion — it makes no judgment and no telemetry record on either surface, and `pdks explain`
-shows it as `unpromoted`. `why` is required here (the prose is the entry's whole body), and the
-marker must be the literal `true` — a draft is declared, never inferred, so an entry with neither a
-predicate nor `draft: true` is still a validation error, and `draft: false` is rejected as dead
-data.
-
-```yaml
-disciplines:
-  - id: "benchmark-supports-performance-claim"
-    why: "a performance claim must be supported by a fresh benchmark run during judgment."
-    draft: true
-```
-
-A bilingual mirror pair is not a draft. The engine already judges that shape as `companion` (this
-repository's `docs-stay-bilingual` entry). Use `draft: true` only for a promise the current grammar
-cannot express.
-
-A `why` is never judged — it changes no verdict. It is appended to the break message once a verdict
-has blocked, so whoever reads the block gets the rationale in the same line instead of having to
-open this file. A `why` spanning several lines is folded to spaces: the message is one line.
-
-**`enforce` — the entry's own level.** Optional on any judged entry: `block` or `advise`.
-**Absent means `advise`.** Under `advise` a break is recorded as an `advised` telemetry event and
-the call proceeds (exit 0), with the break message still written to stderr; `block` is the promotion
-— it pins the entry at block. The config carries no surface-level enforcement key: absent or
-`advise` means `advised` on both surfaces, `block` means exit 2 on the session surface and on a
-change-set check run with `--enforce block` (the change-set surface's default posture is advise for
-every verdict). An unjudgeable body (never built, or one that cannot be loaded) still blocks
-whatever the level. A draft carries no `enforce`; any other value is rejected at load time.
-`pdks explain` prints the level an entry declares (`enforce: block` or `enforce: advise`) on both
-surfaces and leaves an absent one unmarked; the session header states the default.
-
-```yaml
-- id: "hooks-stay-armed"
-  why: "a command that disarms or reroutes the git gate is a gate bypass in itself."
-  enforce: advise
-  declare:
-    mechanism: "forbidden-command"
-    scope: { source: "command" }
-    extract:
-      hits:
-        - { op: "source", of: "command" }
-        - { op: "lines" }
-        - {
-            op: "matches",
-            re: 'git\b[^|;&]*\bcommit\b[^|;&]*\s(--no-verify\b|-[a-zA-Z]*n)|(?i:core\.hooksPath)',
-          }
-    relate:
-      - { id: "gates-armed", relation: { op: "empty", of: "hits" }, message: "{value}" }
-```
-
-**Added-direction content is a declaration.** A promise about what an edit _adds_ — a banned word, a
-stray `.only`, a citation that resolves nowhere — is written as an `added-only` declaration: `pre`
-and `post` are each cut into lines and keyed by the match, `onlyIn` keeps what `post` has and `pre`
-lacks, and `empty` over that difference is the verdict. Existing occurrences are forgiven, so
-adopting the discipline never blocks a legacy codebase. `supply: empty` is what lets a file creation
-(no `pre`) count as all-added and a deletion (no `post`) as adding nothing; the `scope` block
-replaces `in`/`except` with regular expressions over the path. It takes two lists, `include` and
-`exclude`: a path is in scope when it matches at least one `include` pattern (an absent `include`
-admits every path) and matches no `exclude` pattern. `excludeIgnoreCase: true` makes the `exclude`
-patterns case-insensitive; `include` is always case-sensitive.
+| Key       | Required   | Meaning and default          |
+| --------- | ---------- | ---------------------------- |
+| `command` | Choose one | Shell line (session)         |
+| `added`   | Choose one | New text (session and diff)  |
+| `path`    | Choose one | File path (session and diff) |
+| `actor`   | Choose one | Subagent action (session)    |
+| `edit`    | Choose one | File edit (session)          |
 
 ```yaml
 disciplines:
-  - id: "no-focused-tests-in-src"
-    why: "a focused test must not land in shared source."
-    declare:
-      mechanism: "added-only"
-      scope: { source: "target.path", include: ["^src/", "^test/"] }
-      supply: { pre: "empty", post: "empty" }
-      extract:
-        before:
-          - { op: "source", of: "pre" }
-          - { op: "lines" }
-          - { op: "keyByPattern", re: '(\.only\()' }
-        after:
-          - { op: "source", of: "post" }
-          - { op: "lines" }
-          - { op: "keyByPattern", re: '(\.only\()' }
-        added:
-          - { op: "onlyIn", of: "after", notIn: "before", count: true }
-      relate:
-        - id: "nothing-added"
-          relation: { op: "empty", of: "added" }
-          message: "adds {key}: {value}"
+  - id: no-publish
+    forbid:
+      command: { pattern: "^npm publish", message: "Use the release job" }
 ```
 
-The key is the match text. With `count: true`, `onlyIn` compares how many times each key occurs, so
-a second `.only(` in a file that already has one is reported; without it, a line carrying a match
-the file already has anywhere is forgiven. A line carrying two new words surfaces only the first
-match; the second appears on a later judgment
-**after that first
-match is removed**.
-Re-judging the same input yields the same first match.
+<a id="forbid-command"></a>
+### `forbid.command`
 
-**A frozen path is a declaration too.** A file that may be created once and never modified or
-deleted: `pre` present means a modification, `post` absent means a deletion, and either breaks.
-Creating the file, including with empty contents (`post: ''`), passes.
+Refuse a matching line anywhere in a shell call, including heredoc text (session only).
+
+| Key       | Required | Meaning and default                 |
+| --------- | -------- | ----------------------------------- |
+| `pattern` | Yes      | ECMAScript regex or list, any match |
+| `message` | Yes      | Violation message                   |
 
 ```yaml
-- id: "archived-records-stay-frozen"
-  why: "an archive that can be edited is not an archive."
-  declare:
-    mechanism: "self-absolution-ban"
-    scope: { source: "target.path", include: ["^records/archive/"] }
-    supply: { pre: "empty", post: "empty" }
-    extract:
-      prior: [{ op: "source", of: "pre" }]
-      here: [{ op: "source", of: "target.path" }]
-      after: [{ op: "source", of: "post" }]
-      deleted: [{ op: "onlyIn", of: "here", notIn: "after" }]
-      touched: [{ op: "union", of: ["prior", "deleted"] }]
-    relate:
-      - { id: "frozen", relation: { op: "empty", of: "touched" }, message: "{value} is frozen" }
+disciplines:
+  - id: no-force
+    forbid:
+      command: { pattern: '--force\b', message: "Check this command: {value}" }
 ```
 
-**A command line is a source.** On the session surface a shell call carries its command line as the
-fixed source `command`, and a call that changes no file is still one observation — it is judged as a
-world of its own, with subject `-`. A `forbidden-command` declaration reads that source, cuts it
-into lines, keeps the lines a pattern matches, and requires the result to be `empty`. It scopes on
-`command` so that only shell calls are admitted: an Edit carries no command line, and a declaration
-reading a source its world lacks is unjudgeable. A multi-line command is judged line by line, so `^`
-means the start of a line; a pattern that would span a line boundary does not match. The `command`
-source is the command text as written. A heredoc body is part of it whether or not its delimiter is
-quoted. After `lines`, a `matches` step matches a body line containing the matching token. What the
-receiving command does with its stdin is not judged. Whether that data becomes a file write is
-judged by the shell-evidence path. A script fed to an interpreter is data to bash and a program to
-the interpreter.
+<a id="forbid-added"></a>
+### `forbid.added`
+
+Refuse an increase in matching occurrences (session and diff). By default only the first match per
+line counts.
+
+| Key              | Required   | Meaning and default                                                                |
+| ---------------- | ---------- | ---------------------------------------------------------------------------------- |
+| `files`          | Yes        | Path regex or list                                                                 |
+| `exclude`        | No         | Path regex or list to skip (default none)                                          |
+| `pattern`        | Choose one | ECMAScript regex or list                                                           |
+| `patterns`       | Choose one | Same as `pattern`, use only one spelling                                           |
+| `multiline`      | No         | Search across lines (false), incompatible with `ignoreComments: true` when enabled |
+| `ignoreComments` | No         | Skip lines starting with `//`, `/*` or `*` after whitespace (false)                |
+| `message`        | Yes        | Violation message                                                                  |
 
 ```yaml
-- id: "hooks-stay-armed"
-  why: "a command that disarms or reroutes the git gate is a gate bypass in itself."
-  declare:
-    mechanism: "forbidden-command"
-    scope: { source: "command" }
-    extract:
-      hits:
-        - { op: "source", of: "command" }
-        - { op: "lines" }
-        - {
-            op: "matches",
-            re: 'git\b[^|;&]*\bcommit\b[^|;&]*\s(--no-verify\b|-[a-zA-Z]*n)|(?i:core\.hooksPath)',
-          }
-    relate:
-      - { id: "gates-armed", relation: { op: "empty", of: "hits" }, message: "{value}" }
+disciplines:
+  - id: no-new-todo
+    forbid:
+      added:
+        files: "^src/"
+        exclude: '\.test\.ts$'
+        pattern: "TODO"
+        message: "Resolve {key} in {value}"
 ```
 
-**A precedent is a declaration over the session.** Most declarations ask "is this change itself
-bad"; a `precedent` asks whether a required step happened earlier in the session. The change is
-legitimate — what is missing is the procedure in front of it, so what gets judged is the session
-history: `sources: { session: { transcript: true } }` hands the declaration the user turns and tool
-calls as one snapshot, `toolUses` picks the calls, `filter` keeps the ones that ran and
-**succeeded**, `select` reaches the command line, and `matches` finds the required one; `nonEmpty`
-is the verdict. A call the covenant blocked, one a human refused, and one that simply failed are not
-precedent. The pattern is matched anywhere in a command line — a line that merely mentions the
-command counts, a declared limit. `supply: { session: 'pass' }` is what disposes of an absent
-session on a host that proves none. Transcript readers run only in sessions.
+<a id="forbid-path"></a>
+### `forbid.path`
+
+Refuse changes to matching paths (session and diff).
+
+| Key       | Required | Meaning and default                       |
+| --------- | -------- | ----------------------------------------- |
+| `files`   | Yes      | Path regex or list                        |
+| `exclude` | No       | Path regex or list to skip (default none) |
+| `pattern` | Yes      | One forbidden path regex                  |
+| `message` | Yes      | Violation message                         |
 
 ```yaml
-- id: "dependency-needs-npm-view"
-  why: "a dependency version must be measured before it is written."
-  declare:
-    mechanism: "precedent"
-    scope: { source: "target.path", include: ['^(packages/[^/]+/)?package\.json$'] }
-    sources: { session: { transcript: true } }
-    supply: { session: "pass" }
-    extract:
-      npmView:
-        - { op: "source", of: "session" }
-        - { op: "toolUses", actions: ["shell"] }
-        - { op: "filter", when: [{ field: "succeeded", eq: true }] }
-        - { op: "select", path: "command" }
-        - { op: "matches", re: '\bnpm view ' }
-    relate:
-      - {
-          id: "npm-view",
-          relation: { op: "nonEmpty", of: "npmView" },
-          message: "no successful npm view precedes this manifest edit",
-        }
+disciplines:
+  - id: no-temp
+    forbid:
+      path: { files: "^src/", pattern: '\.tmp$', message: "Remove {value}" }
 ```
 
-`toolUses` filters calls by normalized `actions` (`shell`, `read`, `edit`, `spawn`) so one
-declaration carries across hosts, reading `command`, `paths`, or `role` directly rather than
-host-specific `args`. A `toolUses` step yields these normalized fields only when it has `actions`.
-Without `actions`, each call has only `index`, `name`, `args`, and `succeeded`, so declarations
-written before the normalized fields existed read the same values as before. A later `filter`,
-`select`, or `afterLast` that reads `action`, `command`, `paths`, or `role` therefore needs
-`actions` on the `toolUses` step.
+<a id="forbid-actor"></a>
+### `forbid.actor`
 
-For a spawn of one agent kind, use `toolUses` with `actions: ["spawn"]` followed by `filter` on
-`role` (legacy `subagentType` still reads `args.subagent_type`). For MCP or host-specific tool names
-that carry no `action`, use `toolUses` without `actions` or `names`, then `field name` and `matches`
-over the tool's name. The other history mechanisms read the same snapshot — `phase-order` relates
-two spawn ordinals with `ordered`, `turn-locality` keeps the user turns inside a time window
-(`userTexts → ageMs → filter lte`), and `stated-ground` requires a user turn matching a pattern; the
-last two are usually scoped on `command`, so that only the shell call they apply to is judged.
+Refuse an edit or command by a matching subagent (session only).
 
-**A caution on line anchors.** A declaration's `lines` step splits the text first, so `^` inside
-`keyByPattern` or `matches` after it is the start of a line. A pattern that stops mid-value — say at
-the first digit of a version — keys `4.0.5` and `4.0.6` alike, so a bump adds nothing to an
-added-only difference and the discipline silently passes: make the pattern span the whole value that
-can change. Both failure shapes compile, run, and answer `passed`, so measure a new entry against a
-real file and a realistic edit.
-
-**Witnesses and precedent evidence are different.** A pattern seeking precedent evidence must
-distinguish the required action from a mere mention. Session evidence lives on the AI's own surface,
-so it is not forgery-proof; the design relies on the least effortful way to satisfy the check being
-to actually run the command, which is the behaviour the discipline exists to induce. A pattern alone
-does not eliminate the possibility of forged evidence. Test both valid and violating cases.
-
-**`declare` — declaration family.** One judgment written as data, in the algebra grammar the core
-publishes as `algebra-declaration.schema.json`: `judge = relate ∘ extract`. The block carries the
-declaration's `scope`, `sources`, `supply`, `extract`, `relate`, and optional `witness`; the entry's
-`id` is the declaration's name, so the block never carries a `discipline` key, and
-`in`/`except`/`when` are refused — the `scope` block is the scope.
+| Key         | Required   | Meaning and default                        |
+| ----------- | ---------- | ------------------------------------------ |
+| `files`     | Choose one | Edit paths (regex or list)                 |
+| `onCommand` | Choose one | Shell commands (regex or list)             |
+| `actor`     | Yes        | Agent type regex or `*` for every subagent |
+| `message`   | Yes        | Violation message                          |
 
 ```yaml
-- id: "db-files-only-under-data"
-  why: "a *.db file may exist only under data/"
-  declare:
-    mechanism: "naming"
-    scope: { source: "target.path", include: ['\.db$'] }
-    extract:
-      outside:
-        - { op: "source", of: "target.path" }
-        - { op: "matches", re: "^(?!data/)" }
-    relate:
-      - id: "placed"
-        relation: { op: "empty", of: "outside" }
-        message: "{value} is outside data/"
+disciplines:
+  - id: reviewers-read-only
+    forbid:
+      actor: { files: "^src/", actor: "^reviewer$", message: "Leave edits to the author" }
 ```
 
-This repository's live config uses the same mechanism with `.polydeukes/` as
-`sqlite-only-under-polydeukes`.
+<a id="forbid-edit"></a>
+### `forbid.edit`
 
-Each observation is judged as one **world** with seven source names: `target.path` (the
-repo-relative path), `pre` and `post` (the file's text on the side the change carries — a creation
-has no `pre`, a deletion no `post`), `state` (`{ pre, post }`, present only on a modification), and
-`changes` (every path the change set changes), and `command` (the shell call's command line —
-present on a shell call only, and a shell call that changes no file is one world of its own, so a
-declaration scoped on `command` sees it while one scoped on `target.path` does not), and `actor`
-(the observation's actor — described below). A declaration that reads `changes` is written in
-`disciplines` and judged on the change-set surface. The session surface records it as `skipped`
-because one call is not a finished change set. This repository's live config carries one —
-`docs-stay-bilingual`, an `implies` over the `.md`/`.ko.md` pair, advised on the change-set surface
-when one side is staged without the other. A declaration that needs a file outside the target names
-it in a `sources` block, `sources: { en: { file: 'locales/en.json' } }`, and reads it as
-`{ op: 'source', of: 'en' }`; the path is repo-relative (no leading `/`, no `..` segment) and the
-name may not be one of the seven. Named files are read from the current working tree. A session
-change to a named file supplies its proposed post-state; a diff modification supplies only added
-lines, so the named file is read in full from disk on that surface. Partially staged changes and ref
-comparisons still use current working-tree contents for named files. A second kind,
-`sources: { spawns: { sidecar: true } }`, names the session's spawn-record channel instead of a path
-— the subagent records the host keeps beside the transcript, supplied as one JSON array; where the
-channel lives is the surface's fact, so the value is the marker `true`, and on the change-set
-surface (which has no session) the channel is always absent. A third kind,
-`sources: { session: { transcript: true } }`, names the session's own conversation history — the
-user turns and tool calls the surface reads, handed to the declaration as one snapshot whose entries
-carry their observation ordinal; the history steps (`toolUses`, `userTexts`, `first`, `ageMs`) read
-it, and `agentType` reads the parsed sidecar and requires `is`, the agent type to keep
-(`{ op: 'agentType', is: 'tdd-test-writer' }`); without it the step does not compile and the config
-does not load. This repository's live config carries one — `tests-before-implementation`, an
-`ordered` over the ordinals of two subagent spawns, written in `disciplines`. The seventh fixed
-name, `actor`, is the observation's actor — `{ agentType }` inside a subagent, `{}` in the main
-session, absent where the surface proves none (the change-set surface) — read as
-`{ op: 'source', of: 'actor' }` followed by `select` on `agentType`; it derives the `actor` axis the
-`producer-owned` and `actor-scope` mechanisms require, and this repository's live config carries one
-of each (`tests-are-the-writers`, `commits-come-from-the-main-session`). A `supply` key must name
-one of the seven fixed sources or one of the declaration's own `sources`; any other key is refused.
-A source the change does not carry is absent, and the declaration's `supply` block says what that
-means: `error` (the default) makes the call unjudgeable — recorded `blocked` at either enforce level
-— `pass` leaves it unjudged, and `empty` reads the absent side as an empty item list and judges on.
-`empty` is what lets an added-only declaration see a creation as all-added and a deletion as adding
-nothing; it does not apply to `state`, the paired source. A declaration comparing before with after
-therefore needs `supply: { state: pass }` to let a file creation through.
+Refuse edits in scope (session only). An allowed actor records `witnessed` under `block` and
+`advised` under `advise`.
 
-A break is recorded like any other family's, with one addition: the telemetry row carries a fifth
-field naming the elements the relation failed on (at most eight per relate entry, with the true
-count beside them). A `skipped` row uses the same field for a reason token instead —
-`no-observation` (the surface has no channel for what the entry reads) or `supply-pass` (the
-declaration's own `supply: pass` let an absent source through). A block that cannot compile makes
-the config invalid instead of recording a row. Every declaration also names its `mechanism` — one of
-seventeen catalogue names such as `naming`, `companion`, or `pairing` — and the validator refuses a
-name whose shape the declaration does not match: the axes its sources derive (`change` for the fixed
-names other than `actor`, `actor` for `actor`, `world` for a `file` or `sidecar` source, `history`
-for a `transcript` source) and the relations it relates must fall inside what that name admits. A
-block the compiler cannot resolve — a step name outside the registry, an argument outside a step's
-keys — makes the config invalid, and the error names its location. A shell write within a content
-discipline’s scope has no file-content observation, so it records `skipped` with `no-observation`.
-Inspect the finished change using a diff. The declaration's own `witness` block joins the human's
-witness as a second way to open a blocked verdict.
+| Key          | Required | Meaning and default                       |
+| ------------ | -------- | ----------------------------------------- |
+| `files`      | Yes      | Path regex or list                        |
+| `exclude`    | No       | Path regex or list to skip (default none) |
+| `allowActor` | No       | Exempt agent type regex (default none)    |
+| `message`    | Yes      | Violation message                         |
 
-Adding a discipline is a data edit — no code, no plumbing. Record a draft for a requirement the
-current grammar cannot judge.
+```yaml
+disciplines:
+  - id: generated-only
+    forbid:
+      edit: { files: "^generated/", allowActor: "^generator$", message: "Run the generator" }
+```
+
+<a id="require-before"></a>
+### `requireBefore`
+
+Require all listed calls to succeed first (session only). Missing history records `skipped`.
+
+| Key         | Required    | Meaning and default                                                               |
+| ----------- | ----------- | --------------------------------------------------------------------------------- |
+| `files`     | Choose one  | Edit paths (regex or list)                                                        |
+| `onCommand` | Choose one  | Shell commands (regex or list)                                                    |
+| `require`   | Yes         | List of one or more items. Each needs one of the four kinds below                 |
+| `command`   | Choose one  | Shell command regex                                                               |
+| `read`      | Choose one  | Read or `cat` path suffix regex without `^` or `$` anchors                        |
+| `tool`      | Choose one  | Tool name regex                                                                   |
+| `anyOf`     | Choose one  | List of single-key items (`command`, `read` or `tool`). At least one must succeed |
+| `message`   | Conditional | Required on each item unless shared. Item text overrides shared text              |
+
+```yaml
+disciplines:
+  - id: read-design
+    requireBefore:
+      files: "^src/"
+      require:
+        - read: 'design/architecture\.md'
+      message: "Read the design first"
+```
+
+<a id="keep-lines"></a>
+### `keepLines`
+
+Refuse removal of a matching key (session and diff).
+
+| Key       | Required | Meaning and default                                         |
+| --------- | -------- | ----------------------------------------------------------- |
+| `files`   | Yes      | Path regex or list                                          |
+| `exclude` | No       | Path regex or list to skip (default none)                   |
+| `pattern` | Yes      | Line regex. The first capture or the whole match is the key |
+| `message` | Yes      | Violation message                                           |
+
+```yaml
+disciplines:
+  - id: keep-license
+    keepLines:
+      files: "^src/"
+      pattern: "^License: (.+)$"
+      message: "Keep license {key}"
+```
+
+<a id="require-companion"></a>
+### `requireCompanion`
+
+Refuse changes to only one file of a pair (diff only). The first capture group on each side must
+name the same pair.
+
+| Key          | Required | Meaning and default                                                                         |
+| ------------ | -------- | ------------------------------------------------------------------------------------------- |
+| `files`      | Yes      | Path regex or list                                                                          |
+| `exclude`    | No       | Path regex or list to skip (default none)                                                   |
+| `pair`       | Yes      | Two path regexes                                                                            |
+| `pair.left`  | Yes      | `left` matches the first path                                                               |
+| `pair.right` | Yes      | `right` matches its companion                                                               |
+| `message`    | No       | Text or `left` and `right` by changed side. Default `{value} changed without its companion` |
+
+```yaml
+disciplines:
+  - id: paired-guides
+    requireCompanion:
+      files: "^guides/"
+      pair:
+        left: '^guides/(.+)\.en\.md$'
+        right: '^guides/(.+)\.ko\.md$'
+```
+
+<a id="match-json"></a>
+### `matchJson`
+
+Refuse unequal JSON selections (session and diff). Diffs read both whole files from the working
+tree.
+
+| Key       | Required | Meaning and default                                                |
+| --------- | -------- | ------------------------------------------------------------------ |
+| `files`   | No       | Trigger path regex or list. Defaults to changes to either file     |
+| `left`    | Yes      | First selection                                                    |
+| `right`   | Yes      | Second selection                                                   |
+| `file`    | Yes      | `left.file` and `right.file` are literal repository-relative paths |
+| `path`    | Yes      | `left.path` and `right.path` select fields by dot path             |
+| `message` | Yes      | Violation message                                                  |
+
+```yaml
+disciplines:
+  - id: same-version
+    matchJson:
+      left: { file: package.json, path: version }
+      right: { file: release.json, path: app.version }
+      message: "Align the release versions"
+```
+
+<a id="enforce"></a>
+### `enforce`
+
+Default `advise` records `advised` and continues. `block` stops a session call or a diff check with
+`--enforce block` (exit 2). An unjudgeable body blocks at either level.
+
+<a id="locked"></a>
+### `locked`
+
+Default `false`. With `true`, `policy-lock` protects the compiled entry against changes, removal and
+unlocking. See [policy locks](#delegation).
+
+<a id="draft"></a>
+### `draft`
+
+Use `{ id: benchmark, why: "Measure performance claims", draft: true }` for a promise you cannot
+judge yet. Only `locked` is optional. `pdks explain` shows `unpromoted`. Neither surface records a
+verdict.

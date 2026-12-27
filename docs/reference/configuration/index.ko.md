@@ -331,296 +331,243 @@ sessionDisciplines:
 <a id="disciplines"></a>
 ## `disciplines`
 
-판정 항목에는 `id`와 규율 작성 키워드 하나를 적습니다.
+항목마다 고유한 `id`와 키워드 하나를 쓰세요. 선택 항목 `why`는 차단 이유를 설명합니다. 키워드로
+표현할 수 없으면 [`declare`](../declaration-language/index.ko.md)를 사용하세요. 경로는 저장소 기준
+상대 경로에 ECMAScript 정규식으로 맞춥니다. 메시지의 `{value}`와 `{key}`에는 첫 위반 항목의 값과
+키가 들어갑니다.
 
-`forbid` (`command`, `added`, `path`, `actor`, `edit`), `requireBefore`, `keepLines`,
-`requireCompanion`, `matchJson`
+<a id="forbid"></a>
+### `forbid`
 
-키워드로 표현하기 어려울 때만 선언을 직접 작성하는 `declare` 블록을 사용하세요. `why`, `enforce`,
-`locked`는 선택 항목입니다.
+항목마다 금지할 대상 하나를 고르세요.
 
-**`draft`는 아직 판정 대상으로 전환하지 않은 항목입니다.** 술어를 갖지 않는 유일한 형태입니다.
-`{ id, why, draft: true }` 외에 `locked`를 선택적으로 적습니다. 초안(draft)은 아직 판정하지 않는
-관행을 문장으로 기록합니다. 두 표면 어디에서도 판정과 텔레메트리 기록을 만들지 않고,
-`pdks explain`이 `unpromoted`로 표시합니다. 여기서는 `why`가 필수입니다(산문이 항목의 본문
-전부입니다). 표식은 리터럴 `true`여야 합니다 — 초안은 선언하는 것이지 추론되는 것이 아니므로, 술어도
-`draft: true`도 없는 항목은 여전히 검증 오류이고 `draft: false`는 죽은 데이터로 거부됩니다.
-
-```yaml
-disciplines:
-  - id: "benchmark-supports-performance-claim"
-    why: "a performance claim must be supported by a fresh benchmark run during judgment."
-    draft: true
-```
-
-영한 문서 쌍을 함께 변경하라는 요구는 초안으로 남길 필요가 없습니다. 이미 `companion`으로 판정할 수
-있습니다(이 저장소의 `docs-stay-bilingual` 항목). `draft: true`는 지금 문법이 표현하지 못하는
-약속에만 씁니다.
-
-`why`는 판정하지 않습니다. 어떤 판정도 바꾸지 않습니다. 판정이 차단을 낸 뒤 위반 메시지에
-덧붙으므로, 차단을 읽는 쪽이 이 파일을 열지 않고도 같은 줄에서 근거를 얻습니다. 여러 줄에 걸친
-`why`는 공백으로 접힙니다. 메시지는 한 줄입니다.
-
-**`enforce`는 항목 자신의 강제 수준입니다.** 판정 항목에 선택적으로 쓸 수 있으며 값은 `block` 또는
-`advise`입니다. **적지 않으면 `advise`입니다.** `advise`에서는 위반이 `advised` 텔레메트리 이벤트로
-기록되고 호출은 진행되며(exit 0), 위반 메시지는 그대로 stderr에 쓰입니다. `block`을 지정하면 항목의
-강제 수준을 차단으로 승격합니다. 설정에는 표면 단위 강제 수준이 없으므로 항목이 선언한 수준이 설정
-쪽 판단의 전부입니다. 적지 않거나 `advise`면 두 표면에서 `advised`이고, `block`이면 세션 표면과
-`--enforce block`으로 실행한 커밋 검사에서 종료 코드 2입니다(변경 집합 표면의 기본 자세는 모든
-판정에 대해 advise입니다). 판정할 수 없는 본체(빌드되지 않음, 적재 불가)는 강제 수준과 무관하게
-차단됩니다. 초안(draft)은 `enforce`를 갖지 않고, 그 밖의 값은 로드 시점에 거부됩니다.
-`pdks explain`은 항목이 선언한 강제 수준(`enforce: block` 또는 `enforce: advise`)를 두 표면 모두에
-표시하고 적지 않은 항목은 표시하지 않습니다. 세션 머리줄이 기본값을 말합니다.
-
-```yaml
-- id: "hooks-stay-armed"
-  why: "a command that disarms or reroutes the git gate is a gate bypass in itself."
-  enforce: advise
-  declare:
-    mechanism: "forbidden-command"
-    scope: { source: "command" }
-    extract:
-      hits:
-        - { op: "source", of: "command" }
-        - { op: "lines" }
-        - {
-            op: "matches",
-            re: 'git\b[^|;&]*\bcommit\b[^|;&]*\s(--no-verify\b|-[a-zA-Z]*n)|(?i:core\.hooksPath)',
-          }
-    relate:
-      - { id: "gates-armed", relation: { op: "empty", of: "hits" }, message: "{value}" }
-```
-
-**새로 추가한 내용은 `added-only`로 판정합니다.** 편집으로 _추가되는_ 금지 낱말, 남겨 둔 `.only`,
-대상이 없는 인용 등을 검사하는 선언입니다. `pre`와 `post`를 각각 줄로 나누고 일치한 문자열을 키로
-지정합니다. `onlyIn`으로 `post`에만 있는 항목을 남긴 뒤, `empty`로 그 차이가 비어 있는지 판정합니다.
-기존 일치 항목은 위반으로 세지 않으므로 선언을 도입해도 기존 코드 전체를 차단하지 않습니다.
-`supply: empty`를 지정하면 파일 생성(`pre` 없음)은 전체 내용을 추가한 것으로, 삭제(`post` 없음)는
-아무것도 추가하지 않은 것으로 처리합니다. `scope` 블록에서는 `in`/`except` 대신 경로에 적용할
-정규식을 사용합니다. 목록은 `include`와 `exclude` 둘입니다. 경로가 `include` 패턴 중 하나 이상에
-일치하고(`include`가 없으면 모든 경로가 대상입니다) `exclude` 패턴 중 어느 것에도 일치하지 않을 때
-범위 안에 듭니다. `excludeIgnoreCase: true`는 `exclude` 패턴의 대소문자 구분을 없애며, `include`는
-항상 대소문자를 구분합니다.
+| 키        | 필수 여부 | 뜻과 기본값                |
+| --------- | --------- | -------------------------- |
+| `command` | 택일      | 셸 명령줄(세션)            |
+| `added`   | 택일      | 추가한 텍스트(세션과 diff) |
+| `path`    | 택일      | 파일 경로(세션과 diff)     |
+| `actor`   | 택일      | 하위 에이전트의 작업(세션) |
+| `edit`    | 택일      | 파일 편집(세션)            |
 
 ```yaml
 disciplines:
-  - id: "no-focused-tests-in-src"
-    why: "a focused test must not land in shared source."
-    declare:
-      mechanism: "added-only"
-      scope: { source: "target.path", include: ["^src/", "^test/"] }
-      supply: { pre: "empty", post: "empty" }
-      extract:
-        before:
-          - { op: "source", of: "pre" }
-          - { op: "lines" }
-          - { op: "keyByPattern", re: '(\.only\()' }
-        after:
-          - { op: "source", of: "post" }
-          - { op: "lines" }
-          - { op: "keyByPattern", re: '(\.only\()' }
-        added:
-          - { op: "onlyIn", of: "after", notIn: "before", count: true }
-      relate:
-        - id: "nothing-added"
-          relation: { op: "empty", of: "added" }
-          message: "adds {key}: {value}"
+  - id: no-publish
+    forbid:
+      command: { pattern: "^npm publish", message: "Use the release job" }
 ```
 
-키는 일치한 문자열입니다. `count: true`를 쓰면 `onlyIn`이 키마다 나온 횟수를 비교하므로, 이미
-`.only(`가 있는 파일에 둘째 `.only(`를 더하면 위반으로 보고합니다. 이 필드가 없으면 파일 어딘가에
-이미 있는 일치를 담은 줄은 새 위반으로 세지 않습니다. 새 낱말 둘을 담은 한 줄은 첫 일치만 드러내고,
-둘째는
-**그 첫
-일치를 고친 다음**
-판정에서 나옵니다. 같은 입력을 다시 판정해도 둘째가 자동으로 나오지는 않습니다.
+<a id="forbid-command"></a>
+### `forbid.command`
 
-**생성 후 수정을 금지하는 경로도 선언할 수 있습니다.** 한 번 만들 수는 있어도 수정도 삭제도 안 되는
-파일입니다. `pre`가 있으면 수정이고 `post`가 없으면 삭제이며, 어느 쪽이든 위반입니다. 빈 내용으로
-만드는 것(`post: ''`)은 생성으로 통과합니다.
+셸 호출에서 here 문서 본문을 포함해 일치하는 줄을 금지합니다(세션 전용).
+
+| 키        | 필수 여부 | 뜻과 기본값                                       |
+| --------- | --------- | ------------------------------------------------- |
+| `pattern` | 필수      | ECMAScript 정규식 하나 또는 목록 중 하나라도 일치 |
+| `message` | 필수      | 위반 메시지                                       |
 
 ```yaml
-- id: "archived-records-stay-frozen"
-  why: "an archive that can be edited is not an archive."
-  declare:
-    mechanism: "self-absolution-ban"
-    scope: { source: "target.path", include: ["^records/archive/"] }
-    supply: { pre: "empty", post: "empty" }
-    extract:
-      prior: [{ op: "source", of: "pre" }]
-      here: [{ op: "source", of: "target.path" }]
-      after: [{ op: "source", of: "post" }]
-      deleted: [{ op: "onlyIn", of: "here", notIn: "after" }]
-      touched: [{ op: "union", of: ["prior", "deleted"] }]
-    relate:
-      - { id: "frozen", relation: { op: "empty", of: "touched" }, message: "{value} is frozen" }
+disciplines:
+  - id: no-force
+    forbid:
+      command: { pattern: '--force\b', message: "Check this command: {value}" }
 ```
 
-**명령줄은 소스입니다.** 세션 표면에서 셸 호출은 자기 명령줄을 고정 소스 `command`로 지니고, 파일을
-바꾸지 않는 호출도 관측 하나입니다. 그 호출은 subject `-`인 자기 세계로 판정됩니다.
-`forbidden-command` 선언은 그 소스를 읽어 줄로 나누고, 패턴에 매치하는 줄만 남긴 뒤, 결과가
-`empty`이기를 요구합니다. 범위를 `command`에 걸어 셸 호출만 받아들이게 합니다. Edit에는 명령줄이
-없고, 세계에 없는 소스를 읽는 선언은 판정 불가이기 때문입니다. 여러 줄 명령은 줄 단위로 판정하므로
-`^`는 줄의 시작을 뜻하고, 줄 경계를 걸치는 패턴은 일치하지 않습니다. `command` 소스는 작성한
-그대로의 명령 텍스트입니다. heredoc 본문은 구분자를 인용했는지와 관계없이 그 소스에 포함됩니다.
-`lines` 다음의 `matches` 단계는 일치하는 토큰이 들어 있는 본문 줄과 일치합니다. 받는 명령이
-stdin으로 무엇을 하는지는 판정하지 않습니다. 그 데이터가 파일 쓰기가 되는지는 셸 증거 경로가
-판정합니다. 해석기에 넘긴 스크립트는 bash에게는 데이터이고 해석기에게는 프로그램입니다.
+<a id="forbid-added"></a>
+### `forbid.added`
+
+일치 횟수가 늘어나는 변경을 금지합니다(세션과 diff). 기본적으로 줄마다 첫 일치만 셉니다.
+
+| 키               | 필수 여부 | 뜻과 기본값                                                       |
+| ---------------- | --------- | ----------------------------------------------------------------- |
+| `files`          | 필수      | 파일 경로 정규식 하나 또는 목록                                   |
+| `exclude`        | 선택      | 규율에서 제외할 파일 경로 정규식 하나 또는 목록(기본값 없음)      |
+| `pattern`        | 택일      | ECMAScript 정규식 하나 또는 목록                                  |
+| `patterns`       | 택일      | `pattern`과 같은 뜻이며 둘 중 하나만 사용                         |
+| `multiline`      | 선택      | 여러 줄에 걸쳐 검색(false). 켜면 `ignoreComments: true` 사용 불가 |
+| `ignoreComments` | 선택      | 앞 공백 뒤에 `//`, `/*`, `*`로 시작하는 줄 제외(false)            |
+| `message`        | 필수      | 위반 메시지                                                       |
 
 ```yaml
-- id: "hooks-stay-armed"
-  why: "a command that disarms or reroutes the git gate is a gate bypass in itself."
-  declare:
-    mechanism: "forbidden-command"
-    scope: { source: "command" }
-    extract:
-      hits:
-        - { op: "source", of: "command" }
-        - { op: "lines" }
-        - {
-            op: "matches",
-            re: 'git\b[^|;&]*\bcommit\b[^|;&]*\s(--no-verify\b|-[a-zA-Z]*n)|(?i:core\.hooksPath)',
-          }
-    relate:
-      - { id: "gates-armed", relation: { op: "empty", of: "hits" }, message: "{value}" }
+disciplines:
+  - id: no-new-todo
+    forbid:
+      added:
+        files: "^src/"
+        exclude: '\.test\.ts$'
+        pattern: "TODO"
+        message: "Resolve {key} in {value}"
 ```
 
-**선행 요구는 세션 위의 선언입니다.** 대부분의 선언은 "이 변경 자체가 나쁜가"를 묻지만,
-`precedent`는 요구된 절차가 세션에서 앞서 일어났는가를 묻습니다. 변경 자체는 정당하고 빠진 것은 그
-앞에 있어야 할 절차이므로, 판정 대상은 세션 이력입니다.
-`sources: { session: { transcript: true } }`가 사용자 턴과 도구 호출을 스냅샷 하나로 선언에 건네고,
-`toolUses`가 호출을 고르고, `filter`가 실행되어 **성공한** 것만 남기고, `select`가 명령줄을
-추출하고, `matches`가 요구된 명령을 찾습니다. 판정은 `nonEmpty`입니다. 약속(covenant)이 차단한 호출,
-사람이 거부한 호출, 그냥 실패한 호출은 선행 증거가 아닙니다. 패턴은 명령줄의 어느 위치에서든 일치
-여부를 찾으므로, 명령을 언급만 한 줄도 증거로 셉니다. 선언된 한계입니다.
-`supply: { session: 'pass' }`는 세션을 증명하지 못하는 호스트에서 없는 세션을 처리하는 값입니다.
-대화 기록을 읽는 항목은 세션에서만 판정합니다.
+<a id="forbid-path"></a>
+### `forbid.path`
+
+지정한 경로와 일치하는 파일의 변경을 금지합니다(세션과 diff).
+
+| 키        | 필수 여부 | 뜻과 기본값                                                  |
+| --------- | --------- | ------------------------------------------------------------ |
+| `files`   | 필수      | 파일 경로 정규식 하나 또는 목록                              |
+| `exclude` | 선택      | 규율에서 제외할 파일 경로 정규식 하나 또는 목록(기본값 없음) |
+| `pattern` | 필수      | 금지할 경로 정규식 하나                                      |
+| `message` | 필수      | 위반 메시지                                                  |
 
 ```yaml
-- id: "dependency-needs-npm-view"
-  why: "a dependency version must be measured before it is written."
-  declare:
-    mechanism: "precedent"
-    scope: { source: "target.path", include: ['^(packages/[^/]+/)?package\.json$'] }
-    sources: { session: { transcript: true } }
-    supply: { session: "pass" }
-    extract:
-      npmView:
-        - { op: "source", of: "session" }
-        - { op: "toolUses", actions: ["shell"] }
-        - { op: "filter", when: [{ field: "succeeded", eq: true }] }
-        - { op: "select", path: "command" }
-        - { op: "matches", re: '\bnpm view ' }
-    relate:
-      - {
-          id: "npm-view",
-          relation: { op: "nonEmpty", of: "npmView" },
-          message: "no successful npm view precedes this manifest edit",
-        }
+disciplines:
+  - id: no-temp
+    forbid:
+      path: { files: "^src/", pattern: '\.tmp$', message: "Remove {value}" }
 ```
 
-`toolUses`는 정규화된 `actions`(`shell`, `read`, `edit`, `spawn`)로 호출을 걸러 호스트 사이에서 같은
-선언이 동작하게 하며, 호스트 고유 `args` 대신 `command`, `paths`, `role`을 직접 읽습니다. `toolUses`
-단계는 `actions`를 지정했을 때만 이 정규화 필드를 내보냅니다. `actions`가 없으면 각 호출에는
-`index`, `name`, `args`, `succeeded`만 있으므로, 정규화 필드가 생기기 전에 작성한 선언도 이전과 같은
-값을 읽습니다. 따라서 뒤의 `filter`, `select`, `afterLast`에서 `action`, `command`, `paths`,
-`role`을 읽으려면 `toolUses` 단계에 `actions`를 지정해야 합니다.
+<a id="forbid-actor"></a>
+### `forbid.actor`
 
-한 종류의 에이전트 스폰을 고를 때는 `actions: ["spawn"]` 뒤에 `role` 위의 `filter`를 씁니다(기존
-`subagentType`은 `args.subagent_type`을 읽는 하위 호환용으로 남아 있습니다). `action`이 붙지 않는
-MCP 도구나 호스트 고유 도구 이름을 고를 때는 `actions`와 `names`를 생략한 `toolUses` 뒤에
-`field name`과 도구 이름 위의 `matches`를 둡니다. 다른 이력 메커니즘도 같은 스냅샷을 읽습니다.
-`phase-order`는 스폰 순번 둘을 `ordered`로 잇고, `turn-locality`는 시간 창 안의 사용자 턴만
-남기며(`userTexts → ageMs → filter lte`), `stated-ground`는 패턴에 맞는 사용자 턴을 요구합니다. 뒤의
-둘은 보통 `command`에 범위를 걸어, 자기가 지키는 셸 호출만 판정되게 합니다.
+해당 하위 에이전트의 편집이나 명령을 금지합니다(세션 전용).
 
-**줄 앵커에 주의하세요.** 선언의 `lines` 단계가 텍스트를 먼저 나누므로, 그 뒤의 `keyByPattern`이나
-`matches` 안의 `^`는 줄의 시작입니다. 값의 중간에서 끊기는 패턴, 이를테면 버전의 첫 숫자에서 멈추는
-패턴은 `4.0.5`와 `4.0.6`을 같은 키로 만들어서, 버전을 올려도 `added-only` 차집합에 항목이 추가되지
-않아 변경을 탐지하지 못합니다. 변할 수 있는 값 전체가 패턴에 포함되도록 작성하세요. 두 실패 모두
-컴파일되고 판정도 돌아가며 결과는 `passed`이니, 새 항목은 실제 파일과 현실적인 편집을 상대로
-측정하세요.
-
-**증인과 선행 증거는 다릅니다.** 선행 증거를 찾는 패턴은 실제로 요구한 작업과 단순한 언급을 구별해야
-합니다. 세션 증거는 AI 자신의 표면에 있으므로 위조를 막지 못합니다. 이 설계는 검사를 만족시키는 가장
-손쉬운 방법이 명령을 실제로 실행하는 것이라는 점을 전제로 합니다. 그 실행이 규율이 유도하려는
-행동입니다. 그래도 패턴만으로 증거의 위조 가능성이 사라지는 것은 아닙니다. 정상 사례와 위반 사례를
-함께 시험하세요.
-
-**`declare`는 선언 계열입니다.** 판정 하나를 데이터로 적습니다. 코어가
-`algebra-declaration.schema.json`으로 공개하는 대수 문법 `judge = relate ∘ extract`입니다. 블록은
-선언의 `scope` · `sources` · `supply` · `extract` · `relate`와 선택인 `witness`를 지니고, 항목의
-`id`가 선언의 이름이므로 블록은 `discipline` 키를 갖지 않습니다. `in` · `except` · `when`은
-거부됩니다. `scope` 블록이 곧 범위입니다.
+| 키          | 필수 여부 | 뜻과 기본값                                               |
+| ----------- | --------- | --------------------------------------------------------- |
+| `files`     | 택일      | 편집할 파일 경로 정규식 하나 또는 목록                    |
+| `onCommand` | 택일      | 셸 명령 정규식 하나 또는 목록                             |
+| `actor`     | 필수      | 에이전트 유형 정규식 또는 모든 하위 에이전트를 뜻하는 `*` |
+| `message`   | 필수      | 위반 메시지                                               |
 
 ```yaml
-- id: "db-files-only-under-data"
-  why: "a *.db file may exist only under data/"
-  declare:
-    mechanism: "naming"
-    scope: { source: "target.path", include: ['\.db$'] }
-    extract:
-      outside:
-        - { op: "source", of: "target.path" }
-        - { op: "matches", re: "^(?!data/)" }
-    relate:
-      - id: "placed"
-        relation: { op: "empty", of: "outside" }
-        message: "{value} is outside data/"
+disciplines:
+  - id: reviewers-read-only
+    forbid:
+      actor: { files: "^src/", actor: "^reviewer$", message: "Leave edits to the author" }
 ```
 
-이 저장소의 실제 설정에서는 같은 메커니즘에 `.polydeukes/` 경로를 사용하며, 항목 ID는
-`sqlite-only-under-polydeukes`입니다.
+<a id="forbid-edit"></a>
+### `forbid.edit`
 
-관측 하나가 **세계(world)** 하나로 판정되며 소스 이름은 일곱입니다. `target.path`(저장소 상대 경로),
-`pre`와 `post`(변경이 지닌 쪽의 파일 본문. 생성에는 `pre`가, 삭제에는 `post`가 없습니다),
-`state`(`{ pre, post }`, 수정에만 있습니다), `changes`(변경 집합이 바꾸는 모든 경로), 그리고
-`command`(셸 호출의 명령줄. 셸 호출에만 있고, 파일을 바꾸지 않는 셸 호출은 자기 세계 하나가 되므로
-`command`에 범위를 건 선언은 그 호출을 보고 `target.path`에 범위를 건 선언은 보지 않습니다).
-`changes`를 읽는 선언은 `disciplines`에 적히고 변경 집합 표면에서 판정됩니다. 호출 하나는 완성된
-변경 집합이 아니므로 세션 표면에서는 `skipped`로 기록합니다. 이 저장소의 라이브 설정은 그런 선언
-하나를 싣습니다. `docs-stay-bilingual`은 `.md`/`.ko.md` 쌍 위의 `implies`이고, 한쪽만 staged된 변경
-집합 표면에서 advised로 남습니다. 대상 밖 파일이 필요한 선언은 `sources` 블록에 이름을
-붙이고(`sources: { en: { file: 'locales/en.json' } }`) `{ op: 'source', of: 'en' }`로 읽습니다.
-경로는 저장소 상대(선두 `/` 없음, `..` 세그먼트 없음)이고 이름은 일곱 고정 이름과 겹칠 수 없습니다.
-이름 붙인 파일은 현재 작업 트리에서 읽습니다. 세션에서 변경 대상 자체를 이름 붙인 경우에는 제안된
-post를 읽고, diff 수정의 post는 추가 줄뿐이므로 변경 집합에서는 파일 전체를 디스크에서 읽습니다.
-부분 스테이징과 ref 비교에서도 이름 붙인 파일은 현재 작업 트리 내용입니다. 둘째 종류
-`sources: { spawns: { sidecar: true } }`는 경로가 아니라 세션의 스폰 기록 채널을 이름 붙입니다 —
-호스트가 대화 기록(transcript) 옆에 남기는 서브에이전트 기록을 JSON 배열 하나로 공급받습니다. 채널이
-어디 있는지는 표면이 아는 사실이라 값은 표지 `true`이고, 세션이 없는 변경 집합 표면에서는 채널이
-언제나 없습니다. 셋째 종류 `sources: { session: { transcript: true } }`는 세션 자신의 대화
-기록(transcript)을 이름 붙입니다 — 표면이 읽는 사용자 턴과 도구 호출을, 항목마다 관측 순번을 실은
-스냅샷 하나로 선언에 건넵니다. 이력 단계(`toolUses` · `userTexts` · `first` · `ageMs`)가 그것을
-읽고, `agentType`은 파싱된 사이드카를 읽습니다. `agentType`은 남길 에이전트 종류를 `is` 인자로
-요구합니다(`{ op: 'agentType', is: 'tdd-test-writer' }`). `is`가 없으면 그 단계는 컴파일되지 않고
-설정이 로드되지 않습니다. 이 저장소의 라이브 설정은 그런 선언 하나를 싣습니다.
-`tests-before-implementation`은 서브에이전트 스폰 둘의 순번 위의 `ordered`이고 `disciplines`에 적혀
-있습니다. 일곱째 고정 이름 `actor`는 관측의 주체(actor)입니다. 서브에이전트 안에서는
-`{ agentType }`, 주 세션에서는 `{}`, 표면이 주체를 증명하지 못하면(변경 집합 표면) 없습니다.
-`{ op: 'source', of: 'actor' }` 뒤에 `agentType`을 `select`해 읽고, `producer-owned` · `actor-scope`
-메커니즘이 요구하는 `actor` 축을 유도합니다. 이 저장소의 라이브 설정은 각 하나씩
-싣습니다(`tests-are-the-writers`, `commits-come-from-the-main-session`). `supply`의 키는 고정 소스
-일곱이나 선언 자신의 `sources` 이름이어야 하고, 그 밖의 키는 거부됩니다. 변경이 지니지 않은 소스는
-없는 것이고, 그것이 무슨 뜻인지는 선언의 `supply` 블록이 적습니다. `error`(기본값)는 호출을 판정
-불가로 만들어 강제 수준과 무관하게 `blocked`로 기록하고, `pass`는 판정하지 않고 지나가게 하며,
-`empty`는 없는 쪽을 빈 항목 열로 읽고 판정을 계속합니다. `empty`가 `added-only` 선언이 생성을 전부
-추가로, 삭제를 아무것도 더하지 않은 것으로 보게 하는 값이고, 짝 소스 `state`에는 적용되지 않습니다.
-그래서 전후를 비교하는 선언이 파일 생성을 지나가게 하려면 `supply: { state: pass }`가 필요합니다.
+범위 안의 편집을 금지합니다(세션 전용). 허용한 에이전트의 편집은 `block`에서 `witnessed`로,
+`advise`에서 `advised`로 기록합니다.
 
-위반은 다른 계열과 같이 기록되되 하나가 더해집니다. 텔레메트리 행이 다섯째 필드에 관계가 성립하지
-않은 요소들을 싣습니다(relate 항목마다 최대 여덟, 실제 개수를 곁에 적습니다). `skipped` 행은 같은
-자리에 사유 토큰을 대신 싣습니다. `no-observation`(항목이 읽는 것을 이 표면이 관측할 통로가 없음),
-`supply-pass`(선언 자신의 `supply: pass`가 부재 소스를 지나가게 함) 둘입니다. 컴파일할 수 없는
-블록은 행을 남기지 않고 설정을 오류로 만듭니다. 모든 선언은 `mechanism`도 적습니다. `naming` ·
-`companion` · `pairing` 같은 카탈로그 이름 열일곱 중 하나이고, 검증기는 선언의 형상이 그 이름에 맞지
-않으면 거부합니다. 소스가 유도하는 축(`actor`를 뺀 고정 이름은 `change`, `actor`는 `actor`,
-`file`·`sidecar` 소스는 `world`, `transcript` 소스는 `history`)과 관계가 그 이름이 허용하는 범위
-안에 있어야 합니다. 컴파일러가 해석하지 못하는 블록(등재 표 밖의 단계 이름, 단계의 키 밖의 인자)은
-설정을 오류로 만들고, 오류 메시지가 그 위치를 알립니다. 선언의 범위 안에 들어오는 셸 쓰기는 파일
-내용의 관측이 없으므로 내용 규율에 `skipped`와 `no-observation`을 기록합니다. 완성된 변경은 diff로
-검사합니다. 선언 자신의 `witness` 블록은 사람의 증인과 함께 차단된 판정 결과를 여는 둘째 길이
-됩니다.
+| 키           | 필수 여부 | 뜻과 기본값                                                  |
+| ------------ | --------- | ------------------------------------------------------------ |
+| `files`      | 필수      | 파일 경로 정규식 하나 또는 목록                              |
+| `exclude`    | 선택      | 규율에서 제외할 파일 경로 정규식 하나 또는 목록(기본값 없음) |
+| `allowActor` | 선택      | 허용할 에이전트 유형 정규식(기본값 없음)                     |
+| `message`    | 필수      | 위반 메시지                                                  |
 
-규율을 추가할 때는 데이터를 편집하면 됩니다. 코드나 실행 연결부를 작성할 필요는 없습니다. 현재
-문법으로 판정할 수 없는 요구는 draft로 기록합니다.
+```yaml
+disciplines:
+  - id: generated-only
+    forbid:
+      edit: { files: "^generated/", allowActor: "^generator$", message: "Run the generator" }
+```
+
+<a id="require-before"></a>
+### `requireBefore`
+
+앞서 성공한 호출이 없으면 편집이나 명령을 금지합니다(세션 전용). 기록을 제공받지 못하면 `skipped`로
+남깁니다.
+
+| 키          | 필수 여부 | 뜻과 기본값                                                                         |
+| ----------- | --------- | ----------------------------------------------------------------------------------- |
+| `files`     | 택일      | 편집할 파일 경로 정규식 하나 또는 목록                                              |
+| `onCommand` | 택일      | 셸 명령 정규식 하나 또는 목록                                                       |
+| `require`   | 필수      | 하나 이상의 항목을 모두 충족해야 합니다. 항목마다 아래 네 종류 중 하나를 선택하세요 |
+| `command`   | 택일      | 셸 명령 정규식                                                                      |
+| `read`      | 택일      | 읽기 도구나 `cat`의 경로 끝에 맞출 정규식. `^`, `$` 앵커 금지                       |
+| `tool`      | 택일      | 도구 이름 정규식                                                                    |
+| `anyOf`     | 택일      | 각각 `command`, `read`, `tool` 중 하나만 담은 대안 목록. 하나 이상 성공해야 함      |
+| `message`   | 조건부    | 항목별 메시지가 공통 메시지보다 우선합니다. 모든 항목에 두 위치 중 하나는 필수      |
+
+```yaml
+disciplines:
+  - id: read-design
+    requireBefore:
+      files: "^src/"
+      require:
+        - read: 'design/architecture\.md'
+      message: "Read the design first"
+```
+
+<a id="keep-lines"></a>
+### `keepLines`
+
+일치한 키가 사라지는 변경을 금지합니다(세션과 diff).
+
+| 키        | 필수 여부 | 뜻과 기본값                                                  |
+| --------- | --------- | ------------------------------------------------------------ |
+| `files`   | 필수      | 파일 경로 정규식 하나 또는 목록                              |
+| `exclude` | 선택      | 규율에서 제외할 파일 경로 정규식 하나 또는 목록(기본값 없음) |
+| `pattern` | 필수      | 줄에 적용할 정규식. 첫 캡처 또는 일치한 전체 문자열이 키     |
+| `message` | 필수      | 위반 메시지                                                  |
+
+```yaml
+disciplines:
+  - id: keep-license
+    keepLines:
+      files: "^src/"
+      pattern: "^License: (.+)$"
+      message: "Keep license {key}"
+```
+
+<a id="require-companion"></a>
+### `requireCompanion`
+
+짝 중 한 파일만 바꾸는 변경을 금지합니다(diff 전용). 양쪽 첫 캡처 그룹이 같은 짝 이름을 담아야
+합니다.
+
+| 키           | 필수 여부 | 뜻과 기본값                                                                                                 |
+| ------------ | --------- | ----------------------------------------------------------------------------------------------------------- |
+| `files`      | 필수      | 파일 경로 정규식 하나 또는 목록                                                                             |
+| `exclude`    | 선택      | 규율에서 제외할 파일 경로 정규식 하나 또는 목록(기본값 없음)                                                |
+| `pair`       | 필수      | 경로 정규식 두 개                                                                                           |
+| `pair.left`  | 필수      | `left`는 첫 경로와 일치                                                                                     |
+| `pair.right` | 필수      | `right`는 짝 경로와 일치                                                                                    |
+| `message`    | 선택      | 문자열 또는 단독 변경한 쪽별 `left`, `right` 메시지 둘 다. 기본값은 `{value} changed without its companion` |
+
+```yaml
+disciplines:
+  - id: paired-guides
+    requireCompanion:
+      files: "^guides/"
+      pair:
+        left: '^guides/(.+)\.en\.md$'
+        right: '^guides/(.+)\.ko\.md$'
+```
+
+<a id="match-json"></a>
+### `matchJson`
+
+두 JSON 선택값이 다르면 위반입니다(세션과 diff). diff에서는 작업 트리의 두 파일 전체를 읽습니다.
+
+| 키        | 필수 여부 | 뜻과 기본값                                                                        |
+| --------- | --------- | ---------------------------------------------------------------------------------- |
+| `files`   | 선택      | 판정을 시작할 경로 정규식 하나 또는 목록. 생략하면 두 파일 중 하나만 바뀌어도 판정 |
+| `left`    | 필수      | 첫 선택값                                                                          |
+| `right`   | 필수      | 두 번째 선택값                                                                     |
+| `file`    | 필수      | `left.file`과 `right.file`은 저장소 기준 상대 경로 문자열                          |
+| `path`    | 필수      | `left.path`와 `right.path`는 점으로 구분한 필드 경로                               |
+| `message` | 필수      | 위반 메시지                                                                        |
+
+```yaml
+disciplines:
+  - id: same-version
+    matchJson:
+      left: { file: package.json, path: version }
+      right: { file: release.json, path: app.version }
+      message: "Align the release versions"
+```
+
+<a id="enforce"></a>
+### `enforce`
+
+기본값 `advise`는 `advised`로 기록하고 계속합니다. `block`은 세션 호출과 `--enforce block`을 지정한
+diff 검사를 중단합니다(종료 코드 2). 판정할 수 없는 본문은 두 수준 모두 차단합니다.
+
+<a id="locked"></a>
+### `locked`
+
+기본값은 `false`입니다. `true`이면 `policy-lock`이 컴파일한 항목의 변경과 삭제, 잠금 해제를
+제한합니다. [정책 잠금](#delegation)을 참고하세요.
+
+<a id="draft"></a>
+### `draft`
+
+아직 판정할 수 없는 약속에는
+`{ id: benchmark, why: "성능 주장의 근거를 측정합니다", draft: true }`를 쓰세요. `locked`만 선택
+사항입니다. `pdks explain`에는 `unpromoted`로 나오며 두 표면 모두 판정을 기록하지 않습니다.

@@ -188,6 +188,12 @@ fn init_registers_hooks_protects_file_and_is_idempotent() {
     assert!(cfg.contains(".agents/hooks.json"));
     assert!(cfg.contains(".polydeukes/antigravity-sessions"));
 
+    // An edited skill stays as it is on the second run.
+    let skill = root.join(".agents/skills/discipline-draft/SKILL.md");
+    let written = fs::read_to_string(&skill).expect("init wrote the skill");
+    assert!(written.starts_with("---\nname: discipline-draft\n"));
+    fs::write(&skill, "my skill\n").expect("edit the skill");
+
     let second = Command::new(adapter_bin())
         .arg("init")
         .current_dir(&root)
@@ -197,6 +203,8 @@ fn init_registers_hooks_protects_file_and_is_idempotent() {
     assert!(second.status.success());
     let stdout = String::from_utf8_lossy(&second.stdout);
     assert!(stdout.contains("unchanged .agents/hooks.json"), "{stdout}");
+    let kept = fs::read_to_string(&skill).expect("read the skill");
+    assert_eq!(kept, "my skill\n");
 
     fs::remove_dir_all(&root).ok();
 }
