@@ -9,6 +9,26 @@ This project is **alpha**. Releases are tagged by release-please, and the first 
 publication lands with v0.3.0; the design docs remain the source of truth for
 everything not yet implemented.
 
+## [0.30.0](https://github.com/huskyhoochu/polydeukes/compare/v0.29.0...v0.30.0) (2026-12-27)
+
+
+### ⚠ BREAKING CHANGES
+
+* **pdks:** lock single disciplines and policy blocks instead of the whole config ([#458](https://github.com/huskyhoochu/polydeukes/issues/458))
+
+### Features
+
+* **docs:** reorganize the documentation into five chapters and two tracks ([#454](https://github.com/huskyhoochu/polydeukes/issues/454)) ([cfe8cda](https://github.com/huskyhoochu/polydeukes/commit/cfe8cdae9b0d1d8a058f8ca98d896c3b5fd40d3d))
+* **pdks:** compile five human surface keywords and route disciplines by evidence ([#456](https://github.com/huskyhoochu/polydeukes/issues/456)) ([2a1da61](https://github.com/huskyhoochu/polydeukes/commit/2a1da61c890075c22ee477daf90f968979259a0f))
+* **pdks:** lock single disciplines and policy blocks instead of the whole config ([#458](https://github.com/huskyhoochu/polydeukes/issues/458)) ([68f1a53](https://github.com/huskyhoochu/polydeukes/commit/68f1a537ee1618be9890552eefd6caef5dbfb3d2))
+* **pdks:** show lock status in init and explain and cover the surface in the schema ([#461](https://github.com/huskyhoochu/polydeukes/issues/461)) ([6feffa4](https://github.com/huskyhoochu/polydeukes/commit/6feffa45fd369cda7d18e4bb4536714fb6700ae6))
+
+
+### Bug Fixes
+
+* **docs:** mark the current track from the catalog and compact search ([#457](https://github.com/huskyhoochu/polydeukes/issues/457)) ([901fc36](https://github.com/huskyhoochu/polydeukes/commit/901fc361247dbe10c612958a8410cf29b12b6420))
+* **pdks:** resolve cwd and links when self-mod judges an unproven call ([#462](https://github.com/huskyhoochu/polydeukes/issues/462)) ([8a83009](https://github.com/huskyhoochu/polydeukes/commit/8a8300971d00d444144eed274392c4ec926216ac))
+
 ## [0.29.0](https://github.com/huskyhoochu/polydeukes/compare/v0.28.2...v0.29.0) (2026-12-27)
 
 
