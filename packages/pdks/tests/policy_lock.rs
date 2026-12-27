@@ -1052,6 +1052,20 @@ fn an_extra_layer_cannot_stand_in_for_a_lock_the_repair_drops() {
 }
 
 #[test]
+fn a_lock_of_an_extra_layer_is_not_watched_between_calls() {
+    // Catches: the layer's locks kept in the baseline, so that a call without the layer reports
+    // a config nobody touched.
+    let sandbox = Sandbox::new("disciplines: []\n");
+    sandbox.write(BASELINE, r#"{"entries":{}}"#);
+    let (_, entries) = LOCKED.split_once("disciplines:").expect("the entries");
+    sandbox.write("layer.yaml", &format!("disciplines:{entries}"));
+    let idle = session("hello", &[]);
+    let layered = ["--enforce", "block", "--config-layer", "layer.yaml"];
+    sandbox.assert(&layered, &idle, 0, &[], "");
+    sandbox.assert(BLOCK, &idle, 0, &[], "");
+}
+
+#[test]
 fn a_file_that_git_head_protects_whole_is_repaired_only_with_its_witness() {
     // Catches: breaking the file first as a way around the owner's protection of all of it.
     let listed =

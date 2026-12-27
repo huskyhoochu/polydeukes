@@ -11,14 +11,17 @@
 // path under `/private`; expectations use the canonicalized sandbox for that reason, and the
 // `pdks` path is the PATH entry joined with `pdks`, not the symlink's target.
 
+mod common;
+
 use std::fs;
 use std::os::unix::fs::{PermissionsExt, symlink};
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::process::{Command, Output, Stdio};
-use std::sync::OnceLock;
 use std::sync::atomic::{AtomicU32, Ordering};
 
 use serde_json::{Value, json};
+
+use common::{err, judge, out};
 
 const ADAPTER: &str = env!("CARGO_BIN_EXE_pdks-codex");
 const MATCHER: &str = "apply_patch|Bash";
@@ -29,22 +32,6 @@ const TRUST: &str = "review and trust the new hook definitions with /hooks in Co
 const WITNESS_TAIL: &str = "witness:\n  token: 'pdks witness'\n  ttlMinutes: 10\n";
 
 static COUNTER: AtomicU32 = AtomicU32::new(0);
-static JUDGE: OnceLock<PathBuf> = OnceLock::new();
-
-fn judge() -> &'static Path {
-    JUDGE.get_or_init(|| {
-        let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-        let status = Command::new(env!("CARGO"))
-            .args(["build", "-p", "pdks"])
-            .current_dir(&repo)
-            .status()
-            .expect("cargo starts");
-        assert!(status.success(), "building pdks failed");
-        let target = std::env::var_os("CARGO_TARGET_DIR")
-            .map_or_else(|| repo.join("target"), |dir| repo.join(dir));
-        target.join("debug/pdks")
-    })
-}
 
 fn quote(word: &str) -> String {
     format!("'{}'", word.replace('\'', "'\"'\"'"))
@@ -184,14 +171,6 @@ impl Drop for Sandbox {
     }
 }
 
-fn out(output: &Output) -> String {
-    String::from_utf8_lossy(&output.stdout).into_owned()
-}
-
-fn err(output: &Output) -> String {
-    String::from_utf8_lossy(&output.stderr).into_owned()
-}
-
 fn protected_paths(config: &str) -> Vec<String> {
     let value: Value = serde_saphyr::from_str(config).expect("the config is YAML");
     value["protectedPaths"]
@@ -206,7 +185,7 @@ mod fresh_project {
     use super::*;
 
     #[test]
-    fn writes_the_three_registrations_pinned_to_absolute_paths_without_a_failure_exit() {
+    fn one_init_registers_protects_and_reports_ending_with_the_trust_instruction() {
         let sandbox = Sandbox::new(true);
         let output = sandbox.init();
         assert_eq!(output.status.code(), Some(0), "stderr: {}", err(&output));
@@ -215,12 +194,6 @@ mod fresh_project {
         // timeout on any event, or a matcher on SessionEnd. Whole-file equality fails on any
         // extra key.
         assert_eq!(sandbox.hooks(), sandbox.fresh());
-    }
-
-    #[test]
-    fn the_config_lists_both_codex_files_and_nothing_but_hooks_json_is_written_under_codex() {
-        let sandbox = Sandbox::new(true);
-        sandbox.init();
         // Catches: registering hooks without protecting the files that hold them, forgetting
         // `config.toml` (whose hook-trust hash and `hooks` flag switch the registration off), or
         // writing a Codex file the adapter does not own.
@@ -234,6 +207,16 @@ mod fresh_project {
                 .count(),
             1
         );
+        // Catches: dropping the stdout of `pdks init`, a missing status word on the hooks file,
+        // or a trust line that is not last (Codex skips changed hooks until approved).
+        let reported = out(&output);
+        for line in [
+            "created polydeukes.config.yaml",
+            "created .codex/hooks.json",
+        ] {
+            assert!(reported.lines().any(|l| l == line), "stdout: {reported}");
+        }
+        assert_eq!(reported.lines().last(), Some(TRUST));
     }
 
     #[test]
@@ -251,26 +234,6 @@ mod fresh_project {
         let output = sandbox.init();
         assert_eq!(output.status.code(), Some(0), "stderr: {}", err(&output));
         assert_eq!(sandbox.read(skill), "my skill\n");
-    }
-
-    #[test]
-    fn reports_each_file_and_ends_with_the_trust_instruction() {
-        let sandbox = Sandbox::new(true);
-        let output = sandbox.init();
-        // Catches: dropping the stdout of `pdks init`, a missing status word on the hooks file,
-        // or a trust line that is not last (Codex skips changed hooks until approved).
-        let lines: Vec<String> = out(&output).lines().map(str::to_owned).collect();
-        assert!(
-            lines.iter().any(|l| l == "created polydeukes.config.yaml"),
-            "stdout: {}",
-            out(&output)
-        );
-        assert!(
-            lines.iter().any(|l| l == "created .codex/hooks.json"),
-            "stdout: {}",
-            out(&output)
-        );
-        assert_eq!(lines.last().map(String::as_str), Some(TRUST));
     }
 
     #[test]
@@ -454,80 +417,48 @@ mod earlier_registrations {
 mod protected_paths_edit {
     use super::*;
 
-    fn item_lines(config: &str) -> Vec<&str> {
-        config
-            .lines()
-            .skip_while(|l| *l != "protectedPaths:")
-            .skip(1)
-            .take_while(|l| l.trim_start().starts_with("- "))
-            .collect()
-    }
-
     #[test]
-    fn an_empty_flow_list_becomes_a_block_list_and_every_other_line_is_kept() {
-        let sandbox = Sandbox::new(true);
-        let original =
-            format!("# head comment\n# second\nprotectedPaths: []\n# tail comment\n{WITNESS_TAIL}");
-        sandbox.write(CONFIG, &original);
-        let output = sandbox.init();
-        assert_eq!(output.status.code(), Some(0), "stderr: {}", err(&output));
-        let edited = sandbox.read(CONFIG);
-        // Catches: re-serializing the file (comments lost), touching a neighbouring line, or
-        // leaving the list empty after reporting success.
-        let before: Vec<&str> = edited
-            .lines()
-            .take_while(|l| *l != "protectedPaths:")
-            .collect();
-        let after: Vec<&str> = edited
-            .lines()
-            .skip_while(|l| *l != "protectedPaths:")
-            .skip(1)
-            .skip_while(|l| l.trim_start().starts_with("- "))
-            .collect();
-        assert_eq!(before, vec!["# head comment", "# second"]);
-        assert_eq!(
-            after,
-            vec![
-                "# tail comment",
-                "witness:",
-                "  token: 'pdks witness'",
-                "  ttlMinutes: 10"
-            ]
-        );
-        assert!(edited.ends_with('\n'));
-        assert_eq!(item_lines(&edited).len(), 2);
-        assert_eq!(
-            protected_paths(&edited),
-            vec![HOOKS.to_owned(), TOML.to_owned()]
-        );
-    }
-
-    #[test]
-    fn rewriting_the_config_is_reported_and_leaving_it_alone_is_not() {
-        let rewritten = Sandbox::new(true);
-        rewritten.write(CONFIG, &format!("protectedPaths: []\n{WITNESS_TAIL}"));
-        let output = rewritten.init();
-        // Catches: editing the config silently, or claiming an edit when the list was complete.
-        assert!(
-            out(&output)
+    fn a_list_gets_the_paths_it_lacks_and_the_edit_alone_is_reported() {
+        // Catches: re-serializing the file, a fixed indent that makes the new items a different
+        // YAML structure, an insertion inside or after the neighbouring key, appending a path the
+        // list already holds, and an edit made silently or claimed when there was none.
+        let both = format!("  - '{HOOKS}'\n  - '{TOML}'\n");
+        let complete =
+            format!("# keep\nprotectedPaths:\n  - \"{TOML}\"\n  - '{HOOKS}'\n{WITNESS_TAIL}");
+        let mut cases = vec![
+            // The other lines, comments included, survive the empty list's rewrite.
+            (
+                format!("# head\nprotectedPaths: []\n# tail\n{WITNESS_TAIL}"),
+                format!("# head\nprotectedPaths:\n{both}# tail\n{WITNESS_TAIL}"),
+            ),
+            // Compared as parsed values, in either order.
+            (complete.clone(), complete),
+        ];
+        for indent in ["  ", "    "] {
+            let held = format!("# head\nprotectedPaths:\n{indent}- \"a\" # why a\n");
+            cases.push((
+                format!("{held}{WITNESS_TAIL}"),
+                format!("{held}{indent}- '{HOOKS}'\n{indent}- '{TOML}'\n{WITNESS_TAIL}"),
+            ));
+        }
+        for (present, missing) in [(HOOKS, TOML), (TOML, HOOKS)] {
+            let held = format!("protectedPaths:\n  - '{present}'\n");
+            cases.push((
+                format!("{held}{WITNESS_TAIL}"),
+                format!("{held}  - '{missing}'\n{WITNESS_TAIL}"),
+            ));
+        }
+        for (before, after) in cases {
+            let sandbox = Sandbox::new(true);
+            sandbox.write(CONFIG, &before);
+            let output = sandbox.init();
+            assert_eq!(output.status.code(), Some(0), "stderr: {}", err(&output));
+            assert_eq!(sandbox.read(CONFIG), after, "from:\n{before}");
+            let reported = out(&output)
                 .lines()
-                .any(|l| l == "updated polydeukes.config.yaml"),
-            "stdout: {}",
-            out(&output)
-        );
-        let untouched = Sandbox::new(true);
-        untouched.write(
-            CONFIG,
-            &format!("protectedPaths:\n  - '{HOOKS}'\n  - '{TOML}'\n{WITNESS_TAIL}"),
-        );
-        let output = untouched.init();
-        assert!(
-            !out(&output)
-                .lines()
-                .any(|l| l == "updated polydeukes.config.yaml"),
-            "stdout: {}",
-            out(&output)
-        );
+                .any(|line| line == "updated polydeukes.config.yaml");
+            assert_eq!(reported, before != after, "from:\n{before}");
+        }
     }
 
     #[test]
@@ -558,59 +489,6 @@ mod protected_paths_edit {
                 assert_eq!(&sandbox.read(CONFIG), held);
             }
         }
-    }
-
-    #[test]
-    fn a_block_list_gets_two_items_at_its_own_indent_and_comments_survive() {
-        for indent in ["  ", "    "] {
-            let sandbox = Sandbox::new(true);
-            sandbox.write(
-                CONFIG,
-                &format!("# head\nprotectedPaths:\n{indent}- \"a\" # why a\n{WITNESS_TAIL}"),
-            );
-            let output = sandbox.init();
-            // Catches: a fixed indent that makes the new items a different YAML structure, an
-            // insertion that lands inside or after the neighbouring key, or a rewrite that loses
-            // the existing item's quoting and comment.
-            assert_eq!(output.status.code(), Some(0), "stderr: {}", err(&output));
-            assert_eq!(
-                sandbox.read(CONFIG),
-                format!(
-                    "# head\nprotectedPaths:\n{indent}- \"a\" # why a\n{indent}- '{HOOKS}'\n{indent}- '{TOML}'\n{WITNESS_TAIL}"
-                )
-            );
-        }
-    }
-
-    #[test]
-    fn only_the_missing_path_is_appended() {
-        for (present, missing) in [(HOOKS, TOML), (TOML, HOOKS)] {
-            let sandbox = Sandbox::new(true);
-            sandbox.write(
-                CONFIG,
-                &format!("protectedPaths:\n  - '{present}'\n{WITNESS_TAIL}"),
-            );
-            sandbox.init();
-            // Catches: appending both paths regardless, which duplicates an entry, or skipping
-            // the second path once the first is present.
-            assert_eq!(
-                sandbox.read(CONFIG),
-                format!("protectedPaths:\n  - '{present}'\n  - '{missing}'\n{WITNESS_TAIL}")
-            );
-        }
-    }
-
-    #[test]
-    fn a_list_that_already_holds_both_paths_is_left_untouched() {
-        let sandbox = Sandbox::new(true);
-        let original =
-            format!("# keep\nprotectedPaths:\n  - \"{TOML}\"\n  - '{HOOKS}'\n{WITNESS_TAIL}");
-        sandbox.write(CONFIG, &original);
-        let output = sandbox.init();
-        // Catches: rewriting a config that needs no change, or comparing quoted text instead of
-        // parsed values.
-        assert_eq!(output.status.code(), Some(0), "stderr: {}", err(&output));
-        assert_eq!(sandbox.read(CONFIG), original);
     }
 
     #[test]

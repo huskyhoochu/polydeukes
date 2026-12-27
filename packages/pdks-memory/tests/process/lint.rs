@@ -27,6 +27,13 @@ fn with_ticket() -> Project {
     }))
 }
 
+fn with_supersedes() -> Project {
+    Project::new(&json!({
+        "include": ["notes/**/*.md"],
+        "supersedes": [{ "line": "Supersedes:", "key": SUPERSEDES_KEY, "direction": "supersedes" }]
+    }))
+}
+
 /// One tree that breaks every rule at least once and holds a near miss for each: `hub` links out
 /// (so it is not unlinked) but two of its targets are missing; `spoke` shares hub's ticket and
 /// links to nothing; `dangling` and `selfish` share it too and link only to a missing target or to
@@ -175,10 +182,7 @@ fn untyped_is_silent_when_the_only_type_in_the_corpus_is_an_empty_string() {
 // trailing separator.
 #[test]
 fn violations_are_ordered_by_rule_then_id_then_detail_across_all_five_rules() {
-    let project = Project::new(&json!({
-        "include": ["notes/**/*.md"],
-        "supersedes": [{ "line": "Supersedes:", "key": SUPERSEDES_KEY, "direction": "supersedes" }]
-    }));
+    let project = with_supersedes();
     project.write(
         "notes/graph-model.md",
         &typed("Graph model", &[("Decision", OLDER_ITEMS)]),
@@ -227,10 +231,7 @@ fn violations_are_ordered_by_rule_then_id_then_detail_across_all_five_rules() {
 /// The `lint` exit code and report of a tree whose newer document declares that it replaces the
 /// older one and carries `body` besides, under a given older text.
 fn unquoted_after(older: &str, body: &str) -> (i32, String) {
-    let project = Project::new(&json!({
-        "include": ["notes/**/*.md"],
-        "supersedes": [{ "line": "Supersedes:", "key": SUPERSEDES_KEY, "direction": "supersedes" }]
-    }));
+    let project = with_supersedes();
     project.write(
         "notes/graph-model.md",
         &typed("Graph model", &[("Decision", older)]),
@@ -245,36 +246,16 @@ fn unquoted_after(older: &str, body: &str) -> (i32, String) {
 
 const UNQUOTED_LINE: &str = "unquoted  notes/v011  notes/graph-model\n";
 
-// A comparison over the raw text finds neither quotation: the first differs from the item by `**`
-// around the phrase and a line break, the second by the line break inside the parenthesis.
-#[test]
-fn a_paragraph_quoting_the_items_it_overturns_is_not_reported() {
-    let paragraph = format!(
-        "**이 결정은 `memory.adr.graph-model.md`의 두 항목을 대체한다.** 그 ADR은 {QUOTE_ONE}와 {QUOTE_TWO}을 정했다. DB가 원문의 파생물이 된 뒤로\ningest가 거부하면 DB와 원문이 어긋나고, 거부된 문서는 git에 그대로 남는다."
-    );
-
-    assert_eq!(unquoted_after(OLDER_ITEMS, &paragraph), (0, String::new()));
-}
-
-// A check that treats any 「」 or any sentence of the newer document as a quotation, or never runs,
-// stays silent on a declaration that quotes nothing; a violation keyed on the older document sends
-// the reader to the wrong file.
-#[test]
-fn a_declaration_that_quotes_nothing_is_reported_on_the_newer_document() {
-    let paragraph = "**이 결정은 `memory.adr.graph-model.md`의 두 항목을 대체한다.** 그 ADR은 두 항목과 한 항목을 정했다.";
-
-    assert_eq!(
-        unquoted_after(OLDER_ITEMS, paragraph),
-        (1, UNQUOTED_LINE.to_string())
-    );
-}
-
 // Each form alone is the quotation: a check that reads only 「」 misses the blockquote and the curly
 // quotes; one that compares text as written misses a link written where the item has a bare word, a
-// dropped code span, a wikilink alias, or a dropped italic marker.
+// dropped code span, a wikilink alias, or a dropped italic marker. The prose row quotes both items
+// across a line break, one with its bold markers dropped.
 #[test]
 fn each_quotation_form_is_accepted_after_normalising_the_markup() {
+    let prose =
+        format!("그 ADR은 {QUOTE_ONE}와 {QUOTE_TWO}을 정했다. DB가 원문의 파생물이 된 뒤로");
     for (form, body) in [
+        ("two quotations inside one line of prose", prose.as_str()),
         (
             "a blockquote line differing by an italic marker",
             "> 81.5% 고립을 결정론적으로 막는다.",
@@ -302,10 +283,14 @@ fn each_quotation_form_is_accepted_after_normalising_the_markup() {
 
 // An empty quotation normalises to the empty string, which every text contains: a check without the
 // non-empty condition accepts 「」, “”, and a bare `>` line. Words the older document never wrote,
-// and straight ASCII quotes, are no quotation.
+// and straight ASCII quotes, are no quotation. The violation names the newer document, the one to fix.
 #[test]
 fn an_empty_or_unmatched_or_ascii_quoted_text_is_still_reported() {
     for (form, body) in [
+        (
+            "prose that quotes nothing",
+            "그 ADR은 두 항목과 한 항목을 정했다.",
+        ),
         ("empty corner brackets", "「」"),
         ("empty curly quotes", "“”"),
         ("a blockquote of whitespace", ">   "),
@@ -381,10 +366,7 @@ fn markup_on_either_side_does_not_hide_a_quotation() {
 // its blockquote lines word for word without quoting each other, so those lines are no quotation.
 #[test]
 fn a_blockquote_line_of_the_head_shared_by_both_documents_is_not_a_quotation() {
-    let project = Project::new(&json!({
-        "include": ["notes/**/*.md"],
-        "supersedes": [{ "line": "Supersedes:", "key": SUPERSEDES_KEY, "direction": "supersedes" }]
-    }));
+    let project = with_supersedes();
     let head = "> Written with: the shared planning template, section by section.";
     project.write(
         "notes/graph-model.md",
@@ -410,10 +392,7 @@ fn a_blockquote_line_of_the_head_shared_by_both_documents_is_not_a_quotation() {
 // over the newer document's declaring section alone misses a quotation in a later section.
 #[test]
 fn the_quoted_sentence_may_be_in_any_section_of_either_document() {
-    let project = Project::new(&json!({
-        "include": ["notes/**/*.md"],
-        "supersedes": [{ "line": "Supersedes:", "key": SUPERSEDES_KEY, "direction": "supersedes" }]
-    }));
+    let project = with_supersedes();
     project.write(
         "notes/graph-model.md",
         &typed(

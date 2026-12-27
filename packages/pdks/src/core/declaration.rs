@@ -322,29 +322,19 @@ impl Declaration {
 
     /// The evidence channels the declaration binds, in a fixed order.
     pub fn channels(&self) -> Vec<&'static str> {
-        let mut found = Vec::new();
-        let mut reads = |channel: &'static str, bound: bool| {
-            if bound && !found.contains(&channel) {
-                found.push(channel);
-            }
-        };
         let binds = |wanted: fn(&Binding) -> bool| self.sources.iter().any(|(_, b)| wanted(b));
-        reads("transcript", binds(|b| matches!(b, Binding::Transcript)));
-        reads("channel", binds(|b| matches!(b, Binding::Sidecar)));
-        let named = |wanted: &str| {
-            self.scope
-                .as_ref()
-                .is_some_and(|scope| scope.source == wanted)
-                || self.head_sources().any(|name| name == wanted)
-        };
-        reads("command", named("command"));
-        reads("actor", self.head_sources().any(|name| name == "actor"));
-        reads("changes", self.head_sources().any(|name| name == "changes"));
-        let order = ["transcript", "channel", "command", "actor", "changes"];
-        order
-            .into_iter()
-            .filter(|name| found.contains(name))
-            .collect()
+        let head = |wanted: &str| self.head_sources().any(|name| name == wanted);
+        let scoped = self.scope.as_ref().is_some_and(|s| s.source == "command");
+        [
+            ("transcript", binds(|b| matches!(b, Binding::Transcript))),
+            ("channel", binds(|b| matches!(b, Binding::Sidecar))),
+            ("command", scoped || head("command")),
+            ("actor", head("actor")),
+            ("changes", head("changes")),
+        ]
+        .into_iter()
+        .filter_map(|(channel, bound)| bound.then_some(channel))
+        .collect()
     }
 }
 

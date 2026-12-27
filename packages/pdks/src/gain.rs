@@ -7,13 +7,12 @@ use std::path::Path;
 
 use serde_json::{Value, json};
 
-use crate::check::TELEMETRY_ENV;
+use crate::check::{TELEMETRY_ENV, configured_log};
 use crate::core::config::{DEFAULT_TELEMETRY_LOG_PATH, Surface};
-use crate::core::path_text::resolve_from;
 use crate::core::telemetry::{
     Event, Record, Scan, iso_utc, now_ms, parse_iso_date_utc_ms, parse_iso_utc_ms, scan_records,
 };
-use crate::load_config::{parse_config_source, present_config_names};
+use crate::load_config::{discover_config_path, parse_config_source, present_config_names};
 
 const GAIN_USAGE: &str = "usage: pdks gain [--since <duration|timestamp>] [--json]";
 
@@ -239,32 +238,25 @@ fn parse_since(value: &str, now: i64) -> Result<i64, String> {
 }
 
 fn load_config_context(root: &Path) -> Result<ConfigContext, String> {
-    let found = present_config_names(root);
-    match found.as_slice() {
-        [] => Ok(ConfigContext {
+    if present_config_names(root).is_empty() {
+        return Ok(ConfigContext {
             log_path: DEFAULT_TELEMETRY_LOG_PATH.to_string(),
             configured_ids: Vec::new(),
-        }),
-        [only] => {
-            let source = fs::read_to_string(root.join(only))
-                .map_err(|error| format!("failed to read {only}: {error}"))?;
-            let config = parse_config_source(&source, only)?;
-            let configured_ids = config
-                .entries(Surface::Session)
-                .iter()
-                .map(|entry| entry.id.clone())
-                .collect();
-            Ok(ConfigContext {
-                log_path: config.log_path,
-                configured_ids,
-            })
-        }
-        _ => Err(format!(
-            "ambiguous Polydeukes config in {} — found {}; keep exactly one",
-            root.display(),
-            found.join(" and ")
-        )),
+        });
     }
+    let name = discover_config_path(root)?;
+    let source = fs::read_to_string(root.join(&name))
+        .map_err(|error| format!("failed to read {name}: {error}"))?;
+    let config = parse_config_source(&source, &name)?;
+    let configured_ids = config
+        .entries(Surface::Session)
+        .iter()
+        .map(|entry| entry.id.clone())
+        .collect();
+    Ok(ConfigContext {
+        log_path: config.log_path,
+        configured_ids,
+    })
 }
 
 fn aggregate(
@@ -514,21 +506,12 @@ pub fn run(args: &[String]) -> Result<String, String> {
 
     let root = env::current_dir().map_err(|error| error.to_string())?;
     let context = load_config_context(&root)?;
-    let (display_log_path, resolved_path) =
-        if let Some(override_path) = env::var_os(TELEMETRY_ENV).filter(|value| !value.is_empty()) {
-            let display = override_path.to_string_lossy().into_owned();
-            let path = std::path::PathBuf::from(override_path);
-            let resolved = if path.is_absolute() {
-                path
-            } else {
-                root.join(path)
-            };
-            (display, resolved)
-        } else {
-            let resolved = resolve_from(&root, &context.log_path);
-            (context.log_path, resolved)
-        };
-    let scan = scan_records(&resolved_path)?;
+    let scan = scan_records(&configured_log(&root, &context.log_path))?;
+    let display_log_path = env::var_os(TELEMETRY_ENV)
+        .filter(|value| !value.is_empty())
+        .map_or(context.log_path, |value| {
+            value.to_string_lossy().into_owned()
+        });
     let report = aggregate(&scan, cutoff_ms, &context.configured_ids, display_log_path);
 
     if flags.json {

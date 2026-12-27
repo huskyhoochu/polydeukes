@@ -8,11 +8,11 @@ use std::collections::BTreeSet;
 
 use serde_json::{Value, json};
 
-use crate::common::{NOTES_INCLUDE, Project, assert_refused, doc, is_iso_utc_millis, page, typed};
+use crate::common::{
+    INVALID_INCLUDE, LOG, NOTES_INCLUDE, Project, USAGE, assert_refused, doc, field,
+    is_iso_utc_millis, page, results_of, typed,
+};
 
-const USAGE: &str = "usage: pdks memory search <query…> [--json] [--limit <n>] | pdks memory show <id> [--json] | pdks memory obligations <key> [--json] | pdks memory supersession <doc> [--json] | pdks memory lint [--json] | pdks memory stats [--json] | pdks memory usage [--json] | pdks memory --version";
-const INVALID_INCLUDE: &str = "invalid config in polydeukes.config.json: memory.include must be a non-empty array of non-empty strings";
-const LOG: &str = ".polydeukes/memory-log.jsonl";
 const SAME: &str = "Same doc";
 const WORD: &str = "needleword";
 
@@ -20,65 +20,17 @@ fn topic(body: &str) -> String {
     page(SAME, &[("Topic", body)])
 }
 
-/// Writes `notes/<name>.md` for each pair and adds three documents that hold none of the
-/// fixture words, so a term's idf stays positive.
-fn corpus(docs: &[(&str, String)]) -> Project {
-    let project = Project::notes();
-    for (name, text) in docs {
-        project.write(&format!("notes/{name}.md"), text);
-    }
-    for i in 0..3 {
-        project.write(
-            &format!("notes/filler-{i}.md"),
-            &page(
-                "Filler",
-                &[("One", "nothing here."), ("Two", "nothing here.")],
-            ),
-        );
-    }
-    project
-}
-
 /// The corpus the argument tests search: three sections that hold `needleword`.
 fn three_hits() -> Project {
-    corpus(&[
+    Project::corpus(&[
         ("a", topic("needleword aa aa aa aa.")),
         ("m", topic("needleword needleword aa aa aa.")),
         ("z", topic("needleword needleword needleword aa.")),
     ])
 }
 
-fn results_of(answer: &Value) -> Vec<Value> {
-    answer
-        .get("results")
-        .and_then(Value::as_array)
-        .cloned()
-        .expect("a search answer has a results list")
-}
-
-fn field(result: &Value, key: &str) -> String {
-    result
-        .get(key)
-        .and_then(Value::as_str)
-        .expect("the result field is a string")
-        .to_string()
-}
-
-/// `(id, matchPath)` of every result for the words, ranked, up to 100.
-fn found(project: &Project, words: &[&str]) -> Vec<(String, String)> {
-    let mut args = vec!["search", "--limit", "100"];
-    args.extend_from_slice(words);
-    results_of(&project.json(&args))
-        .iter()
-        .map(|result| (field(result, "id"), field(result, "matchPath")))
-        .collect()
-}
-
 fn ids(project: &Project, words: &[&str]) -> Vec<String> {
-    found(project, words)
-        .into_iter()
-        .map(|(id, _)| id)
-        .collect()
+    project.found(words).into_iter().map(|(id, _)| id).collect()
 }
 
 fn pairs(list: &[(&str, &str)]) -> Vec<(String, String)> {
@@ -167,15 +119,15 @@ fn another_double_dash_word_refuses_with_the_usage_line() {
 // A parser that treats every leading dash as a flag blocks a query such as `-1`.
 #[test]
 fn a_word_with_a_single_leading_dash_is_a_query_word() {
-    let project = corpus(&[("a", topic("it was -1 degrees.")), ("b", topic("plain."))]);
+    let project = Project::corpus(&[("a", topic("it was -1 degrees.")), ("b", topic("plain."))]);
 
-    assert_eq!(found(&project, &["-1"]), pairs(&[("notes/a#topic", "and")]));
+    assert_eq!(project.found(&["-1"]), pairs(&[("notes/a#topic", "and")]));
 }
 
 // A version flag looked for anywhere in the arguments would answer this search with the version.
 #[test]
 fn a_version_flag_after_search_is_a_query_word() {
-    let project = corpus(&[
+    let project = Project::corpus(&[
         ("a", topic("run it with -V first.")),
         ("b", topic("plain.")),
     ]);
@@ -271,7 +223,7 @@ fn the_default_limit_is_twenty_and_the_flag_replaces_it() {
         .iter()
         .map(|name| (name.as_str(), topic("needleword here.")))
         .collect();
-    let project = corpus(&docs);
+    let project = Project::corpus(&docs);
 
     let default = results_of(&project.json(&["search", "needleword"]));
     let count_with = |limit: &str| -> usize {
@@ -418,7 +370,7 @@ fn the_json_output_carries_exactly_the_keys_the_published_schema_declares() {
             .expect("result properties"),
     );
 
-    let project = corpus(&[("alpha", topic("needleword here."))]);
+    let project = Project::corpus(&[("alpha", topic("needleword here."))]);
     let answer = project.json(&["search", WORD]);
 
     let printed_root: BTreeSet<String> = answer
@@ -636,7 +588,7 @@ fn an_unwritable_log_does_not_change_a_search_answer() {
 // and one that returned an `and` row is not.
 #[test]
 fn usage_counts_a_search_with_only_or_rows_as_a_miss() {
-    let project = corpus(&[("a", topic("alpha beta.")), ("b", topic("alpha only."))]);
+    let project = Project::corpus(&[("a", topic("alpha beta.")), ("b", topic("alpha only."))]);
 
     project.ok(&["search", "alpha", "beta"]);
     project.ok(&["search", "alpha", "zzzqqq"]);
@@ -650,7 +602,7 @@ fn usage_counts_a_search_with_only_or_rows_as_a_miss() {
 // Search reads the markdown on every run, with the same refusals as the other verbs.
 #[test]
 fn search_reads_the_documents_and_the_config_on_every_run() {
-    let project = corpus(&[("a", topic("needleword here."))]);
+    let project = Project::corpus(&[("a", topic("needleword here."))]);
     assert_eq!(ids(&project, &["needleword"]), ["notes/a#topic"]);
 
     project.write("notes/b.md", &topic("needleword there."));
@@ -773,9 +725,9 @@ fn a_query_is_reduced_to_the_terms_a_document_would_hold() {
             .iter()
             .map(|(name, text)| (name.as_str(), text.clone()))
             .collect();
-        let project = corpus(&borrowed);
+        let project = Project::corpus(&borrowed);
 
-        let got = as_set(&found(&project, &[case.query]));
+        let got = as_set(&project.found(&[case.query]));
 
         let mut expected = vec![("notes/all#topic".to_string(), "and".to_string())];
         if case.terms.len() > 1 {
@@ -794,16 +746,16 @@ fn a_query_is_reduced_to_the_terms_a_document_would_hold() {
 // predicate over no terms would match every section.
 #[test]
 fn a_query_that_reduces_to_nothing_is_searched_as_written_and_a_blank_one_matches_nothing() {
-    let project = corpus(&[
+    let project = Project::corpus(&[
         ("a", topic("x marks a spot.")),
         ("b", topic("plain stuff.")),
         ("c", topic("the why of it.")),
         ("d", topic("only the.")),
     ]);
 
-    assert_eq!(found(&project, &["x"]), pairs(&[("notes/a#topic", "and")]));
+    assert_eq!(project.found(&["x"]), pairs(&[("notes/a#topic", "and")]));
     assert_eq!(
-        found(&project, &["why the"]),
+        project.found(&["why the"]),
         pairs(&[("notes/c#topic", "and"), ("notes/d#topic", "or")])
     );
     for blank in ["", " ", "  "] {
@@ -823,14 +775,14 @@ fn a_query_that_reduces_to_nothing_is_searched_as_written_and_a_blank_one_matche
 // A query splits where a JavaScript `\s` does: U+FEFF separates words and U+0085 does not.
 #[test]
 fn a_query_splits_on_javascript_whitespace() {
-    let project = corpus(&[("a", topic("cognee and foo bar."))]);
+    let project = Project::corpus(&[("a", topic("cognee and foo bar."))]);
 
     assert_eq!(
-        found(&project, &["\u{feff}cognee"]),
+        project.found(&["\u{feff}cognee"]),
         pairs(&[("notes/a#topic", "and")])
     );
     assert_eq!(
-        found(&project, &["foo\u{85}bar"]),
+        project.found(&["foo\u{85}bar"]),
         Vec::<(String, String)>::new()
     );
 }
@@ -840,13 +792,13 @@ fn a_query_splits_on_javascript_whitespace() {
 // better. Surrounding and repeated whitespace do not move it.
 #[test]
 fn an_identifier_query_ranks_by_matched_words_before_score() {
-    let project = corpus(&[
+    let project = Project::corpus(&[
         ("a", topic(&long("T-260901 and MQ-568 both."))),
         ("b", topic("T-260901 T-260901 T-260901.")),
     ]);
 
     assert_eq!(
-        found(&project, &["  T-260901   MQ-568 "]),
+        project.found(&["  T-260901   MQ-568 "]),
         pairs(&[("notes/a#topic", "and"), ("notes/b#topic", "or")])
     );
 }
@@ -856,10 +808,10 @@ fn an_identifier_query_ranks_by_matched_words_before_score() {
 // Counting `why` twice would put `a` first.
 #[test]
 fn a_repeated_literal_word_counts_once_in_the_matched_word_count() {
-    let project = corpus(&[("a", topic(&long("why"))), ("b", topic("the the the."))]);
+    let project = Project::corpus(&[("a", topic(&long("why"))), ("b", topic("the the the."))]);
 
     assert_eq!(
-        found(&project, &["why", "why", "the"]),
+        project.found(&["why", "why", "the"]),
         pairs(&[("notes/b#topic", "or"), ("notes/a#topic", "or")])
     );
 }
@@ -869,7 +821,7 @@ fn a_repeated_literal_word_counts_once_in_the_matched_word_count() {
 // higher-scoring one-word `m` is cut.
 #[test]
 fn the_literal_path_ranks_more_matched_words_first_and_cuts_after_sorting() {
-    let project = corpus(&[
+    let project = Project::corpus(&[
         ("a", topic(&long("alpha beta"))),
         ("m", topic("alpha alpha alpha alpha alpha.")),
         ("z", topic("alpha alpha beta beta.")),
@@ -883,7 +835,7 @@ fn the_literal_path_ranks_more_matched_words_first_and_cuts_after_sorting() {
         pairs(&[("notes/z#topic", "and"), ("notes/a#topic", "and")])
     );
     assert_eq!(
-        found(&project, &["alpha", "beta"]),
+        project.found(&["alpha", "beta"]),
         pairs(&[
             ("notes/z#topic", "and"),
             ("notes/a#topic", "and"),
@@ -897,14 +849,14 @@ fn the_literal_path_ranks_more_matched_words_first_and_cuts_after_sorting() {
 // score decides (`d` before `b`).
 #[test]
 fn two_matched_words_outrank_a_better_scoring_single_word() {
-    let project = corpus(&[
+    let project = Project::corpus(&[
         ("a", topic(&long("companion chat one-shot relay"))),
         ("b", topic(&long("companion chat relay"))),
         ("c", topic(&long("companion chat one-shot"))),
         ("d", topic("billing billing billing.")),
     ]);
 
-    let got = found(&project, &["companion", "one-shot", "billing"]);
+    let got = project.found(&["companion", "one-shot", "billing"]);
 
     assert_eq!(
         as_set(&got.iter().take(2).cloned().collect::<Vec<_>>()),
@@ -920,13 +872,13 @@ fn two_matched_words_outrank_a_better_scoring_single_word() {
 // repeats one term in a short body and outscores `z`, which holds both among the filler.
 #[test]
 fn a_reduced_query_ranks_by_score_and_not_by_matched_word_count() {
-    let project = corpus(&[
+    let project = Project::corpus(&[
         ("a", topic("drift drift drift drift drift drift.")),
         ("z", topic(&long("drift snapshot"))),
     ]);
 
     assert_eq!(
-        found(&project, &["the drift snapshot"]),
+        project.found(&["the drift snapshot"]),
         pairs(&[("notes/a#topic", "or"), ("notes/z#topic", "and")])
     );
 }
@@ -935,7 +887,7 @@ fn a_reduced_query_ranks_by_score_and_not_by_matched_word_count() {
 // moves `z` ahead of `a`, which would win the id tie.
 #[test]
 fn a_section_matched_on_two_reduced_terms_outranks_one_matched_on_one() {
-    let project = corpus(&[
+    let project = Project::corpus(&[
         ("a", topic("drift aa aa aa aa.")),
         ("z", topic("drift snapshot aa.")),
     ]);
@@ -950,7 +902,7 @@ fn a_section_matched_on_two_reduced_terms_outranks_one_matched_on_one() {
 // it. Scored twice, `a` (four `alpha`) would beat `b` (six `beta`).
 #[test]
 fn a_term_repeated_after_reduction_is_scored_once() {
-    let project = corpus(&[
+    let project = Project::corpus(&[
         ("a", topic("alpha alpha alpha alpha.")),
         ("b", topic("beta beta beta beta beta beta.")),
     ]);
@@ -966,7 +918,7 @@ fn a_term_repeated_after_reduction_is_scored_once() {
 // and a section with an empty body is found by its heading.
 #[test]
 fn a_term_matches_a_substring_of_either_title_and_an_empty_section_is_found_by_its_heading() {
-    let project = corpus(&[
+    let project = Project::corpus(&[
         (
             "t1",
             page(
@@ -999,7 +951,7 @@ fn a_term_matches_a_substring_of_either_title_and_an_empty_section_is_found_by_i
 // not `école`.
 #[test]
 fn only_ascii_letters_match_regardless_of_case() {
-    let project = corpus(&[
+    let project = Project::corpus(&[
         ("ascii", topic("NeedleWord here.")),
         ("lower", topic("école here.")),
         ("upper", topic("ÉCOLE here.")),
@@ -1018,14 +970,14 @@ fn only_ascii_letters_match_regardless_of_case() {
 // scores zero, behind every text match and ordered by id among themselves.
 #[test]
 fn an_identifier_prefix_alone_is_like_and_scores_behind_text_matches() {
-    let project = corpus(&[
+    let project = Project::corpus(&[
         ("qz-a", topic("plain text.")),
         ("qz-b", topic("plain text.")),
         ("zz-text", topic("see notes/qz here.")),
     ]);
 
     assert_eq!(
-        found(&project, &["notes/qz"]),
+        project.found(&["notes/qz"]),
         pairs(&[
             ("notes/zz-text#topic", "and"),
             ("notes/qz-a#topic", "like"),
@@ -1043,14 +995,14 @@ fn an_identifier_prefix_alone_is_like_and_scores_behind_text_matches() {
 // `like` when all matched and one only by id, `and` when the id-matched term is also in the text.
 #[test]
 fn the_path_of_a_row_follows_its_missing_and_id_only_terms() {
-    let project = corpus(&[
+    let project = Project::corpus(&[
         ("qz-a", topic("plain text.")),
         ("qz-ab", topic("needleword here.")),
         ("qz-ac", topic("needleword and notes/qz-a here.")),
         ("other", topic("needleword here.")),
     ]);
 
-    let got = found(&project, &["notes/qz-a", WORD]);
+    let got = project.found(&["notes/qz-a", WORD]);
 
     assert_eq!(
         as_set(&got),
@@ -1074,7 +1026,7 @@ fn the_path_of_a_row_follows_its_missing_and_id_only_terms() {
 // uppercase query give the same order, and the id order (`a` first) is the opposite.
 #[test]
 fn more_occurrences_rank_first_at_equal_length_in_any_case() {
-    let project = corpus(&[
+    let project = Project::corpus(&[
         ("a", topic("qz aa aa aa aa.")),
         ("z", topic("QZ Qz qZ aa aa.")),
     ]);
@@ -1098,7 +1050,7 @@ fn a_term_in_every_section_still_ranks_by_occurrences() {
 // `a` wins by id.
 #[test]
 fn the_shorter_section_ranks_first_at_equal_occurrences() {
-    let project = corpus(&[
+    let project = Project::corpus(&[
         ("a", topic("qz aa aa aa aa aa aa aa.")),
         ("z", topic("qz.")),
     ]);
@@ -1111,7 +1063,7 @@ fn the_shorter_section_ranks_first_at_equal_occurrences() {
 // alone leaves `y` and `z` with none.
 #[test]
 fn occurrences_in_the_titles_count() {
-    let project = corpus(&[
+    let project = Project::corpus(&[
         ("a", topic("qz aa aa aa aa.")),
         ("y", page("qz qz qz", &[("Topic", "aa aa aa aa aa.")])),
         ("z", page(SAME, &[("qz qz qz", "aa aa aa aa aa.")])),
@@ -1141,42 +1093,39 @@ fn a_short_term_and_a_long_term_share_one_scale() {
     assert_eq!(ids(&project, &["qz", WORD]), ["notes/z#x", "notes/y#y"]);
 }
 
-// With no occurrence ahead, a 2-character term breaks the tie of a mixed query: the long term's
-// score is the same in both sections.
-// A section of four 1,399-character blocks scores as its best chunk. The same four occurrences
-// in one block outrank the same four spread one per block, which would tie at section level and
-// let `a-spread` win by id.
+// A body is cut at its blank lines, and at its line breaks when it has none: four 1,399-character
+// blocks score as the best chunk either way. The same four occurrences in one block outrank the
+// same four spread one per block; left whole the two tie and `a-spread` wins by id.
 #[test]
 fn occurrences_concentrated_in_one_chunk_outrank_the_same_count_spread() {
-    let dense = [
-        paragraph(&[
+    for separator in ["\n\n", "\n"] {
+        let blank = vec![paragraph(&[]); 8];
+        let mut dense = vec![paragraph(&[
             (10, "needle"),
             (50, "needle"),
             (100, "needle"),
             (150, "needle"),
-        ]),
-        paragraph(&[]),
-        paragraph(&[]),
-        paragraph(&[]),
-    ]
-    .join("\n\n");
-    let spread = (0..4)
-        .map(|_| paragraph(&[(10, "needle")]))
-        .collect::<Vec<_>>()
-        .join("\n\n");
-    let project = Project::notes();
-    project.write("notes/z-dense.md", &page("Doc D", &[("Topic", &dense)]));
-    project.write("notes/a-spread.md", &page("Doc S", &[("Topic", &spread)]));
-    let blank = (0..8)
-        .map(|_| paragraph(&[]))
-        .collect::<Vec<_>>()
-        .join("\n\n");
-    project.write("notes/filler.md", &page("Doc F", &[("Topic", &blank)]));
+        ])];
+        dense.resize(4, paragraph(&[]));
+        let spread = vec![paragraph(&[(10, "needle")]); 4];
+        let project = Project::notes();
+        for (name, title, blocks) in [
+            ("z-dense", "Doc D", dense),
+            ("a-spread", "Doc S", spread),
+            ("filler", "Doc F", blank),
+        ] {
+            project.write(
+                &format!("notes/{name}.md"),
+                &page(title, &[("Topic", &blocks.join(separator))]),
+            );
+        }
 
-    assert_eq!(
-        ids(&project, &["needle"]),
-        ["notes/z-dense#topic", "notes/a-spread#topic"]
-    );
+        assert_eq!(
+            ids(&project, &["needle"]),
+            ["notes/z-dense#topic", "notes/a-spread#topic"],
+            "{separator:?}"
+        );
+    }
 }
 
 // Terms add inside one chunk before the best chunk is chosen: `z-joined` has both in one block,
@@ -1210,7 +1159,7 @@ fn terms_matched_in_one_chunk_add_before_the_best_chunk_is_chosen() {
     project.write("notes/filler.md", &page("Doc F", &[("Topic", &blank)]));
 
     assert_eq!(
-        found(&project, &["quartz", "zephyr"]),
+        project.found(&["quartz", "zephyr"]),
         pairs(&[
             ("notes/z-joined#topic", "and"),
             ("notes/a-split#topic", "and")
@@ -1278,7 +1227,7 @@ fn a_type_weight_is_subtracted_once_from_the_section_score() {
     // `the needleword` reduces to `needleword`, so it takes the reduced-query path; both paths
     // apply the same weight.
     let order = |weight: f64| {
-        let project = corpus(&docs);
+        let project = Project::corpus(&docs);
         project.set_memory(&json!({ "include": [NOTES_INCLUDE], "weights": { "prd": weight } }));
         let literal = ids(&project, &[WORD]);
         assert_eq!(ids(&project, &["the needleword"]), literal);
@@ -1286,7 +1235,7 @@ fn a_type_weight_is_subtracted_once_from_the_section_score() {
     };
 
     assert_eq!(
-        ids(&corpus(&docs), &[WORD]),
+        ids(&Project::corpus(&docs), &[WORD]),
         ["notes/b#topic", "notes/a#topic"]
     );
     assert_eq!(order(0.15), ["notes/b#topic", "notes/a#topic"]);
@@ -1336,18 +1285,10 @@ fn weights_apply_to_the_mapped_type_and_never_lift_a_deprecated_section() {
             &[("Topic", "needleword here.")],
         ),
     );
-    for i in 0..3 {
-        project.write(
-            &format!("notes/filler-{i}.md"),
-            &page(
-                "Filler",
-                &[("One", "nothing here."), ("Two", "nothing here.")],
-            ),
-        );
-    }
+    project.write_fillers();
 
     assert_eq!(
-        found(&project, &[WORD]),
+        project.found(&[WORD]),
         pairs(&[
             ("notes/z#topic", "and"),
             ("notes/a#topic", "and"),
@@ -1372,7 +1313,7 @@ fn a_weight_survives_a_corpus_with_no_text_longer_than_two_characters() {
 // order (`Bb` before `aa`).
 #[test]
 fn deprecated_sections_come_last_and_equal_scores_fall_to_the_id() {
-    let project = corpus(&[
+    let project = Project::corpus(&[
         (
             "z",
             doc(
@@ -1383,7 +1324,7 @@ fn deprecated_sections_come_last_and_equal_scores_fall_to_the_id() {
         ("b", topic("sharedphrase.")),
         ("a", topic("sharedphrase.")),
     ]);
-    let ordered = corpus(&[
+    let ordered = Project::corpus(&[
         ("Bb", topic("sharedphrase.")),
         ("aa", topic("sharedphrase.")),
     ]);
@@ -1415,7 +1356,7 @@ fn deprecated_sections_come_last_and_equal_scores_fall_to_the_id() {
 // A full match that is deprecated follows a partial match that is not.
 #[test]
 fn a_deprecated_full_match_follows_a_live_partial_match() {
-    let project = corpus(&[
+    let project = Project::corpus(&[
         (
             "a",
             doc(
@@ -1427,7 +1368,7 @@ fn a_deprecated_full_match_follows_a_live_partial_match() {
     ]);
 
     assert_eq!(
-        found(&project, &["alpha", "beta"]),
+        project.found(&["alpha", "beta"]),
         pairs(&[("notes/z#topic", "or"), ("notes/a#topic", "and")])
     );
 }
@@ -1445,7 +1386,7 @@ fn on_the_reduced_path_a_term_matched_only_by_an_id_prefix_is_like() {
     project.write("filler.md", &page("Filler", &[("One", "nothing here.")]));
 
     assert_eq!(
-        as_set(&found(&project, &["왜 cognee를 제거했나"])),
+        as_set(&project.found(&["왜 cognee를 제거했나"])),
         as_set(&pairs(&[("제거-note#topic", "like"), ("b#topic", "or")]))
     );
 }
@@ -1471,15 +1412,7 @@ fn chain_corpus(project: &Project) {
             &[("Topic", "needleword here.")],
         ),
     );
-    for i in 0..3 {
-        project.write(
-            &format!("notes/filler-{i}.md"),
-            &page(
-                "Filler",
-                &[("One", "nothing here."), ("Two", "nothing here.")],
-            ),
-        );
-    }
+    project.write_fillers();
 }
 
 // A superseded section sorts with the deprecated ones, behind every other result, and names the
@@ -1515,9 +1448,9 @@ fn superseded_sections_rank_with_the_deprecated_and_name_their_direct_replacemen
         ]
     );
 
-    let ruled = as_set(&found(&project, &[WORD]));
+    let ruled = as_set(&project.found(&[WORD]));
     project.set_memory(&json!({ "include": [NOTES_INCLUDE] }));
-    assert_eq!(as_set(&found(&project, &[WORD])), ruled);
+    assert_eq!(as_set(&project.found(&[WORD])), ruled);
     let plain = results_of(&project.json(&["search", "needleword"]));
     assert_eq!(
         plain.iter().map(|r| field(r, "id")).collect::<Vec<_>>(),
@@ -1569,15 +1502,7 @@ fn a_superseded_section_stays_behind_a_plain_one_it_outscores() {
         "notes/u-plain.md",
         &typed(SAME, &[("Topic", "needleword once.")]),
     );
-    for i in 0..3 {
-        project.write(
-            &format!("notes/filler-{i}.md"),
-            &page(
-                "Filler",
-                &[("One", "nothing here."), ("Two", "nothing here.")],
-            ),
-        );
-    }
+    project.write_fillers();
 
     project.set_memory(&json!({ "include": [NOTES_INCLUDE] }));
     assert_eq!(
@@ -1605,43 +1530,7 @@ fn text_of_len(total: usize, head: &str, tail: &str) -> String {
     format!("{head} {filler} {tail}")
 }
 
-// Level two of the split: a body with no blank line is cut at its line breaks, one chunk per
-// 1,399-character line. Cut at blank lines only, the body stays one chunk, the four `needle`
-// occurrences tie with the four spread one per line, and `a-spread` wins by id.
-#[test]
-fn a_body_with_no_blank_line_is_split_at_its_line_breaks() {
-    let dense = [
-        paragraph(&[
-            (10, "needle"),
-            (50, "needle"),
-            (100, "needle"),
-            (150, "needle"),
-        ]),
-        paragraph(&[]),
-        paragraph(&[]),
-        paragraph(&[]),
-    ]
-    .join("\n");
-    let spread = (0..4)
-        .map(|_| paragraph(&[(10, "needle")]))
-        .collect::<Vec<_>>()
-        .join("\n");
-    let project = Project::notes();
-    project.write("notes/z-dense.md", &page("Doc D", &[("Topic", &dense)]));
-    project.write("notes/a-spread.md", &page("Doc S", &[("Topic", &spread)]));
-    let blank = (0..8)
-        .map(|_| paragraph(&[]))
-        .collect::<Vec<_>>()
-        .join("\n");
-    project.write("notes/filler.md", &page("Doc F", &[("Topic", &blank)]));
-
-    assert_eq!(
-        ids(&project, &["needle"]),
-        ["notes/z-dense#topic", "notes/a-spread#topic"]
-    );
-}
-
-// Level three: one line of 6,999 characters is cut at spaces into chunks of at most 2,000. Left
+// One line of 6,999 characters is cut at spaces into chunks of at most 2,000. Left
 // whole it ties the dense and spread bodies, and `a-spread` wins by id.
 #[test]
 fn a_single_long_line_is_split_at_whitespace() {
@@ -1688,7 +1577,7 @@ fn a_single_long_line_is_split_at_whitespace() {
 #[test]
 fn the_parts_of_an_over_limit_piece_are_never_packed_with_its_neighbours() {
     let long_piece = |at: usize| words(360, "filler", &[(at, "betaterm")]);
-    let project = corpus(&[
+    let project = Project::corpus(&[
         (
             "p1",
             topic(&format!(
@@ -1731,10 +1620,10 @@ fn the_parts_of_an_over_limit_piece_are_never_packed_with_its_neighbours() {
 fn a_whitespace_free_run_over_the_limit_stays_whole_and_is_found_across_character_2000() {
     let ko = format!("{}needle{}", "가".repeat(1997), "가".repeat(997));
     let ascii = format!("{}needle{}", "a".repeat(1997), "a".repeat(997));
-    let project = corpus(&[("ko", topic(&ko)), ("ascii", topic(&ascii))]);
+    let project = Project::corpus(&[("ko", topic(&ko)), ("ascii", topic(&ascii))]);
 
     assert_eq!(
-        found(&project, &["needle"]),
+        project.found(&["needle"]),
         pairs(&[("notes/ascii#topic", "and"), ("notes/ko#topic", "and")])
     );
 }
@@ -1751,7 +1640,7 @@ fn a_body_of_2000_characters_is_one_chunk_and_one_of_2001_is_two() {
     let tail = format!("betaterm{}", "z".repeat(300));
     let exact = text_of_len(2000, head, &tail);
     let over = text_of_len(2001, head, &tail);
-    let project = corpus(&[
+    let project = Project::corpus(&[
         ("z-exact", page("Same docs", &[("Topic", &exact)])),
         ("a-over", topic(&over)),
     ]);
@@ -1766,7 +1655,7 @@ fn a_body_of_2000_characters_is_one_chunk_and_one_of_2001_is_two() {
 // id alone: `like`, not the sibling section and not the document's other sections.
 #[test]
 fn a_section_id_prefix_with_its_anchor_alone_is_like() {
-    let project = corpus(&[
+    let project = Project::corpus(&[
         (
             "qz-a",
             page(SAME, &[("Topic", "plain text."), ("Other", "more text.")]),
@@ -1775,7 +1664,7 @@ fn a_section_id_prefix_with_its_anchor_alone_is_like() {
     ]);
 
     assert_eq!(
-        found(&project, &["notes/qz-a#to"]),
+        project.found(&["notes/qz-a#to"]),
         pairs(&[("notes/qz-a#topic", "like")])
     );
 }
@@ -1787,7 +1676,7 @@ fn a_section_id_prefix_with_its_anchor_alone_is_like() {
 // to a one-term search, shows as `a` first for two terms or `z` first for one.
 #[test]
 fn adjacent_query_terms_outrank_distant_ones_at_equal_counts() {
-    let project = corpus(&[
+    let project = Project::corpus(&[
         ("a", topic("alpha, aa aa aa aa beta.")),
         ("z", topic("ALPHA, Beta. aa aa aa aa")),
     ]);
@@ -1807,7 +1696,7 @@ fn adjacent_query_terms_outrank_distant_ones_at_equal_counts() {
 // words finds no pair in `z` and leaves the id order.
 #[test]
 fn one_word_holding_both_terms_is_distance_zero() {
-    let project = corpus(&[
+    let project = Project::corpus(&[
         ("a", topic("alpha aa aa aa aa beta")),
         ("z", topic("alphabeta aaa aa aa aa")),
     ]);
@@ -1823,7 +1712,7 @@ fn one_word_holding_both_terms_is_distance_zero() {
 // apart) and `a` wins by id; a distance taken between any two occurrences puts `z` first.
 #[test]
 fn adjacent_occurrences_of_one_term_earn_no_proximity() {
-    let project = corpus(&[
+    let project = Project::corpus(&[
         ("a", topic("alpha aa aa aa alpha aa")),
         ("z", topic("alpha alpha aa aa aa aa")),
     ]);
@@ -1840,7 +1729,7 @@ fn adjacent_occurrences_of_one_term_earn_no_proximity() {
 // which is also the id order.
 #[test]
 fn proximity_counts_words_and_not_characters() {
-    let project = corpus(&[
+    let project = Project::corpus(&[
         (
             "a",
             topic(&format!("alpha aa aa aa beta {}", "z".repeat(31))),
@@ -1861,7 +1750,7 @@ fn proximity_counts_words_and_not_characters() {
 // `z` or `y` after `a`.
 #[test]
 fn a_term_in_either_title_counts_twice_and_one_in_the_body_once() {
-    let project = corpus(&[
+    let project = Project::corpus(&[
         ("a", page("Notes", &[("Other", "alpha aa aa aa aa")])),
         ("y", page("alpha", &[("Other", "xxxxx aa aa aa aa")])),
         ("z", page("Notes", &[("alpha", "xxxxx aa aa aa aa")])),
@@ -1883,7 +1772,7 @@ fn a_term_in_either_title_counts_twice_and_one_in_the_body_once() {
 fn proximity_can_make_the_chunk_with_both_terms_the_best_chunk() {
     let heavy = paragraph(&[(10, "alpha"), (50, "alpha"), (100, "alpha"), (150, "alpha")]);
     let paired = paragraph(&[(10, "alpha"), (11, "beta")]);
-    let project = corpus(&[
+    let project = Project::corpus(&[
         ("s", topic(&[heavy, paired].join("\n\n"))),
         ("c", topic(&format!("alpha{}", " aa".repeat(20)))),
         ("b0", topic("beta aa aa.")),

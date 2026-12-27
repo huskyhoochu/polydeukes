@@ -108,11 +108,15 @@ class ContractTests(unittest.TestCase):
         # A missing or signalled child is neither an upheld covenant nor an empty search.
         for verb in ("check_covenant", "check_change_set", "memory_search"):
             expected = sdk.Unjudged if verb.startswith("check") else sdk.Unavailable
-            for status in (1, 127, None):
+            # Exit 2 has judgment meaning only on the covenant command.
+            statuses = (1, 127, None) if verb.startswith("check") else (1, 2, 127, None)
+            for status in statuses:
                 with self.subTest(verb=verb, status=status):
-                    result = self.invoke(
-                        verb, sdk.SpawnOutcome(status=status, stdout=b"", stderr=b"failure\n")
-                    )
+                    # The memory verb gets a valid empty search, so only the status can refuse it.
+                    # The judge prints nothing on stdout.
+                    stdout = b"" if verb.startswith("check") else b'{"results": []}'
+                    outcome = sdk.SpawnOutcome(status=status, stdout=stdout, stderr=b"failure\n")
+                    result = self.invoke(verb, outcome)
                     self.assertIsInstance(result, expected)
                     self.assertTrue(result.reason)
             for error in (OSError("fixture spawn failure"), TimeoutError("fixture timeout")):
@@ -121,15 +125,6 @@ class ContractTests(unittest.TestCase):
                     raise error
 
                 self.assertIsInstance(self.invoke(verb, spawn=fail), expected)
-
-    def test_memory_nonzero_including_two_is_unavailable(self):
-        # Exit 2 has judgment meaning only on the covenant command.
-        self.assertIsInstance(
-            self.invoke(
-                "memory_search", sdk.SpawnOutcome(status=2, stdout=b"{}", stderr=b"failed")
-            ),
-            sdk.Unavailable,
-        )
 
     def test_control_flow_exceptions_propagate(self):
         # Catching BaseException would swallow a caller's cancellation.
@@ -185,12 +180,8 @@ class ContractTests(unittest.TestCase):
                 self.invoke(verb, executable=None)
                 self.assertEqual(self.calls[-1].command, str(chosen))
 
-    def test_missing_executable_never_probes_npm_or_calls_spawn(self):
-        # A package installation cannot silently replace an absent standalone executable.
-        npm = self.root / "node_modules/polydeukes"
-        npm.mkdir(parents=True)
-        (npm / "package.json").write_text('{"bin":{"pdks":"bin.js"}}')
-        (npm / "bin.js").write_text("process.exit(0)")
+    def test_missing_executable_is_unjudged_and_spawns_nothing(self):
+        # A missing executable cannot become an upheld covenant or an empty search.
         with patch.dict(os.environ, {"PATH": "relative::"}):
             for verb in ("check_covenant", "check_change_set", "memory_search"):
                 expected = sdk.Unjudged if verb.startswith("check") else sdk.Unavailable

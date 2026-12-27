@@ -151,19 +151,21 @@ fn validate(value: &Value) -> Result<Settings, String> {
         }
         None => Vec::new(),
     };
-    for name in ["typeMap", "weights"] {
-        if let Some(mapping) = memory.get(name) {
-            validate_mapping(mapping, name)?;
-        }
-    }
     Ok(Settings {
         include,
         exclude,
         ticket: rules(memory, "ticket", ticket_rule)?,
         obligations: rules(memory, "obligations", obligation_rule)?,
         supersedes: rules(memory, "supersedes", supersede_rule)?,
-        type_map: type_map(memory),
-        weights: weights(memory),
+        type_map: mapping(memory, "typeMap", |item| {
+            item.as_str()
+                .filter(|text| !text.is_empty())
+                .map(str::to_string)
+        })?,
+        weights: mapping(memory, "weights", |item| {
+            item.as_f64()
+                .filter(|weight| weight.is_finite() && *weight >= 0.0)
+        })?,
     })
 }
 
@@ -197,42 +199,24 @@ fn rules<T>(
         .collect()
 }
 
-/// The validated `typeMap`: every value is a non-empty string.
-fn type_map(memory: &Map<String, Value>) -> HashMap<String, String> {
-    let entries = memory.get("typeMap").and_then(Value::as_object);
-    entries
-        .into_iter()
-        .flatten()
-        .filter_map(|(key, value)| Some((key.clone(), value.as_str()?.to_string())))
-        .collect()
-}
-
-/// The validated `weights`: every value is a finite number of at least zero.
-fn weights(memory: &Map<String, Value>) -> HashMap<String, f64> {
-    let entries = memory.get("weights").and_then(Value::as_object);
-    entries
-        .into_iter()
-        .flatten()
-        .filter_map(|(key, value)| Some((key.clone(), value.as_f64()?)))
-        .collect()
-}
-
-fn validate_mapping(mapping: &Value, name: &str) -> Result<(), String> {
+fn mapping<T>(
+    memory: &Map<String, Value>,
+    name: &str,
+    read: fn(&Value) -> Option<T>,
+) -> Result<HashMap<String, T>, String> {
+    let Some(mapping) = memory.get(name) else {
+        return Ok(HashMap::new());
+    };
     let Some(mapping) = mapping.as_object() else {
         return Err(format!("memory.{name} must be an object"));
     };
-    for (key, item) in mapping {
-        let valid = if name == "typeMap" {
-            is_non_empty_string(item)
-        } else {
-            item.as_f64()
-                .is_some_and(|weight| weight.is_finite() && weight >= 0.0)
-        };
-        if !valid {
-            return Err(format!("memory.{name}.{key} has an invalid value"));
-        }
-    }
-    Ok(())
+    mapping
+        .iter()
+        .map(|(key, item)| match read(item) {
+            Some(value) => Ok((key.clone(), value)),
+            None => Err(format!("memory.{name}.{key} has an invalid value")),
+        })
+        .collect()
 }
 
 fn ticket_rule(rule: &Value, location: &str) -> Result<TicketRule, String> {

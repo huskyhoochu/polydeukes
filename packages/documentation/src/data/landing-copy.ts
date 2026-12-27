@@ -1,5 +1,5 @@
 /** Every visible string of the landing page in one language. */
-export interface LandingCopy {
+interface LandingCopy {
   metaTitle: string;
   metaDescription: string;
   ogAlt: string;

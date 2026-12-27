@@ -3,7 +3,7 @@
 use std::fs;
 use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
-use std::process::{Command, Output, Stdio};
+use std::process::{Child, Command, Output, Stdio};
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use serde_json::{Value, json};
@@ -70,14 +70,27 @@ fn temp_root(name: &str) -> PathBuf {
     }
 }
 
-fn run_hook(root: &Path, payload: &Value) -> Output {
+fn run_init(root: &Path) -> Output {
+    let inherited = std::env::var_os("PATH").unwrap_or_default();
+    let path_env =
+        std::env::join_paths(std::iter::once(bin_dir()).chain(std::env::split_paths(&inherited)))
+            .expect("no PATH entry holds a separator");
+    Command::new(adapter_bin())
+        .arg("init")
+        .current_dir(root)
+        .env("PATH", path_env)
+        .output()
+        .expect("run init")
+}
+
+fn start_hook(root: &Path, pdks: &Path, payload: &Value) -> Child {
     let mut child = Command::new(adapter_bin())
         .args([
             "hook",
             "--project-root",
             root.to_str().expect("utf8 root"),
             "--pdks",
-            pdks_bin().to_str().expect("utf8 pdks"),
+            pdks.to_str().expect("utf8 pdks"),
         ])
         .current_dir(root)
         .stdin(Stdio::piped())
@@ -91,7 +104,13 @@ fn run_hook(root: &Path, payload: &Value) -> Output {
         .expect("stdin")
         .write_all(payload.to_string().as_bytes())
         .expect("write stdin");
-    child.wait_with_output().expect("wait output")
+    child
+}
+
+fn run_hook(root: &Path, payload: &Value) -> Output {
+    start_hook(root, &pdks_bin(), payload)
+        .wait_with_output()
+        .expect("wait output")
 }
 
 fn edit_app_payload(root: &Path, conv: &str) -> Value {
@@ -159,16 +178,7 @@ fn init_registers_hooks_protects_file_and_is_idempotent() {
     )
     .expect("seed hooks.json");
 
-    let inherited = std::env::var_os("PATH").unwrap_or_default();
-    let path_env =
-        std::env::join_paths(std::iter::once(bin_dir()).chain(std::env::split_paths(&inherited)))
-            .expect("no PATH entry holds a separator");
-    let first = Command::new(adapter_bin())
-        .arg("init")
-        .current_dir(&root)
-        .env("PATH", &path_env)
-        .output()
-        .expect("run init");
+    let first = run_init(&root);
     assert!(
         first.status.success(),
         "init failed: {}",
@@ -194,12 +204,7 @@ fn init_registers_hooks_protects_file_and_is_idempotent() {
     assert!(written.starts_with("---\nname: discipline-draft\n"));
     fs::write(&skill, "my skill\n").expect("edit the skill");
 
-    let second = Command::new(adapter_bin())
-        .arg("init")
-        .current_dir(&root)
-        .env("PATH", &path_env)
-        .output()
-        .expect("run init again");
+    let second = run_init(&root);
     assert!(second.status.success());
     let stdout = String::from_utf8_lossy(&second.stdout);
     assert!(stdout.contains("unchanged .agents/hooks.json"), "{stdout}");
@@ -219,18 +224,9 @@ fn init_adds_its_paths_to_the_list_of_a_lockable_block() {
         "protectedPaths:\n  locked: true\n  paths:\n    - 'gate'\ndisciplines: []\n",
     )
     .expect("write config");
-    let inherited = std::env::var_os("PATH").unwrap_or_default();
-    let path_env =
-        std::env::join_paths(std::iter::once(bin_dir()).chain(std::env::split_paths(&inherited)))
-            .expect("no PATH entry holds a separator");
     let expected = "protectedPaths:\n  locked: true\n  paths:\n    - 'gate'\n    - '.agents/hooks.json'\n    - '.polydeukes/antigravity-sessions'\ndisciplines: []\n";
     for _ in 0..2 {
-        let output = Command::new(adapter_bin())
-            .arg("init")
-            .current_dir(&root)
-            .env("PATH", &path_env)
-            .output()
-            .expect("run init");
+        let output = run_init(&root);
         assert!(output.status.success(), "{output:?}");
         assert_eq!(fs::read_to_string(&config).expect("read config"), expected);
     }
@@ -507,26 +503,7 @@ fn large_payload_with_stalled_judge_hits_deadline_and_denies() {
     });
 
     let started = std::time::Instant::now();
-    let mut child = Command::new(adapter_bin())
-        .args([
-            "hook",
-            "--project-root",
-            root.to_str().expect("utf8 root"),
-            "--pdks",
-            fake_pdks.to_str().expect("utf8 fake pdks"),
-        ])
-        .current_dir(&root)
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .expect("spawn adapter");
-    child
-        .stdin
-        .take()
-        .expect("stdin")
-        .write_all(payload.to_string().as_bytes())
-        .expect("write stdin");
+    let mut child = start_hook(&root, &fake_pdks, &payload);
     // The stalled script's own child can outlive it holding this pipe, so its end is not awaited.
     let mut answer = String::new();
     BufReader::new(child.stdout.take().expect("stdout"))

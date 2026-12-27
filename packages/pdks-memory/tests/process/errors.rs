@@ -2,13 +2,10 @@
 
 use serde_json::json;
 
-use crate::common::{NOTES_INCLUDE, Project, assert_refused, doc};
+use crate::common::{INVALID_INCLUDE, NOTES_INCLUDE, Project, USAGE, assert_refused, doc};
 
-const USAGE: &str = "usage: pdks memory search <query…> [--json] [--limit <n>] | pdks memory show <id> [--json] | pdks memory obligations <key> [--json] | pdks memory supersession <doc> [--json] | pdks memory lint [--json] | pdks memory stats [--json] | pdks memory usage [--json] | pdks memory --version";
 const EXAMPLE: &str = "\nmemory:\n  include:\n    - 'docs/**/*.md'";
 const NO_OBLIGATION_RULES: &str = "memory.obligations is not declared — add the line or section rules that mark an obligation to the project config";
-const INVALID_INCLUDE: &str = "invalid config in polydeukes.config.json: memory.include must be a non-empty array of non-empty strings";
-const UNKNOWN_ID: &str = "notes/nothing";
 
 /// One invocation of each verb the executable answers, with a fixture argument where it takes one.
 const EVERY_VERB: [&[&str]; 6] = [
@@ -164,33 +161,20 @@ fn obligations_without_rules_refuse_whether_absent_or_empty() {
     }
 }
 
+// A section id is not a document: supersession answers for documents only.
 #[test]
 fn show_and_supersession_refuse_an_unknown_id_as_text_and_as_json() {
     let project = Project::notes();
     project.write("notes/a.md", &doc(&[], &[("One", "x")]));
-    for args in [
-        &["show", UNKNOWN_ID][..],
-        &["show", UNKNOWN_ID, "--json"],
-        &["supersession", UNKNOWN_ID],
-        &["supersession", UNKNOWN_ID, "--json"],
+    for (verb, id) in [
+        ("show", "notes/nothing"),
+        ("supersession", "notes/nothing"),
+        ("supersession", "notes/a#one"),
     ] {
-        assert_refused(
-            &project.run(args),
-            &format!("unknown memory id: {UNKNOWN_ID}"),
-        );
+        let message = format!("unknown memory id: {id}");
+        assert_refused(&project.run(&[verb, id]), &message);
+        assert_refused(&project.run(&[verb, id, "--json"]), &message);
     }
-}
-
-// A section id is not a document: supersession answers for documents only.
-#[test]
-fn supersession_refuses_a_section_id() {
-    let project = Project::notes();
-    project.write("notes/a.md", &doc(&[], &[("One", "x")]));
-
-    assert_refused(
-        &project.run(&["supersession", "notes/a#one"]),
-        "unknown memory id: notes/a#one",
-    );
 }
 
 #[test]
@@ -203,11 +187,6 @@ fn usage_without_a_log_refuses_naming_the_log_path() {
     assert_refused(&project.run(&["usage", "--json"]), message);
 }
 
-#[test]
-fn no_arguments_refuse_with_the_usage_line() {
-    assert_refused(&Project::notes().run(&[]), USAGE);
-}
-
 // The arguments are read before any config, so a bad command line is reported as usage even
 // where there is no config to load.
 #[test]
@@ -215,33 +194,21 @@ fn a_usage_error_is_reported_before_the_config_is_read() {
     assert_refused(&Project::bare().run(&["lint", "extra"]), USAGE);
 }
 
+// An unknown verb or flag must not be read as an id, nor too few or too many words as the first
+// one; `--json` alone leaves no id for `show`. A refused call leaves no log line
+// and no `.polydeukes` directory behind.
 #[test]
-fn an_unknown_verb_refuses_with_the_usage_line() {
-    assert_refused(&Project::notes().run(&["frobnicate"]), USAGE);
-}
-
-// A flag is refused rather than read as an id; `--json` alone leaves no id for `show`.
-#[test]
-fn an_unknown_flag_refuses_with_the_usage_line() {
-    let project = Project::notes();
-    for args in [
-        &["lint", "--verbose"][..],
-        &["stats", "--json", "--extra"],
-        &["show", "--json"],
-        &["--version", "--json"],
-    ] {
-        assert_refused(&project.run(args), USAGE);
-    }
-}
-
-// Too few or too many words must not be read as the first one, and a refused call leaves no
-// log line and no `.polydeukes` directory behind.
-#[test]
-fn a_wrong_number_of_arguments_refuses_and_writes_nothing() {
+fn a_command_line_outside_the_usage_refuses_and_writes_nothing() {
     let project = Project::notes();
     project.write("notes/a.md", &doc(&[], &[("One", "x")]));
     for args in [
-        &["show"][..],
+        &[][..],
+        &["frobnicate"],
+        &["lint", "--verbose"],
+        &["stats", "--json", "--extra"],
+        &["show", "--json"],
+        &["--version", "--json"],
+        &["show"],
         &["show", "notes/a", "notes/b"],
         &["obligations"],
         &["obligations", "AB-1", "AB-2"],
@@ -253,7 +220,12 @@ fn a_wrong_number_of_arguments_refuses_and_writes_nothing() {
         &["--version", "extra"],
         &["-V", "extra"],
     ] {
-        assert_refused(&project.run(args), USAGE);
+        let out = project.run(args);
+        assert_eq!(
+            (out.code, out.stdout, out.stderr),
+            (2, String::new(), format!("pdks memory: {USAGE}\n")),
+            "{args:?}"
+        );
     }
     assert!(!project.exists(".polydeukes"));
 }

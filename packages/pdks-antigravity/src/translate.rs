@@ -230,7 +230,7 @@ fn mutating_calls(
         return Ok(vec![call_from(tool, args, base, real_root)]);
     };
     let names = target_paths(raw_path, base, real_root)?;
-    let change = file_change::collect(tool, args, base)?;
+    let change = file_change::collect(tool, raw_path, args, base)?;
     let mut calls = Vec::new();
     for path in names {
         let mut entry = Map::new();

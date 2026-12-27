@@ -294,11 +294,7 @@ pub fn parse_document(id: &str, raw: &str) -> Document {
     let mut headings: Vec<Heading> = Vec::new();
     let mut fence: Option<(char, usize)> = None;
 
-    for line in if content.is_empty() {
-        Vec::new()
-    } else {
-        content.split('\n').collect()
-    } {
+    for line in content.split('\n') {
         let marker = fence_marker(line);
         if let Some((fence_char, fence_len)) = fence {
             if let Some(marker) = marker

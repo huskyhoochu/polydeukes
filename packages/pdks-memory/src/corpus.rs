@@ -67,14 +67,6 @@ pub struct Supersession {
     pub dst: Option<String>,
 }
 
-/// A link as parsed, before its target is resolved.
-struct RawLink {
-    doc: String,
-    from: String,
-    wiki: bool,
-    raw: String,
-}
-
 pub struct Corpus {
     pub docs: Vec<Doc>,
     pub links: Vec<Link>,
@@ -333,7 +325,7 @@ impl Rows {
 
 pub fn build(root: &Path, settings: &Settings) -> Result<Corpus, String> {
     let mut docs = Vec::new();
-    let mut raw_links: Vec<RawLink> = Vec::new();
+    let mut links: Vec<Link> = Vec::new();
     let mut rows = Rows {
         obligations: Obligations {
             rows: Vec::new(),
@@ -350,11 +342,13 @@ pub fn build(root: &Path, settings: &Settings) -> Result<Corpus, String> {
         for section in parsed.sections {
             let section_id = format!("{id}#{}", section.anchor);
             for link in &section.links {
-                raw_links.push(RawLink {
+                links.push(Link {
                     doc: id.clone(),
                     from: section_id.clone(),
                     wiki: link.wiki,
                     raw: link.target.clone(),
+                    dst_doc: None,
+                    dst_section: None,
                 });
             }
             rows.add_section(
@@ -380,31 +374,13 @@ pub fn build(root: &Path, settings: &Settings) -> Result<Corpus, String> {
         });
     }
     let index = Index::new(&docs);
-    let links = raw_links
-        .into_iter()
-        .map(
-            |RawLink {
-                 doc,
-                 from,
-                 wiki,
-                 raw,
-             }| {
-                let (dst_doc, dst_section) = if wiki {
-                    index.wiki_target(&doc, &raw)
-                } else {
-                    index.markdown_target(&doc, &raw)
-                };
-                Link {
-                    doc,
-                    from,
-                    wiki,
-                    raw,
-                    dst_doc,
-                    dst_section,
-                }
-            },
-        )
-        .collect();
+    for link in &mut links {
+        (link.dst_doc, link.dst_section) = if link.wiki {
+            index.wiki_target(&link.doc, &link.raw)
+        } else {
+            index.markdown_target(&link.doc, &link.raw)
+        };
+    }
     for row in &mut rows.supersessions {
         let ticketed: Vec<&Doc> = docs
             .iter()

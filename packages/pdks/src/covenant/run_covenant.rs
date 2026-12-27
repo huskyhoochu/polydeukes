@@ -106,7 +106,9 @@ pub fn run_covenant(
         Judgment::SupplyPass => {
             telemetry::append_skipped(telemetry_path, label, subject, "supply-pass");
         }
-        Judgment::Unobserved => return record_skip(label, subject, telemetry_path),
+        Judgment::Unobserved => {
+            telemetry::append_skipped(telemetry_path, label, subject, "no-observation");
+        }
         Judgment::Broken(reason) | Judgment::Unjudgeable(reason) => {
             eprintln!("{reason}");
             telemetry::append(telemetry_path, event, label, subject);
@@ -119,15 +121,4 @@ pub fn run_covenant(
         }
     }
     verdict
-}
-
-/// A registration with nothing to judge records the no-op: there is no verdict to relax, so
-/// the valve is not consulted.
-pub fn record_skip(label: &str, subject: &str, telemetry_path: &Path) -> Verdict {
-    telemetry::append_skipped(telemetry_path, label, subject, "no-observation");
-    Verdict {
-        event: Event::Skipped,
-        valve_refused: false,
-        lowered_by_run: false,
-    }
 }

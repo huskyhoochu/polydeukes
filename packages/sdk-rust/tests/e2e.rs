@@ -9,16 +9,18 @@
     reason = "test assertions fail loudly by design"
 )]
 
+mod common;
+
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+use common::fixture_root;
 use polydeukes_sdk::{
     CheckChangeSetSpec, CheckCovenantSpec, CheckCovenantVerdict, CovenantInput, FileChange,
     ToolCall, Tools, check_change_set, check_covenant,
 };
 use serde_json::Value;
-use tempfile::TempDir;
 
 /// Injected fixture values — the consumer's roster, its protected directory, its targets.
 const WRITE_FILE: &str = "writeFile";
@@ -61,15 +63,6 @@ fn pdks_bin() -> PathBuf {
         bin.display()
     );
     bin
-}
-
-fn project_root() -> (TempDir, PathBuf) {
-    let dir = tempfile::Builder::new()
-        .prefix("pdks-sdk-rust-e2e-")
-        .tempdir()
-        .expect("tempdir");
-    let root = dir.path().canonicalize().expect("canonical tempdir");
-    (dir, root)
 }
 
 /// `pdks init` for the scaffold, then the consumer's own config over the scaffolded one: a
@@ -170,7 +163,7 @@ fn a_write_under_the_protected_path_is_blocked_with_the_reason_and_one_self_mod_
     // The exact row separates a verdict from a fail-closed crash on the same status: a crash
     // records under the runner's label, never under self-mod. The reason must name the
     // protected entry, because that text is all an unattended consumer can act on.
-    let (_dir, root) = project_root();
+    let (_dir, root) = fixture_root();
     scaffold_consumer(&root);
 
     let verdict = judge(&root, &write_input(PROTECTED_TARGET, "{}\n"));
@@ -194,7 +187,7 @@ fn a_write_under_the_protected_path_is_blocked_with_the_reason_and_one_self_mod_
 fn a_write_outside_every_protected_path_is_upheld_and_leaves_no_blocked_row() {
     // The over-blocking end, and the repo_root end: a child anchored on the test process's
     // cwd would read THIS checkout's config, under which `src/` edits meet the disciplines.
-    let (_dir, root) = project_root();
+    let (_dir, root) = fixture_root();
     scaffold_consumer(&root);
 
     let verdict = judge(
@@ -229,7 +222,7 @@ fn a_diff_touching_the_config_is_blocked_and_the_telemetry_path_file_holds_one_s
     // the file this call named rather than the config's own log, and its subject is the
     // protected entry the change reached (a file entry here, so it equals the path) — the
     // value a host compares against a session's `witnessed` row.
-    let (_dir, root) = project_root();
+    let (_dir, root) = fixture_root();
     scaffold_consumer(&root);
 
     let verdict = judge_change_set(&root, CONFIG_DIFF);
@@ -258,7 +251,7 @@ fn a_diff_touching_the_config_is_blocked_and_the_telemetry_path_file_holds_one_s
 fn a_diff_outside_every_protected_path_is_upheld_and_leaves_no_blocked_row() {
     // The over-blocking end: a child anchored on the test process's cwd would read THIS
     // checkout's config and its disciplines over `src/`; the consumer's config has none.
-    let (_dir, root) = project_root();
+    let (_dir, root) = fixture_root();
     scaffold_consumer(&root);
 
     let verdict = judge_change_set(&root, ORDINARY_DIFF);

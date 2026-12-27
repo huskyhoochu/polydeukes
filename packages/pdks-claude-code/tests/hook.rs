@@ -7,6 +7,8 @@
 // it records its argv, working directory and stdin in a directory outside the project root, so a
 // file left inside the root is always something the adapter wrote.
 
+mod common;
+
 use std::fs;
 use std::io::Write;
 use std::os::unix::fs::PermissionsExt;
@@ -16,6 +18,8 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
+
+use common::{err, out};
 
 const ADAPTER: &str = env!("CARGO_BIN_EXE_pdks-claude-code");
 const MUTATING: [&str; 4] = ["Edit", "Write", "MultiEdit", "NotebookEdit"];
@@ -119,12 +123,19 @@ impl Drop for Sandbox {
     }
 }
 
-fn out(output: &Output) -> String {
-    String::from_utf8_lossy(&output.stdout).into_owned()
-}
-
-fn err(output: &Output) -> String {
-    String::from_utf8_lossy(&output.stderr).into_owned()
+/// The advice in the one JSON line the adapter printed for the host.
+fn additional_context(output: &Output) -> String {
+    let stdout = out(output);
+    let line = stdout.strip_suffix('\n').expect("a trailing newline");
+    assert!(!line.contains('\n'), "one JSON line: {stdout:?}");
+    let parsed: Value = serde_json::from_str(line).expect("stdout is valid JSON");
+    let context = parsed["hookSpecificOutput"]["additionalContext"].clone();
+    // Whole-value equality: a `permissionDecision` would answer for the host.
+    assert_eq!(
+        parsed,
+        json!({"hookSpecificOutput": {"hookEventName": "PreToolUse", "additionalContext": context}})
+    );
+    context.as_str().expect("the advice is a string").to_owned()
 }
 
 mod judge_cannot_run {
@@ -204,7 +215,7 @@ mod judge_invocation {
     use super::*;
 
     #[test]
-    fn the_judge_runs_covenant_check_in_block_mode_from_the_project_root() {
+    fn the_judge_runs_in_block_mode_from_the_root_and_receives_the_translated_call() {
         let sandbox = Sandbox::new();
         let judge = sandbox.judge("exit 0");
         let output = sandbox.hook(&judge, &sandbox.payload());
@@ -217,13 +228,6 @@ mod judge_invocation {
             sandbox.recorded("cwd").trim_end(),
             sandbox.root.to_string_lossy()
         );
-    }
-
-    #[test]
-    fn the_judge_receives_the_translated_call_and_the_tool_lists_on_stdin() {
-        let sandbox = Sandbox::new();
-        let judge = sandbox.judge("exit 0");
-        sandbox.hook(&judge, &sandbox.payload());
         let ir: Value =
             serde_json::from_str(&sandbox.recorded("stdin")).expect("stdin is one JSON document");
         // Catches: forwarding the raw payload instead of the IR, a call translated under the
@@ -255,17 +259,6 @@ mod judge_invocation {
 
 mod judge_answer {
     use super::*;
-
-    #[test]
-    fn a_judge_exit_2_relays_its_stderr_and_exits_2() {
-        let sandbox = Sandbox::new();
-        let judge = sandbox.judge("printf 'blocked: x\\n' >&2\nexit 2");
-        let output = sandbox.hook(&judge, &sandbox.payload());
-        // Catches: swallowing the reason the host shows the agent, or decorating it.
-        assert_eq!(output.status.code(), Some(2));
-        assert_eq!(err(&output).trim_end(), "blocked: x");
-        assert_eq!(out(&output), "");
-    }
 
     #[test]
     fn any_judge_status_other_than_0_and_2_is_a_block_naming_the_status() {
@@ -305,16 +298,6 @@ mod judge_answer {
     }
 
     #[test]
-    fn the_judge_stdout_never_reaches_the_host() {
-        let sandbox = Sandbox::new();
-        let judge = sandbox.judge("printf 'noise\\n'\nexit 0");
-        let output = sandbox.hook(&judge, &sandbox.payload());
-        // Catches: forwarding judge stdout, which the host would parse as a hook response.
-        assert_eq!(output.status.code(), Some(0), "stderr: {}", err(&output));
-        assert_eq!(out(&output), "");
-    }
-
-    #[test]
     fn a_judge_exit_0_with_stderr_delivers_additional_context_on_stdout() {
         let sandbox = Sandbox::new();
         let judge = sandbox.judge(
@@ -327,37 +310,22 @@ mod judge_answer {
         // multiline/escaped text, omitting `hookEventName`, or injecting `permissionDecision`.
         assert_eq!(output.status.code(), Some(0), "stderr: {}", err(&output));
         assert_eq!(err(&output).trim_end(), expected);
-        let stdout = out(&output);
-        assert!(
-            stdout.ends_with('\n'),
-            "stdout must end with a newline: {stdout:?}"
-        );
-        let line = stdout.trim_end_matches('\n');
-        assert!(
-            !line.contains('\n'),
-            "stdout must be a single JSON line: {stdout:?}"
-        );
-        let parsed: Value = serde_json::from_str(line).expect("stdout is valid JSON");
-        assert_eq!(
-            parsed,
-            json!({
-                "hookSpecificOutput": {
-                    "hookEventName": "PreToolUse",
-                    "additionalContext": expected,
-                }
-            }),
-            "stdout JSON must contain only hookSpecificOutput.hookEventName and additionalContext (no permissionDecision): {stdout}"
-        );
+        assert_eq!(additional_context(&output), expected);
     }
 
     #[test]
-    fn a_judge_exit_0_with_empty_or_whitespace_stderr_keeps_stdout_and_stderr_empty() {
-        for tail in ["exit 0", "printf '   \\n\\t \\n' >&2\nexit 0"] {
+    fn a_judge_exit_0_without_advice_says_nothing_to_the_host() {
+        for tail in [
+            "exit 0",
+            "printf '   \\n\\t \\n' >&2\nexit 0",
+            "printf 'noise\\n'\nexit 0",
+        ] {
             let sandbox = Sandbox::new();
             let judge = sandbox.judge(tail);
             let output = sandbox.hook(&judge, &sandbox.payload());
             // Catches: emitting empty or whitespace-only `additionalContext` JSON when the judge
-            // passed without advice.
+            // passed without advice, or forwarding judge stdout, which the host would parse as a
+            // hook response.
             assert_eq!(output.status.code(), Some(0), "stderr: {}", err(&output));
             assert_eq!(out(&output), "", "tail: {tail}");
             assert_eq!(err(&output), "", "tail: {tail}");
@@ -409,77 +377,35 @@ mod payload_extremes {
         assert!(err(&output).contains("early"), "stderr: {}", err(&output));
     }
 
-    fn large_stderr_payload() -> String {
-        let chunk = "diagnostic-line-0123456789abcdef0123456789abcdef\n";
-        let half = 100_000 / chunk.len() + 1;
-        let mut text = String::from("BEGIN_LARGE_STDERR\n");
-        for _ in 0..half {
-            text.push_str(chunk);
-        }
-        text.push_str("MIDDLE_LARGE_STDERR\n");
-        for _ in 0..half {
-            text.push_str(chunk);
-        }
-        text.push_str("END_LARGE_STDERR\n");
-        text
-    }
-
     #[test]
-    fn a_judge_emitting_large_stderr_and_exiting_0_relays_all_bytes_within_deadline() {
-        let sandbox = Sandbox::new();
-        let payload_text = large_stderr_payload();
-        assert!(payload_text.len() >= 192 * 1024);
-        let stderr_file = sandbox.dir.join("large_stderr.txt");
-        fs::write(&stderr_file, &payload_text).expect("the stderr fixture file is writable");
-        let judge = sandbox.judge(&format!("cat '{}' >&2\nexit 0", stderr_file.display()));
-        let started = Instant::now();
-        let output = sandbox.hook(&judge, &sandbox.payload());
-        let expected = payload_text.trim_end();
-        // Catches: waiting for child exit before draining stderr, which deadlocks once the judge
-        // writes past the OS pipe buffer and causes a spurious timeout exit 2, or truncating the
-        // relayed stderr or additionalContext JSON.
-        assert!(started.elapsed() < Duration::from_secs(8));
-        assert_eq!(output.status.code(), Some(0), "stderr: {}", err(&output));
-        assert_eq!(err(&output).trim_end(), expected);
-        let stdout = out(&output);
-        assert!(
-            stdout.ends_with('\n'),
-            "stdout must end with a newline: {stdout:?}"
+    fn a_judge_emitting_large_stderr_relays_all_bytes_and_its_status_within_the_deadline() {
+        let text = format!(
+            "blocked: BEGIN\n{}END",
+            "diagnostic-line-0123456789abcdef0123456789abcdef\n".repeat(4200)
         );
-        let line = stdout.trim_end_matches('\n');
-        assert!(
-            !line.contains('\n'),
-            "stdout must be a single JSON line: {stdout:?}"
-        );
-        let parsed: Value = serde_json::from_str(line).expect("stdout is valid JSON");
-        assert_eq!(
-            parsed,
-            json!({
-                "hookSpecificOutput": {
-                    "hookEventName": "PreToolUse",
-                    "additionalContext": expected,
-                }
-            })
-        );
-    }
-
-    #[test]
-    fn a_judge_emitting_large_stderr_and_exiting_2_relays_all_bytes_within_deadline() {
-        let sandbox = Sandbox::new();
-        let payload_text = large_stderr_payload();
-        assert!(payload_text.len() >= 192 * 1024);
-        let stderr_file = sandbox.dir.join("large_stderr.txt");
-        fs::write(&stderr_file, &payload_text).expect("the stderr fixture file is writable");
-        let judge = sandbox.judge(&format!("cat '{}' >&2\nexit 2", stderr_file.display()));
-        let started = Instant::now();
-        let output = sandbox.hook(&judge, &sandbox.payload());
-        let expected = payload_text.trim_end();
-        // Catches: pipe-buffer deadlock on a blocking judge emitting >128 KiB on stderr,
-        // replacing the judge's reason with a timeout message, or emitting stdout on exit 2.
-        assert!(started.elapsed() < Duration::from_secs(8));
-        assert_eq!(output.status.code(), Some(2), "stderr: {}", err(&output));
-        assert_eq!(err(&output).trim_end(), expected);
-        assert_eq!(out(&output), "");
+        assert!(text.len() >= 192 * 1024);
+        for status in [0, 2] {
+            let sandbox = Sandbox::new();
+            let stderr_file = sandbox.dir.join("large_stderr.txt");
+            fs::write(&stderr_file, &text).expect("the stderr fixture file is writable");
+            let judge = sandbox.judge(&format!(
+                "cat '{}' >&2\nexit {status}",
+                stderr_file.display()
+            ));
+            let started = Instant::now();
+            let output = sandbox.hook(&judge, &sandbox.payload());
+            // Catches: waiting for child exit before draining stderr, which deadlocks once the
+            // judge writes past the OS pipe buffer and ends in a spurious timeout, a truncated or
+            // decorated reason, or an advice that reaches stderr but not the host's JSON.
+            assert!(started.elapsed() < Duration::from_secs(8));
+            assert_eq!(output.status.code(), Some(status));
+            assert_eq!(err(&output).trim_end(), text, "status: {status}");
+            if status == 0 {
+                assert_eq!(additional_context(&output), text);
+            } else {
+                assert_eq!(out(&output), "");
+            }
+        }
     }
 
     #[test]

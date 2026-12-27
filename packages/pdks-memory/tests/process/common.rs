@@ -10,6 +10,9 @@ const EXECUTABLE: &str = env!("CARGO_BIN_EXE_pdks-memory");
 
 /// The include glob every fixture project uses; documents live under `notes/`.
 pub const NOTES_INCLUDE: &str = "notes/**/*.md";
+pub const LOG: &str = ".polydeukes/memory-log.jsonl";
+pub const USAGE: &str = "usage: pdks memory search <query…> [--json] [--limit <n>] | pdks memory show <id> [--json] | pdks memory obligations <key> [--json] | pdks memory supersession <doc> [--json] | pdks memory lint [--json] | pdks memory stats [--json] | pdks memory usage [--json] | pdks memory --version";
+pub const INVALID_INCLUDE: &str = "invalid config in polydeukes.config.json: memory.include must be a non-empty array of non-empty strings";
 
 pub struct Out {
     pub code: i32,
@@ -45,6 +48,39 @@ impl Project {
     /// A directory whose config includes `notes/**/*.md` and nothing else.
     pub fn notes() -> Self {
         Self::new(&json!({ "include": [NOTES_INCLUDE] }))
+    }
+
+    /// `notes()` holding `notes/<name>.md` for each pair and the fillers.
+    pub fn corpus(docs: &[(&str, String)]) -> Self {
+        let project = Self::notes();
+        for (name, text) in docs {
+            project.write(&format!("notes/{name}.md"), text);
+        }
+        project.write_fillers();
+        project
+    }
+
+    /// Three documents that hold none of the fixture words, so a term's idf stays positive.
+    pub fn write_fillers(&self) {
+        for i in 0..3 {
+            self.write(
+                &format!("notes/filler-{i}.md"),
+                &page(
+                    "Filler",
+                    &[("One", "nothing here."), ("Two", "nothing here.")],
+                ),
+            );
+        }
+    }
+
+    /// `(id, matchPath)` of every search result for the words, ranked, up to 100.
+    pub fn found(&self, words: &[&str]) -> Vec<(String, String)> {
+        let mut args = vec!["search", "--limit", "100"];
+        args.extend_from_slice(words);
+        results_of(&self.json(&args))
+            .iter()
+            .map(|result| (field(result, "id"), field(result, "matchPath")))
+            .collect()
     }
 
     pub fn set_memory(&self, memory: &Value) {
@@ -151,6 +187,22 @@ impl Project {
             .map(str::to_string)
             .collect()
     }
+}
+
+pub fn results_of(answer: &Value) -> Vec<Value> {
+    answer
+        .get("results")
+        .and_then(Value::as_array)
+        .cloned()
+        .expect("a search answer has a results list")
+}
+
+pub fn field(result: &Value, key: &str) -> String {
+    result
+        .get(key)
+        .and_then(Value::as_str)
+        .expect("the result field is a string")
+        .to_string()
 }
 
 /// A markdown text: frontmatter pairs (values written as YAML), then one `## heading` block per

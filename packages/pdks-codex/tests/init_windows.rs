@@ -1,6 +1,8 @@
 #![cfg(windows)]
 //! `init` on Windows: the registration it writes starts the adapter the way the host starts it.
 
+mod common;
+
 use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -10,18 +12,6 @@ use serde_json::{Value, json};
 
 const NAME: &str = "pdks-codex";
 
-fn judge() -> PathBuf {
-    let status = Command::new(env!("CARGO"))
-        .args(["build", "-p", "pdks"])
-        .status()
-        .expect("cargo starts");
-    assert!(status.success(), "building pdks failed");
-    let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let output = std::env::var_os("CARGO_TARGET_DIR")
-        .map_or_else(|| repo.join("target"), |dir| repo.join(dir));
-    output.join("debug/pdks.exe")
-}
-
 /// A sandbox whose names hold a space and a `&`, characters `cmd` splits a bare word at.
 fn sandbox() -> (PathBuf, PathBuf) {
     let dir = std::env::temp_dir().join(format!("{NAME} init & {}", std::process::id()));
@@ -30,7 +20,7 @@ fn sandbox() -> (PathBuf, PathBuf) {
     let project = dir.join("project");
     fs::create_dir_all(&bin).expect("the bin directory is creatable");
     fs::create_dir_all(&project).expect("the project directory is creatable");
-    fs::copy(judge(), bin.join("pdks.exe")).expect("the judge is copyable");
+    fs::copy(common::judge(), bin.join("pdks.exe")).expect("the judge is copyable");
     fs::copy(
         env!("CARGO_BIN_EXE_pdks-codex"),
         bin.join(format!("{NAME}.exe")),

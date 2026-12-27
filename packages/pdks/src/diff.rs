@@ -486,11 +486,7 @@ fn parse_blocks(text: &str) -> Result<Vec<Block>, String> {
         } else if line.starts_with("new file mode ") {
             current.get_or_insert_default().new_file = true;
         } else if line.starts_with("Binary files ") || line == "GIT binary patch" {
-            let block = current.get_or_insert_default();
-            block.binary = true;
-            if line.ends_with("and /dev/null differ") {
-                block.deleted_file = true;
-            }
+            current.get_or_insert_default().binary = true;
         }
         // Everything else outside a hunk is an extended header line (`index`, `old mode`,
         // `similarity index`, a binary patch's base85 payload) that names nothing this

@@ -7,7 +7,7 @@ const REPO_ROOT = resolve(process.cwd(), '../..');
 const readRepo = (path: string) => readFileSync(join(REPO_ROOT, path), 'utf8');
 
 /** One judged call from a recipe's conformance fixture, as the landing page shows it. */
-export interface LandingCase {
+interface LandingCase {
   /** The recipe's directory name. */
   recipe: string;
   /** The verdict word of the first telemetry row. */
@@ -84,7 +84,7 @@ export const cases: LandingCase[] = [
 ];
 
 /** One install route and the first command the install guide gives for it. */
-export interface InstallRoute {
+interface InstallRoute {
   /** The anchor id of the route's section in the install guide. */
   id: 'homebrew' | 'cargo' | 'npm' | 'pypi';
   /** The command line. */
@@ -117,7 +117,7 @@ export const install: InstallRoute[] = [
 ];
 
 /** One host tab in the hero quick-start snippet, derived from the install and surface guides. */
-export interface HeroHost {
+interface HeroHost {
   id: 'claude-code' | 'codex' | 'git-diff';
   label: string;
   command: string;
@@ -177,7 +177,7 @@ export const summarizeEntry = (comment: string): string =>
  * call before (`blocks-discipline-before-witness.json`) and after
  * (`opens-discipline-block.json`) the human token.
  */
-export interface WitnessFlow {
+interface WitnessFlow {
   discipline: string;
   tool: string;
   path: string;

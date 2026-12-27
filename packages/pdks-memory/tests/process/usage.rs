@@ -5,9 +5,8 @@
 
 use serde_json::{Value, json};
 
-use crate::common::{Project, assert_refused, line, page};
+use crate::common::{LOG, Project, assert_refused, line, page};
 
-const LOG: &str = ".polydeukes/memory-log.jsonl";
 const NO_LOG: &str = "no memory log at .polydeukes/memory-log.jsonl — run pdks memory search, show, or obligations first";
 
 fn stamp(n: u32) -> String {
@@ -222,18 +221,16 @@ fn the_span_is_the_first_and_last_entry_of_the_log() {
     assert_eq!(usage.pointer("/entries"), Some(&json!(3)));
 }
 
-// A line cut off mid-write is skipped and not counted, wherever it sits; a blank line is skipped too.
+// A line cut off mid-write is skipped and not counted, wherever it sits, and so is a blank line; a
+// byte that is not UTF-8 spoils its own line only.
 #[test]
 fn a_line_that_is_not_json_is_skipped_and_not_counted() {
     let project = corpus();
-    project.write(
-        LOG,
-        &format!(
-            "{}\n\n{{\"at\":\"2026-09-28T00:00\n{}\n{{\"at\":\"2026-09-28T00:00",
-            entry(1, "show", "notes/beta", &json!([plain("notes/beta")])),
-            entry(2, "show", "notes/beta", &json!([plain("notes/beta")])),
-        ),
-    );
+    let shown = |n| entry(n, "show", "notes/beta", &json!([plain("notes/beta")]));
+    let cut = "{\"at\":\"2026-09-28T00:00";
+    let mut log = format!("{}\n\n{cut}\n{}\n{cut}", shown(1), shown(2)).into_bytes();
+    log.extend_from_slice(b"\n{\"query\":\"\xea\xb2");
+    project.write_bytes(LOG, &log);
 
     assert_eq!(
         project.ok(&["usage"]).lines().next(),
@@ -290,18 +287,4 @@ fn usage_leaves_the_log_as_it_was() {
     project.ok(&["usage", "--json"]);
 
     assert_eq!(project.read(LOG), before);
-}
-
-// One byte that is not UTF-8 spoils its own line only: the line is skipped like any non-JSON line.
-#[test]
-fn a_log_line_with_invalid_utf8_is_skipped_not_refused() {
-    let project = corpus();
-    let mut log = entry(1, "show", "notes/beta", &json!([plain("notes/beta")])).into_bytes();
-    log.extend_from_slice(b"\n{\"query\":\"\xea\xb2");
-    project.write_bytes(LOG, &log);
-
-    assert_eq!(
-        project.json(&["usage"]).pointer("/entries"),
-        Some(&json!(1))
-    );
 }

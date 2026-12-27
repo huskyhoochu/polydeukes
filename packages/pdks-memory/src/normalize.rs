@@ -127,11 +127,10 @@ pub fn query_words(query: &str) -> Vec<&str> {
         .collect()
 }
 
-/// Splits a query on whitespace and reduces each word to the text a document would hold. English
-/// words keep their case and ending so an identifier query comes back unchanged. The analyzer is
-/// built only when a word holds Hangul.
-pub fn normalize_query(query: &str) -> Vec<String> {
-    let words = query_words(query);
+/// Reduces each word to the text a document would hold. English words keep their case and ending
+/// so an identifier query comes back unchanged. The analyzer is built only when a word holds
+/// Hangul.
+pub fn normalize_query(words: &[&str]) -> Vec<String> {
     let analyzer = words
         .iter()
         .any(|word| has_hangul(word))

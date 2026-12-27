@@ -229,22 +229,12 @@ fn term_match(entries: &[Entry], total: f64, avglen: f64, term: &str) -> TermMat
     TermMatch { scores, by_id }
 }
 
-fn truthy(value: &Value) -> bool {
-    match value {
-        Value::Null => false,
-        Value::Bool(flag) => *flag,
-        Value::Number(number) => number.as_f64().is_some_and(|n| n != 0.0),
-        Value::String(text) => !text.is_empty(),
-        Value::Array(_) | Value::Object(_) => true,
-    }
-}
-
 fn trust_of(doc: &Doc) -> &'static str {
     let verified = doc.metadata.get("verified");
     let entries: Vec<&Value> = match verified {
         Some(Value::Array(items)) => items.iter().collect(),
-        Some(value) if truthy(value) => vec![value],
-        _ => Vec::new(),
+        Some(value) => vec![value],
+        None => Vec::new(),
     };
     let mut machine = false;
     for entry in entries {
@@ -364,20 +354,19 @@ fn is_stale(doc: &Doc, now: i64) -> bool {
 
 /// The terms to search, and whether they are the query's own words (searched as written,
 /// where sections holding more of them rank first).
-fn query_terms(query: &str) -> (Vec<String>, bool) {
-    let words = query_words(query);
+fn query_terms(words: &[&str]) -> (Vec<String>, bool) {
     let mut raw: Vec<String> = Vec::new();
-    for word in &words {
+    for word in words {
         if !raw.iter().any(|seen| seen == word) {
             raw.push((*word).to_string());
         }
     }
-    let normalized = normalize_query(query);
+    let normalized = normalize_query(words);
     let literal = normalized.is_empty()
         || (normalized.len() == words.len()
             && normalized
                 .iter()
-                .zip(&words)
+                .zip(words)
                 .all(|(term, word)| term == word));
     if literal {
         (raw, true)
@@ -504,7 +493,8 @@ fn group_matches(
 
 /// The sections that match, best first, at most `limit` of them.
 pub fn find(corpus: &Corpus, settings: &Settings, query: &str, limit: usize) -> Vec<Hit> {
-    if query_words(query).is_empty() {
+    let words = query_words(query);
+    if words.is_empty() {
         return Vec::new();
     }
     let entries = entries(corpus);
@@ -518,7 +508,7 @@ pub fn find(corpus: &Corpus, settings: &Settings, query: &str, limit: usize) -> 
             .flat_map(|entry| entry.chunks.iter().map(|chunk| chunk.len))
             .sum(),
     ) / total;
-    let (terms, literal) = query_terms(query);
+    let (terms, literal) = query_terms(&words);
     let groups = if has_hangul(query) {
         terms.into_iter().map(|term| vec![term]).collect()
     } else {

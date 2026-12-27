@@ -115,7 +115,7 @@ describe('standalone process contract', () => {
     expect(calls[0]?.cwd).toBe(resolve(root));
   });
 
-  it('selects the first executable absolute PATH file despite a nearest npm install', async () => {
+  it('selects the first executable absolute PATH file', async () => {
     // Empty, relative, non-executable and directory candidates must not select another judge.
     const dirs = ['noexec', 'directory', 'first', 'second'].map((name) => join(root, name));
     for (const dir of dirs) mkdirSync(dir);
@@ -125,9 +125,6 @@ describe('standalone process contract', () => {
       writeFileSync(join(dir, 'pdks'), '');
       chmodSync(join(dir, 'pdks'), 0o755);
     }
-    const npm = join(root, 'node_modules/polydeukes');
-    mkdirSync(npm, { recursive: true });
-    writeFileSync(join(npm, 'package.json'), '{"bin":{"pdks":"wrong.js"}}');
     vi.stubEnv('PATH', ['', '.', 'relative-bin', ...dirs].join(':'));
     const { spawn, calls } = recording();
     await everyVerb(undefined, spawn);

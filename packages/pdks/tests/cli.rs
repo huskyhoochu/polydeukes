@@ -1,9 +1,5 @@
 // Process-level tests of `pdks explain`, `pdks init` and `pdks --version`.
-// The expected `explain` texts in `tests/explain/<case>/expected.txt` are the output of the
-// TypeScript judge for the same config, with three edits applied by hand: the `self-mod` lines
-// lose the substring `common; ` and no longer count the config file, and ` · enforce: advise` is
-// removed wherever it appeared (` · enforce: block` stays). The `locks:` part and the note below it
-// come from this executable.
+// `tests/explain/<case>/expected.txt` is the whole `explain` output for the config beside it.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -138,20 +134,20 @@ fn explain_case(case: &str) {
 }
 
 #[test]
-fn explain_matches_ts_for_the_repository_config() {
+fn explain_prints_the_repository_config() {
     // Catches: any divergence in row order, column width or tally on a real 27-declaration config.
     explain_case("repo");
 }
 
 #[test]
-fn explain_matches_ts_for_the_branching_config() {
+fn explain_prints_the_branching_config() {
     // Catches: a sidecar count, valve mark, missing why, level suffix, change-set-only entry or
-    // draft row rendered differently from the TS text (and `enforce: advise` still printed).
+    // draft row rendered wrong, or `enforce: advise` printed although it is the default.
     explain_case("branches");
 }
 
 #[test]
-fn explain_matches_ts_for_the_minimal_config() {
+fn explain_prints_the_minimal_config() {
     // Catches: the empty-discipline edge (width from labels only, no discipline rows).
     explain_case("minimal");
 }

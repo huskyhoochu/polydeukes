@@ -62,27 +62,16 @@ pub fn translate(raw: &[u8], root: &Path) -> Result<Value, String> {
     };
     let base = canonical(&cwd)?;
 
-    let mut tool_calls = Vec::new();
-    let mut spawns = Vec::new();
-    if tool == "Task" {
-        let Some(kind) = tool_input.get("subagent_type").and_then(Value::as_str) else {
-            return Err(classification(
-                "Task payload is missing a string subagent_type",
-            ));
-        };
-        spawns.push(json!({ "kind": kind }));
-    } else {
-        let mut call = Map::new();
-        call.insert("name".to_owned(), Value::from(tool));
-        call.insert("args".to_owned(), Value::Object(tool_input.clone()));
-        let change = file_change::collect(tool, tool_input, &base)?;
-        tool_calls = shape_calls(call, tool, change, &base, root)?;
-    }
+    let mut call = Map::new();
+    call.insert("name".to_owned(), Value::from(tool));
+    call.insert("args".to_owned(), Value::Object(tool_input.clone()));
+    let change = file_change::collect(tool, tool_input, &base)?;
+    let tool_calls = shape_calls(call, tool, change, &base, root)?;
 
     let session = session::evidence(&payload)?;
     let mut ir = Map::new();
     ir.insert("toolCalls".to_owned(), Value::Array(tool_calls));
-    ir.insert("subagentSpawns".to_owned(), Value::Array(spawns));
+    ir.insert("subagentSpawns".to_owned(), Value::Array(Vec::new()));
     ir.insert("userMessages".to_owned(), Value::Array(Vec::new()));
     ir.insert("actor".to_owned(), actor);
     if let Some(session) = session {

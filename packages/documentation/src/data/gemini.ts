@@ -90,7 +90,7 @@ export interface ChartWindow {
 }
 
 /** A drawn star with its position, radius, and designation. */
-export interface ChartStar {
+interface ChartStar {
   name: string;
   x: number;
   y: number;
@@ -98,7 +98,7 @@ export interface ChartStar {
 }
 
 /** Everything a chart needs to draw, in the window's pixel coordinates. */
-export interface Chart {
+interface Chart {
   grid: string[];
   ticks: { x: number; y: number; label: string }[];
   /** The surrounding sky: real stars from the bright star catalogue, sized by magnitude. */

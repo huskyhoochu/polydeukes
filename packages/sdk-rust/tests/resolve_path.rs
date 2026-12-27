@@ -1,73 +1,23 @@
 //! Every verb selects the first executable pdks in an absolute PATH directory.
-//! npm metadata does not affect the selection. Environment mutations are serialized
-//! and restored after each test.
+//! Environment mutations are serialized and restored after each test.
 #![expect(
     clippy::indexing_slicing,
     clippy::panic,
     reason = "test assertions fail loudly by design"
 )]
 
-use std::cell::RefCell;
+mod common;
+
 use std::ffi::OsString;
 use std::fs;
-use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard};
 
-use polydeukes_sdk::{
-    CheckChangeSetSpec, CheckCovenantSpec, CheckCovenantVerdict, CovenantInput,
-    MemorySearchOutcome, MemorySearchSpec, SpawnOutcome, SpawnSpec, check_change_set,
-    check_covenant, memory_search,
-};
-use serde_json::json;
+use common::{QUERY, RecordingSeam, every_verb, failure_reasons, fixture_root};
+use polydeukes_sdk::{MemorySearchOutcome, MemorySearchSpec, memory_search};
 use tempfile::TempDir;
 
-/// The umbrella's own manifest spells the bin with a leading `./`, so the stub does too.
-const STUB_BIN_REL: &str = "./dist/bin.js";
 const EXECUTABLE_NAME: &str = if cfg!(windows) { "pdks.exe" } else { "pdks" };
-/// Injected fixture value — the query the fake CLI is asked.
-const QUERY: &str = "hook block";
-const SEARCH_TAIL: [&str; 4] = ["memory", "search", QUERY, "--json"];
-const EMPTY_OUTPUT: &str = "{\"results\":[]}";
-const DIFF: &str = "diff --git a/src/answer.ts b/src/answer.ts\n--- a/src/answer.ts\n+++ b/src/answer.ts\n@@ -1 +1 @@\n-export const answer = 41;\n+export const answer = 42;\n";
-/// A `PATH` entry that is not absolute; only the process cwd could resolve it.
-const RELATIVE_ENTRY: &str = "rel-dir";
-
-/// A fixture tree whose path is canonical, so a path computed from it agrees with one
-/// computed through the filesystem (macOS hands out `/var/...` for `/private/var/...`).
-fn fixture_dir(prefix: &str) -> (TempDir, PathBuf) {
-    let dir = tempfile::Builder::new()
-        .prefix(prefix)
-        .tempdir()
-        .expect("tempdir");
-    let path = dir.path().canonicalize().expect("canonical tempdir");
-    (dir, path)
-}
-
-/// A root with a consumer manifest and nothing installed under it.
-fn bare_root() -> (TempDir, PathBuf) {
-    let (dir, root) = fixture_dir("pdks-sdk-rust-path-root-");
-    fs::write(
-        root.join("package.json"),
-        "{\"name\":\"consumer\",\"private\":true}\n",
-    )
-    .expect("consumer manifest");
-    (dir, root)
-}
-
-/// A `polydeukes` install under `dir` carrying `manifest`; returns the bin file it points at.
-fn install_polydeukes(dir: &Path, manifest: &str) -> PathBuf {
-    let pkg_dir = dir.join("node_modules").join("polydeukes");
-    fs::create_dir_all(pkg_dir.join("dist")).expect("stub dist dir");
-    fs::write(pkg_dir.join("package.json"), manifest).expect("stub manifest");
-    let bin = pkg_dir.join("dist").join("bin.js");
-    fs::write(&bin, "").expect("stub bin");
-    bin
-}
-
-fn pdks_manifest() -> String {
-    json!({ "name": "polydeukes", "bin": { "pdks": STUB_BIN_REL } }).to_string()
-}
 
 /// A regular file at `path` with the exec bit when `executable`.
 fn write_executable(path: &Path, executable: bool) {
@@ -83,47 +33,17 @@ fn write_executable(path: &Path, executable: bool) {
 
 /// A directory holding one `pdks` regular file; returns the directory and that file.
 fn dir_with_pdks(executable: bool) -> (TempDir, PathBuf, PathBuf) {
-    let (dir, path) = fixture_dir("pdks-sdk-rust-path-bin-");
+    let (dir, path) = fixture_root();
     let pdks = path.join(EXECUTABLE_NAME);
     write_executable(&pdks, executable);
     (dir, path, pdks)
 }
 
-/// A seam that records every spec it is handed and answers an empty search at status 0.
-struct RecordingSeam {
-    calls: RefCell<Vec<SpawnSpec>>,
-}
-
-impl RecordingSeam {
-    fn new() -> Self {
-        Self {
-            calls: RefCell::new(Vec::new()),
-        }
-    }
-
-    #[expect(
-        clippy::unnecessary_wraps,
-        reason = "the spawn seam is typed to return io::Result"
-    )]
-    fn spawn(&self, spec: SpawnSpec) -> io::Result<SpawnOutcome> {
-        self.calls.borrow_mut().push(spec);
-        Ok(SpawnOutcome {
-            status: Some(0),
-            stdout: EMPTY_OUTPUT.as_bytes().to_vec(),
-            stderr: Vec::new(),
-        })
-    }
-
-    fn calls(&self) -> std::cell::Ref<'_, Vec<SpawnSpec>> {
-        self.calls.borrow()
-    }
-
-    /// The one command the seam was handed.
-    fn only_command(&self) -> String {
-        let calls = self.calls();
-        assert_eq!(calls.len(), 1, "one spawn");
-        calls[0].command.clone()
-    }
+/// The one command the seam was handed.
+fn only_command(seam: &RecordingSeam) -> String {
+    let calls = seam.calls();
+    assert_eq!(calls.len(), 1, "one spawn");
+    calls[0].command.clone()
 }
 
 fn search(root: &Path, seam: &RecordingSeam) -> MemorySearchOutcome {
@@ -135,37 +55,6 @@ fn search(root: &Path, seam: &RecordingSeam) -> MemorySearchOutcome {
         timeout: None,
         spawn: Some(&|s| seam.spawn(s)),
     })
-}
-
-fn unavailable(outcome: MemorySearchOutcome) -> String {
-    match outcome {
-        MemorySearchOutcome::Unavailable { reason } => reason,
-        MemorySearchOutcome::Found { hits } => {
-            panic!("expected unavailable, got found with {} hits", hits.len())
-        }
-        MemorySearchOutcome::Empty => panic!("expected unavailable, got empty"),
-    }
-}
-
-fn unjudged(verdict: CheckCovenantVerdict) -> String {
-    match verdict {
-        CheckCovenantVerdict::Unjudged { reason } => reason,
-        CheckCovenantVerdict::Upheld { advisories } => {
-            panic!("expected unjudged, got upheld: {advisories}")
-        }
-        CheckCovenantVerdict::Blocked { reason } => {
-            panic!("expected unjudged, got blocked: {reason}")
-        }
-    }
-}
-
-fn strings(items: &[&str]) -> Vec<String> {
-    items.iter().map(ToString::to_string).collect()
-}
-
-/// The executable named by every unavailable-selection diagnostic.
-fn no_umbrella_head(_root: &Path) -> String {
-    "pdks".to_string()
 }
 
 /// Tests share a process-wide PATH, so each mutation holds this lock.
@@ -217,121 +106,30 @@ fn path_lock() -> MutexGuard<'static, ()> {
         .unwrap_or_else(std::sync::PoisonError::into_inner)
 }
 
-/// Every verb fails without spawning when no PATH candidate can run.
-fn assert_every_verb_resolves_nothing(root: &Path) {
-    let seam = RecordingSeam::new();
-    let reason = unavailable(search(root, &seam));
-    assert!(
-        reason.contains(&no_umbrella_head(root)),
-        "memory reason names pdks: {reason}"
-    );
-    assert!(
-        reason.contains("PATH"),
-        "memory reason names PATH: {reason}"
-    );
-    assert_eq!(seam.calls().len(), 0);
-
-    let input: CovenantInput = CovenantInput::builder()
-        .tool_calls(vec![])
-        .subagent_spawns(vec![])
-        .user_messages(vec![])
-        .try_into()
-        .expect("every required field is set");
-    let seam = RecordingSeam::new();
-    let reason = unjudged(check_covenant(CheckCovenantSpec {
-        repo_root: root,
-        input: &input,
-        enforce: None,
-        config_layer: None,
-        telemetry_path: None,
-        executable: None,
-        timeout: None,
-        spawn: Some(&|s| seam.spawn(s)),
-    }));
-    assert!(
-        reason.contains(&no_umbrella_head(root)),
-        "covenant reason names pdks: {reason}"
-    );
-    assert!(
-        reason.contains("PATH"),
-        "covenant reason names PATH: {reason}"
-    );
-    assert_eq!(seam.calls().len(), 0);
-
-    let seam = RecordingSeam::new();
-    let reason = unjudged(check_change_set(CheckChangeSetSpec {
-        repo_root: root,
-        diff: DIFF,
-        enforce: None,
-        config_layer: None,
-        telemetry_path: None,
-        executable: None,
-        timeout: None,
-        spawn: Some(&|s| seam.spawn(s)),
-    }));
-    assert!(
-        reason.contains(&no_umbrella_head(root)),
-        "change-set reason names pdks: {reason}"
-    );
-    assert!(
-        reason.contains("PATH"),
-        "change-set reason names PATH: {reason}"
-    );
-    assert_eq!(seam.calls().len(), 0);
-}
-
-#[test]
-fn the_first_pdks_regular_file_on_path_runs_when_no_install_is_above_root() {
-    // The executable itself is the command and the verb is its first argument: a
-    // resolution that keeps `node` as the command, or puts the executable's path where the
-    // bin path used to go, hands a Node-less host a spawn it cannot run.
-    let _lock = path_lock();
-    let (_root_dir, root) = bare_root();
-    let (_path_dir, path_dir, pdks) = dir_with_pdks(true);
-    let _path = PathRestore::set(&[&path_dir]);
-    let seam = RecordingSeam::new();
-
-    let outcome = search(&root, &seam);
-
-    assert!(matches!(outcome, MemorySearchOutcome::Empty));
-    let calls = seam.calls();
-    assert_eq!(calls.len(), 1);
-    assert_eq!(calls[0].command, pdks.to_string_lossy());
-    assert_eq!(calls[0].args, strings(&SEARCH_TAIL));
-    assert_eq!(calls[0].cwd, root);
-    drop(calls);
-
-    // Even a valid nearest npm installation cannot override the selected PATH executable.
-    let (_installed_dir, installed_root) = bare_root();
-    install_polydeukes(&installed_root, &pdks_manifest());
-    let seam = RecordingSeam::new();
-
-    search(&installed_root, &seam);
-
-    let calls = seam.calls();
-    assert_eq!(calls.len(), 1);
-    assert_eq!(calls[0].command, pdks.to_string_lossy());
-    assert_eq!(calls[0].args, strings(&SEARCH_TAIL));
-}
-
 #[test]
 fn no_path_entry_spawns_nothing_and_names_pdks_and_path() {
     // Spawning nothing is the fail-closed answer: an `Empty` or `Upheld` here reads a
-    // host with no umbrella as one that answered. The reason tells the operator both
-    // places it looked, each of the three verbs keeping its own tail, whether `PATH` holds
-    // no executable or is not set at all — an unset `PATH` read as an error would turn the
-    // reason into a spawn failure, and read as `.` would search the process cwd.
+    // host with no umbrella as one that answered. An unset `PATH` read as an error would turn
+    // the reason into a spawn failure, and read as `.` would search the process cwd.
     let _lock = path_lock();
-    let (_root_dir, root) = bare_root();
-    let (_empty_dir, empty_dir) = fixture_dir("pdks-sdk-rust-path-empty-");
+    let (_root_dir, root) = fixture_root();
+    let (_empty_dir, empty_dir) = fixture_root();
+    for (state, change) in [
+        ("empty", (|dir| PathRestore::set(&[dir])) as fn(&Path) -> _),
+        ("unset", |_| PathRestore::unset()),
+    ] {
+        let _path = change(&empty_dir);
+        let seam = RecordingSeam::new();
 
-    {
-        let _path = PathRestore::set(&[&empty_dir]);
-        assert_every_verb_resolves_nothing(&root);
-    }
-    {
-        let _path = PathRestore::unset();
-        assert_every_verb_resolves_nothing(&root);
+        let reasons = failure_reasons(every_verb(&root, None, None, Some(&|s| seam.spawn(s))));
+
+        for reason in reasons {
+            assert!(
+                reason.contains("pdks") && reason.contains("PATH"),
+                "{state} PATH: {reason}"
+            );
+        }
+        assert!(seam.calls().is_empty(), "{state} PATH");
     }
 }
 
@@ -344,9 +142,9 @@ fn a_pdks_without_the_exec_bit_or_a_pdks_directory_is_skipped_and_the_first_exec
     // Two executables after them: a lookup that takes the last match, or collects every
     // match and sorts, runs the one the operator put second.
     let _lock = path_lock();
-    let (_root_dir, root) = bare_root();
+    let (_root_dir, root) = fixture_root();
     let (_plain_dir, plain_dir, _) = dir_with_pdks(false);
-    let (_dir_dir, dir_dir) = fixture_dir("pdks-sdk-rust-path-dir-");
+    let (_dir_dir, dir_dir) = fixture_root();
     fs::create_dir(dir_dir.join(EXECUTABLE_NAME)).expect("a directory named pdks");
     let (_first_dir, first_dir, first) = dir_with_pdks(true);
     let (_second_dir, second_dir, _) = dir_with_pdks(true);
@@ -355,16 +153,16 @@ fn a_pdks_without_the_exec_bit_or_a_pdks_directory_is_skipped_and_the_first_exec
 
     search(&root, &seam);
 
-    assert_eq!(seam.only_command(), first.to_string_lossy());
+    assert_eq!(only_command(&seam), first.to_string_lossy());
 
     // With no executable entry after them, the same two are not a fallback either.
     let _path = PathRestore::set(&[&plain_dir, &dir_dir]);
     let seam = RecordingSeam::new();
 
-    let reason = unavailable(search(&root, &seam));
+    let reason = common::unavailable(search(&root, &seam));
 
     assert!(
-        reason.contains(&no_umbrella_head(&root)),
+        reason.contains("pdks"),
         "reason starts with the shared head: {reason}"
     );
     assert_eq!(seam.calls().len(), 0);
@@ -378,14 +176,14 @@ fn a_pdks_symlink_to_an_executable_is_used_and_a_dangling_one_is_skipped() {
     // `PATH`. A lookup that refuses symlinks as "not a regular file" skips every such
     // install; one that reads the link itself as a file hands the host a dangling target.
     let _lock = path_lock();
-    let (_root_dir, root) = bare_root();
-    let (_dangling_dir, dangling_dir) = fixture_dir("pdks-sdk-rust-path-dangling-");
+    let (_root_dir, root) = fixture_root();
+    let (_dangling_dir, dangling_dir) = fixture_root();
     std::os::unix::fs::symlink(
         dangling_dir.join("gone"),
         dangling_dir.join(EXECUTABLE_NAME),
     )
     .expect("dangling symlink");
-    let (_link_dir, link_dir) = fixture_dir("pdks-sdk-rust-path-link-");
+    let (_link_dir, link_dir) = fixture_root();
     let target = link_dir.join("real-pdks");
     write_executable(&target, true);
     let link = link_dir.join(EXECUTABLE_NAME);
@@ -395,7 +193,7 @@ fn a_pdks_symlink_to_an_executable_is_used_and_a_dangling_one_is_skipped() {
 
     search(&root, &seam);
 
-    assert_eq!(seam.only_command(), link.to_string_lossy());
+    assert_eq!(only_command(&seam), link.to_string_lossy());
 }
 
 #[test]
@@ -405,26 +203,12 @@ fn a_relative_or_empty_path_entry_is_skipped_for_the_first_absolute_one() {
     // happens to sit beside, or spawns a command whose path means something else to the
     // child. The absolute entry after them is the one chosen.
     let _lock = path_lock();
-    let (_root_dir, root) = bare_root();
+    let (_root_dir, root) = fixture_root();
     let (_abs_dir, abs_dir, pdks) = dir_with_pdks(true);
-    let _path = PathRestore::set(&[Path::new(RELATIVE_ENTRY), Path::new(""), &abs_dir]);
+    let _path = PathRestore::set(&[Path::new("rel-dir"), Path::new(""), &abs_dir]);
     let seam = RecordingSeam::new();
 
     search(&root, &seam);
 
-    assert_eq!(seam.only_command(), pdks.to_string_lossy());
-}
-
-#[test]
-fn a_broken_nearest_install_does_not_prevent_path_selection() {
-    // Broken npm metadata must not prevent selection of a valid PATH executable.
-    let _lock = path_lock();
-    let (_root_dir, root) = bare_root();
-    install_polydeukes(&root, "{\"name\":\"polydeukes\",\"bin\":{");
-    let (_path_dir, path_dir, pdks) = dir_with_pdks(true);
-    let _path = PathRestore::set(&[&path_dir]);
-    let seam = RecordingSeam::new();
-
-    assert!(matches!(search(&root, &seam), MemorySearchOutcome::Empty));
-    assert_eq!(seam.only_command(), pdks.to_string_lossy());
+    assert_eq!(only_command(&seam), pdks.to_string_lossy());
 }

@@ -2,9 +2,7 @@
 
 use serde_json::{Value, json};
 
-use crate::common::{Project, is_iso_utc_millis, page};
-
-const LOG: &str = ".polydeukes/memory-log.jsonl";
+use crate::common::{LOG, Project, is_iso_utc_millis, page};
 
 fn project() -> Project {
     let project = Project::new(&json!({
@@ -44,23 +42,25 @@ fn without_time(raw: &str) -> Value {
 // section of a shown document or the document of a shown section, one whose obligations results are
 // the key rather than the section ids (or fold two rows of one section into one id, or list the
 // sections in file order), or one that adds a match path a miss count would read: each differs from
-// the exact line. A line without `at`, or one in local time, cannot bound the summary's span.
+// the exact line. A call with no row is still an answer: it logs no results, and it creates the log
+// when it comes first. A line without `at`, or one in local time, cannot bound the summary's span.
 #[test]
 fn show_and_obligations_append_one_line_each_with_the_ids_they_answered() {
     let project = project();
 
+    project.ok(&["obligations", "LG-9"]);
     project.ok(&["show", "notes/alpha"]);
     project.ok(&["show", "notes/alpha#two", "--json"]);
     project.ok(&["obligations", "LG-1"]);
 
     let written = lines(&project);
-    assert_eq!(written.len(), 3);
     assert_eq!(
         written
             .iter()
             .map(|raw| without_time(raw))
             .collect::<Vec<_>>(),
         vec![
+            json!({ "command": "obligations", "query": "LG-9", "results": [] }),
             json!({ "command": "show", "query": "notes/alpha", "results": [{ "id": "notes/alpha" }] }),
             json!({ "command": "show", "query": "notes/alpha#two", "results": [{ "id": "notes/alpha#two" }] }),
             json!({
@@ -75,24 +75,8 @@ fn show_and_obligations_append_one_line_each_with_the_ids_they_answered() {
         ]
     );
     // Key order is part of the line: `at`, `command`, `query`, `results`.
-    assert!(written.first().is_some_and(|raw| raw.starts_with("{\"at\":\"")
+    assert!(written.get(1).is_some_and(|raw| raw.starts_with("{\"at\":\"")
         && raw.ends_with("\",\"command\":\"show\",\"query\":\"notes/alpha\",\"results\":[{\"id\":\"notes/alpha\"}]}")));
-}
-
-// An obligations call that finds nothing is still an answer: it is logged with no results.
-#[test]
-fn an_obligations_call_with_no_row_is_logged_with_empty_results() {
-    let project = project();
-
-    project.ok(&["obligations", "LG-9"]);
-
-    assert_eq!(
-        lines(&project)
-            .iter()
-            .map(|raw| without_time(raw))
-            .collect::<Vec<_>>(),
-        vec![json!({ "command": "obligations", "query": "LG-9", "results": [] })]
-    );
 }
 
 // A line appended before the command has its answer records a refused `show` as a hit on the id it
@@ -126,19 +110,21 @@ fn a_refused_call_creates_no_log_directory() {
     assert!(!project.exists(".polydeukes"));
 }
 
-// A log path that cannot be appended to (here a directory; a read-only or full `.polydeukes/` also
-// refuses) must not turn an answered query into a failure.
+// A log that cannot be appended to, whether its path is a directory or `.polydeukes` is a file, must
+// not turn an answered query into a failure.
 #[test]
 fn an_unwritable_log_does_not_change_the_answer() {
     let expected = project().ok(&["show", "notes/alpha", "--json"]);
-    let project = project();
-    project.write(&format!("{LOG}/occupied"), "");
+    for blocker in [&format!("{LOG}/occupied"), ".polydeukes"] {
+        let project = project();
+        project.write(blocker, "");
 
-    let out = project.run(&["show", "notes/alpha", "--json"]);
-
-    assert_eq!(out.code, 0, "{}", out.stderr);
-    assert_eq!(out.stdout, expected);
-    assert_eq!(out.stderr, "");
+        assert_eq!(
+            project.ok(&["show", "notes/alpha", "--json"]),
+            expected,
+            "{blocker}"
+        );
+    }
 }
 
 // What `show` and `obligations` write is what `usage` reads: two calls name `alpha`, one names
@@ -162,18 +148,4 @@ fn usage_reads_the_lines_show_and_obligations_wrote() {
         lines.collect::<Vec<_>>(),
         vec!["hot\t2\tnotes/alpha", "hot\t1\tnotes/log-duty"]
     );
-}
-
-// A `.polydeukes` that is a file leaves no room for the log; the answer is the same.
-#[test]
-fn a_polydeukes_file_in_place_of_the_directory_does_not_change_the_answer() {
-    let expected = project().ok(&["show", "notes/alpha", "--json"]);
-    let project = project();
-    project.write(".polydeukes", "");
-
-    let out = project.run(&["show", "notes/alpha", "--json"]);
-
-    assert_eq!(out.code, 0, "{}", out.stderr);
-    assert_eq!(out.stdout, expected);
-    assert_eq!(out.stderr, "");
 }

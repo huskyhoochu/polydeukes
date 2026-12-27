@@ -128,8 +128,7 @@ fn sed_in_place<'a>(command: &'a SimpleCommand, found: &mut Vec<Detected<'a>>) {
 pub fn detect(command: &SimpleCommand) -> Vec<Detected<'_>> {
     let mut found = Vec::new();
     redirect_write(command, &mut found);
-    tee(command, &mut found);
-    sed_in_place(command, &mut found);
+    found.extend(detect_without_redirects(command));
     found
 }
 

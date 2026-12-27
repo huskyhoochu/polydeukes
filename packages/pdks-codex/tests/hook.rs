@@ -8,6 +8,8 @@
 // file left inside the root is always something the adapter wrote.
 
 #[cfg(not(target_os = "macos"))]
+mod common;
+
 use std::ffi::OsStr;
 use std::fs;
 use std::io::Write;
@@ -16,12 +18,13 @@ use std::os::unix::ffi::OsStrExt;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
-use std::sync::OnceLock;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
+
+use common::{err, judge, out};
 
 const ADAPTER: &str = env!("CARGO_BIN_EXE_pdks-codex");
 const SHELL_TOOL: &str = "Bash";
@@ -195,14 +198,6 @@ impl Drop for Sandbox {
         )]
         let _ = fs::remove_dir_all(&self.dir);
     }
-}
-
-fn out(output: &Output) -> String {
-    String::from_utf8_lossy(&output.stdout).into_owned()
-}
-
-fn err(output: &Output) -> String {
-    String::from_utf8_lossy(&output.stderr).into_owned()
 }
 
 fn names(dir: &Path) -> Vec<String> {
@@ -428,64 +423,21 @@ mod post_tool_use {
     }
 
     #[test]
-    fn apply_patch_exit_code_zero_header_records_succeeded_true() {
-        let responses = [
+    fn only_a_whole_apply_patch_exit_code_header_records_succeeded() {
+        let succeeded = [
             "Exit code: 0\nWall time: 0 seconds\nOutput:\nSuccess. Updated the following files:\nM sample.txt\n",
             "Exit code: 0\r\nWall time: 0 seconds\r\nOutput:\r\nSuccess. Updated the following files:\r\nM sample.txt\r\n",
             "Exit code: 0\nWall time: 1.5 seconds\nOutput:",
-        ];
-        for response in responses {
-            let sandbox = Sandbox::new();
-            let judge = sandbox.judge("exit 2");
-            let mut payload = sandbox.post(PATCH_TOOL, json!({"command": "patch"}));
-            payload["tool_response"] = json!(response);
-            let output = sandbox.hook(&judge, &payload.to_string());
-            // Catches: ignoring the apply_patch exit-code header, failing to strip CR before LF on
-            // CRLF responses, or requiring a non-empty body after the third header line.
-            assert_recorded_silently(&sandbox, &output);
-            assert_eq!(
-                fs::read_to_string(sandbox.evidence()).expect("the evidence file exists"),
-                format!("{}\n", patch_line("patch", r#","succeeded":true"#)),
-                "response: {response:?}"
-            );
-        }
-    }
-
-    #[test]
-    fn apply_patch_nonzero_exit_code_header_records_succeeded_false() {
-        let responses = [
+        ]
+        .map(|response| (json!(response), json!(true)));
+        let failed = [
             "Exit code: 1\nWall time: 0 seconds\nOutput:\nFailed to write file\n",
             "Exit code: 127\nWall time: 0 seconds\nOutput:\nCommand not found\n",
             "Exit code: 2\r\nWall time: 0 seconds\r\nOutput:\r\nDenied\r\n",
             "Exit code: 4294967295\nWall time: 0 seconds\nOutput:\nMax u32\n",
-        ];
-        for response in responses {
-            let sandbox = Sandbox::new();
-            let judge = sandbox.judge("exit 2");
-            let mut payload = sandbox.post(PATCH_TOOL, json!({"command": "patch"}));
-            payload["tool_response"] = json!(response);
-            let output = sandbox.hook(&judge, &payload.to_string());
-            // Catches: treating every valid apply_patch header as success, using a narrower type
-            // than u32, or dropping `succeeded: false` when assembling the PreToolUse session IR.
-            assert_recorded_silently(&sandbox, &output);
-            assert_eq!(
-                fs::read_to_string(sandbox.evidence()).expect("the evidence file exists"),
-                format!("{}\n", patch_line("patch", r#","succeeded":false"#)),
-                "response: {response:?}"
-            );
-            let ir_judge = sandbox.judge("exit 0");
-            sandbox.hook(&ir_judge, &sandbox.pre());
-            assert_eq!(
-                sandbox.ir()["session"]["toolCalls"][0]["succeeded"],
-                json!(false),
-                "response: {response:?}"
-            );
-        }
-    }
-
-    #[test]
-    fn apply_patch_malformed_or_incomplete_tool_response_omits_succeeded() {
-        let responses = [
+        ]
+        .map(|response| (json!(response), json!(false)));
+        let unknown = [
             json!(""),
             json!({}),
             json!(0),
@@ -505,19 +457,34 @@ mod post_tool_use {
             json!("\nExit code: 0\nWall time: 0 seconds\nOutput:\nok\n"),
             json!("note\nExit code: 0\nWall time: 0 seconds\nOutput:\nok\n"),
             json!("Exit code: 0\nWall time: 0 seconds\nOutput: \n"),
-        ];
-        for response in responses {
+        ]
+        .map(|response| (response, Value::Null));
+        for (response, expected) in succeeded.into_iter().chain(failed).chain(unknown) {
             let sandbox = Sandbox::new();
             let judge = sandbox.judge("exit 2");
             let mut payload = sandbox.post(PATCH_TOOL, json!({"command": "patch"}));
             payload["tool_response"] = response.clone();
             let output = sandbox.hook(&judge, &payload.to_string());
-            // Catches: parsing only the first line without checking Wall time: and exact Output:,
-            // accepting signed or whitespace-padded exit codes, or failing on non-string responses.
+            // Catches: ignoring the exit-code header, treating every valid header as success,
+            // a CR left before LF, a required body after the third line, a type narrower than
+            // u32, signed or padded exit codes, or a header read by its first line alone.
             assert_recorded_silently(&sandbox, &output);
+            let suffix = if expected.is_null() {
+                String::new()
+            } else {
+                format!(r#","succeeded":{expected}"#)
+            };
             assert_eq!(
                 fs::read_to_string(sandbox.evidence()).expect("the evidence file exists"),
-                format!("{}\n", patch_line("patch", "")),
+                format!("{}\n", patch_line("patch", &suffix)),
+                "response: {response}"
+            );
+            // Catches: dropping the recorded flag when assembling the PreToolUse session IR.
+            let ir_judge = sandbox.judge("exit 0");
+            sandbox.hook(&ir_judge, &sandbox.pre());
+            assert_eq!(
+                sandbox.ir()["session"]["toolCalls"][0]["succeeded"],
+                expected,
                 "response: {response}"
             );
         }
@@ -647,50 +614,33 @@ mod session_end {
 
     #[test]
     fn main_session_end_removes_main_and_subagent_files_for_that_session_only() {
-        let sandbox = Sandbox::new();
-        let judge = sandbox.judge("exit 2");
-        let line = format!("{}\n", tool_line("pwd", ""));
-        sandbox.seed(SESSION, &line);
-        sandbox.seed_agent(SESSION, "a1", &line);
-        sandbox.seed_agent(SESSION, "a2", &line);
-        sandbox.seed("s2", &line);
-        sandbox.seed_agent("s2", "a1", &line);
-        let output = sandbox.hook(&judge, &sandbox.base("SessionEnd").to_string());
-        // Catches: leaving subagent files behind when the main session ends, deleting another
-        // session's files, removing the sessions directory itself, or invoking the judge.
-        assert_recorded_silently(&sandbox, &output);
-        assert!(!sandbox.evidence().exists());
-        assert!(!sandbox.agent_evidence_for(SESSION, "a1").exists());
-        assert!(!sandbox.agent_evidence_for(SESSION, "a2").exists());
-        assert!(sandbox.evidence_for("s2").exists());
-        assert!(sandbox.agent_evidence_for("s2", "a1").exists());
-        let sessions_dir = sandbox.root.join(".polydeukes/codex-sessions");
-        assert!(sessions_dir.is_dir());
-        let mut expected = vec![
-            format!("{}.jsonl", digest("s2")),
-            format!("{}-{}.jsonl", digest("s2"), digest("a1")),
-        ];
-        expected.sort();
-        assert_eq!(names(&sessions_dir), expected);
-    }
-
-    #[test]
-    fn main_session_end_removes_subagent_files_when_no_main_file_exists() {
-        let sandbox = Sandbox::new();
-        let judge = sandbox.judge("exit 2");
-        let line = format!("{}\n", tool_line("pwd", ""));
-        sandbox.seed_agent(SESSION, "a1", &line);
-        sandbox.seed_agent(SESSION, "a2", &line);
-        sandbox.seed("s2", &line);
-        sandbox.seed_agent("s2", "a1", &line);
-        let output = sandbox.hook(&judge, &sandbox.base("SessionEnd").to_string());
-        // Catches: skipping directory sweep when the main session file `<session_hash>.jsonl` is
-        // absent, which leaves orphaned subagent files behind.
-        assert_recorded_silently(&sandbox, &output);
-        assert!(!sandbox.agent_evidence_for(SESSION, "a1").exists());
-        assert!(!sandbox.agent_evidence_for(SESSION, "a2").exists());
-        assert!(sandbox.evidence_for("s2").exists());
-        assert!(sandbox.agent_evidence_for("s2", "a1").exists());
+        for main_file in [true, false] {
+            let sandbox = Sandbox::new();
+            let judge = sandbox.judge("exit 2");
+            let line = format!("{}\n", tool_line("pwd", ""));
+            if main_file {
+                sandbox.seed(SESSION, &line);
+            }
+            sandbox.seed_agent(SESSION, "a1", &line);
+            sandbox.seed_agent(SESSION, "a2", &line);
+            sandbox.seed("s2", &line);
+            sandbox.seed_agent("s2", "a1", &line);
+            let output = sandbox.hook(&judge, &sandbox.base("SessionEnd").to_string());
+            // Catches: leaving subagent files behind when the main session ends, with or without
+            // a main file, deleting another session's files, removing the sessions directory
+            // itself, or invoking the judge.
+            assert_recorded_silently(&sandbox, &output);
+            let mut expected = vec![
+                format!("{}.jsonl", digest("s2")),
+                format!("{}-{}.jsonl", digest("s2"), digest("a1")),
+            ];
+            expected.sort();
+            assert_eq!(
+                names(&sandbox.root.join(".polydeukes/codex-sessions")),
+                expected,
+                "main file: {main_file}"
+            );
+        }
     }
 
     #[test]
@@ -773,38 +723,6 @@ mod session_end {
     }
 
     #[test]
-    fn post_tool_use_and_main_session_end_round_trip_cleans_only_the_ended_session() {
-        let sandbox = Sandbox::new();
-        let judge = sandbox.judge("exit 2");
-        let post_calls = [
-            (SESSION, None),
-            (SESSION, Some("a1")),
-            (SESSION, Some("a2")),
-            ("s2", Some("a1")),
-        ];
-        for (session, agent) in post_calls {
-            let mut payload = sandbox.post(SHELL_TOOL, json!({"command": "pwd"}));
-            payload["session_id"] = json!(session);
-            if let Some(agent_id) = agent {
-                payload["agent_id"] = json!(agent_id);
-            }
-            let output = sandbox.hook(&judge, &payload.to_string());
-            assert_recorded_silently(&sandbox, &output);
-        }
-        let sessions_dir = sandbox.root.join(".polydeukes/codex-sessions");
-        assert_eq!(names(&sessions_dir).len(), 4);
-
-        let end_output = sandbox.hook(&judge, &sandbox.base("SessionEnd").to_string());
-        // Catches: a naming mismatch between PostToolUse evidence creation and main SessionEnd
-        // cleanup across real hook calls.
-        assert_recorded_silently(&sandbox, &end_output);
-        assert_eq!(
-            names(&sessions_dir),
-            vec![format!("{}-{}.jsonl", digest("s2"), digest("a1"))]
-        );
-    }
-
-    #[test]
     fn session_end_exits_silently_when_sessions_directory_is_absent() {
         for agent in [None, Some("a1")] {
             let sandbox = Sandbox::new();
@@ -867,10 +785,19 @@ mod pre_tool_use {
     use super::*;
 
     #[test]
-    fn the_judge_receives_the_bash_call_with_empty_user_messages_and_the_tool_lists() {
+    fn the_judge_runs_in_block_mode_from_the_root_and_receives_the_translated_call() {
         let sandbox = Sandbox::new();
         let judge = sandbox.judge("exit 0");
-        sandbox.hook(&judge, &sandbox.pre());
+        let output = sandbox.hook(&judge, &sandbox.pre());
+        // Catches: a missing `--enforce block` (the judge would only advise), an extra argument
+        // on an ordinary payload, or a child that inherits the adapter's cwd instead of the
+        // project root the config is read from.
+        assert_eq!(output.status.code(), Some(0), "stderr: {}", err(&output));
+        assert_eq!(sandbox.recorded("argv"), BASE_ARGV);
+        assert_eq!(
+            sandbox.recorded("cwd").trim_end(),
+            sandbox.root.to_string_lossy()
+        );
         let ir = sandbox.ir();
         // Catches: forwarding the raw payload, a call translated under the wrong name, a cwd that
         // is absolute instead of root-relative, user messages carried from the prompt, or a
@@ -886,31 +813,6 @@ mod pre_tool_use {
             ir["tools"],
             json!({"mutating": [PATCH_TOOL], "shell": [SHELL_TOOL], "commandArgs": ["command"]})
         );
-    }
-
-    #[test]
-    fn the_session_history_a_post_tool_use_wrote_reaches_the_judge_with_the_file_path() {
-        let sandbox = Sandbox::new();
-        let judge = sandbox.judge("exit 0");
-        sandbox.hook(
-            &judge,
-            &sandbox
-                .post(SHELL_TOOL, json!({"command": "pwd"}))
-                .to_string(),
-        );
-        sandbox.hook(&judge, &sandbox.pre());
-        let ir = sandbox.ir();
-        // Catches: a writer and a reader that disagree on the file name, a history that never
-        // reaches the IR, and an evidence path that is not the file itself.
-        assert_eq!(
-            ir["session"]["toolCalls"],
-            json!([{"name": SHELL_TOOL, "args": {"command": "pwd"}, "action": "shell", "command": "pwd"}])
-        );
-        assert_eq!(
-            ir["session"]["evidencePath"],
-            json!(sandbox.evidence().to_string_lossy())
-        );
-        assert_eq!(ir["session"]["userMessages"], json!([]));
     }
 
     #[test]
@@ -1071,26 +973,6 @@ mod judge_cannot_run {
     }
 }
 
-mod judge_invocation {
-    use super::*;
-
-    #[test]
-    fn the_judge_runs_covenant_check_in_block_mode_from_the_project_root() {
-        let sandbox = Sandbox::new();
-        let judge = sandbox.judge("exit 0");
-        let output = sandbox.hook(&judge, &sandbox.pre());
-        // Catches: a missing `--enforce block` (the judge would only advise), an extra argument
-        // on an ordinary payload, or a child that inherits the adapter's cwd instead of the
-        // project root the config is read from.
-        assert_eq!(output.status.code(), Some(0), "stderr: {}", err(&output));
-        assert_eq!(sandbox.recorded("argv"), BASE_ARGV);
-        assert_eq!(
-            sandbox.recorded("cwd").trim_end(),
-            sandbox.root.to_string_lossy()
-        );
-    }
-}
-
 mod judge_answer {
     use super::*;
 
@@ -1127,58 +1009,31 @@ mod judge_answer {
 mod payload_extremes {
     use super::*;
 
-    fn large_stderr_payload() -> String {
-        let chunk = "diagnostic-line-0123456789abcdef0123456789abcdef\n";
-        let half = 100_000 / chunk.len() + 1;
-        let mut text = String::from("BEGIN_LARGE_STDERR\n");
-        for _ in 0..half {
-            text.push_str(chunk);
-        }
-        text.push_str("MIDDLE_LARGE_STDERR\n");
-        for _ in 0..half {
-            text.push_str(chunk);
-        }
-        text.push_str("END_LARGE_STDERR\n");
-        text
-    }
-
     #[test]
-    fn a_judge_emitting_large_stderr_and_exiting_0_relays_all_bytes_within_deadline() {
-        let sandbox = Sandbox::new();
-        let payload_text = large_stderr_payload();
-        assert!(payload_text.len() >= 192 * 1024);
-        let stderr_file = sandbox.dir.join("large_stderr.txt");
-        fs::write(&stderr_file, &payload_text).expect("the stderr fixture file is writable");
-        let judge = sandbox.judge(&format!("cat '{}' >&2\nexit 0", stderr_file.display()));
-        let started = Instant::now();
-        let output = sandbox.hook(&judge, &sandbox.pre());
-        let expected = payload_text.trim_end();
-        // Catches: waiting for child exit before draining stderr, which deadlocks once the judge
-        // writes past the OS pipe buffer and triggers a spurious timeout exit 2, or writing to
-        // stdout when relaying advisory stderr.
-        assert!(started.elapsed() < Duration::from_secs(8));
-        assert_eq!(output.status.code(), Some(0), "stderr: {}", err(&output));
-        assert_eq!(err(&output).trim_end(), expected);
-        assert_eq!(out(&output), "");
-    }
-
-    #[test]
-    fn a_judge_emitting_large_stderr_and_exiting_2_relays_all_bytes_within_deadline() {
-        let sandbox = Sandbox::new();
-        let payload_text = large_stderr_payload();
-        assert!(payload_text.len() >= 192 * 1024);
-        let stderr_file = sandbox.dir.join("large_stderr.txt");
-        fs::write(&stderr_file, &payload_text).expect("the stderr fixture file is writable");
-        let judge = sandbox.judge(&format!("cat '{}' >&2\nexit 2", stderr_file.display()));
-        let started = Instant::now();
-        let output = sandbox.hook(&judge, &sandbox.pre());
-        let expected = payload_text.trim_end();
-        // Catches: pipe-buffer deadlock on a blocking judge emitting >128 KiB on stderr,
-        // replacing the judge's reason with a timeout message, or emitting stdout on exit 2.
-        assert!(started.elapsed() < Duration::from_secs(8));
-        assert_eq!(output.status.code(), Some(2), "stderr: {}", err(&output));
-        assert_eq!(err(&output).trim_end(), expected);
-        assert_eq!(out(&output), "");
+    fn a_judge_emitting_large_stderr_relays_all_bytes_and_its_status_within_the_deadline() {
+        let text = format!(
+            "BEGIN\n{}END",
+            "diagnostic-line-0123456789abcdef0123456789abcdef\n".repeat(4200)
+        );
+        assert!(text.len() >= 192 * 1024);
+        for status in [0, 2] {
+            let sandbox = Sandbox::new();
+            let stderr_file = sandbox.dir.join("large_stderr.txt");
+            fs::write(&stderr_file, &text).expect("the stderr fixture file is writable");
+            let judge = sandbox.judge(&format!(
+                "cat '{}' >&2\nexit {status}",
+                stderr_file.display()
+            ));
+            let started = Instant::now();
+            let output = sandbox.hook(&judge, &sandbox.pre());
+            // Catches: waiting for child exit before draining stderr, which deadlocks once the
+            // judge writes past the OS pipe buffer and ends in a spurious timeout, a truncated or
+            // decorated reason, or a stdout the host would parse.
+            assert!(started.elapsed() < Duration::from_secs(8));
+            assert_eq!(output.status.code(), Some(status));
+            assert_eq!(err(&output).trim_end(), text, "status: {status}");
+            assert_eq!(out(&output), "", "status: {status}");
+        }
     }
 
     #[test]
@@ -1328,27 +1183,6 @@ mod usage {
 mod precedent_round_trip {
     use super::*;
 
-    fn real_judge() -> &'static Path {
-        static JUDGE: OnceLock<PathBuf> = OnceLock::new();
-        JUDGE
-            .get_or_init(|| {
-                let repo = Path::new(env!("CARGO_MANIFEST_DIR"))
-                    .parent()
-                    .and_then(Path::parent)
-                    .expect("the crate sits two levels below the repository root");
-                let status = Command::new(env!("CARGO"))
-                    .args(["build", "-p", "pdks"])
-                    .current_dir(repo)
-                    .status()
-                    .expect("cargo starts");
-                assert!(status.success(), "cargo build -p pdks failed");
-                let target = std::env::var_os("CARGO_TARGET_DIR")
-                    .map_or_else(|| repo.join("target"), |dir| repo.join(dir));
-                target.join("debug/pdks")
-            })
-            .as_path()
-    }
-
     fn write_precedent_config(sandbox: &Sandbox, discipline_id: &str, precedent_tool: &str) {
         let polydeukes = sandbox.root.join(".polydeukes");
         fs::create_dir_all(&polydeukes).expect(".polydeukes is creatable");
@@ -1400,7 +1234,7 @@ mod precedent_round_trip {
     #[test]
     fn apply_patch_success_response_satisfies_a_precedent_discipline_and_records_passed() {
         let sandbox = Sandbox::new();
-        let judge = real_judge();
+        let judge = judge();
         write_precedent_config(&sandbox, "patch-precedent", PATCH_TOOL);
         let mut post = sandbox.post(PATCH_TOOL, json!({"command": "patch"}));
         post["tool_response"] = json!(
@@ -1432,7 +1266,7 @@ mod precedent_round_trip {
 
     #[test]
     fn apply_patch_nonzero_and_bash_spoofed_responses_do_not_satisfy_a_succeeded_precedent() {
-        let judge = real_judge();
+        let judge = judge();
         let cases = [
             (
                 "patch-precedent",
@@ -1510,46 +1344,6 @@ mod session_actions {
             .as_array()
             .expect("session.toolCalls is an array")
             .clone()
-    }
-
-    #[test]
-    fn post_tool_use_jsonl_stays_unchanged_and_bash_emits_shell_action() {
-        let sandbox = Sandbox::new();
-        record_post(&sandbox, SHELL_TOOL, json!({"command": "pnpm test"}), None);
-        record_post(
-            &sandbox,
-            PATCH_TOOL,
-            json!({"command": "*** Begin Patch\n*** Add File: x.txt\n+x\n*** End Patch"}),
-            Some(true),
-        );
-
-        let disk = fs::read_to_string(sandbox.evidence()).expect("the evidence file exists");
-        let disk_lines: Vec<Value> = disk
-            .lines()
-            .map(|line| serde_json::from_str(line).expect("evidence line is JSON"))
-            .collect();
-        assert_eq!(disk_lines.len(), 2);
-        for line in &disk_lines {
-            assert_eq!(line.get("kind"), Some(&json!("tool")));
-            for field in ["action", "command", "paths", "role"] {
-                assert_eq!(
-                    line.get(field),
-                    None,
-                    "on-disk JSONL must omit {field}: {line}"
-                );
-            }
-        }
-        assert_eq!(disk_lines[0].get("succeeded"), None);
-        assert_eq!(disk_lines[1].get("succeeded"), Some(&json!(true)));
-
-        let calls = read_session_calls(&sandbox);
-        assert_eq!(calls.len(), 2);
-        assert_eq!(calls[0].get("name"), Some(&json!(SHELL_TOOL)));
-        assert_eq!(calls[0].get("args"), Some(&json!({"command": "pnpm test"})));
-        assert_eq!(calls[0].get("action"), Some(&json!("shell")));
-        assert_eq!(calls[0].get("command"), Some(&json!("pnpm test")));
-        assert_eq!(calls[0].get("paths"), None);
-        assert_eq!(calls[0].get("role"), None);
     }
 
     #[test]

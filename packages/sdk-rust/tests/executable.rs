@@ -1,215 +1,51 @@
 //! A spec that names its `executable` runs that file and nothing else: the file is the
-//! command, the verb is its first argument, and neither the install graph above the root nor
-//! `PATH` is consulted. A relative path resolves against the calling process's cwd. The file
-//! is not inspected ahead of the spawn, so one that cannot run comes back through the spawn
-//! failure branch each verb already has.
+//! command, the verb is its first argument, and `PATH` is not consulted. A relative path
+//! resolves against the calling process's cwd. The file is not inspected ahead of the spawn, so
+//! one that cannot run comes back through the spawn failure branch each verb already has.
 #![expect(
     clippy::indexing_slicing,
     clippy::panic,
     reason = "test assertions fail loudly by design"
 )]
 
-use std::cell::RefCell;
-use std::fs;
-use std::io;
-use std::path::{Path, PathBuf};
+mod common;
 
-use polydeukes_sdk::{
-    CheckChangeSetSpec, CheckCovenantSpec, CheckCovenantVerdict, CovenantInput,
-    MemorySearchOutcome, MemorySearchSpec, SpawnOutcome, SpawnSpec, check_change_set,
-    check_covenant, memory_search,
-};
-use serde_json::json;
-use tempfile::TempDir;
+use std::path::Path;
 
-/// The umbrella's own manifest spells the bin with a leading `./`, so the stub does too.
-const STUB_BIN_REL: &str = "./dist/bin.js";
-/// Injected fixture value — the query the fake CLI is asked.
-const QUERY: &str = "hook block";
-const EMPTY_OUTPUT: &str = "{\"results\":[]}";
-const DIFF: &str = "diff --git a/src/answer.ts b/src/answer.ts\n--- a/src/answer.ts\n+++ b/src/answer.ts\n@@ -1 +1 @@\n-export const answer = 41;\n+export const answer = 42;\n";
-/// An executable path with no file behind it; the seam never runs it.
-const EXECUTABLE_NAME: &str = "pdks-single";
-/// A manifest that does not parse, so the nearest install has no readable bin.
-const BROKEN_MANIFEST: &str = "{\"name\":\"polydeukes\",\"bin\":{";
-/// A relative executable, meaningful only from the calling process's cwd.
-const RELATIVE_EXECUTABLE: &str = "tools/pdks";
+use common::{FIXTURE_PDKS, QUERY, RecordingSeam, every_verb, failure_reasons, fixture_root};
+use polydeukes_sdk::SpawnSpec;
 
-/// A fixture tree whose path is canonical, so a path computed from it agrees with one
-/// computed through the filesystem (macOS hands out `/var/...` for `/private/var/...`).
-fn fixture_dir(prefix: &str) -> (TempDir, PathBuf) {
-    let dir = tempfile::Builder::new()
-        .prefix(prefix)
-        .tempdir()
-        .expect("tempdir");
-    let path = dir.path().canonicalize().expect("canonical tempdir");
-    (dir, path)
-}
-
-/// A root with a consumer manifest and nothing installed under it.
-fn bare_root() -> (TempDir, PathBuf) {
-    let (dir, root) = fixture_dir("pdks-sdk-rust-executable-root-");
-    fs::write(
-        root.join("package.json"),
-        "{\"name\":\"consumer\",\"private\":true}\n",
-    )
-    .expect("consumer manifest");
-    (dir, root)
-}
-
-/// A `polydeukes` install under `dir` carrying `manifest`.
-fn install_polydeukes(dir: &Path, manifest: &str) {
-    let pkg_dir = dir.join("node_modules").join("polydeukes");
-    fs::create_dir_all(pkg_dir.join("dist")).expect("stub dist dir");
-    fs::write(pkg_dir.join("package.json"), manifest).expect("stub manifest");
-    fs::write(pkg_dir.join("dist").join("bin.js"), "").expect("stub bin");
-}
-
-fn pdks_manifest() -> String {
-    json!({ "name": "polydeukes", "bin": { "pdks": STUB_BIN_REL } }).to_string()
-}
-
-fn empty_input() -> CovenantInput {
-    CovenantInput::builder()
-        .tool_calls(vec![])
-        .subagent_spawns(vec![])
-        .user_messages(vec![])
-        .try_into()
-        .expect("every required field is set")
-}
-
-/// A seam that records every spec it is handed and answers status 0 with an empty search.
-struct RecordingSeam {
-    calls: RefCell<Vec<SpawnSpec>>,
-}
-
-impl RecordingSeam {
-    fn new() -> Self {
-        Self {
-            calls: RefCell::new(Vec::new()),
-        }
-    }
-
-    #[expect(
-        clippy::unnecessary_wraps,
-        reason = "the spawn seam is typed to return io::Result"
-    )]
-    fn spawn(&self, spec: SpawnSpec) -> io::Result<SpawnOutcome> {
-        self.calls.borrow_mut().push(spec);
-        Ok(SpawnOutcome {
-            status: Some(0),
-            stdout: EMPTY_OUTPUT.as_bytes().to_vec(),
-            stderr: Vec::new(),
-        })
-    }
-}
-
-/// Every verb once, from `root` with `executable`, through one recording seam; returns what
-/// the seam was handed in verb order: `check_covenant`, `check_change_set`, `memory_search`.
+/// What the seam is handed by every verb, from `root` with `executable`.
 fn spawns_of_every_verb(root: &Path, executable: &Path) -> Vec<SpawnSpec> {
     let seam = RecordingSeam::new();
-    let spawn = |s| seam.spawn(s);
-    let input = empty_input();
-    drop(check_covenant(CheckCovenantSpec {
-        repo_root: root,
-        input: &input,
-        enforce: None,
-        config_layer: None,
-        telemetry_path: None,
-        executable: Some(executable),
-        timeout: None,
-        spawn: Some(&spawn),
-    }));
-    drop(check_change_set(CheckChangeSetSpec {
-        repo_root: root,
-        diff: DIFF,
-        enforce: None,
-        config_layer: None,
-        telemetry_path: None,
-        executable: Some(executable),
-        timeout: None,
-        spawn: Some(&spawn),
-    }));
-    drop(memory_search(MemorySearchSpec {
-        root,
-        query: QUERY,
-        limit: None,
-        executable: Some(executable),
-        timeout: None,
-        spawn: Some(&spawn),
-    }));
-    seam.calls.into_inner()
-}
-
-fn strings(items: &[&str]) -> Vec<String> {
-    items.iter().map(ToString::to_string).collect()
-}
-
-fn unjudged(verdict: CheckCovenantVerdict) -> String {
-    match verdict {
-        CheckCovenantVerdict::Unjudged { reason } => reason,
-        CheckCovenantVerdict::Upheld { advisories } => {
-            panic!("expected unjudged, got upheld: {advisories}")
-        }
-        CheckCovenantVerdict::Blocked { reason } => {
-            panic!("expected unjudged, got blocked: {reason}")
-        }
-    }
-}
-
-fn unavailable(outcome: MemorySearchOutcome) -> String {
-    match outcome {
-        MemorySearchOutcome::Unavailable { reason } => reason,
-        MemorySearchOutcome::Found { hits } => {
-            panic!("expected unavailable, got found with {} hits", hits.len())
-        }
-        MemorySearchOutcome::Empty => panic!("expected unavailable, got empty"),
-    }
+    every_verb(root, Some(executable), None, Some(&|s| seam.spawn(s)));
+    let calls = seam.calls().clone();
+    assert_eq!(calls.len(), 3);
+    calls
 }
 
 #[test]
-fn an_absolute_executable_is_the_command_and_the_verb_its_first_argument_over_an_install() {
-    // npm discovery would select another executable; a launcher prefix would move the verb.
-    let (_root_dir, root) = bare_root();
-    install_polydeukes(&root, &pdks_manifest());
-    let (_bin_dir, bin_dir) = fixture_dir("pdks-sdk-rust-executable-bin-");
-    let executable = bin_dir.join(EXECUTABLE_NAME);
+fn an_absolute_executable_is_the_command_and_the_verb_its_first_argument() {
+    // A launcher prefix would move the verb; a query split on spaces, or a memory call without
+    // `--json`, is another command line than the one the CLI reads.
+    let (_dir, root) = fixture_root();
 
-    let calls = spawns_of_every_verb(&root, &executable);
+    let calls = spawns_of_every_verb(&root, Path::new(FIXTURE_PDKS));
 
-    assert_eq!(calls.len(), 3);
     for call in &calls {
-        assert_eq!(call.command, executable.to_string_lossy());
+        assert_eq!(call.command, FIXTURE_PDKS);
         assert_eq!(call.cwd, root);
     }
     assert_eq!(
         calls[0].args,
-        strings(&["covenant", "check", "--enforce", "block", "--unattended"])
+        ["covenant", "check", "--enforce", "block", "--unattended"]
     );
     assert_eq!(
         calls[1].args,
-        strings(&["covenant", "check", "--diff", "--enforce", "block"])
+        ["covenant", "check", "--diff", "--enforce", "block"]
     );
-    assert_eq!(
-        calls[2].args,
-        strings(&["memory", "search", QUERY, "--json"])
-    );
-}
-
-#[test]
-fn a_broken_nearest_install_does_not_stop_a_named_executable() {
-    // Inspecting npm metadata before honoring executable would reject this usable selection.
-    let (_root_dir, root) = bare_root();
-    install_polydeukes(&root, BROKEN_MANIFEST);
-    let (_bin_dir, bin_dir) = fixture_dir("pdks-sdk-rust-executable-bin-");
-    let executable = bin_dir.join(EXECUTABLE_NAME);
-
-    let calls = spawns_of_every_verb(&root, &executable);
-
-    assert_eq!(calls.len(), 3);
-    for call in &calls {
-        assert_eq!(call.command, executable.to_string_lossy());
-    }
+    assert_eq!(calls[2].args, ["memory", "search", QUERY, "--json"]);
+    assert_eq!(calls[2].stdin, [] as [u8; 0]);
 }
 
 #[test]
@@ -217,58 +53,24 @@ fn a_relative_executable_resolves_against_the_calling_process_cwd_not_the_root()
     // The root is a tempdir, never the process cwd, so a resolution that joins the relative
     // path onto the root (or passes it through for the child to resolve from its cwd, which
     // is the root) names a file the caller never meant.
-    let (_root_dir, root) = bare_root();
-    install_polydeukes(&root, &pdks_manifest());
+    let (_dir, root) = fixture_root();
     let cwd = std::env::current_dir().expect("cwd");
     assert_ne!(cwd, root);
 
-    let calls = spawns_of_every_verb(&root, Path::new(RELATIVE_EXECUTABLE));
-
-    assert_eq!(calls.len(), 3);
-    let expected = cwd.join(RELATIVE_EXECUTABLE);
-    for call in &calls {
-        assert_eq!(Path::new(&call.command), expected);
+    for call in spawns_of_every_verb(&root, Path::new("tools/pdks")) {
+        assert_eq!(Path::new(&call.command), cwd.join("tools/pdks"));
         assert!(Path::new(&call.command).is_absolute());
     }
 }
 
 #[test]
 fn an_executable_that_cannot_be_spawned_is_unjudged_or_unavailable_through_the_spawn_branch() {
-    // A crate that falls back to the install when the named file cannot run answers from
-    // the install instead. The install is broken so that fallback reports "no readable bin"
-    // whether or not `node` is on this machine's `PATH`.
-    let (_root_dir, root) = bare_root();
-    install_polydeukes(&root, BROKEN_MANIFEST);
-    let missing = root.join(EXECUTABLE_NAME);
-    let input = empty_input();
+    // A crate that inspects the file first, or falls back to `PATH`, answers something else.
+    let (_dir, root) = fixture_root();
 
-    let reason = unjudged(check_covenant(CheckCovenantSpec {
-        repo_root: &root,
-        input: &input,
-        enforce: None,
-        config_layer: None,
-        telemetry_path: None,
-        executable: Some(&missing),
-        timeout: None,
-        spawn: None,
-    }));
-    assert!(
-        reason.starts_with("the judge could not be spawned: "),
-        "covenant reason: {reason}"
-    );
+    let reasons = failure_reasons(every_verb(&root, Some(&root.join("missing")), None, None));
 
-    let reason = unavailable(memory_search(MemorySearchSpec {
-        root: &root,
-        query: QUERY,
-        limit: None,
-        executable: Some(&missing),
-        timeout: None,
-        spawn: None,
-    }));
-    assert!(
-        reason.starts_with("pdks memory could not be spawned: "),
-        "memory reason: {reason}"
-    );
+    assert_spawn_failures(&reasons);
 }
 
 #[cfg(unix)]
@@ -276,56 +78,42 @@ fn an_executable_that_cannot_be_spawned_is_unjudged_or_unavailable_through_the_s
 fn a_symlinked_executable_is_the_command_as_named_not_its_target() {
     // The target exists, so a crate that canonicalizes the path whenever it can would hand
     // the seam the target; the missing files the other cases name would not show that.
-    let (_root_dir, root) = bare_root();
-    let (_bin_dir, bin_dir) = fixture_dir("pdks-sdk-rust-executable-bin-");
-    let target = bin_dir.join("pdks-linux-x64");
-    fs::write(&target, "").expect("link target");
-    let link = bin_dir.join(EXECUTABLE_NAME);
+    let (_dir, root) = fixture_root();
+    let target = root.join("pdks-linux-x64");
+    std::fs::write(&target, "").expect("link target");
+    let link = root.join("pdks");
     std::os::unix::fs::symlink(&target, &link).expect("symlink");
 
-    let calls = spawns_of_every_verb(&root, &link);
-
-    assert_eq!(calls.len(), 3);
-    for call in &calls {
+    for call in spawns_of_every_verb(&root, &link) {
         assert_eq!(call.command, link.to_string_lossy());
     }
 }
 
 #[test]
-fn an_empty_executable_spawns_nothing_rather_than_falling_back_to_the_install() {
+fn an_empty_executable_spawns_nothing_rather_than_falling_back() {
     // Reading an empty explicit path as absent would execute a judge the caller did not select.
-    let (_root_dir, root) = bare_root();
-    install_polydeukes(&root, &pdks_manifest());
+    let (_dir, root) = fixture_root();
     let seam = RecordingSeam::new();
-    let spawn = |s| seam.spawn(s);
-    let input = empty_input();
-    let empty = Path::new("");
 
-    let reason = unjudged(check_covenant(CheckCovenantSpec {
-        repo_root: &root,
-        input: &input,
-        enforce: None,
-        config_layer: None,
-        telemetry_path: None,
-        executable: Some(empty),
-        timeout: None,
-        spawn: Some(&spawn),
-    }));
-    assert!(
-        reason.starts_with("the judge could not be spawned: "),
-        "covenant reason: {reason}"
-    );
-    let reason = unavailable(memory_search(MemorySearchSpec {
-        root: &root,
-        query: QUERY,
-        limit: None,
-        executable: Some(empty),
-        timeout: None,
-        spawn: Some(&spawn),
-    }));
-    assert!(
-        reason.starts_with("pdks memory could not be spawned: "),
-        "memory reason: {reason}"
-    );
-    assert!(seam.calls.borrow().is_empty());
+    let reasons = failure_reasons(every_verb(
+        &root,
+        Some(Path::new("")),
+        None,
+        Some(&|s| seam.spawn(s)),
+    ));
+
+    assert_spawn_failures(&reasons);
+    assert!(seam.calls().is_empty());
+}
+
+fn assert_spawn_failures(reasons: &[String; 3]) {
+    for (reason, subject) in reasons
+        .iter()
+        .zip(["the judge", "the judge", "pdks memory"])
+    {
+        assert!(
+            reason.starts_with(&format!("{subject} could not be spawned: ")),
+            "{reason}"
+        );
+    }
 }

@@ -187,67 +187,6 @@ fn all_verbs_share_a_byte_transport_and_literal_arguments() {
 }
 
 #[test]
-fn path_selection_skips_invalid_entries_and_ignores_npm_installations() {
-    // An install lookup or permissive PATH search selects a different judge.
-    let _lock = ENVIRONMENT.lock().unwrap();
-    let dir = tempfile::tempdir().unwrap();
-    let root = dir.path();
-    let dirs: Vec<_> = ["noexec", "directory", "first", "second"]
-        .iter()
-        .map(|name| root.join(name))
-        .collect();
-    for path in &dirs {
-        fs::create_dir(path).unwrap();
-    }
-    fs::write(dirs[0].join("pdks"), "").unwrap();
-    fs::create_dir(dirs[1].join("pdks")).unwrap();
-    for path in &dirs[2..] {
-        fs::write(path.join("pdks"), "").unwrap();
-        fs::set_permissions(path.join("pdks"), fs::Permissions::from_mode(0o755)).unwrap();
-    }
-    let npm = root.join("node_modules/polydeukes");
-    fs::create_dir_all(&npm).unwrap();
-    fs::write(npm.join("package.json"), r#"{"bin":{"pdks":"wrong.js"}}"#).unwrap();
-    let old_path = std::env::var_os("PATH");
-    let candidate_path = format!(
-        ":.:relative:{}",
-        dirs.iter()
-            .map(|path| path.display().to_string())
-            .collect::<Vec<_>>()
-            .join(":")
-    );
-    // This integration binary serializes its environment-mutating tests.
-    #[expect(
-        unsafe_code,
-        reason = "edition 2024 makes environment mutation unsafe; the test runs single-threaded"
-    )]
-    unsafe {
-        std::env::set_var("PATH", candidate_path);
-    }
-    let calls = RefCell::new(Vec::new());
-    let spawn = |spec| {
-        calls.borrow_mut().push(spec);
-        Ok(success())
-    };
-    invoke(root, None, &spawn, None);
-    #[expect(
-        unsafe_code,
-        reason = "edition 2024 makes environment mutation unsafe; the test runs single-threaded"
-    )]
-    unsafe {
-        if let Some(value) = old_path {
-            std::env::set_var("PATH", value);
-        } else {
-            std::env::remove_var("PATH");
-        }
-    }
-    assert_eq!(calls.borrow().len(), 3);
-    for call in calls.borrow().iter() {
-        assert_eq!(Path::new(&call.command), dirs[2].join("pdks"));
-    }
-}
-
-#[test]
 fn selected_path_failure_does_not_retry_a_later_executable() {
     struct RestorePath(Option<std::ffi::OsString>);
     impl Drop for RestorePath {
@@ -302,25 +241,6 @@ fn selected_path_failure_does_not_retry_a_later_executable() {
 }
 
 #[test]
-fn explicit_symlink_spelling_is_preserved_for_all_verbs() {
-    let _lock = ENVIRONMENT.lock().unwrap();
-    // Resolving a symlink target changes the caller-selected executable spelling.
-    let dir = tempfile::tempdir().unwrap();
-    let target = script(dir.path(), "target", "exit 0");
-    let link = dir.path().join("named-pdks");
-    std::os::unix::fs::symlink(target, &link).unwrap();
-    let calls = RefCell::new(Vec::new());
-    let spawn = |spec| {
-        calls.borrow_mut().push(spec);
-        Ok(success())
-    };
-    invoke(dir.path(), Some(&link), &spawn, None);
-    for call in calls.borrow().iter() {
-        assert_eq!(Path::new(&call.command), link);
-    }
-}
-
-#[test]
 fn all_verbs_map_binary_statuses_and_preserve_stderr() {
     // A byte migration must not trim diagnostic text or read stdout as a covenant verdict.
     let dir = tempfile::tempdir().unwrap();
@@ -347,32 +267,6 @@ fn all_verbs_map_binary_statuses_and_preserve_stderr() {
             for result in &results[..2] {
                 assert!(result.contains(" reason \u{d55c}\u{ae00}\\n"), "{result}");
             }
-        }
-    }
-}
-
-#[test]
-fn selected_spawn_errors_and_timeouts_return_failures_without_retry() {
-    // Falling back to another executable after selection silently changes the judge.
-    let dir = tempfile::tempdir().unwrap();
-    for kind in [io::ErrorKind::PermissionDenied, io::ErrorKind::TimedOut] {
-        let calls = RefCell::new(Vec::new());
-        let spawn = |spec| {
-            calls.borrow_mut().push(spec);
-            Err(io::Error::new(kind, "selected fixture failure"))
-        };
-        let results = invoke(
-            dir.path(),
-            Some(Path::new("/chosen/pdks")),
-            &spawn,
-            Some(Duration::from_millis(200)),
-        );
-        for (result, prefix) in results.iter().zip(["Unjudged", "Unjudged", "Unavailable"]) {
-            assert!(result.starts_with(prefix), "{result}");
-        }
-        assert_eq!(calls.borrow().len(), 3);
-        for call in calls.borrow().iter() {
-            assert_eq!(call.command, "/chosen/pdks");
         }
     }
 }
@@ -475,7 +369,7 @@ fn communication_deadline_covers_sleeping_unread_and_descendant_pipe_cases() {
         let _cleanup = ProcessCleanup(vec![pid.clone(), descendant.clone()]);
         let body = if shape.ends_with("parent") {
             format!(
-                "echo $$ > '{}'\n/bin/sleep 2 &\necho $! > '{}'\n{}",
+                "echo $$ > '{}'\n/bin/sleep 30 &\necho $! > '{}'\n{}",
                 pid.display(),
                 descendant.display(),
                 if shape == "exited-parent" {
@@ -485,7 +379,7 @@ fn communication_deadline_covers_sleeping_unread_and_descendant_pipe_cases() {
                 }
             )
         } else {
-            format!("echo $$ > '{}'\nwhile :; do :; done", pid.display())
+            format!("echo $$ > '{}'\nexec /bin/sleep 30", pid.display())
         };
         let executable = script(root, "deadline-pdks", &body);
         let diff = if shape == "unread" {
@@ -509,9 +403,13 @@ fn communication_deadline_covers_sleeping_unread_and_descendant_pipe_cases() {
             "{shape}: {:?}",
             started.elapsed()
         );
-        assert!(
-            matches!(&result, CheckCovenantVerdict::Unjudged { reason } if reason.contains("within") || reason.contains("timed") || reason.contains("deadline")),
-            "{shape}: {result:?}"
+        // The whole text: a deadline reported as a failed spawn reads as a missing judge.
+        assert_eq!(
+            result,
+            CheckCovenantVerdict::Unjudged {
+                reason: "the judge did not answer within 200ms".to_owned()
+            },
+            "{shape}"
         );
         let child = fs::read_to_string(pid).unwrap();
         assert!(
@@ -523,6 +421,28 @@ fn communication_deadline_covers_sleeping_unread_and_descendant_pipe_cases() {
             "direct child was not reaped: {shape}"
         );
     }
+}
+
+#[test]
+fn a_memory_search_past_its_deadline_names_the_deadline() {
+    // The memory verb maps the spawn's error on its own, apart from the covenant verbs.
+    let _lock = ENVIRONMENT.lock().unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    let executable = script(dir.path(), "deadline-pdks", "exec /bin/sleep 30");
+    let started = Instant::now();
+    let result = memory_search(MemorySearchSpec {
+        root: dir.path(),
+        query: QUERY,
+        limit: None,
+        executable: Some(&executable),
+        timeout: Some(Duration::from_millis(200)),
+        spawn: None,
+    });
+    assert!(started.elapsed() < Duration::from_secs(5));
+    assert!(
+        matches!(&result, MemorySearchOutcome::Unavailable { reason } if reason == "pdks memory did not answer within 200ms"),
+        "{result:?}"
+    );
 }
 
 #[test]
@@ -570,7 +490,7 @@ fn normal_completion_succeeds_and_zero_deadline_expires() {
         }),
         MemorySearchOutcome::Empty
     ));
-    let slow = script(root, "slow-pdks", "while :; do :; done");
+    let slow = script(root, "slow-pdks", "exec /bin/sleep 30");
     let started = Instant::now();
     assert!(matches!(
         memory_search(MemorySearchSpec {

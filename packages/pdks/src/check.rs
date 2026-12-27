@@ -279,13 +279,12 @@ fn assert_judgeable_shape(
             let Some(object) = value.as_object() else {
                 return Err("input carries a session key that is not an object".to_string());
             };
-            let mut lists = Vec::new();
-            for key in ["userMessages", "toolCalls"] {
-                let Some(list) = object.get(key).and_then(Value::as_array) else {
-                    return Err(format!("input carries no session.{key} array"));
-                };
-                lists.push(list);
-            }
+            let list = |key: &str| match object.get(key).and_then(Value::as_array) {
+                Some(values) => Ok(values.as_slice()),
+                None => Err(format!("input carries no session.{key} array")),
+            };
+            let messages = list("userMessages")?;
+            let calls = list("toolCalls")?;
             let evidence_path = match object.get("evidencePath") {
                 None => None,
                 Some(Value::String(path)) => Some(path.clone()),
@@ -313,8 +312,6 @@ fn assert_judgeable_shape(
                     );
                 }
             }
-            let messages = lists.first().copied().map_or(&[][..], Vec::as_slice);
-            let calls = lists.get(1).copied().map_or(&[][..], Vec::as_slice);
             let snapshot_messages = match attendance {
                 Attendance::Attended => messages,
                 Attendance::Unattended => &[],

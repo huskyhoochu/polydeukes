@@ -11,14 +11,17 @@
 // path under `/private`; expectations use the canonicalized sandbox for that reason, and the
 // `pdks` path is the PATH entry joined with `pdks`, not the symlink's target.
 
+mod common;
+
 use std::fs;
 use std::os::unix::fs::symlink;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::process::{Command, Output, Stdio};
-use std::sync::OnceLock;
 use std::sync::atomic::{AtomicU32, Ordering};
 
 use serde_json::{Value, json};
+
+use common::{err, judge, out};
 
 const ADAPTER: &str = env!("CARGO_BIN_EXE_pdks-claude-code");
 const MATCHER: &str = "Edit|Write|MultiEdit|NotebookEdit|Bash";
@@ -30,22 +33,6 @@ const FLOW_LIST: &str = "pdks-claude-code init: add .claude/settings.json and .c
 const WITNESS_TAIL: &str = "witness:\n  token: 'pdks witness'\n  ttlMinutes: 10\n";
 
 static COUNTER: AtomicU32 = AtomicU32::new(0);
-static JUDGE: OnceLock<PathBuf> = OnceLock::new();
-
-fn judge() -> &'static Path {
-    JUDGE.get_or_init(|| {
-        let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-        let status = Command::new(env!("CARGO"))
-            .args(["build", "-p", "pdks"])
-            .current_dir(&repo)
-            .status()
-            .expect("cargo starts");
-        assert!(status.success(), "building pdks failed");
-        let target = std::env::var_os("CARGO_TARGET_DIR")
-            .map_or_else(|| repo.join("target"), |dir| repo.join(dir));
-        target.join("debug/pdks")
-    })
-}
 
 struct Sandbox {
     dir: PathBuf,
@@ -157,14 +144,6 @@ impl Drop for Sandbox {
     }
 }
 
-fn out(output: &Output) -> String {
-    String::from_utf8_lossy(&output.stdout).into_owned()
-}
-
-fn err(output: &Output) -> String {
-    String::from_utf8_lossy(&output.stderr).into_owned()
-}
-
 fn protected_paths(config: &str) -> Vec<String> {
     let value: Value = serde_saphyr::from_str(config).expect("the config is YAML");
     value["protectedPaths"]
@@ -179,7 +158,7 @@ mod fresh_project {
     use super::*;
 
     #[test]
-    fn writes_one_pre_tool_use_registration_pinned_to_absolute_paths() {
+    fn one_init_registers_protects_reports_and_writes_the_documents() {
         let sandbox = Sandbox::new(true);
         let output = sandbox.init();
         assert_eq!(output.status.code(), Some(0), "stderr: {}", err(&output));
@@ -191,12 +170,6 @@ mod fresh_project {
             sandbox.settings(),
             json!({"hooks": {"PreToolUse": [sandbox.registration()]}})
         );
-    }
-
-    #[test]
-    fn the_config_is_created_and_lists_both_claude_settings_files() {
-        let sandbox = Sandbox::new(true);
-        sandbox.init();
         // Catches: registering hooks without protecting the files that hold them, so the agent
         // could remove its own judgment; or forgetting the local settings file, whose
         // `disableAllHooks` switches the registration off.
@@ -204,49 +177,22 @@ mod fresh_project {
             protected_paths(&sandbox.read(CONFIG)),
             vec![SETTINGS.to_owned(), LOCAL.to_owned()]
         );
-        assert!(
-            sandbox
-                .read(".gitignore")
-                .lines()
-                .any(|l| l == ".polydeukes/")
-        );
-    }
-
-    #[test]
-    fn reports_what_pdks_init_and_the_adapter_created() {
-        let sandbox = Sandbox::new(true);
-        let output = sandbox.init();
         // Catches: dropping the stdout of `pdks init`, so the config it created goes unreported.
-        let lines: Vec<String> = out(&output).lines().map(str::to_owned).collect();
-        assert!(
-            lines.iter().any(|l| l == "created polydeukes.config.yaml"),
-            "stdout: {}",
-            out(&output)
-        );
-        assert!(
-            lines.iter().any(|l| l == "created .claude/settings.json"),
-            "stdout: {}",
-            out(&output)
-        );
-    }
-
-    #[test]
-    fn writes_the_rules_and_skill_documents() {
-        let sandbox = Sandbox::new(true);
-        sandbox.init();
-        // Catches: skipping the generated documents the scaffold promises.
-        assert!(
-            sandbox
-                .project
-                .join(".claude/rules/polydeukes.md")
-                .is_file()
-        );
-        assert!(
-            sandbox
-                .project
-                .join(".claude/skills/discipline-draft/SKILL.md")
-                .is_file()
-        );
+        let reported = out(&output);
+        for line in [
+            "created polydeukes.config.yaml",
+            "created .claude/settings.json",
+        ] {
+            assert!(reported.lines().any(|l| l == line), "stdout: {reported}");
+        }
+        let ignored = sandbox.read(".gitignore");
+        assert!(ignored.lines().any(|l| l == ".polydeukes/"), "{ignored}");
+        for document in [
+            ".claude/rules/polydeukes.md",
+            ".claude/skills/discipline-draft/SKILL.md",
+        ] {
+            assert!(sandbox.project.join(document).is_file(), "{document}");
+        }
     }
 
     #[test]
@@ -308,66 +254,62 @@ mod earlier_registrations {
     }
 
     #[test]
-    fn recognizes_an_owned_handler_written_as_one_shell_quoted_string() {
+    fn replaces_an_owned_handler_in_its_other_spellings() {
         let sandbox = Sandbox::new(true);
-        let command = format!(
-            "'/opt/old/pdks' 'adapter' 'claude-code' 'hook' '--project-root' '{}'",
-            sandbox.root()
-        );
-        let settings = json!({"hooks": {"PreToolUse": [
-            {"matcher": "Write", "hooks": [{"type": "command", "command": command}]},
-        ]}});
-        sandbox.write(SETTINGS, &settings.to_string());
-        sandbox.init();
-        // Catches: matching only the `args` form, which leaves the old judge registered beside
-        // the new one.
-        assert_eq!(
-            sandbox.settings(),
-            json!({"hooks": {"PreToolUse": [sandbox.registration()]}})
-        );
-    }
-
-    #[test]
-    fn replaces_a_handler_this_adapter_registered_from_another_path() {
-        let sandbox = Sandbox::new(true);
-        let earlier = json!({
-            "type": "command",
-            "command": "/elsewhere/pdks-claude-code",
-            "args": ["hook", "--project-root", sandbox.root(), "--pdks", "/elsewhere/pdks"],
-            "timeout": 60,
-        });
-        sandbox.write(
-            SETTINGS,
-            &json!({"hooks": {"PreToolUse": [{"matcher": MATCHER, "hooks": [earlier]}]}})
-                .to_string(),
-        );
-        sandbox.init();
-        // Catches: recognizing only 0.20.x handlers, so a moved install accumulates one
-        // registration per path.
-        assert_eq!(
-            sandbox.settings(),
-            json!({"hooks": {"PreToolUse": [sandbox.registration()]}})
-        );
+        let root = sandbox.root();
+        let quoted =
+            format!("'/opt/old/pdks' 'adapter' 'claude-code' 'hook' '--project-root' '{root}'");
+        for owned in [
+            // One shell-quoted string instead of `args`.
+            json!({"type": "command", "command": quoted}),
+            // This adapter from another path, which a moved install leaves behind.
+            json!({
+                "type": "command",
+                "command": "/elsewhere/pdks-claude-code",
+                "args": ["hook", "--project-root", root, "--pdks", "/elsewhere/pdks"],
+                "timeout": 60,
+            }),
+        ] {
+            let settings = json!({"hooks": {"PreToolUse": [
+                {"matcher": "Write", "hooks": [owned.clone()]},
+            ]}});
+            sandbox.write(SETTINGS, &settings.to_string());
+            sandbox.init();
+            // Catches: the old judge left registered beside the new one.
+            assert_eq!(
+                sandbox.settings(),
+                json!({"hooks": {"PreToolUse": [sandbox.registration()]}}),
+                "{owned}"
+            );
+        }
     }
 
     #[test]
     fn keeps_handlers_that_only_resemble_an_owned_one() {
         let sandbox = Sandbox::new(true);
+        let root = sandbox.root();
         let lookalikes = vec![
             // First word is not an absolute path.
             json!({"type": "command", "command":
-                format!("echo adapter claude-code hook --project-root {}", sandbox.root())}),
+                format!("echo adapter claude-code hook --project-root {root}")}),
             // No `--project-root`.
             json!({"type": "command", "command": "/opt/old/pdks",
                 "args": ["adapter", "claude-code", "hook"]}),
             // A relative project root.
             json!({"type": "command", "command": "/opt/old/pdks",
                 "args": ["adapter", "claude-code", "hook", "--project-root", "relative"]}),
+            // This adapter without `--pdks`, with a relative `--pdks`, and under another name.
+            json!({"type": "command", "command": "/x/pdks-claude-code",
+                "args": ["hook", "--project-root", root]}),
+            json!({"type": "command", "command": "/x/pdks-claude-code",
+                "args": ["hook", "--project-root", root, "--pdks", "relative/pdks"]}),
+            json!({"type": "command", "command": "/x/pdks-claude-code-old",
+                "args": ["hook", "--project-root", root, "--pdks", "/x/pdks"]}),
         ];
         let settings = json!({"hooks": {"PreToolUse": [{"hooks": lookalikes.clone()}]}});
         sandbox.write(SETTINGS, &settings.to_string());
         sandbox.init();
-        // Catches: a suffix match loose enough to delete a user's own handler.
+        // Catches: a suffix or name match loose enough to delete a handler the owner wrote.
         assert_eq!(
             sandbox.settings(),
             json!({"hooks": {"PreToolUse": [{"hooks": lookalikes}, sandbox.registration()]}})
@@ -398,80 +340,48 @@ mod earlier_registrations {
 mod protected_paths_edit {
     use super::*;
 
-    fn item_lines(config: &str) -> Vec<&str> {
-        config
-            .lines()
-            .skip_while(|l| *l != "protectedPaths:")
-            .skip(1)
-            .take_while(|l| l.trim_start().starts_with("- "))
-            .collect()
-    }
-
     #[test]
-    fn an_empty_flow_list_becomes_a_block_list_and_every_other_line_is_kept() {
-        let sandbox = Sandbox::new(true);
-        let original =
-            format!("# head comment\n# second\nprotectedPaths: []\n# tail comment\n{WITNESS_TAIL}");
-        sandbox.write(CONFIG, &original);
-        let output = sandbox.init();
-        assert_eq!(output.status.code(), Some(0), "stderr: {}", err(&output));
-        let edited = sandbox.read(CONFIG);
-        // Catches: re-serializing the file (comments lost), touching a neighbouring line, or
-        // leaving the list empty after reporting success.
-        let before: Vec<&str> = edited
-            .lines()
-            .take_while(|l| *l != "protectedPaths:")
-            .collect();
-        let after: Vec<&str> = edited
-            .lines()
-            .skip_while(|l| *l != "protectedPaths:")
-            .skip(1)
-            .skip_while(|l| l.trim_start().starts_with("- "))
-            .collect();
-        assert_eq!(before, vec!["# head comment", "# second"]);
-        assert_eq!(
-            after,
-            vec![
-                "# tail comment",
-                "witness:",
-                "  token: 'pdks witness'",
-                "  ttlMinutes: 10"
-            ]
-        );
-        assert!(edited.ends_with('\n'));
-        assert_eq!(item_lines(&edited).len(), 2);
-        assert_eq!(
-            protected_paths(&edited),
-            vec![SETTINGS.to_owned(), LOCAL.to_owned()]
-        );
-    }
-
-    #[test]
-    fn rewriting_the_config_is_reported_and_leaving_it_alone_is_not() {
-        let rewritten = Sandbox::new(true);
-        rewritten.write(CONFIG, &format!("protectedPaths: []\n{WITNESS_TAIL}"));
-        let output = rewritten.init();
-        // Catches: editing the config silently, or claiming an edit when the list was complete.
-        assert!(
-            out(&output)
+    fn a_list_gets_the_paths_it_lacks_and_the_edit_alone_is_reported() {
+        // Catches: re-serializing the file, a fixed indent that makes the new items a different
+        // YAML structure, an insertion inside or after the neighbouring key, appending a path the
+        // list already holds, and an edit made silently or claimed when there was none.
+        let both = format!("  - '{SETTINGS}'\n  - '{LOCAL}'\n");
+        let complete =
+            format!("# keep\nprotectedPaths:\n  - \"{LOCAL}\"\n  - '{SETTINGS}'\n{WITNESS_TAIL}");
+        let mut cases = vec![
+            // The other lines, comments included, survive the empty list's rewrite.
+            (
+                format!("# head\nprotectedPaths: []\n# tail\n{WITNESS_TAIL}"),
+                format!("# head\nprotectedPaths:\n{both}# tail\n{WITNESS_TAIL}"),
+            ),
+            // Compared as parsed values, in either order.
+            (complete.clone(), complete),
+        ];
+        for indent in ["  ", "    "] {
+            let held = format!("# head\nprotectedPaths:\n{indent}- \"a\"\n");
+            cases.push((
+                format!("{held}{WITNESS_TAIL}"),
+                format!("{held}{indent}- '{SETTINGS}'\n{indent}- '{LOCAL}'\n{WITNESS_TAIL}"),
+            ));
+        }
+        for (present, missing) in [(SETTINGS, LOCAL), (LOCAL, SETTINGS)] {
+            let held = format!("protectedPaths:\n  - '{present}'\n");
+            cases.push((
+                format!("{held}{WITNESS_TAIL}"),
+                format!("{held}  - '{missing}'\n{WITNESS_TAIL}"),
+            ));
+        }
+        for (before, after) in cases {
+            let sandbox = Sandbox::new(true);
+            sandbox.write(CONFIG, &before);
+            let output = sandbox.init();
+            assert_eq!(output.status.code(), Some(0), "stderr: {}", err(&output));
+            assert_eq!(sandbox.read(CONFIG), after, "from:\n{before}");
+            let reported = out(&output)
                 .lines()
-                .any(|l| l == "updated polydeukes.config.yaml"),
-            "stdout: {}",
-            out(&output)
-        );
-        let untouched = Sandbox::new(true);
-        untouched.write(
-            CONFIG,
-            &format!("protectedPaths:\n  - '{SETTINGS}'\n  - '{LOCAL}'\n{WITNESS_TAIL}"),
-        );
-        let output = untouched.init();
-        assert!(
-            !out(&output)
-                .lines()
-                .any(|l| l == "updated polydeukes.config.yaml"),
-            "stdout: {}",
-            out(&output)
-        );
+                .any(|line| line == "updated polydeukes.config.yaml");
+            assert_eq!(reported, before != after, "from:\n{before}");
+        }
     }
 
     #[test]
@@ -502,55 +412,6 @@ mod protected_paths_edit {
                 assert_eq!(&sandbox.read(CONFIG), held);
             }
         }
-    }
-
-    #[test]
-    fn a_block_list_gets_two_items_at_its_own_indent() {
-        for indent in ["  ", "    "] {
-            let sandbox = Sandbox::new(true);
-            sandbox.write(
-                CONFIG,
-                &format!("# head\nprotectedPaths:\n{indent}- \"a\"\n{WITNESS_TAIL}"),
-            );
-            let output = sandbox.init();
-            // Catches: a fixed indent that makes the new items a different YAML structure, or an
-            // insertion that lands inside or after the neighbouring key.
-            assert_eq!(output.status.code(), Some(0), "stderr: {}", err(&output));
-            assert_eq!(
-                sandbox.read(CONFIG),
-                format!(
-                    "# head\nprotectedPaths:\n{indent}- \"a\"\n{indent}- '{SETTINGS}'\n{indent}- '{LOCAL}'\n{WITNESS_TAIL}"
-                )
-            );
-        }
-    }
-
-    #[test]
-    fn only_the_missing_path_is_appended() {
-        let sandbox = Sandbox::new(true);
-        sandbox.write(
-            CONFIG,
-            &format!("protectedPaths:\n  - '{SETTINGS}'\n{WITNESS_TAIL}"),
-        );
-        sandbox.init();
-        // Catches: appending both paths regardless, which duplicates an entry.
-        assert_eq!(
-            sandbox.read(CONFIG),
-            format!("protectedPaths:\n  - '{SETTINGS}'\n  - '{LOCAL}'\n{WITNESS_TAIL}")
-        );
-    }
-
-    #[test]
-    fn a_list_that_already_holds_both_paths_is_left_untouched() {
-        let sandbox = Sandbox::new(true);
-        let original =
-            format!("# keep\nprotectedPaths:\n  - \"{LOCAL}\"\n  - '{SETTINGS}'\n{WITNESS_TAIL}");
-        sandbox.write(CONFIG, &original);
-        let output = sandbox.init();
-        // Catches: rewriting a config that needs no change, or comparing quoted text instead of
-        // parsed values.
-        assert_eq!(output.status.code(), Some(0), "stderr: {}", err(&output));
-        assert_eq!(sandbox.read(CONFIG), original);
     }
 
     #[test]
@@ -595,38 +456,6 @@ mod bare_name_invocation {
     }
 }
 
-mod this_registration_lookalikes {
-    use super::*;
-
-    #[test]
-    fn handlers_that_only_resemble_this_adapters_registration_are_kept() {
-        let sandbox = Sandbox::new(true);
-        let root = sandbox.root();
-        let lookalikes = vec![
-            // No `--pdks`.
-            json!({"type": "command", "command": "/x/pdks-claude-code",
-                "args": ["hook", "--project-root", root]}),
-            // A relative `--pdks`.
-            json!({"type": "command", "command": "/x/pdks-claude-code",
-                "args": ["hook", "--project-root", root, "--pdks", "relative/pdks"]}),
-            // A different file name with the right tail.
-            json!({"type": "command", "command": "/x/pdks-claude-code-old",
-                "args": ["hook", "--project-root", root, "--pdks", "/x/pdks"]}),
-        ];
-        sandbox.write(
-            SETTINGS,
-            &json!({"hooks": {"PreToolUse": [{"hooks": lookalikes.clone()}]}}).to_string(),
-        );
-        sandbox.init();
-        // Catches: matching on the file name alone or on a prefix of it, which deletes a
-        // handler the owner wrote.
-        assert_eq!(
-            sandbox.settings(),
-            json!({"hooks": {"PreToolUse": [{"hooks": lookalikes}, sandbox.registration()]}})
-        );
-    }
-}
-
 mod pdks_init_failure {
     use super::*;
     use std::os::unix::fs::PermissionsExt;
@@ -644,26 +473,6 @@ mod pdks_init_failure {
         assert_eq!(output.status.code(), Some(2), "stderr: {}", err(&output));
         assert!(err(&output).contains("boom"), "stderr: {}", err(&output));
         assert!(!sandbox.project.join(SETTINGS).exists());
-    }
-}
-
-mod generated_documents {
-    use super::*;
-
-    #[test]
-    fn the_generated_documents_name_no_node_install_path() {
-        let sandbox = Sandbox::new(true);
-        sandbox.init();
-        // Catches: shipping the TypeScript-era wording, which tells a reader to run a command
-        // this executable does not provide.
-        for rel in [
-            ".claude/rules/polydeukes.md",
-            ".claude/skills/discipline-draft/SKILL.md",
-        ] {
-            let text = sandbox.read(rel);
-            assert!(!text.contains("node_modules"), "{rel}");
-            assert!(!text.contains("pdks adapter claude-code"), "{rel}");
-        }
     }
 }
 

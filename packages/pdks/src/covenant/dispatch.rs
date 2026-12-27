@@ -5,7 +5,7 @@
 use std::path::Path;
 
 use super::bash_line::{Tokenized, tokenize_command_line};
-use super::run_covenant::{Attendance, Enforce, Judgment, Verdict, record_skip, run_covenant};
+use super::run_covenant::{Attendance, Enforce, Judgment, Verdict, run_covenant};
 use super::transcript_mod::TranscriptMod;
 use super::ttl_witness::Valve;
 use super::{discipline, self_mod, shell_mod, transcript_mod};
@@ -109,9 +109,8 @@ pub fn dispatch(
     let root = context.supply.root.to_string_lossy();
     let mut verdicts = Vec::new();
     for registration in registrations {
-        // `None` as the judgment records a skip instead of judging.
         let mut enforce = context.enforce;
-        let (subject, judgment): (String, Option<Judgment>) = match &registration.judge {
+        let (subject, judgment): (String, Judgment) = match &registration.judge {
             Judge::SelfMod {
                 protected_paths,
                 mutating_tool_names,
@@ -122,11 +121,10 @@ pub fn dispatch(
                 {
                     continue;
                 }
-                let Some((subject, judgment)) = self_mod::judge(call, protected_paths, &root)
-                else {
+                let Some(judged) = self_mod::judge(call, protected_paths, &root) else {
                     continue;
                 };
-                (subject, Some(judgment))
+                judged
             }
             Judge::ShellMod {
                 protected_paths,
@@ -142,25 +140,25 @@ pub fn dispatch(
                 if config.is_some() {
                     enforce = Enforce::Block;
                 }
-                let Some((subject, judgment)) = config.or_else(|| judge(protected_paths)) else {
+                let Some(judged) = config.or_else(|| judge(protected_paths)) else {
                     continue;
                 };
-                (subject, Some(judgment))
+                judged
             }
             Judge::TranscriptMod(spec) => {
                 let Some(judgment) = transcript_mod::judge(spec, call, &shell) else {
                     continue;
                 };
-                (spec.subject().to_string(), Some(judgment))
+                (spec.subject().to_string(), judgment)
             }
             Judge::Discipline(entry) => {
-                let Some((subject, judgment)) =
+                let Some(judged) =
                     discipline::judge(entry, call, &shell, context.supply, context.attendance)
                 else {
                     continue;
                 };
                 enforce = enforce.for_entry(entry.level);
-                (subject, Some(judgment))
+                judged
             }
             Judge::DisciplineSkip(scope) => {
                 let Some(path) = discipline::first_written_path(
@@ -171,31 +169,26 @@ pub fn dispatch(
                 ) else {
                     continue;
                 };
-                (path, None)
+                (path, Judgment::Unobserved)
             }
             Judge::ShellUnjudgeable => {
                 if !discipline::shell_unjudgeable(&shell) {
                     continue;
                 }
-                ("-".to_string(), None)
+                ("-".to_string(), Judgment::Unobserved)
             }
         };
-        verdicts.push(match judgment {
-            Some(judgment) => {
-                let mut verdict = run_covenant(
-                    &judgment,
-                    &registration.label,
-                    &subject,
-                    enforce,
-                    context.valve,
-                    context.telemetry_path,
-                );
-                verdict.lowered_by_run = verdict.event == Event::Advised
-                    && stops_at_block(&registration.judge, &judgment, context.valve);
-                verdict
-            }
-            None => record_skip(&registration.label, &subject, context.telemetry_path),
-        });
+        let mut verdict = run_covenant(
+            &judgment,
+            &registration.label,
+            &subject,
+            enforce,
+            context.valve,
+            context.telemetry_path,
+        );
+        verdict.lowered_by_run = verdict.event == Event::Advised
+            && stops_at_block(&registration.judge, &judgment, context.valve);
+        verdicts.push(verdict);
     }
     verdicts
 }
