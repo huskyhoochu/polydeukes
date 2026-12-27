@@ -182,7 +182,7 @@ lease를 포함한 강제 푸시인 `git push --force-with-lease origin main`과
 ## 수정하기
 
 `forbid.command.pattern`에는 네 가지 대안이 있으며, `forbid.command.message`는 진단 문구를
-구성합니다 (`{value}`는 일치한 명령줄로 바뀝니다).
+구성합니다(`{value}`는 일치한 명령줄로 바뀝니다).
 
 - `git reset\b.*--hard`: 작업 트리를 버리는 hard reset.
 - `git clean\b.*-f`: 추적하지 않는 파일의 강제 삭제.

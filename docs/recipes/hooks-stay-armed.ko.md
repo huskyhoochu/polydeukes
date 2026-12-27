@@ -199,7 +199,7 @@ discipline 'hooks-stay-armed' broken on -: command line skips or changes a commi
 ## 수정하기
 
 `forbid.command.pattern`에는 세 가지 대안이 있으며, `forbid.command.message`는 진단 문구를
-구성합니다 (`{value}`는 일치한 명령줄로 바뀝니다).
+구성합니다(`{value}`는 일치한 명령줄로 바뀝니다).
 
 - `git`과 `commit` 뒤의 `--no-verify\b`: 커밋 훅을 건너뛰는 긴 옵션입니다.
 - 같은 위치의 `-[a-zA-Z]*n`: 공백 뒤에 오는 `n`을 포함한 짧은 옵션 토큰으로, `-n`이나 `-anm` 등이

@@ -20,8 +20,8 @@ scope](../reference/host-support.md#history-scope).
 The block below is a complete `polydeukes.config.yaml`. Save it in the project root if you have no
 configuration. If `disciplines:` already exists, add only the entry below it, preserving existing
 entries. If the file exists without that key, append the whole block. This recipe uses a direct
-`declare` block rather than authoring keywords because it counts runs in a sliding window after the
-last successful edit (`afterLast` and `drop`).
+`declare` block rather than authoring keywords because it counts test runs since the last successful
+edit (`afterLast` and `drop`).
 
 ```yaml title="polydeukes.config.yaml"
 disciplines:

@@ -272,8 +272,8 @@ covenant advisory: 1 verdict(s) recorded as advised, not blocked
 
 `forbid.added.files`의 `^(src|tests)/`에서 `src`와 `tests`를 프로젝트의 소스 폴더로 바꾸세요. 경로
 패턴을 목록으로 적을 수도 있으며, 접두 패턴은 하위 디렉터리도 포함합니다. `forbid.added.pattern`에서
-`blacklist|whitelist`를 바꾸세요. 캡처 그룹과 낱말 경계 `\b`를 유지하고 선택한 낱말의 정규식 문장
-부호는 이스케이프하세요. 대소문자를 구분합니다. 식별자 안의 낱말도 선택하려면 `\b` 경계를 없애고,
+`blacklist|whitelist`를 바꾸세요. 캡처 그룹과 낱말 경계 `\b`를 유지하고 선택한 낱말의 정규식 특수
+문자는 이스케이프하세요. 대소문자를 구분합니다. 식별자 안의 낱말도 선택하려면 `\b` 경계를 없애고,
 대소문자를 구분하지 않으려면 `(?i)`를 추가하세요. `forbid.added.message`는 진단 문구를
 구성합니다(`{key}`는 캡처된 낱말, `{value}`는 일치한 줄). 수정한 뒤 일치하는 입력과 통과하는 입력을
 다시 확인하세요.

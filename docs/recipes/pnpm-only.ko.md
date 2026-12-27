@@ -235,7 +235,7 @@ covenant advisory: 1 verdict(s) recorded as advised, not blocked
 ## 수정하기
 
 `forbid.command.pattern`에는 두 가지 대안이 있으며, `forbid.command.message`는 진단 문구를
-구성합니다 (`{value}`는 일치한 명령줄로 바뀝니다).
+구성합니다(`{value}`는 일치한 명령줄로 바뀝니다).
 
 - `\bnpm (install|i|ci|add|uninstall|remove|rm|update|up|link|publish)\b`: npm의 `install`, `i`,
   `ci`, `add`, `uninstall`, `remove`, `rm`, `update`, `up`, `link`, `publish`. `npm` 뒤에는 리터럴
