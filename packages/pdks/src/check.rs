@@ -32,6 +32,7 @@ use crate::covenant::run_covenant::{Attendance, Enforce, Verdict};
 use crate::covenant::ttl_witness::{TtlSpec, Valve, witness_expired_at};
 use crate::covenant::{self_mod, shell_mod, transcript_mod};
 use crate::diff::{self, STAGED_DELETE, STAGED_WRITE};
+use crate::generated;
 use crate::load_config::{self, Broken, LayerSource, discover_config_path};
 
 pub(crate) const TELEMETRY_ENV: &str = "POLYDEUKES_TELEMETRY_PATH";
@@ -127,18 +128,22 @@ pub(crate) fn resolve_from(root: &Path, argument: &str) -> PathBuf {
 /// Flag, then a non-empty environment variable, then the config's `logPath` against the root.
 fn telemetry_path(spec: &CheckSpec, log_path: &str) -> PathBuf {
     spec.telemetry_path
-        .map(Path::to_path_buf)
-        .or_else(|| {
-            env::var_os(TELEMETRY_ENV)
-                .filter(|path| !path.is_empty())
-                .map(PathBuf::from)
-        })
-        .unwrap_or_else(|| resolve_from(spec.root, log_path))
+        .map_or_else(|| configured_log(spec.root, log_path), Path::to_path_buf)
+}
+
+pub(crate) fn configured_log(root: &Path, log_path: &str) -> PathBuf {
+    env::var_os(TELEMETRY_ENV)
+        .filter(|path| !path.is_empty())
+        .map_or_else(|| resolve_from(root, log_path), PathBuf::from)
 }
 
 // Resolve links before subsequent ".." components, including links to a file
 // that append would create. canonicalize alone requires the final file to exist.
-fn destination(path: &Path, links: &mut usize, parents: &mut Vec<PathBuf>) -> Option<PathBuf> {
+pub(crate) fn destination(
+    path: &Path,
+    links: &mut usize,
+    parents: &mut Vec<PathBuf>,
+) -> Option<PathBuf> {
     let mut resolved = PathBuf::new();
     for component in path.components() {
         match component {
@@ -168,6 +173,21 @@ fn destination(path: &Path, links: &mut usize, parents: &mut Vec<PathBuf>) -> Op
     Some(resolved)
 }
 
+/// Whether two existing paths reach one file, by a hard link or by another spelling of its name.
+pub(crate) fn same_file(left: &Path, right: &Path) -> bool {
+    #[cfg(unix)]
+    if let (Ok(a), Ok(b)) = (fs::metadata(left), fs::metadata(right)) {
+        use std::os::unix::fs::MetadataExt;
+        return (a.dev(), a.ino()) == (b.dev(), b.ino());
+    }
+    // Letter case and short names give one Windows file several paths.
+    #[cfg(windows)]
+    if let (Ok(a), Ok(b)) = (fs::canonicalize(left), fs::canonicalize(right)) {
+        return a == b;
+    }
+    false
+}
+
 fn conflicts(spec: &CheckSpec, log: &Path, delegates: &[&str]) -> bool {
     let mut parents = Vec::new();
     let Some(log) = destination(&spec.root.join(log), &mut 40, &mut parents) else {
@@ -189,20 +209,7 @@ fn conflicts(spec: &CheckSpec, log: &Path, delegates: &[&str]) -> bool {
                 && (log.starts_with(&file)
                     || parents.iter().any(|parent| parent.starts_with(&file))))
             || (!log.is_dir() && file.starts_with(&log))
-        {
-            return true;
-        }
-        #[cfg(unix)]
-        if let (Ok(a), Ok(b)) = (fs::metadata(&log), fs::metadata(&file)) {
-            use std::os::unix::fs::MetadataExt;
-            if (a.dev(), a.ino()) == (b.dev(), b.ino()) {
-                return true;
-            }
-        }
-        // Letter case and short names give one Windows file several paths.
-        #[cfg(windows)]
-        if let (Ok(a), Ok(b)) = (fs::canonicalize(&log), fs::canonicalize(&file))
-            && a == b
+            || same_file(&log, &file)
         {
             return true;
         }
@@ -922,6 +929,16 @@ pub fn run_covenant_check(spec: &CheckSpec) -> Exit {
     let delegate = settled.delegated.as_ref().map(|file| file.path.as_str());
     if conflicts(spec, telemetry_path, delegate.as_slice()) {
         return unsafe_log();
+    }
+    // The copy describes the project's own config, so a run with an extra layer leaves it alone.
+    if spec.config_layer.is_none() {
+        let files = &settled.files.policy;
+        // Fail-open: a copy that cannot be written never reaches the verdict.
+        generated::render(&settled.config, &files.source)
+            .ok()
+            .and_then(|text| {
+                generated::sync(spec.root, &settled.config, telemetry_path, &text).ok()
+            });
     }
 
     let mut patch = match &settled.config.delegation {

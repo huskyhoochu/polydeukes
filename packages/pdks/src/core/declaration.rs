@@ -801,7 +801,7 @@ fn whole(value: &Value) -> Option<usize> {
 
 /// How many capture groups an expression has: the alternation with an empty branch always
 /// matches, and a match carries one slot per group.
-fn group_count(source: &str) -> usize {
+pub(super) fn group_count(source: &str) -> usize {
     pattern(&format!("(?:{source})|"), false)
         .and_then(|regex| regex.find(""))
         .map_or(0, |found| found.captures.len())

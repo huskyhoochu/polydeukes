@@ -71,7 +71,7 @@ fn fold_entry(hasher: &mut Sha256, root: &Path, relative: &str) {
     }
 }
 
-fn hex(digest: &[u8]) -> String {
+pub(crate) fn hex(digest: &[u8]) -> String {
     digest
         .iter()
         .flat_map(|byte| [byte >> 4, byte & 0x0f])

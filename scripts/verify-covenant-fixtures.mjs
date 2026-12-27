@@ -2,7 +2,8 @@
 // Runs every conformance/covenant/**/*.json case against a `pdks` executable, so any
 // implementation of the judge is compared on the process boundary alone.
 // Usage: node scripts/verify-covenant-fixtures.mjs --executable <absolute path>
-//          [<group>/<name> prefix]
+//          [--cases <directory>] [<group>/<name> prefix]
+// --cases runs the cases under another directory instead of conformance/covenant.
 //
 // A case is one `pdks covenant check <args>` run in a fresh root (the cwd) with HOME set to a
 // separate fresh directory. The child environment is PATH, HOME and the case's env only, and
@@ -40,15 +41,18 @@ import { fileURLToPath } from 'node:url';
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const argv = process.argv.slice(2);
 const usage =
-  'usage: node scripts/verify-covenant-fixtures.mjs --executable <absolute path> [<group>/<name> prefix]';
-const exeAt = argv.indexOf('--executable');
-const executable = exeAt === -1 ? undefined : argv[exeAt + 1];
+  'usage: node scripts/verify-covenant-fixtures.mjs --executable <absolute path> [--cases <directory>] [<group>/<name> prefix]';
+function option(name) {
+  const at = argv.indexOf(name);
+  return at === -1 ? undefined : argv.splice(at, 2)[1];
+}
+const executable = option('--executable');
 if (!executable || !isAbsolute(executable)) {
   console.error(usage);
   process.exit(2);
 }
-const casesDir = join(repo, 'conformance/covenant');
-const prefix = argv.filter((_, i) => i !== exeAt && i !== exeAt + 1)[0] ?? '';
+const casesDir = resolve(option('--cases') ?? join(repo, 'conformance/covenant'));
+const prefix = argv[0] ?? '';
 
 function walk(dir) {
   return readdirSync(dir, { withFileTypes: true })

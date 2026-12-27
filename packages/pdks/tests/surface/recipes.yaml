@@ -1,0 +1,164 @@
+# Nineteen of the published recipes in surface form. The recipes with the ids
+# few-test-runs-per-edit and new-imports-follow-a-docs-lookup stay in `declare` form.
+disciplines:
+  - id: "deletes-name-their-target"
+    why: "deleting the root, home, current or parent directory, or every entry in a directory, can remove unrelated work."
+    enforce: block
+    forbid:
+      command:
+        pattern: '(?:^|[;&|(\x60\x22\x27]|\$\()\s*(?:(?:sudo|exec|nohup|env|xargs|command|time)\s+(?:-\S+\s+)*)*rm\s+(?:[^\s;&|]+\s+)*?(?:/|/\*|~|~/|~/\*|\$\{?HOME\}?/?\*?|\.|\./|\./\*|\.\.|\.\./|\*)(?=\s|$|[;&|)\x22\x27])'
+        message: "command line deletes a broad target: {value}"
+
+  - id: "hooks-stay-armed"
+    why: "a repository with a commit hook relies on that hook running; skipping it or changing its location can omit the checks."
+    enforce: block
+    forbid:
+      command:
+        pattern: 'git\b[^|;&]*\bcommit\b[^|;&]*\s(--no-verify\b|-[a-zA-Z]*n)|(?i:core\.hooksPath)'
+        message: "command line skips or changes a commit hook: {value}"
+
+  - id: "output-is-read-whole"
+    why: "cutting check or search output can hide failures or matching files; a pipeline can also report the last command status instead of the check status."
+    forbid:
+      command:
+        pattern: '\b(?:git\s+(?:push|commit)|cargo\s+(?:test|clippy)|pnpm\b[^|;&\n]*\b(?:test|check|typecheck|build)|vitest|grep|rg|find)\b(?:[^|;&\n]|>&\d)*\|\s*(?:head|tail)\b(?!\s+-[fF]\b)'
+        message: "command line cuts check or search output: {value}"
+
+  - id: "pnpm-only"
+    why: "this project uses pnpm; another package manager can leave dependency files inconsistent."
+    forbid:
+      command:
+        pattern: '\bnpm (install|i|ci|add|uninstall|remove|rm|update|up|link|publish)\b|(^|[;&|(]\s*)yarn\b'
+        message: "command line uses a package manager outside pnpm: {value}"
+
+  - id: "work-stays-recoverable"
+    why: "a command that destroys uncommitted work, or force-pushes without a lease on the remote state, cannot be undone."
+    enforce: block
+    forbid:
+      command:
+        pattern: 'git reset\b.*--hard|git clean\b.*-f|git checkout -- \.(?:\s|$)|git push\b.*--force(?![\w-])'
+        message: "command line destroys uncommitted or remote state: {value}"
+
+  - id: "no-new-banned-words"
+    why: "new uses of the selected words make project terminology inconsistent; existing matching lines may remain."
+    forbid:
+      added:
+        files: "^(src|tests)/"
+        pattern: '\b(blacklist|whitelist)\b'
+        message: "adds {key}: {value}"
+
+  - id: "tests-are-not-weakened"
+    why: "new skipped tests, snapshot assertions, and timeout settings need review."
+    forbid:
+      added:
+        files: '\.(test|spec)\.[jt]sx?$'
+        pattern: '(\.skip\s*\(|\b(?:xit|xdescribe|toMatchSnapshot|toMatchInlineSnapshot)\s*\(|\b(?:jest|vi)\.setTimeout\s*\(|\bthis\.timeout\s*\(|\b(?:testTimeout|hookTimeout|timeout)\s*:)'
+        message: "adds {key}: {value}"
+
+  - id: "internal-modules-stay-internal"
+    why: "imports from other modules should use the billing public entry point."
+    forbid:
+      added:
+        files: "^src/"
+        exclude: "^src/billing/"
+        pattern: '["'']((?:[^"'']*/)?billing/internal(?:/[^"'']*)?)["'']'
+        message: "adds {key}: {value}"
+
+  - id: "packages-meet-at-the-entry-point"
+    why: "A package reaches another package only through its entry point, so each package can move its own files without breaking the others. The pattern reads an import, export or dynamic import whose specifier goes past another package's entry point (@acme/<package>/<anything>) or climbs out of the package with ../../."
+    enforce: block
+    forbid:
+      added:
+        files: '^packages/[^/]+/src/.+\.tsx?$'
+        ignoreComments: true
+        pattern: '((?:\bfrom|\bimport|\bimport\s*\()\s*[''"](?:@acme/[^/''"]+/[^''"]+|\.\./\.\./[^''"]*)[''"])'
+        message: "imports past a package entry point: {key}"
+
+  - id: "comments-stay-short"
+    why: "A comment is one line placed between code, never a paragraph. A run of four or more // lines is narration, a restated diff or a design note that belongs in the pull request or a design document. TSDoc blocks on exported symbols are not // lines."
+    forbid:
+      added:
+        files: '^src/.+\.(ts|tsx|js|mjs)$'
+        multiline: true
+        pattern: '(?:\n[ \t]*//[^\n]*){4,}'
+        message: "adds a run of four or more comment lines: {value}"
+
+  - id: "manifest-needs-evidence"
+    why: "a dependency edit should follow a registry lookup rather than rely on remembered versions."
+    requireBefore:
+      files: '^package\.json$'
+      require:
+        - command: '\bnpm view '
+      message: "no successful npm view precedes this manifest edit"
+
+  - id: "document-read-before-edit"
+    why: "reading the design document before editing the selected paths makes the recorded constraints available during the change."
+    requireBefore:
+      files: "^src/"
+      require:
+        - read: 'design/architecture\.md'
+      message: "no successful read of the selected design document precedes this edit"
+
+  - id: "dependency-edits-follow-lookups"
+    why: "A dependency version is measured before it is written (training knowledge is not evidence of what npm resolves today), and the API a dependency exposes is read from its docs, not recalled."
+    requireBefore:
+      files: '^((apps|packages)/[^/]+/)?package\.json$'
+      require:
+        - command: '\bnpm view '
+        - tool: "context7"
+          message: "no successful context7 call precedes this manifest edit"
+      message: "no successful npm view precedes this manifest edit"
+
+  - id: "changelog-keeps-every-release"
+    why: "published release headings must remain available when a changelog is edited."
+    keepLines:
+      files: '^CHANGELOG\.md$'
+      pattern: '^(## \[?\d+\.\d+\.\d+)'
+      message: "release heading removed: {value}"
+
+  - id: "file-names-follow-the-convention"
+    why: "consistent file names make source paths easier to read and find."
+    forbid:
+      path:
+        files: "^src/"
+        pattern: "[^/]*[A-Z_][^/]*$"
+        message: "use a file name without uppercase letters or underscores: {value}"
+
+  - id: "docs-stay-bilingual"
+    why: "paired documents should be updated together; this checks only that both paths occur in the change set."
+    requireCompanion:
+      files: '^manual/.*\.md$'
+      pair:
+        left: '^(.+?)(?<!\.ko)\.md$'
+        right: '^(.+)\.ko\.md$'
+      message:
+        left: "{value} changed without {key}.ko.md"
+        right: "{value} changed without {key}.md"
+
+  - id: "tests-are-the-writers"
+    why: "the implementer should satisfy the existing tests without changing those tests."
+    forbid:
+      actor:
+        files: "^tests/"
+        actor: "^implementer$"
+        message: "the implementer subagent wrote a test file"
+
+  - id: "migrations-are-generated"
+    why: "Migration files, snapshots and the journal are written by `drizzle-kit generate`; a hand edit makes the recorded migration order disagree with the database without any error."
+    enforce: block
+    locked: true
+    forbid:
+      edit:
+        files:
+          - '^drizzle/\d{4}_[^/]+\.sql$'
+          - '^drizzle/meta/_journal\.json$'
+          - '^drizzle/meta/\d{4}_snapshot\.json$'
+        allowActor: "^drizzle-kit$"
+        message: "{value} is owned by drizzle-kit"
+
+  - id: "schema-enums-agree"
+    why: "two schemas describing the same property must accept the same enum values."
+    matchJson:
+      left: { file: "schemas/request.json", path: "properties.status.enum" }
+      right: { file: "schemas/response.json", path: "properties.status.enum" }
+      message: "schema enum differs: {value}"

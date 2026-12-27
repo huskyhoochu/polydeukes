@@ -8,6 +8,7 @@ mod diff;
 mod docs;
 mod explain;
 mod gain;
+mod generated;
 mod host_support;
 mod init;
 mod load_config;
@@ -16,15 +17,15 @@ mod staged;
 use std::env;
 use std::ffi::OsString;
 use std::io::{Read, Write};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode};
 
 use check::{CheckSpec, Mode, run_covenant_check};
 use covenant::run_covenant::{Attendance, Enforce};
 
-const BUILTINS: [&str; 5] = ["explain", "init", "docs", "covenant", "gain"];
+const BUILTINS: [&str; 6] = ["explain", "compile", "init", "docs", "covenant", "gain"];
 
-const USAGE: &str = "usage: pdks covenant check [--diff | --input-failure] [--enforce advise|block] [--unattended] [--config-layer <path>] [--telemetry-path <path>] | pdks covenant validate --staged | pdks covenant compare (--staged | --worktree) [--cases <id> <cases.json>] | pdks covenant test <config> <id> <cases.json> | pdks explain [--host <host>@<version>] | pdks init | pdks gain [--since <duration|timestamp>] [--json] | pdks --version | pdks docs [topic | search <query> | show <document-id>] | pdks <extension> [args...]";
+const USAGE: &str = "usage: pdks covenant check [--diff | --input-failure] [--enforce advise|block] [--unattended] [--config-layer <path>] [--telemetry-path <path>] | pdks covenant validate --staged | pdks covenant compare (--staged | --worktree) [--cases <id> <cases.json>] | pdks covenant test <config> <id> <cases.json> | pdks explain [--ir | --host <host>@<version>] | pdks compile | pdks init | pdks gain [--since <duration|timestamp>] [--json] | pdks --version | pdks docs [topic | search <query> | show <document-id>] | pdks <extension> [args...]";
 
 struct Flags {
     mode: Mode,
@@ -101,14 +102,24 @@ fn parse_explain_flags(flags: &[String]) -> Option<Vec<String>> {
 }
 
 fn run_explain(rest: &[String]) -> ExitCode {
+    if let [flag] = rest
+        && flag == "--ir"
+    {
+        return report("explain", generated::show);
+    }
     let Some(hosts) = parse_explain_flags(rest) else {
         eprintln!("{USAGE}");
         return ExitCode::from(2);
     };
-    let report = env::current_dir()
+    report("explain", |root| explain::explain(root, &hosts))
+}
+
+/// Emit the text a command makes from the current directory.
+fn report(command: &str, make: impl FnOnce(&Path) -> Result<String, String>) -> ExitCode {
+    let text = env::current_dir()
         .map_err(|error| error.to_string())
-        .and_then(|root| explain::explain(&root, &hosts));
-    emit("explain", report)
+        .and_then(|root| make(&root));
+    emit(command, text)
 }
 
 /// Write a finished report to stdout, or the failure to stderr, as the exit code.
@@ -214,11 +225,11 @@ fn main() -> ExitCode {
         Some([command, rest @ ..]) if command == "explain" => {
             return run_explain(rest);
         }
+        Some([command]) if command == "compile" => {
+            return report("compile", generated::compile);
+        }
         Some([command]) if command == "init" => {
-            let report = env::current_dir()
-                .map_err(|error| error.to_string())
-                .and_then(|root| init::init(&root));
-            return emit("init", report);
+            return report("init", init::init);
         }
         Some([command, rest @ ..]) if command == "docs" => {
             return emit("docs", docs::run(rest));

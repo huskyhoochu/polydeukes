@@ -54,7 +54,7 @@ delegation: { mode: review, path: disciplines.yaml }
 # on the change-set surface (`--diff`). The session surface also judges entries one
 # call can compute; it skips `changes` readers. `sessionDisciplines:` holds process
 # and human evidence (command line, transcript, sidecar, actor), judged only on the
-# session surface. The loader refuses an entry whose sources do not fit its list.
+# session surface. An entry of that kind written under `disciplines:` is moved there.
 #
 # disciplines:
 #   # A draft: prose only, no predicate. Registered and read, never judged.

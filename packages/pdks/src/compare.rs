@@ -58,11 +58,13 @@ impl Side {
         Ok(found)
     }
 
-    // Compiled declarations discard source spelling and draft descriptions. Read those
-    // fields from the same validated bytes, never a second filesystem read.
+    // Compiled declarations discard their expressions and draft descriptions. Read those
+    // fields from the same validated bytes, never a second filesystem read, and in declaration
+    // form, so rewriting an entry in another surface form is not a change.
     fn new(loaded: Loaded, source: &str, path: &str) -> Result<Self, String> {
         let mut entries = BTreeMap::new();
-        let mut collect = |data: Value, authority| {
+        let mut collect = |data: Value, authority| -> Result<(), String> {
+            let data = define_config(&data)?.ir;
             for list in DISCIPLINE_LISTS {
                 if let Some(items) = data.get(list).and_then(Value::as_array) {
                     for item in items {
@@ -81,15 +83,16 @@ impl Side {
                     }
                 }
             }
+            Ok(())
         };
-        collect(parse_text(source, path)?, "root");
+        collect(parse_text(source, path)?, "root")?;
         if let Some(layer) = loaded.delegated {
             let delegation = loaded
                 .config
                 .delegation
                 .as_ref()
                 .expect("loaded delegation");
-            collect(parse_text(&layer.source, &layer.path)?, mode(delegation));
+            collect(parse_text(&layer.source, &layer.path)?, mode(delegation))?;
         }
         Ok(Self {
             config: loaded.config,

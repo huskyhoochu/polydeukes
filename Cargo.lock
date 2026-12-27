@@ -333,6 +333,7 @@ name = "pdks"
 version = "0.29.0"
 dependencies = [
  "regress",
+ "rustix",
  "serde-saphyr",
  "serde_json",
  "sha2",

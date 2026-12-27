@@ -9,6 +9,7 @@ use serde_saphyr::options::MergeKeyPolicy;
 use crate::check::resolve_from;
 use crate::core::config::{Config, DEFAULT_TELEMETRY_LOG_PATH, define_config, define_config_layer};
 use crate::covenant::mention::path_matches_protected;
+use crate::generated;
 
 pub(crate) const CONFIG_FILENAMES: [&str; 3] = [
     "polydeukes.config.yaml",
@@ -125,7 +126,7 @@ fn assemble(
     };
     let mut input = parse_text(source, config_path).map_err(root_fault)?;
     if let Value::Object(fields) = &mut input {
-        fields.remove("$schema");
+        fields.shift_remove("$schema");
     }
     let mut config = validate(&input, config_path).map_err(root_fault)?;
     let mut context = config_path.to_string();
@@ -238,6 +239,9 @@ fn delegated_file(
         || path_matches_protected(path, config_path)
         || overlaps(config_path)
         || overlaps(".polydeukes/baseline.json")
+        // By name only: a link left at the copy's path must not refuse a valid config.
+        || Path::new(path).starts_with(generated::PATH)
+        || Path::new(generated::PATH).starts_with(path)
         || overlaps(DEFAULT_TELEMETRY_LOG_PATH)
         || overlaps(&config.log_path)
         || layer.is_some_and(|layer| overlaps(&layer.path))

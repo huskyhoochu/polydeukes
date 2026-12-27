@@ -1,5 +1,5 @@
 {
-  "description": "A declaration that reads the transcript in disciplines is refused with the list it belongs in.",
+  "description": "A declaration that reads the transcript in disciplines is judged on the session surface as a sessionDisciplines entry.",
   "args": [],
   "tree": {
     "polydeukes.config.yaml": {
@@ -49,16 +49,17 @@
       {
         "name": "Write",
         "args": {
-          "file_path": "notes.txt",
+          "file_path": "lib/a.txt",
           "content": "x"
         },
         "fileChange": {
           "kind": "create",
-          "path": "notes.txt",
+          "path": "lib/a.txt",
           "post": "x"
         }
       }
     ],
+    "session": { "userMessages": [], "toolCalls": [] },
     "subagentSpawns": [],
     "userMessages": [],
     "tools": {
@@ -68,10 +69,19 @@
     }
   },
   "expect": {
-    "exit": 2,
+    "exit": 0,
     "stderr": [
-      "disciplines[0] ('needs-a-probe') reads transcript: it belongs in sessionDisciplines"
+      "discipline 'needs-a-probe' broken on lib/a.txt: no probe precedes this edit",
+      "covenant advisory: 1 verdict(s) recorded as advised, not blocked"
     ],
-    "rows": [["blocked", "covenant-check", "-"]]
+    "rows": [
+      ["unattributed", "baseline", "@@ROOT@@/.polydeukes/baseline.json"],
+      [
+        "advised",
+        "needs-a-probe",
+        "lib/a.txt",
+        "[{\"id\":\"probed\",\"witnesses\":[{\"key\":\"probes\",\"value\":null}],\"total\":1}]"
+      ]
+    ]
   }
 }
