@@ -9,6 +9,19 @@ This project is **alpha**. Releases are tagged by release-please, and the first 
 publication lands with v0.3.0; the design docs remain the source of truth for
 everything not yet implemented.
 
+## [0.31.0](https://github.com/huskyhoochu/polydeukes/compare/v0.30.0...v0.31.0) (2026-12-27)
+
+
+### Features
+
+* **pdks:** say when the run lowers enforce: block to advice (CLI-12) ([#473](https://github.com/huskyhoochu/polydeukes/issues/473)) ([c7802d7](https://github.com/huskyhoochu/polydeukes/commit/c7802d7d724710bf49301bfa3bc53770ae3941e5))
+* **pdks:** suggest the other language on empty docs search and list topics by --lang ([#472](https://github.com/huskyhoochu/polydeukes/issues/472)) ([c4a5e0d](https://github.com/huskyhoochu/polydeukes/commit/c4a5e0dcad6a8f684788dc96952783309ff16543))
+
+
+### Bug Fixes
+
+* **conformance:** expect JSON-escaped Windows paths in adapter stdout ([#474](https://github.com/huskyhoochu/polydeukes/issues/474)) ([a3addae](https://github.com/huskyhoochu/polydeukes/commit/a3addae71a77dcdaf58721f9cba7fb3763fc157d))
+
 ## [0.30.0](https://github.com/huskyhoochu/polydeukes/compare/v0.29.0...v0.30.0) (2026-12-27)
 
 
