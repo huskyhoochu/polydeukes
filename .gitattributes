@@ -1,0 +1,2 @@
+# The executables embed files from the tree, so a Windows checkout must keep their bytes.
+* text=auto eol=lf

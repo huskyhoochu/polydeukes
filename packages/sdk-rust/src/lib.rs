@@ -105,7 +105,7 @@ fn find_pdks_on_path() -> Option<PathBuf> {
     let path = std::env::var_os("PATH")?;
     std::env::split_paths(&path)
         .filter(|dir| dir.is_absolute())
-        .map(|dir| dir.join("pdks"))
+        .map(|dir| dir.join(format!("pdks{}", std::env::consts::EXE_SUFFIX)))
         .find(|candidate| {
             fs::metadata(candidate).is_ok_and(|meta| {
                 #[cfg(unix)]

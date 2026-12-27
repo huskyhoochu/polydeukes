@@ -12,6 +12,7 @@ use std::path::{Path, PathBuf};
 use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
 
+use crate::core::path_text::{on_disk, slashed};
 use crate::core::telemetry::{self, Event};
 use crate::covenant::mention::join_under;
 
@@ -31,7 +32,10 @@ fn baseline_path(root: &Path) -> PathBuf {
 
 /// A configured entry may be absolute; it is appended under the root rather than replacing it.
 fn under_root(root: &Path, relative: &str) -> PathBuf {
-    PathBuf::from(join_under(&root.to_string_lossy(), relative))
+    on_disk(&join_under(
+        &slashed(&root.to_string_lossy()),
+        &slashed(relative),
+    ))
 }
 
 /// Fold one file's path and bytes into the hash. The path participates, so a rename with

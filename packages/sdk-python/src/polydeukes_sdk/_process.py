@@ -16,7 +16,7 @@ def _resolve(executable: Path | None, cwd: str) -> str:
         return _absolute(executable, cwd)
     for directory in os.environ.get("PATH", "").split(os.pathsep):
         if os.path.isabs(directory):
-            candidate = os.path.join(directory, "pdks")
+            candidate = os.path.join(directory, "pdks.exe" if os.name == "nt" else "pdks")
             if os.path.isfile(candidate) and os.access(candidate, os.X_OK):
                 return candidate
     raise FileNotFoundError("No executable pdks found in absolute PATH directories")

@@ -11,6 +11,7 @@ use super::ttl_witness::Valve;
 use super::{discipline, self_mod, shell_mod, transcript_mod};
 use crate::core::config::Entry;
 use crate::core::declaration::Scope;
+use crate::core::path_text::separator_reading;
 use crate::core::protocol::ToolCall;
 
 pub enum Judge {
@@ -47,7 +48,8 @@ pub struct Context<'a> {
 }
 
 /// A call's command lines, tokenized once for every registration that reads them. `lines`
-/// holds one entry per string under a command-arg name, in that order.
+/// holds one entry per string under a command-arg name, in that order, each followed by its
+/// `separator_reading` when it has one: the call does not say which shell reads it.
 pub struct ShellCall {
     pub is_shell: bool,
     pub lines: Vec<Tokenized>,
@@ -75,8 +77,13 @@ impl ShellCall {
             is_shell,
             lines: commands
                 .iter()
-                .copied()
-                .map(tokenize_command_line)
+                .flat_map(|command| {
+                    std::iter::once(tokenize_command_line(command)).chain(
+                        separator_reading(command)
+                            .as_deref()
+                            .map(tokenize_command_line),
+                    )
+                })
                 .collect(),
             command: (!commands.is_empty()).then(|| commands.join("\n")),
         }

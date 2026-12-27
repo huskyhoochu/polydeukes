@@ -1,6 +1,7 @@
 //! The file-change evidence of one `Edit`, `Write`, `MultiEdit` or `NotebookEdit` call: the file as it
 //! is on disk and the content the call would leave there.
 
+use std::borrow::Cow;
 use std::fs;
 use std::io::ErrorKind;
 use std::path::Path;
@@ -58,9 +59,24 @@ pub fn collect(
     }))
 }
 
+/// The path the host opens for a `file_path`: on Windows it also takes Git Bash's `/c/a` for `C:\a`.
+pub fn host_path(path: &str) -> Cow<'_, str> {
+    let mut parts = path.splitn(3, '/');
+    match (parts.next(), parts.next(), parts.next()) {
+        (Some(""), Some(drive), rest)
+            if cfg!(windows)
+                && drive.len() == 1
+                && drive.starts_with(|c: char| c.is_ascii_alphabetic()) =>
+        {
+            Cow::Owned(format!("{drive}:/{}", rest.unwrap_or_default()))
+        }
+        _ => Cow::Borrowed(path),
+    }
+}
+
 /// The file's text, `None` when it does not exist. Any other read failure fails the call.
 fn read_pre(base: &Path, path: &str) -> Result<Option<String>, String> {
-    let full = resolve(&base.join(path))?;
+    let full = resolve(&base.join(&*host_path(path)))?;
     match fs::read(&full) {
         Ok(bytes) => Ok(Some(String::from_utf8_lossy(&bytes).into_owned())),
         Err(error) if matches!(error.kind(), ErrorKind::NotFound | ErrorKind::NotADirectory) => {

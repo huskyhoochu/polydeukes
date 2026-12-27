@@ -4,13 +4,15 @@
 use super::bash_line::SimpleCommand;
 use super::mention::{path_candidates, path_matches_protected};
 use super::mutation_rules::command_basename;
+use crate::core::path_text::slashed;
 
 /// A relative path joined onto the working directory; absolute paths and an unknown or `.`
 /// directory leave it as written.
 pub fn shell_path(path: &str, cwd: Option<&str>) -> String {
+    let path = slashed(path);
     match cwd {
-        Some(dir) if dir != "." && !path.starts_with('/') => format!("{dir}/{path}"),
-        _ => path.to_string(),
+        Some(dir) if dir != "." && !path.starts_with('/') => format!("{}/{path}", slashed(dir)),
+        _ => path.into_owned(),
     }
 }
 

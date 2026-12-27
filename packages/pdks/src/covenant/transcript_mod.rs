@@ -8,12 +8,20 @@
 use super::dispatch::{Judge, Registration, ShellCall};
 use super::mention::{
     join_under, path_candidates, path_segments, proven_change_path, resolve_dot_segments,
-    rooted_segments, string_values,
+    rooted_segments, starts_with_segments, string_values,
 };
 use super::run_covenant::Judgment;
 use super::shell_mod::{Target, judge_shell};
 use super::shell_path::shell_path;
+use crate::core::path_text::{same_segment, slashed};
 use crate::core::protocol::ToolCall;
+
+/// How PowerShell and `cmd.exe` spell the home directory.
+const WINDOWS_HOMES: &[&str] = if cfg!(windows) {
+    &["$env:USERPROFILE", "%USERPROFILE%"]
+} else {
+    &[]
+};
 
 pub struct Transcript {
     /// The evidence path as configured: the row subject and the path every reason names.
@@ -38,6 +46,13 @@ fn path_forms(candidate: &str) -> impl Iterator<Item = &str> {
     } else {
         candidate
             .find(['/', '~', '$'])
+            .map(|at| {
+                // A glued Windows path starts at its drive letter.
+                let drive = at
+                    .checked_sub(2)
+                    .filter(|start| cfg!(windows) && candidate.get(start + 1..at) == Some(":"));
+                drive.unwrap_or(at)
+            })
             .and_then(|at| candidate.get(at..))
     };
     std::iter::once(candidate).chain(rooted)
@@ -46,18 +61,24 @@ fn path_forms(candidate: &str) -> impl Iterator<Item = &str> {
 impl Transcript {
     /// `None` for a path with no segment that names a file: the covenant has nothing to compare.
     fn new(path: &str, home: Option<&str>) -> Option<Self> {
-        let segments = path_segments(path);
+        let compared = slashed(path);
+        let segments = path_segments(&compared);
         if segments.iter().all(|segment| *segment == ".") {
             return None;
         }
+        let home = home.map(slashed);
         let home = home
+            .as_deref()
             .filter(|home| home.starts_with('/'))
             .map(|home| home.trim_end_matches('/'))
             .and_then(|home| Some((home, path_segments(home).last().copied()?)));
-        let under_home = home.is_some_and(|(home, _)| path.starts_with(&format!("{home}/")));
+        let under_home = home.is_some_and(|(home, _)| {
+            compared.starts_with('/') && starts_with_segments(&segments, &path_segments(home))
+        });
         let home_prefixes = match home {
             Some((_, user)) if under_home => ["~", "$HOME", "${HOME}"]
                 .iter()
+                .chain(WINDOWS_HOMES)
                 .map(|prefix| (*prefix).to_string())
                 .chain([format!("~{user}")])
                 .collect(),
@@ -82,10 +103,13 @@ impl Transcript {
     /// True when the candidate names the transcript by whole-path equality. A home prefix is
     /// substituted before dots are resolved, as the shell expands it.
     fn names(&self, candidate: &str, cwd: Option<&str>) -> bool {
+        let candidate = &*slashed(candidate);
         let segments = path_segments(candidate);
-        let home_expanded = segments
-            .first()
-            .is_some_and(|head| self.home_prefixes.iter().any(|prefix| prefix == head));
+        let home_expanded = segments.first().is_some_and(|head| {
+            self.home_prefixes
+                .iter()
+                .any(|prefix| same_segment(prefix, head))
+        });
         let joined = shell_path(candidate, cwd);
         let resolved = if home_expanded {
             let home = self.home_segments.iter().map(String::as_str);
@@ -100,12 +124,13 @@ impl Transcript {
             && resolved
                 .iter()
                 .zip(&self.target)
-                .all(|(left, right)| left == right)
+                .all(|(left, right)| same_segment(left, right))
     }
 
     /// True when the token, any path candidate inside it, or the token as a whole names the
     /// transcript. A quoted word is one word to the shell, so it can hold a space.
     pub fn names_token(&self, token: &str, cwd: Option<&str>) -> bool {
+        let token = &*slashed(token);
         path_candidates(token)
             .chain(std::iter::once(token))
             .flat_map(path_forms)
@@ -160,7 +185,10 @@ fn judge_mutating(call: &ToolCall, transcript: &Transcript) -> Option<String> {
 pub fn judge(spec: &TranscriptMod, call: &ToolCall, shell: &ShellCall) -> Option<Judgment> {
     let transcript = &spec.transcript;
     if shell.is_shell {
-        let cwd = join_under(&spec.root, call.cwd.as_deref().unwrap_or("."));
+        let cwd = join_under(
+            &slashed(&spec.root),
+            &slashed(call.cwd.as_deref().unwrap_or(".")),
+        );
         if let Some(hit) = judge_shell(&shell.lines, &Target::Transcript(transcript), Some(&cwd)) {
             return Some(Judgment::Broken(hit.reason));
         }

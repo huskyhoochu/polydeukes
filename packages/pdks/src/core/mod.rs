@@ -1,6 +1,7 @@
 pub mod config;
 pub mod declaration;
 pub mod exit_codes;
+pub mod path_text;
 pub mod protected_paths;
 pub mod protocol;
 pub mod review;

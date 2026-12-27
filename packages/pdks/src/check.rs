@@ -199,6 +199,13 @@ fn conflicts(spec: &CheckSpec, log: &Path, delegates: &[&str]) -> bool {
                 return true;
             }
         }
+        // Letter case and short names give one Windows file several paths.
+        #[cfg(windows)]
+        if let (Ok(a), Ok(b)) = (fs::canonicalize(&log), fs::canonicalize(&file))
+            && a == b
+        {
+            return true;
+        }
     }
     false
 }

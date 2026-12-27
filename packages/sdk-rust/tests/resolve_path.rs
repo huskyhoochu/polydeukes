@@ -24,7 +24,7 @@ use tempfile::TempDir;
 
 /// The umbrella's own manifest spells the bin with a leading `./`, so the stub does too.
 const STUB_BIN_REL: &str = "./dist/bin.js";
-const EXECUTABLE_NAME: &str = "pdks";
+const EXECUTABLE_NAME: &str = if cfg!(windows) { "pdks.exe" } else { "pdks" };
 /// Injected fixture value — the query the fake CLI is asked.
 const QUERY: &str = "hook block";
 const SEARCH_TAIL: [&str; 4] = ["memory", "search", QUERY, "--json"];

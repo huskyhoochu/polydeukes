@@ -4,6 +4,8 @@
 import json
 import os
 import platform
+import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -13,35 +15,62 @@ TAGS = {
     ("darwin", "arm64"): "macosx_11_0_arm64",
     ("linux", "x86_64"): "x86_64",
     ("linux", "aarch64"): "aarch64",
+    ("win32", "AMD64"): "win_amd64",
+    ("win32", "ARM64"): "win_arm64",
 }
+WINDOWS = os.name == "nt"
+EXE = ".exe" if WINDOWS else ""
 
 
 def run(args, cwd, expect=0, stdin=None, env=None):
+    """Run a program and its arguments, or a string through the platform's shell."""
+    shell = isinstance(args, str)
+    executable = None
+    if WINDOWS and not shell:
+        # Windows looks a bare name up on this process's PATH, not on the one in `env`.
+        executable = shutil.which(args[0], path=(env or os.environ)["PATH"])
     result = subprocess.run(
         args,
+        executable=executable,
+        shell=shell,
         check=False,
         cwd=cwd,
         input=stdin,
         capture_output=True,
-        text=True,
+        encoding="utf-8",
+        errors="replace",
         env=env or os.environ,
     )
     if result.returncode != expect:
         sys.exit(
-            f"{' '.join(map(str, args))} exited {result.returncode}, expected {expect}\n"
+            f"{args if shell else ' '.join(map(str, args))} exited {result.returncode}, expected {expect}\n"
             f"{result.stdout}{result.stderr}"
         )
     return result.stdout
 
 
+def quote(word):
+    """The word as the shell that runs a hook reads it."""
+    if not WINDOWS:
+        return f"'{word}'"
+    return str(word) if re.fullmatch(r"[\w\\/:.~@-]*", str(word)) else f'"{word}"'
+
+
+def quote_program(path):
+    """A command's first word: PowerShell runs one that starts with a quote only as text."""
+    if not WINDOWS:
+        return quote(path)
+    return "\\".join(quote(name) for name in str(path).split("\\"))
+
+
 def hooks_of(file):
-    groups = json.loads(file.read_text())["hooks"].values()
+    groups = json.loads(file.read_text(encoding="utf-8"))["hooks"].values()
     return [hook for group in groups for entry in group for hook in entry["hooks"]]
 
 
 def antigravity_hooks_of(file):
     # Tool hooks sit under a matcher; the other events list their handlers directly.
-    events = json.loads(file.read_text())["polydeukes"].values()
+    events = json.loads(file.read_text(encoding="utf-8"))["polydeukes"].values()
     return [
         hook
         for entries in events
@@ -140,36 +169,39 @@ def main():
         # The real path: macOS's tmpdir is a link, and init registers resolved paths.
         scratch = Path(scratch).resolve()
         venv, repo = scratch / "venv", scratch / "repo"
-        bin_dir = venv / "bin"
+        bin_dir = venv / ("Scripts" if WINDOWS else "bin")
         run([sys.executable, "-m", "venv", venv], scratch)
         repo.mkdir()
         run(["git", "init", "-q"], repo)
         # Only the venv's bin and the system directories: no Node, no other pdks install.
-        env = {**os.environ, "PATH": f"{bin_dir}:/usr/bin:/bin"}
-        bare = {**os.environ, "PATH": "/usr/bin:/bin"}
+        system = (
+            f"{os.environ['SYSTEMROOT']}\\System32" if WINDOWS else "/usr/bin:/bin"
+        )
+        env = {**os.environ, "PATH": f"{bin_dir}{os.pathsep}{system}"}
+        bare = {**os.environ, "PATH": system}
 
         def install(name):
             run([bin_dir / "pip", "install", "-q", "--no-index", wheels[name]], scratch)
 
         def registered(name):
             words = [
-                bin_dir / name,
                 "hook",
                 "--project-root",
                 repo,
                 "--pdks",
-                bin_dir / "pdks",
+                bin_dir / f"pdks{EXE}",
             ]
-            return " ".join(f"'{word}'" for word in words)
+            program = quote_program(bin_dir / f"{name}{EXE}")
+            return " ".join([program, *map(quote, words)])
 
         # The judge alone: one executable, no host registration.
         install("polydeukes")
         installed = sorted(
             p.name for p in bin_dir.iterdir() if p.name.startswith("pdks")
         )
-        if installed != ["pdks"]:
+        if installed != [f"pdks{EXE}"]:
             sys.exit(f"polydeukes installed {installed}")
-        if not os.access(bin_dir / "pdks", os.X_OK):
+        if not os.access(bin_dir / f"pdks{EXE}", os.X_OK):
             sys.exit("pdks is not executable")
         if run(["pdks", "--version"], repo, env=env).strip() != f"pdks {version}":
             sys.exit("pdks --version does not name the wheel version")
@@ -194,9 +226,11 @@ def main():
         if not hooks:
             sys.exit("pdks-claude-code init registered no hook")
         for hook in hooks:
-            if hook["command"] != str(bin_dir / "pdks-claude-code"):
+            if hook["command"] != str(bin_dir / f"pdks-claude-code{EXE}"):
                 sys.exit(f"pdks-claude-code registered {hook['command']}")
-            if hook["args"][hook["args"].index("--pdks") + 1] != str(bin_dir / "pdks"):
+            if hook["args"][hook["args"].index("--pdks") + 1] != str(
+                bin_dir / f"pdks{EXE}"
+            ):
                 sys.exit(f"pdks-claude-code registered --pdks {hook['args']}")
         run([hooks[0]["command"], *hooks[0]["args"]], repo, 2, claude_write(repo), bare)
 
@@ -209,7 +243,7 @@ def main():
         for hook in codex_hooks:
             if hook["command"] != quoted:
                 sys.exit(f"pdks-codex registered {hook['command']}")
-        run(["sh", "-c", quoted], repo, 2, codex_remove(repo), bare)
+        run(quoted, repo, 2, codex_remove(repo), bare)
 
         install("polydeukes_antigravity")
         run(["pdks-antigravity", "init"], repo, env=env)
@@ -221,9 +255,7 @@ def main():
             if hook["command"] != quoted:
                 sys.exit(f"pdks-antigravity registered {hook['command']}")
         # Antigravity reads a block from stdout; the hook itself exits 0.
-        denied = run(
-            ["sh", "-c", quoted], repo, stdin=antigravity_remove(repo), env=bare
-        )
+        denied = run(quoted, repo, stdin=antigravity_remove(repo), env=bare)
         if json.loads(denied).get("decision") != "deny":
             sys.exit(f"pdks-antigravity did not deny a protected write: {denied}")
 

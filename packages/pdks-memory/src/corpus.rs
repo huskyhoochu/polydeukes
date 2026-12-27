@@ -101,7 +101,7 @@ fn glob_set(patterns: &[String]) -> Result<GlobSet, String> {
     for pattern in patterns {
         let glob: Glob = GlobBuilder::new(pattern)
             .literal_separator(true)
-            .case_insensitive(cfg!(target_os = "macos"))
+            .case_insensitive(cfg!(any(target_os = "macos", windows)))
             .build()
             .map_err(|error| format!("invalid glob {pattern}: {error}"))?;
         builder.add(glob);

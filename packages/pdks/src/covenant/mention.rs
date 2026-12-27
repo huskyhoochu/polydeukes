@@ -7,6 +7,7 @@
 
 use serde_json::Value;
 
+use crate::core::path_text::{same_segment, slashed};
 use crate::core::protocol::ToolCall;
 use crate::core::validation::is_js_space;
 
@@ -28,7 +29,10 @@ pub fn path_segments(path: &str) -> Vec<&str> {
 pub fn proven_change_path(call: &ToolCall) -> Option<&str> {
     let evidence = call.file_change.as_ref()?.as_object()?;
     let path = evidence.get("path")?.as_str()?;
-    if path_segments(path).iter().all(|segment| *segment == ".") {
+    if path_segments(&slashed(path))
+        .iter()
+        .all(|segment| *segment == ".")
+    {
         return None;
     }
     matches!(
@@ -38,11 +42,20 @@ pub fn proven_change_path(call: &ToolCall) -> Option<&str> {
     .then_some(path)
 }
 
+/// Whether `path` starts with every segment of `head`.
+pub fn starts_with_segments(path: &[&str], head: &[&str]) -> bool {
+    path.len() >= head.len()
+        && path
+            .iter()
+            .zip(head)
+            .all(|(left, right)| same_segment(left, right))
+}
+
 fn contains_segment_run(haystack: &[&str], needle: &[&str]) -> bool {
     !needle.is_empty()
         && haystack
             .windows(needle.len())
-            .any(|window| window == needle)
+            .any(|window| starts_with_segments(window, needle))
 }
 
 /// Descendant or equal: the protected segments appear as a contiguous run at any offset, so
@@ -57,11 +70,7 @@ fn segments_match(candidate: &[&str], protected: &[&str]) -> bool {
     if contains_segment_run(candidate, protected) {
         return true;
     }
-    candidate.len() < protected.len()
-        && candidate
-            .iter()
-            .zip(protected)
-            .all(|(left, right)| left == right)
+    starts_with_segments(protected, candidate)
 }
 
 /// Resolve `.` and `..` against the preceding segment. A `..` with nothing to cancel is
@@ -118,6 +127,7 @@ pub enum Location {
 /// Whether `path` lies at or below `root`. A relative path is read against the root, so a
 /// leading `..` removes only the root's own segments.
 pub fn locate(path: &str, root: &str) -> Location {
+    let (path, root) = (slashed(path), slashed(root));
     let mut named = false;
     for part in path.split('/') {
         match part {
@@ -132,12 +142,7 @@ pub fn locate(path: &str, root: &str) -> Location {
     } else {
         rooted_segments(root.split('/').chain(path.split('/')))
     };
-    let inside = segments.len() >= root_segments.len()
-        && segments
-            .iter()
-            .zip(&root_segments)
-            .all(|(segment, root_segment)| segment == root_segment);
-    if inside {
+    if starts_with_segments(&segments, &root_segments) {
         Location::Inside
     } else {
         Location::Outside
@@ -147,14 +152,16 @@ pub fn locate(path: &str, root: &str) -> Location {
 /// True when the protected entry starts with `/` or `..`: it points outside the root itself,
 /// so it is compared as written with no location test.
 pub fn entry_points_outside(entry: &str) -> bool {
-    entry.starts_with('/') || path_segments(entry).first() == Some(&"..")
+    let entry = slashed(entry);
+    entry.starts_with('/') || path_segments(&entry).first() == Some(&"..")
 }
 
 /// True when `candidate` names the protected path, a descendant of it, or a relative
 /// ancestor of it, compared on segments rather than substrings.
 pub fn path_matches_protected(candidate: &str, protected: &str) -> bool {
-    let candidate = path_segments(candidate);
-    let protected = path_segments(protected);
+    let (candidate, protected) = (slashed(candidate), slashed(protected));
+    let candidate = path_segments(&candidate);
+    let protected = path_segments(&protected);
     if protected.is_empty() {
         return false;
     }

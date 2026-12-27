@@ -1,6 +1,7 @@
 //! `init`: register `pdks-antigravity` lifecycle hooks under `"polydeukes"` in
 //! `.agents/hooks.json` and add `.agents/hooks.json` to `protectedPaths`.
 
+use std::env::consts::EXE_SUFFIX;
 use std::ffi::OsStr;
 use std::fs;
 use std::io::{ErrorKind, Write};
@@ -22,6 +23,12 @@ const CONFIG_NAMES: [&str; 3] = [
     "polydeukes.config.json",
 ];
 const SELF_NAME: &str = "pdks-antigravity";
+/// npm puts `pdks.cmd`, not an executable, on a Windows PATH.
+const PDKS_NAMES: &[&str] = if cfg!(windows) {
+    &["pdks.exe", "pdks.cmd"]
+} else {
+    &["pdks"]
+};
 
 pub fn run(argv0: Option<&OsStr>) -> ExitCode {
     match init(argv0) {
@@ -51,11 +58,13 @@ fn init(argv0: Option<&OsStr>) -> Result<Vec<String>, String> {
                 .collect()
         })
         .unwrap_or_default();
-    let pdks = find_on_path("pdks", &dirs)
+    let pdks = find_on_path(PDKS_NAMES, &dirs)
         .ok_or_else(|| failure("no pdks executable on PATH; install pdks first"))?;
     let this = match argv0 {
-        Some(arg) if arg.to_string_lossy().contains('/') => resolve(Path::new(arg))?,
-        _ => find_on_path(SELF_NAME, &dirs)
+        Some(arg) if arg.to_string_lossy().contains(std::path::is_separator) => {
+            with_exe_suffix(resolve(Path::new(arg))?)
+        }
+        _ => find_on_path(&[&format!("{SELF_NAME}{EXE_SUFFIX}")], &dirs)
             .ok_or_else(|| failure(&format!("no {SELF_NAME} executable on PATH")))?,
     };
     let root = std::env::current_dir()
@@ -68,9 +77,21 @@ fn init(argv0: Option<&OsStr>) -> Result<Vec<String>, String> {
     Ok(lines)
 }
 
-fn find_on_path(name: &str, dirs: &[PathBuf]) -> Option<PathBuf> {
+/// Windows starts `name.exe` from the spelling `name`, but no such file exists to register.
+fn with_exe_suffix(mut path: PathBuf) -> PathBuf {
+    if cfg!(windows)
+        && path
+            .extension()
+            .is_none_or(|ext| !ext.eq_ignore_ascii_case("exe"))
+    {
+        path.as_mut_os_string().push(EXE_SUFFIX);
+    }
+    path
+}
+
+fn find_on_path(names: &[&str], dirs: &[PathBuf]) -> Option<PathBuf> {
     dirs.iter()
-        .map(|dir| dir.join(name))
+        .flat_map(|dir| names.iter().map(move |name| dir.join(name)))
         .find(|candidate| is_executable_file(candidate))
 }
 
@@ -85,8 +106,28 @@ fn is_executable_file(path: &Path) -> bool {
     fs::metadata(path).is_ok_and(|meta| meta.is_file())
 }
 
+/// The word as the shell that runs a hook reads it. On Windows that is `cmd` or PowerShell, where
+/// `'` does not quote for the first and a word both read as is stays bare.
 fn quote(word: &str) -> String {
+    if cfg!(windows) {
+        let bare = |c: char| c.is_alphanumeric() || r"\/:._-~@".contains(c);
+        return if word.chars().all(bare) {
+            word.to_owned()
+        } else {
+            format!("\"{word}\"")
+        };
+    }
     format!("'{}'", word.replace('\'', "'\"'\"'"))
+}
+
+/// The first word of a command. PowerShell prints a word that starts with a quote instead of
+/// running it, so on Windows only the names inside the path are quoted: `C:\"my apps"\a.exe`.
+fn quote_program(path: &str) -> String {
+    if cfg!(windows) {
+        path.split('\\').map(quote).collect::<Vec<_>>().join("\\")
+    } else {
+        quote(path)
+    }
 }
 
 fn handler(command: &str, timeout: u32) -> Value {
@@ -107,15 +148,23 @@ fn plan_hooks(root: &Path, this: &Path, pdks: &Path) -> Result<(Option<String>, 
     let Value::Object(mut file) = existing else {
         return Err(failure(&format!("{HOOKS_FILE} must contain a JSON object")));
     };
+    for path in [this, root, pdks] {
+        // Both Windows shells keep expanding inside double quotes, so the hook would never start.
+        if cfg!(windows) && path.to_string_lossy().contains(['%', '$', '`']) {
+            return Err(failure(&format!(
+                "cannot register {}: a Windows shell expands %, $ and ` in it; use a path without them",
+                path.display()
+            )));
+        }
+    }
     let command = [
-        &*this.to_string_lossy(),
-        "hook",
-        "--project-root",
-        &root.to_string_lossy(),
-        "--pdks",
-        &pdks.to_string_lossy(),
+        quote_program(&this.to_string_lossy()),
+        quote("hook"),
+        quote("--project-root"),
+        quote(&root.to_string_lossy()),
+        quote("--pdks"),
+        quote(&pdks.to_string_lossy()),
     ]
-    .map(quote)
     .join(" ");
 
     let spec = json!({
@@ -141,6 +190,7 @@ fn plan_hooks(root: &Path, this: &Path, pdks: &Path) -> Result<(Option<String>, 
 fn run_pdks_init(pdks: &Path, root: &Path) -> Result<Vec<String>, String> {
     let output = Command::new(pdks)
         .arg("init")
+        .env("NoDefaultCurrentDirectoryInExePath", "1")
         .current_dir(root)
         .stdin(Stdio::null())
         .output()

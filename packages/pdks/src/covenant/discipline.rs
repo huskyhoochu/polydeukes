@@ -1,5 +1,5 @@
 use std::collections::HashMap;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use serde_json::{Map, Value};
 
@@ -13,6 +13,7 @@ use super::shell_evidence::{has_pathless_signal, known_write_paths};
 use super::shell_path::shell_path;
 use crate::core::config::{Entry, Surface};
 use crate::core::declaration::{Binding, Declaration, Scope};
+use crate::core::path_text::{canonicalize_existing, on_disk, same_segment, slashed};
 use crate::core::protocol::ToolCall;
 use crate::core::validation::{js_trim, normalize_relative};
 
@@ -23,7 +24,7 @@ fn relative_to(root: &str, path: &str) -> String {
     let shared = from
         .iter()
         .zip(&to)
-        .take_while(|(left, right)| left == right)
+        .take_while(|(left, right)| same_segment(left, right))
         .count();
     let ups = std::iter::repeat_n("..", from.len() - shared);
     ups.chain(to.iter().skip(shared).copied())
@@ -32,43 +33,45 @@ fn relative_to(root: &str, path: &str) -> String {
 }
 
 /// Canonicalize the longest existing prefix of an absolute path, preserving any
-/// non-existent tail components. Used when a symlinked ancestor (such as `/var`
+/// non-existent tail components, as comparison text. Used when a symlinked ancestor (such as `/var`
 /// -> `/private/var` on macOS) separates a caller's path spelling from `root`.
-pub fn canonicalize_existing_prefix(path: &Path) -> Option<PathBuf> {
-    let mut tail = Vec::new();
-    let mut current = path;
-    loop {
-        if let Ok(resolved) = std::fs::canonicalize(current) {
-            let mut out = resolved;
-            for part in tail.into_iter().rev() {
-                out.push(part);
-            }
-            return Some(out);
-        }
-        let name = current.file_name()?;
-        tail.push(name);
-        current = current.parent()?;
-    }
+pub fn canonicalize_existing_prefix(path: &str) -> Option<String> {
+    canonicalize_existing(&on_disk(&slashed(path)))
+        .map(|real| slashed(&real.to_string_lossy()).into_owned())
 }
 
 /// The repo-relative spelling of a path, or `None` when it names the root itself or resolves
 /// outside it (its first segment is exactly `..`).
 pub fn relativize_for_scope(file_path: &str, root: &Path) -> Option<String> {
-    let mut relative = if file_path.starts_with('/') {
-        relative_to(&root.to_string_lossy(), file_path)
+    let root = root.to_string_lossy();
+    let (file_path, root) = (slashed(file_path), slashed(&root));
+    let absolute = file_path.starts_with('/');
+    let is_outside = |relative: &str| relative.split('/').next() == Some("..");
+    let mut relative = if absolute {
+        relative_to(&root, &file_path)
     } else {
-        normalize_relative(file_path)
+        normalize_relative(&file_path)
     };
-    if file_path.starts_with('/')
-        && relative.split('/').next() == Some("..")
-        && let (Some(canon_root), Some(canon_file)) = (
-            canonicalize_existing_prefix(root),
-            canonicalize_existing_prefix(Path::new(file_path)),
-        )
-    {
-        relative = relative_to(&canon_root.to_string_lossy(), &canon_file.to_string_lossy());
+    let recheck = absolute && is_outside(&relative);
+    // Windows opens one file under many names (letter case, `PROGRA~1`), and a declaration
+    // compares only one, so the name on disk is the one judged.
+    if recheck || cfg!(windows) {
+        let target = if absolute {
+            file_path.into_owned()
+        } else {
+            join_under(&root, &file_path)
+        };
+        if let (Some(canon_root), Some(canon_file)) = (
+            canonicalize_existing_prefix(&root),
+            canonicalize_existing_prefix(&target),
+        ) {
+            let real = relative_to(&canon_root, &canon_file);
+            if recheck || !is_outside(&real) {
+                relative = real;
+            }
+        }
     }
-    let outside = relative.split('/').next() == Some("..");
+    let outside = is_outside(&relative);
     let root_itself = matches!(relative.trim_end_matches('/'), "" | ".");
     (!root_itself && !outside).then_some(relative)
 }
@@ -361,6 +364,7 @@ pub fn first_written_path(
     root: &Path,
 ) -> Option<String> {
     let root_text = root.to_string_lossy();
+    let root_text = slashed(&root_text);
     shell
         .lines
         .iter()

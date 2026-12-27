@@ -23,7 +23,7 @@ function resolveExecutable(executable?: string): string {
   if (executable !== undefined) return resolve(executable);
   for (const directory of (process.env.PATH ?? '').split(delimiter)) {
     if (!isAbsolute(directory)) continue;
-    const candidate = join(directory, 'pdks');
+    const candidate = join(directory, process.platform === 'win32' ? 'pdks.exe' : 'pdks');
     try {
       if (!statSync(candidate).isFile()) continue;
       accessSync(candidate, constants.X_OK);

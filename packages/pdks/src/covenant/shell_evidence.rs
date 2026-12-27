@@ -5,11 +5,12 @@ use super::bash_line::{SimpleCommand, Tokenized, command_name_word, is_nested_sh
 use super::mutation_rules::{
     command_basename, detect, detect_without_redirects, is_write_redirect,
 };
+use crate::core::path_text::slashed;
 
 /// Whether a write target text names a path: not opaque, not home-relative, and not a
 /// relative path on a line that changes directory (which base applies depends on execution).
 fn target_is_known(text: &str, opaque: bool, moves_directory: bool) -> bool {
-    let relative_after_cd = moves_directory && !text.starts_with('/');
+    let relative_after_cd = moves_directory && !slashed(text).starts_with('/');
     !(opaque || text.starts_with('~') || relative_after_cd)
 }
 

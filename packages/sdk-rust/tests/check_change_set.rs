@@ -33,6 +33,13 @@ const ADVISE_ARGS: [&str; 5] = ["covenant", "check", "--diff", "--enforce", "adv
 const LAYER_PATH: &str = "/host/policy/discipline-layer.json";
 const TELEMETRY_PATH: &str = "/host/logs/roi.log";
 
+/// An absolute path no install provides; the seam never runs it.
+const FIXTURE_PDKS: &str = if cfg!(windows) {
+    r"C:\fixture\pdks"
+} else {
+    "/fixture/pdks"
+};
+
 /// A fixture tree whose path is canonical, so a bin path and a cwd computed from it agree
 /// with one computed through the filesystem (macOS hands out `/var/...` for `/private/var/...`).
 fn fixture_root() -> (TempDir, PathBuf) {
@@ -108,7 +115,7 @@ fn spec<'a>(
         enforce: None,
         config_layer: None,
         telemetry_path: None,
-        executable: Some(Path::new("/fixture/pdks")),
+        executable: Some(Path::new(FIXTURE_PDKS)),
         timeout: None,
         spawn: Some(spawn),
     }
@@ -168,7 +175,7 @@ mod what_the_seam_is_handed {
 
         let calls = seam.calls();
         assert_eq!(calls.len(), 1);
-        assert_eq!(calls[0].command, "/fixture/pdks");
+        assert_eq!(calls[0].command, FIXTURE_PDKS);
         assert_eq!(literal_argv(&calls[0]), expected_argv(&BLOCK_ARGS, &[]));
         assert_eq!(calls[0].cwd, root);
         assert_eq!(calls[0].stdin, DIFF.as_bytes());

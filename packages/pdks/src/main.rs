@@ -163,12 +163,26 @@ fn run_extension(args: &[OsString]) -> Option<ExitCode> {
         Err(command.exec())
     };
     #[cfg(not(unix))]
-    let launched: std::io::Result<u8> = command.status().map(|status| {
-        status
-            .code()
-            .and_then(|code| u8::try_from(code).ok())
-            .unwrap_or(2)
-    });
+    let launched: std::io::Result<u8> = command
+        .status()
+        .or_else(|error| {
+            // An npm install puts `pdks-<name>.cmd` on PATH, and only `.exe` is searched for.
+            if cfg!(windows) && error.kind() == std::io::ErrorKind::NotFound {
+                // `cmd` would otherwise look for the `node` that file names in this directory first.
+                Command::new(format!("pdks-{name}.cmd"))
+                    .env("NoDefaultCurrentDirectoryInExePath", "1")
+                    .args(rest)
+                    .status()
+            } else {
+                Err(error)
+            }
+        })
+        .map(|status| {
+            status
+                .code()
+                .and_then(|code| u8::try_from(code).ok())
+                .unwrap_or(2)
+        });
     let code = match launched {
         Ok(code) => code,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => {

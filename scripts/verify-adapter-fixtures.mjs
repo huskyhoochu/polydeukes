@@ -101,6 +101,8 @@ function substitute(value, vars) {
   return value;
 }
 
+// Windows paths mix `\` and `/`; both separate names there, so a comparison reads them alike.
+const comparable = (value) => (process.platform === 'win32' ? value.replaceAll('\\', '/') : value);
 const text = (value) => (typeof value === 'string' ? value : JSON.stringify(value));
 const lines = (path) =>
   existsSync(path)
@@ -121,14 +123,17 @@ function runCase(file) {
     );
   if (missing.length) return [`missing required keys: ${missing.join(', ')}`];
 
-  const root = realpathSync(mkdtempSync(join(tmpdir(), 'pdks-adapter-root-')));
-  const home = realpathSync(mkdtempSync(join(tmpdir(), 'pdks-adapter-home-')));
+  const root = realpathSync.native(mkdtempSync(join(tmpdir(), 'pdks-adapter-root-')));
+  const home = realpathSync.native(mkdtempSync(join(tmpdir(), 'pdks-adapter-home-')));
   try {
     const vars = { root, home, now: Date.now() };
+    // Trees and payloads that name the root or home are JSON text, where `\` is an escape.
+    const inJson = (path) => JSON.stringify(path).slice(1, -1);
+    const jsonVars = { ...vars, root: inJson(root), home: inJson(home) };
     for (const [path, content] of Object.entries(spec.tree)) {
       const target = join(root, path);
       mkdirSync(dirname(target), { recursive: true });
-      writeFileSync(target, substitute(text(content), vars));
+      writeFileSync(target, substitute(text(content), jsonVars));
     }
     for (const [path, target] of Object.entries(spec.links ?? {})) {
       mkdirSync(dirname(join(root, path)), { recursive: true });
@@ -143,17 +148,17 @@ function runCase(file) {
       env: { PATH: process.env.PATH, HOME: home, ...substitute(spec.env ?? {}, vars) },
       input:
         spec.stdinBase64 === undefined
-          ? substitute(text(spec.stdin), vars)
+          ? substitute(text(spec.stdin), jsonVars)
           : Buffer.from(spec.stdinBase64, 'base64'),
       encoding: 'utf8',
       timeout: 30000,
       maxBuffer: 8 * 1024 * 1024,
     });
     if (result.error) return [`spawn failed: ${result.error.message}`];
-    const stderr = result.stderr;
+    const stderr = comparable(result.stderr);
     const appended = lines(logPath)
       .slice(before)
-      .map((line) => line.split('\t'));
+      .map((line) => comparable(line).split('\t'));
     const rows = appended.map((fields) => fields.slice(1));
     const diffs = [];
     if (result.status !== expect.exit)
@@ -169,17 +174,22 @@ function runCase(file) {
       diffs.push(
         `rows: first field expected an ISO-8601 UTC instant, actual ${JSON.stringify(badStamps)}`,
       );
-    if (expect.stderr.length === 0 ? stderr !== '' : expect.stderr.some((s) => !stderr.includes(s)))
+    if (
+      expect.stderr.length === 0
+        ? stderr !== ''
+        : expect.stderr.some((s) => !stderr.includes(comparable(s)))
+    )
       diffs.push(
         `stderr: expected ${expect.stderr.length === 0 ? 'empty' : `to contain ${JSON.stringify(expect.stderr)}`}, actual ${JSON.stringify(stderr)}`,
       );
-    const present = (expect.stderrExcludes ?? []).filter((s) => stderr.includes(s));
+    const present = (expect.stderrExcludes ?? []).filter((s) => stderr.includes(comparable(s)));
     if (present.length)
       diffs.push(
         `stderr: expected to exclude ${JSON.stringify(present)}, actual ${JSON.stringify(stderr)}`,
       );
-    if (JSON.stringify(rows) !== JSON.stringify(expect.rows))
-      diffs.push(`rows: expected ${JSON.stringify(expect.rows)}, actual ${JSON.stringify(rows)}`);
+    const expectedRows = expect.rows.map((fields) => fields.map(comparable));
+    if (JSON.stringify(rows) !== JSON.stringify(expectedRows))
+      diffs.push(`rows: expected ${JSON.stringify(expectedRows)}, actual ${JSON.stringify(rows)}`);
     return diffs;
   } finally {
     rmSync(root, { recursive: true, force: true });

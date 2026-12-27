@@ -16,7 +16,7 @@ use std::cell::RefCell;
 use std::fs;
 use std::io;
 use std::num::NonZeroU32;
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 
 use polydeukes_sdk::{
     MemorySearchOutcome, MemorySearchResult, MemorySearchSpec, SpawnOutcome, SpawnSpec,
@@ -37,6 +37,13 @@ const QUERY: &str = "cognee removal";
 const FIRST_ID: &str = "notes/decisions#cognee";
 const SECOND_ID: &str = "notes/log#cleanup";
 const THIRD_ID: &str = "notes/log#triage";
+
+/// An absolute path no install provides; the seam never runs it.
+const FIXTURE_PDKS: &str = if cfg!(windows) {
+    r"C:\fixture\pdks"
+} else {
+    "/fixture/pdks"
+};
 
 /// A fixture tree whose path is canonical, so a bin path and a cwd computed from it agree
 /// with one computed through the filesystem (macOS hands out `/var/...` for `/private/var/...`).
@@ -152,7 +159,7 @@ fn spec<'a>(
         root,
         query: QUERY,
         limit: None,
-        executable: Some(Path::new("/fixture/pdks")),
+        executable: Some(Path::new(FIXTURE_PDKS)),
         timeout: None,
         spawn: Some(spawn),
     }
@@ -207,7 +214,7 @@ mod what_the_seam_is_handed {
 
         let calls = seam.calls();
         assert_eq!(calls.len(), 1);
-        assert_eq!(calls[0].command, "/fixture/pdks");
+        assert_eq!(calls[0].command, FIXTURE_PDKS);
         assert_eq!(literal_argv(&calls[0]), expected_argv(&[QUERY, JSON_FLAG]));
         assert_eq!(calls[0].cwd, root);
         assert_eq!(calls[0].stdin, [] as [u8; 0]);
@@ -246,11 +253,13 @@ mod what_the_seam_is_handed {
             .expect("cwd")
             .canonicalize()
             .expect("canonical cwd");
-        let mut relative = PathBuf::new();
-        for _ in cwd.components().skip(1) {
-            relative.push("..");
-        }
-        relative.push(root.strip_prefix("/").expect("absolute fixture"));
+        let names = |path: &Path| -> PathBuf {
+            path.components()
+                .filter(|part| matches!(part, Component::Normal(_)))
+                .collect()
+        };
+        let mut relative: PathBuf = names(&cwd).iter().map(|_| "..").collect();
+        relative.push(names(&root));
         let seam = RecordingSeam::answering(Some(0), output(vec![]), "");
 
         drop(memory_search(spec(&relative, &|s| seam.spawn(s))));

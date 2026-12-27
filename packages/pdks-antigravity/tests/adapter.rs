@@ -1,7 +1,7 @@
 //! Integration tests for `pdks-antigravity` (`init`, `hook`, lifecycle events, and witness).
 
 use std::fs;
-use std::io::Write;
+use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -50,7 +50,7 @@ fn bin_dir() -> PathBuf {
 }
 
 fn pdks_bin() -> PathBuf {
-    bin_dir().join("pdks")
+    bin_dir().join(format!("pdks{}", std::env::consts::EXE_SUFFIX))
 }
 
 fn adapter_bin() -> PathBuf {
@@ -62,7 +62,12 @@ fn temp_root(name: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("pdks-agy-test-{}-{n}-{name}", std::process::id()));
     fs::remove_dir_all(&dir).ok();
     fs::create_dir_all(&dir).expect("create temp dir");
-    fs::canonicalize(&dir).expect("canonicalize temp dir")
+    let real = fs::canonicalize(&dir).expect("canonicalize temp dir");
+    // No host sends the `\\?\` form Windows returns.
+    match real.to_str().and_then(|text| text.strip_prefix(r"\\?\")) {
+        Some(plain) => PathBuf::from(plain),
+        None => real,
+    }
 }
 
 fn run_hook(root: &Path, payload: &Value) -> Output {
@@ -154,11 +159,10 @@ fn init_registers_hooks_protects_file_and_is_idempotent() {
     )
     .expect("seed hooks.json");
 
-    let path_env = format!(
-        "{}:{}",
-        bin_dir().display(),
-        std::env::var("PATH").unwrap_or_default()
-    );
+    let inherited = std::env::var_os("PATH").unwrap_or_default();
+    let path_env =
+        std::env::join_paths(std::iter::once(bin_dir()).chain(std::env::split_paths(&inherited)))
+            .expect("no PATH entry holds a separator");
     let first = Command::new(adapter_bin())
         .arg("init")
         .current_dir(&root)
@@ -443,8 +447,13 @@ fn witness_from_transcript_user_explicit_opens_block() {
 #[test]
 fn large_payload_with_stalled_judge_hits_deadline_and_denies() {
     let root = temp_root("stalled");
-    let fake_pdks = root.join("stalled-pdks.sh");
-    fs::write(&fake_pdks, "#!/usr/bin/env bash\nsleep 30\n").expect("write fake pdks");
+    let (name, script) = if cfg!(windows) {
+        ("stalled-pdks.cmd", "@ping -n 31 127.0.0.1 >nul\r\n")
+    } else {
+        ("stalled-pdks.sh", "#!/usr/bin/env bash\nsleep 30\n")
+    };
+    let fake_pdks = root.join(name);
+    fs::write(&fake_pdks, script).expect("write fake pdks");
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
@@ -482,12 +491,19 @@ fn large_payload_with_stalled_judge_hits_deadline_and_denies() {
         .expect("stdin")
         .write_all(payload.to_string().as_bytes())
         .expect("write stdin");
-    let out = child.wait_with_output().expect("wait");
+    // The stalled script's own child can outlive it holding this pipe, so its end is not awaited.
+    let mut answer = String::new();
+    BufReader::new(child.stdout.take().expect("stdout"))
+        .read_line(&mut answer)
+        .expect("read the answer");
     let elapsed = started.elapsed();
 
-    assert!(out.status.success(), "must exit 0 with deny JSON");
+    assert!(
+        child.wait().expect("wait").success(),
+        "must exit 0 with deny JSON"
+    );
     assert!(elapsed.as_secs() < 20, "took too long: {elapsed:?}");
-    let stdout: Value = serde_json::from_slice(&out.stdout).expect("json");
+    let stdout: Value = serde_json::from_str(&answer).expect("json");
     assert_eq!(stdout.get("decision").and_then(Value::as_str), Some("deny"));
 
     fs::remove_dir_all(&root).ok();

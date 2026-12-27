@@ -606,6 +606,8 @@ fn validate_staged_rejects_missing_and_linked_index_paths() {
             &format!("120000,{},{path}", oid.trim()),
         ]);
         assert_eq!(code(&sandbox.pdks(VALIDATE)), Some(2), "symlink {path}");
+        // Git for Windows keeps an entry's symlink mode when it adds a regular file over it.
+        sandbox.git(&["update-index", "--force-remove", "--", path]);
         sandbox.git(&["add", "--", path]);
     }
     assert_eq!(code(&sandbox.pdks(VALIDATE)), Some(0));

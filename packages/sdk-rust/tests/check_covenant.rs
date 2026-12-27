@@ -15,7 +15,7 @@
 use std::cell::RefCell;
 use std::fs;
 use std::io;
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 
 use polydeukes_sdk::{
     CheckCovenantSpec, CheckCovenantVerdict, CovenantInput, Enforce, FileChange, SpawnOutcome,
@@ -39,6 +39,13 @@ const ADVISE_ARGS: [&str; 5] = ["covenant", "check", "--enforce", "advise", "--u
 /// Injected fixture values — a host layer and a row file, both outside the judged tree.
 const LAYER_PATH: &str = "/host/policy/discipline-layer.json";
 const TELEMETRY_PATH: &str = "/host/logs/roi.log";
+
+/// An absolute path no install provides; the seam never runs it.
+const FIXTURE_PDKS: &str = if cfg!(windows) {
+    r"C:\fixture\pdks"
+} else {
+    "/fixture/pdks"
+};
 
 /// A fixture tree whose path is canonical, so a bin path and a cwd computed from it agree
 /// with one computed through the filesystem (macOS hands out `/var/...` for `/private/var/...`).
@@ -153,7 +160,7 @@ fn spec<'a>(
         enforce: None,
         config_layer: None,
         telemetry_path: None,
-        executable: Some(Path::new("/fixture/pdks")),
+        executable: Some(Path::new(FIXTURE_PDKS)),
         timeout: None,
         spawn: Some(spawn),
     }
@@ -225,7 +232,7 @@ mod what_the_seam_is_handed {
 
         let calls = seam.calls();
         assert_eq!(calls.len(), 1);
-        assert_eq!(calls[0].command, "/fixture/pdks");
+        assert_eq!(calls[0].command, FIXTURE_PDKS);
         assert_eq!(literal_argv(&calls[0]), expected_argv(&BLOCK_ARGS, &[]));
         assert_eq!(calls[0].cwd, root);
         let sent: Value = serde_json::from_slice(&calls[0].stdin).expect("stdin is JSON");
@@ -530,7 +537,7 @@ mod resolving_the_umbrella {
 
         upheld(verdict);
         assert_eq!(seam.calls().len(), 1);
-        assert_eq!(seam.calls()[0].command, "/fixture/pdks");
+        assert_eq!(seam.calls()[0].command, FIXTURE_PDKS);
     }
 
     #[test]
@@ -545,7 +552,7 @@ mod resolving_the_umbrella {
 
         upheld(verdict);
         assert_eq!(seam.calls().len(), 1);
-        assert_eq!(seam.calls()[0].command, "/fixture/pdks");
+        assert_eq!(seam.calls()[0].command, FIXTURE_PDKS);
     }
 
     #[test]
@@ -562,7 +569,7 @@ mod resolving_the_umbrella {
 
         upheld(verdict);
         assert_eq!(seam.calls().len(), 1);
-        assert_eq!(seam.calls()[0].command, "/fixture/pdks");
+        assert_eq!(seam.calls()[0].command, FIXTURE_PDKS);
     }
 
     #[test]
@@ -576,11 +583,13 @@ mod resolving_the_umbrella {
             .expect("cwd")
             .canonicalize()
             .expect("canonical cwd");
-        let mut relative = PathBuf::new();
-        for _ in cwd.components().skip(1) {
-            relative.push("..");
-        }
-        relative.push(repo_root.strip_prefix("/").expect("absolute fixture"));
+        let names = |path: &Path| -> PathBuf {
+            path.components()
+                .filter(|part| matches!(part, Component::Normal(_)))
+                .collect()
+        };
+        let mut relative: PathBuf = names(&cwd).iter().map(|_| "..").collect();
+        relative.push(names(&repo_root));
         let input = write_input();
         let seam = RecordingSeam::answering(Some(0), "");
 
@@ -608,7 +617,7 @@ mod resolving_the_umbrella {
 
         upheld(verdict);
         assert_eq!(seam.calls().len(), 1);
-        assert_eq!(seam.calls()[0].command, "/fixture/pdks");
+        assert_eq!(seam.calls()[0].command, FIXTURE_PDKS);
     }
 
     #[test]
@@ -623,6 +632,6 @@ mod resolving_the_umbrella {
 
         upheld(verdict);
         assert_eq!(seam.calls().len(), 1);
-        assert_eq!(seam.calls()[0].command, "/fixture/pdks");
+        assert_eq!(seam.calls()[0].command, FIXTURE_PDKS);
     }
 }

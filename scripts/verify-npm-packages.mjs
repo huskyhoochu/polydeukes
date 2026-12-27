@@ -26,16 +26,31 @@ const target = {
   'darwin arm64': 'aarch64-apple-darwin',
   'linux x64': 'x86_64-unknown-linux-musl',
   'linux arm64': 'aarch64-unknown-linux-musl',
+  'win32 x64': 'x86_64-pc-windows-msvc',
+  'win32 arm64': 'aarch64-pc-windows-msvc',
 }[`${process.platform} ${process.arch}`];
 assert(target, `no prebuilt executable for ${process.platform} ${process.arch}`);
 
+const windows = process.platform === 'win32';
+const exe = windows ? '.exe' : '';
+
 // The real path: macOS's tmpdir is a link, and init registers resolved paths.
-const scratch = realpathSync(mkdtempSync(join(tmpdir(), 'pdks-npm-verify-')));
+const scratch = realpathSync.native(mkdtempSync(join(tmpdir(), 'pdks-npm-verify-')));
 const consumer = join(scratch, 'consumer');
 const env = { ...process.env, npm_config_audit: 'false', npm_config_fund: 'false' };
 
-const run = (command, args, { input, expect = 0, cwd = consumer, env: childEnv = env } = {}) => {
-  const result = spawnSync(command, args, { cwd, input, encoding: 'utf8', env: childEnv });
+const run = (
+  command,
+  args,
+  { input, expect = 0, cwd = consumer, env: childEnv = env, shell = false } = {},
+) => {
+  const options = { cwd, input, encoding: 'utf8', env: childEnv };
+  // npm, npx and pnpm are .cmd files on Windows, which only a shell starts.
+  const script = windows && ['npm', 'npx', 'pnpm'].includes(command);
+  const result =
+    shell || script
+      ? spawnSync([command, ...args.map(quote)].join(' '), { ...options, shell: true })
+      : spawnSync(command, args, options);
   assert.equal(
     result.status,
     expect,
@@ -46,13 +61,16 @@ const run = (command, args, { input, expect = 0, cwd = consumer, env: childEnv =
 const tarballs = {};
 const install = (crate) => run('npm', ['install', tarballs[crate]]);
 const pack = (dir, destination) => {
-  const packed = spawnSync('npm', ['pack', dir, '--pack-destination', destination], {
-    encoding: 'utf8',
-    env,
-  });
-  assert.equal(packed.status, 0, `npm pack ${dir}: ${packed.stderr}`);
+  const packed = run('npm', ['pack', dir, '--pack-destination', destination], { cwd: scratch });
   return join(destination, packed.stdout.trim().split('\n').at(-1));
 };
+/** The word as the shell that runs a hook reads it: cmd or PowerShell on Windows, sh elsewhere. */
+const quote = (word) => {
+  if (!windows) return `'${word}'`;
+  return /^[\p{L}\p{N}\\/:._~@-]*$/u.test(word) ? word : `"${word}"`;
+};
+/** A command's first word: PowerShell runs one that starts with a quote only as text. */
+const quoteProgram = (path) => (windows ? path.split('\\').map(quote).join('\\') : quote(path));
 const hooksOf = (file) =>
   Object.values(JSON.parse(readFileSync(file, 'utf8')).hooks).flatMap((groups) =>
     groups.flatMap((group) => group.hooks),
@@ -69,25 +87,25 @@ const antigravityHooksOf = (file) =>
 // blocks a protected write without Node in between. Returns a function that checks the block again.
 const checkRegistrations = (cwd) => {
   const adapter = join(cwd, 'node_modules/@polydeukes/adapter-claude-code/bin', target);
-  const pdks = join(cwd, 'node_modules/polydeukes/bin', target, 'pdks');
+  const pdks = join(cwd, 'node_modules/polydeukes/bin', target, `pdks${exe}`);
   const hooks = hooksOf(join(cwd, '.claude/settings.json'));
   assert(hooks.length > 0, 'pdks-claude-code init registered no hook');
   for (const hook of hooks) {
-    assert.equal(hook.command, join(adapter, 'pdks-claude-code'));
+    assert.equal(hook.command, join(adapter, `pdks-claude-code${exe}`));
     assert.equal(hook.args[hook.args.indexOf('--pdks') + 1], pdks);
   }
   const codexHooks = hooksOf(join(cwd, '.codex/hooks.json'));
   assert(codexHooks.length > 0, 'pdks-codex init registered no hook');
   const command = (host) =>
     [
-      join(cwd, `node_modules/@polydeukes/adapter-${host}/bin`, target, `pdks-${host}`),
+      join(cwd, `node_modules/@polydeukes/adapter-${host}/bin`, target, `pdks-${host}${exe}`),
       'hook',
       '--project-root',
       cwd,
       '--pdks',
       pdks,
     ]
-      .map((word) => `'${word}'`)
+      .map((word, index) => (index === 0 ? quoteProgram(word) : quote(word)))
       .join(' ');
   const quoted = command('codex');
   for (const hook of codexHooks) assert.equal(hook.command, quoted);
@@ -96,20 +114,26 @@ const checkRegistrations = (cwd) => {
   const antigravityQuoted = command('antigravity');
   for (const hook of antigravityHooks) assert.equal(hook.command, antigravityQuoted);
   const blocks = () => {
-    const nodeless = { ...env, PATH: '/usr/bin:/bin' };
-    assert.notEqual(spawnSync('node', ['-v'], { env: nodeless }).status, 0, 'node is in /usr/bin');
+    const systemPath = windows ? join(process.env.SystemRoot, 'System32') : '/usr/bin:/bin';
+    const nodeless = { ...env, PATH: systemPath };
+    assert.notEqual(
+      spawnSync('node', ['-v'], { env: nodeless }).status,
+      0,
+      `node is in ${systemPath}`,
+    );
     run(hooks[0].command, hooks[0].args, {
       cwd,
       input: claudeWrite(cwd),
       expect: 2,
       env: nodeless,
     });
-    run('sh', ['-c', quoted], { cwd, input: codexRemove(cwd), expect: 2, env: nodeless });
+    run(quoted, [], { cwd, input: codexRemove(cwd), expect: 2, env: nodeless, shell: true });
     // Antigravity reads a block from stdout; the hook itself exits 0.
-    const denied = run('sh', ['-c', antigravityQuoted], {
+    const denied = run(antigravityQuoted, [], {
       cwd,
       input: antigravityRemove(cwd),
       env: nodeless,
+      shell: true,
     });
     assert.equal(JSON.parse(denied.stdout).decision, 'deny', denied.stdout);
   };
@@ -168,7 +192,10 @@ try {
 
   // The umbrella alone: one executable, the Rust judge, no host registration.
   install('pdks');
-  assert.deepEqual(readdirSync(join(consumer, 'node_modules/.bin')), ['pdks']);
+  assert.deepEqual(
+    readdirSync(join(consumer, 'node_modules/.bin')).sort(),
+    windows ? ['pdks', 'pdks.cmd', 'pdks.ps1'] : ['pdks'],
+  );
   assert(
     !existsSync(join(consumer, 'node_modules/@polydeukes')),
     'the umbrella installed an extension',

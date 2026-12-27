@@ -1,5 +1,3 @@
-#![cfg(unix)]
-
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -20,7 +18,7 @@ fn build_judge(repo: &Path) -> PathBuf {
     assert!(status.success(), "cargo build -p pdks failed");
     let target = std::env::var_os("CARGO_TARGET_DIR")
         .map_or_else(|| repo.join("target"), |dir| repo.join(dir));
-    target.join("debug/pdks")
+    target.join(format!("debug/pdks{}", std::env::consts::EXE_SUFFIX))
 }
 
 #[test]

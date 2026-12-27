@@ -1,7 +1,7 @@
 // Builds the five npm packages from a release's Rust executable archives:
 //   node scripts/pack-npm-packages.mjs <archives-dir> <version> <out-dir>
-// Each package carries the macOS arm64, Linux x64 and Linux arm64 executables and a Node
-// launcher that runs the one for the current platform. The script builds the packages outside
+// Each package carries the macOS arm64, Linux x64, Linux arm64, Windows x64 and Windows arm64
+// executables and a Node launcher that runs the one for the current platform. The script builds the packages outside
 // the pnpm workspace.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -31,8 +31,11 @@ const PLATFORMS = {
   'darwin arm64': 'aarch64-apple-darwin',
   'linux x64': 'x86_64-unknown-linux-musl',
   'linux arm64': 'aarch64-unknown-linux-musl',
+  'win32 x64': 'x86_64-pc-windows-msvc',
+  'win32 arm64': 'aarch64-pc-windows-msvc',
 };
 const TARGETS = Object.values(PLATFORMS);
+const executable = (name, triple) => (triple.includes('-windows-') ? `${name}.exe` : name);
 const PACKAGES = [
   { crate: 'pdks', npm: 'polydeukes' },
   { crate: 'pdks-antigravity', npm: '@polydeukes/adapter-antigravity' },
@@ -67,18 +70,21 @@ if (target === undefined) {
 // PATH; it registers the first pdks on PATH. Inside the project, the node_modules/<package>
 // spelling keeps its path across an npm or pnpm upgrade and the hook runs without Node. Outside
 // it (a global install), this file's real path can name a pnpm store version, so the bare name
-// finds the package manager's bin entry instead.
-const own = fileURLToPath(new URL(\`./\${target}/\${name}\`, import.meta.url));
-const local = join(process.cwd(), 'node_modules', ${JSON.stringify(npm)}, 'bin', target, name);
+// finds the package manager's bin entry instead. On Windows that entry is a .cmd file, which a
+// host cannot start without a shell, so the executable's own path is registered there.
+const windows = process.platform === 'win32';
+const suffix = windows ? '.exe' : '';
+const own = fileURLToPath(new URL(\`./\${target}/\${name}\${suffix}\`, import.meta.url));
+const local = join(process.cwd(), 'node_modules', ${JSON.stringify(npm)}, 'bin', target, name + suffix);
 const inProject = existsSync(local) && realpathSync(local) === realpathSync(own);
 const judge = join(process.cwd(), 'node_modules', 'polydeukes', 'bin', target);
-const env = existsSync(join(judge, 'pdks'))
+const env = existsSync(join(judge, 'pdks' + suffix))
   ? { ...process.env, PATH: [judge, process.env.PATH].filter(Boolean).join(delimiter) }
   : process.env;
 const result = spawnSync(inProject ? local : own, process.argv.slice(2), {
   stdio: 'inherit',
   env,
-  argv0: inProject ? local : name,
+  argv0: inProject ? local : windows ? own : name,
 });
 if (result.error) {
   process.stderr.write(\`\${name}: cannot run the \${target} executable: \${result.error.message}\\n\`);
@@ -98,11 +104,17 @@ try {
       const stem = `${crate}-${triple}-v${version}`;
       const archive = resolve(archives, `${stem}.tar.gz`);
       assert(existsSync(archive), `missing archive ${archive}`);
-      const result = spawnSync('tar', ['-xzf', archive, '-C', scratch], { encoding: 'utf8' });
+      // GNU tar reads the drive letter of a Windows `-f` path as a host name.
+      const result = spawnSync('tar', ['-xzf', '-'], {
+        cwd: scratch,
+        input: readFileSync(archive),
+        encoding: 'utf8',
+      });
       assert.equal(result.status, 0, `tar failed for ${archive}: ${result.stderr}`);
       mkdirSync(join(target, 'bin', triple));
-      copyFileSync(join(scratch, stem, crate), join(target, 'bin', triple, crate));
-      chmodSync(join(target, 'bin', triple, crate), 0o755);
+      const file = executable(crate, triple);
+      copyFileSync(join(scratch, stem, file), join(target, 'bin', triple, file));
+      chmodSync(join(target, 'bin', triple, file), 0o755);
       // Every target's archive carries the same license files.
       for (const license of LICENSES[crate] ?? ['LICENSE'])
         copyFileSync(join(scratch, stem, license), join(target, license));

@@ -1,6 +1,7 @@
 //! `init`: pin the judge and this executable by absolute path in `.claude/settings.json`,
 //! protect the files that hold the registration, and write the generated documents.
 
+use std::env::consts::EXE_SUFFIX;
 use std::ffi::OsStr;
 use std::fs;
 use std::io::{ErrorKind, Write};
@@ -30,6 +31,12 @@ const CONFIG_NAMES: [&str; 3] = [
     "polydeukes.config.json",
 ];
 const SELF_NAME: &str = "pdks-claude-code";
+/// npm puts `pdks.cmd`, not an executable, on a Windows PATH.
+const PDKS_NAMES: &[&str] = if cfg!(windows) {
+    &["pdks.exe", "pdks.cmd"]
+} else {
+    &["pdks"]
+};
 
 pub fn run(argv0: Option<&OsStr>) -> ExitCode {
     match init(argv0) {
@@ -59,11 +66,13 @@ fn init(argv0: Option<&OsStr>) -> Result<Vec<String>, String> {
                 .collect()
         })
         .unwrap_or_default();
-    let pdks = find_on_path("pdks", &dirs)
+    let pdks = find_on_path(PDKS_NAMES, &dirs)
         .ok_or_else(|| failure("no pdks executable on PATH; install pdks first"))?;
     let this = match argv0 {
-        Some(arg) if arg.to_string_lossy().contains('/') => resolve(Path::new(arg))?,
-        _ => find_on_path(SELF_NAME, &dirs)
+        Some(arg) if arg.to_string_lossy().contains(std::path::is_separator) => {
+            with_exe_suffix(resolve(Path::new(arg))?)
+        }
+        _ => find_on_path(&[&format!("{SELF_NAME}{EXE_SUFFIX}")], &dirs)
             .ok_or_else(|| failure(&format!("no {SELF_NAME} executable on PATH")))?,
     };
     let root = std::env::current_dir()
@@ -80,9 +89,21 @@ fn init(argv0: Option<&OsStr>) -> Result<Vec<String>, String> {
     Ok(lines)
 }
 
-fn find_on_path(name: &str, dirs: &[PathBuf]) -> Option<PathBuf> {
+/// Windows starts `name.exe` from the spelling `name`, but no such file exists to register.
+fn with_exe_suffix(mut path: PathBuf) -> PathBuf {
+    if cfg!(windows)
+        && path
+            .extension()
+            .is_none_or(|ext| !ext.eq_ignore_ascii_case("exe"))
+    {
+        path.as_mut_os_string().push(EXE_SUFFIX);
+    }
+    path
+}
+
+fn find_on_path(names: &[&str], dirs: &[PathBuf]) -> Option<PathBuf> {
     dirs.iter()
-        .map(|dir| dir.join(name))
+        .flat_map(|dir| names.iter().map(move |name| dir.join(name)))
         .find(|candidate| is_executable_file(candidate))
 }
 
@@ -209,7 +230,7 @@ fn is_owned(handler: &Value) -> bool {
             absolute(first) && absolute(root)
         }
         (Some(first), ["hook", "--project-root", root, "--pdks", pdks]) => {
-            Path::new(first).file_name() == Some(OsStr::new(SELF_NAME))
+            Path::new(first).file_name() == Some(OsStr::new(&format!("{SELF_NAME}{EXE_SUFFIX}")))
                 && absolute(root)
                 && absolute(pdks)
         }
@@ -251,6 +272,7 @@ fn shell_words(command: &str) -> Option<Vec<String>> {
 fn run_pdks_init(pdks: &Path, root: &Path) -> Result<Vec<String>, String> {
     let output = Command::new(pdks)
         .arg("init")
+        .env("NoDefaultCurrentDirectoryInExePath", "1")
         .current_dir(root)
         .stdin(Stdio::null())
         .output()

@@ -29,8 +29,10 @@ const DIFF: &str = "diff --git a/src/answer.ts b/src/answer.ts\n--- a/src/answer
 const EXECUTABLE_NAME: &str = "pdks-single";
 /// The deadline the never-ending child is given.
 const SHORT: Duration = Duration::from_millis(200);
+#[cfg(unix)]
 /// A deadline a child that exits at once never reaches.
 const GENEROUS: Duration = Duration::from_secs(10);
+#[cfg(unix)]
 /// The whole verb, including the kill and the reap, must come back well inside this.
 const RETURN_BOUND: Duration = Duration::from_secs(5);
 

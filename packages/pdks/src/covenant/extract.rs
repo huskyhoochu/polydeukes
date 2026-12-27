@@ -7,6 +7,7 @@ use regress::Regex;
 use serde_json::{Map, Value};
 
 use crate::core::declaration::{Declaration, Head, Pipeline, Predicate, Step, Supply, Test};
+use crate::core::path_text::slashed;
 use crate::core::validation::js_trim;
 
 /// Source name to value. `state` holds `{ pre, post }`.
@@ -548,11 +549,17 @@ fn tool_uses(
             let mut call = call.clone();
             // Without `actions` the step yields the call shape it had before the fields existed,
             // so a declaration written against that shape keeps its verdict.
-            if actions.is_none()
-                && let Some(fields) = call.as_object_mut()
-            {
-                for key in ["action", "command", "paths", "role"] {
-                    fields.remove(key);
+            if let Some(fields) = call.as_object_mut() {
+                if actions.is_none() {
+                    for key in ["action", "command", "paths", "role"] {
+                        fields.remove(key);
+                    }
+                } else if let Some(Value::Array(paths)) = fields.get_mut("paths") {
+                    for path in paths {
+                        if let Value::String(path) = path {
+                            *path = slashed(path).into_owned();
+                        }
+                    }
                 }
             }
             item(js_string(call.get("index")), Some(call))

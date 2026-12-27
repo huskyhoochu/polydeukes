@@ -2,8 +2,6 @@
 //! that mentions the compared target breaks. The ladder below only picks which sentence
 //! explains the break.
 
-use std::path::{Path, PathBuf};
-
 use super::bash_line::{SimpleCommand, Tokenized};
 use super::discipline::canonicalize_existing_prefix;
 use super::dispatch::{Judge, Registration, ShellCall};
@@ -218,13 +216,10 @@ pub fn delegated_write(
     {
         let joined = shell_path(found.path, cwd);
         let matches_canonical = joined.starts_with('/')
-            && canonicalize_existing_prefix(Path::new(&joined)).is_some_and(|canon_joined| {
-                let canon_root = canonicalize_existing_prefix(Path::new(root))
-                    .unwrap_or_else(|| PathBuf::from(root));
-                path_matches_protected(
-                    &canon_joined.to_string_lossy(),
-                    &format!("{}/{path}", canon_root.to_string_lossy()),
-                )
+            && canonicalize_existing_prefix(&joined).is_some_and(|canon_joined| {
+                let canon_root =
+                    canonicalize_existing_prefix(root).unwrap_or_else(|| root.to_string());
+                path_matches_protected(&canon_joined, &format!("{canon_root}/{path}"))
             });
         if path_matches_protected(found.path, path)
             || path_matches_protected(&joined, path)

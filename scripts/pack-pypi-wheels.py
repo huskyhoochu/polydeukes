@@ -1,7 +1,7 @@
 # Builds the PyPI wheels from a release's Rust executable archives:
 #   python3 -I scripts/pack-pypi-wheels.py <archives-dir> <version> <out-dir>
 # Each wheel carries one executable for one platform under <dist>-<version>.data/scripts/, which
-# installers copy into the environment's bin/. The executable is the archive's file, unchanged.
+# installers copy into the environment's bin/ (Scripts\ on Windows). The executable is the archive's file, unchanged.
 import base64
 import hashlib
 import re
@@ -24,10 +24,12 @@ PLATFORMS = {
     "aarch64-apple-darwin": "macosx_11_0_arm64",
     "x86_64-unknown-linux-musl": "manylinux_2_17_x86_64.manylinux2014_x86_64.musllinux_1_1_x86_64",
     "aarch64-unknown-linux-musl": "manylinux_2_17_aarch64.manylinux2014_aarch64.musllinux_1_1_aarch64",
+    "x86_64-pc-windows-msvc": "win_amd64",
+    "aarch64-pc-windows-msvc": "win_arm64",
 }
 # The license files each archive holds; pdks-memory adds its model's and dictionary's.
 LICENSES = {"pdks-memory": ["LICENSE", "GARU-LICENSE", "EN-KO-LICENSE"]}
-# A fixed timestamp makes the same archives produce byte-identical wheels.
+# A fixed timestamp makes the same archives and zlib produce byte-identical wheels.
 EPOCH = (1980, 1, 1, 0, 0, 0)
 
 
@@ -50,6 +52,7 @@ def wheel(crate, name, target, version, archives, out):
     if not archive.is_file():
         fail(f"missing archive {archive.name}")
     root = f"{crate}-{target}-v{version}"
+    script = f"{crate}.exe" if "-windows-" in target else crate
     with tarfile.open(archive) as tar:
 
         def read(member):
@@ -61,18 +64,18 @@ def wheel(crate, name, target, version, archives, out):
                 fail(f"{archive.name} has no {member}")
             return file.read()
 
-        executable = read(crate)
+        executable = read(script)
         licenses = {file: read(file) for file in LICENSES.get(crate, ["LICENSE"])}
 
-    manifest = (REPOSITORY / "packages" / crate / "Cargo.toml").read_text()
-    root_manifest = (REPOSITORY / "Cargo.toml").read_text()
+    manifest = (REPOSITORY / "packages" / crate / "Cargo.toml").read_text(encoding="utf-8")
+    root_manifest = (REPOSITORY / "Cargo.toml").read_text(encoding="utf-8")
     license_expression = field(manifest, "license") or field(root_manifest, "license")
     dist = name.replace("-", "_")
     info = f"{dist}-{version}.dist-info"
     tag = PLATFORMS[target]
     # PyPI renders relative links against pypi.org, so they point at the tagged repository tree.
     tree = f"https://github.com/huskyhoochu/polydeukes/blob/v{version}/"
-    readme = (REPOSITORY / "packages" / crate / "README.md").read_text()
+    readme = (REPOSITORY / "packages" / crate / "README.md").read_text(encoding="utf-8")
     readme = readme.replace("](./", f"]({tree}packages/{crate}/").replace(
         "](../../", f"]({tree}"
     )
@@ -97,7 +100,7 @@ def wheel(crate, name, target, version, archives, out):
     )
     # Mode bits carry the regular-file type: pip keeps the executable bit only when it is there.
     files = [
-        (f"{dist}-{version}.data/scripts/{crate}", executable, 0o100755),
+        (f"{dist}-{version}.data/scripts/{script}", executable, 0o100755),
         *(
             (f"{info}/licenses/{file}", data, 0o100644)
             for file, data in licenses.items()
@@ -115,6 +118,8 @@ def wheel(crate, name, target, version, archives, out):
     ) as archive_out:
         for path, data, mode in files:
             entry = zipfile.ZipInfo(path, EPOCH)
+            # The mode bits below are Unix ones whichever system packs the wheel.
+            entry.create_system = 3
             entry.external_attr = mode << 16
             entry.compress_type = zipfile.ZIP_DEFLATED
             archive_out.writestr(entry, data)

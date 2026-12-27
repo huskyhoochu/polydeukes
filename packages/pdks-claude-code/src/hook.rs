@@ -91,6 +91,8 @@ fn judge(pdks: &Path, root: &Path, document: &str, input: Input) -> Answer {
         ));
     }
     let mut command = Command::new(pdks);
+    // `pdks` can be npm's `.cmd` file on Windows, and `cmd` would look for `node` in the project first.
+    command.env("NoDefaultCurrentDirectoryInExePath", "1");
     command.args(["covenant", "check", "--enforce", "block"]);
     if input == Input::Failure {
         command.arg("--input-failure");

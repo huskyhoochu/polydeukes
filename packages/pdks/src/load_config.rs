@@ -214,14 +214,25 @@ fn delegated_file(
             return Err(format!("delegation.path {path} has multiple links"));
         }
     }
+    let real = if staged {
+        None
+    } else {
+        file.canonicalize().ok()
+    };
+    // Every comparison of an edited path uses the name on disk.
+    if cfg!(windows) && real.as_ref().is_some_and(|real| !real.ends_with(path)) {
+        return Err(format!(
+            "delegation.path {path} differs from the file's name on disk"
+        ));
+    }
     let overlaps = |entry: &str| {
+        let nested = |left: &Path, right: &Path| left.starts_with(right) || right.starts_with(left);
         let other = resolve_from(root, entry);
-        let resolved = if staged {
-            other
-        } else {
-            other.canonicalize().unwrap_or(other)
-        };
-        file.starts_with(&resolved) || resolved.starts_with(&file)
+        nested(&file, &other)
+            || real
+                .as_ref()
+                .zip(other.canonicalize().ok())
+                .is_some_and(|(real, other)| nested(real, &other))
     };
     if CONFIG_FILENAMES.contains(&path)
         || path_matches_protected(path, config_path)

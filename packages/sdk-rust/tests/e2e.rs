@@ -51,8 +51,10 @@ fn checkout_root() -> PathBuf {
 
 /// `POLYDEUKES_E2E_PDKS` (an absolute path) when set, else the checkout's debug build.
 fn pdks_bin() -> PathBuf {
-    let bin = std::env::var_os("POLYDEUKES_E2E_PDKS")
-        .map_or_else(|| checkout_root().join("target/debug/pdks"), PathBuf::from);
+    let bin = std::env::var_os("POLYDEUKES_E2E_PDKS").map_or_else(
+        || checkout_root().join(format!("target/debug/pdks{}", std::env::consts::EXE_SUFFIX)),
+        PathBuf::from,
+    );
     assert!(
         bin.exists(),
         "{} is missing: run `cargo build -p pdks` first",

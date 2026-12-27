@@ -157,8 +157,10 @@ jobs:
 
   # The Rust executables, one archive each per platform, for the package managers to install
   # from the Release. Linux links musl statically, so the file runs on any Linux of its
-  # architecture whatever its C library. The tests run the release build for the shipped target, so the packed files
-  # are the ones tested; CI covers Linux only, so this is where macOS is tested.
+  # architecture whatever its C library, and Windows links the C runtime statically, so the file
+  # runs without the Visual C++ redistributable. The tests run the release build for the shipped
+  # target, so the packed files are the ones tested; CI covers Linux only, so this is where macOS
+  # and Windows are tested.
   rust-executables:
     if: ${{ !inputs.python_only }}
     strategy:
@@ -170,7 +172,17 @@ jobs:
             target: x86_64-unknown-linux-musl
           - runner: ubuntu-24.04-arm
             target: aarch64-unknown-linux-musl
+          - runner: windows-latest
+            target: x86_64-pc-windows-msvc
+          - runner: windows-11-arm
+            target: aarch64-pc-windows-msvc
     runs-on: ${{ matrix.runner }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS: -C target-feature=+crt-static
+      CARGO_TARGET_AARCH64_PC_WINDOWS_MSVC_RUSTFLAGS: -C target-feature=+crt-static
     steps:
       - uses: actions/checkout@v7
         with:
@@ -202,8 +214,9 @@ jobs:
         run: |
           set -euo pipefail
           VERSION="$(node -p 'require("./package.json").version')"
+          case "$TARGET" in *-windows-*) exe=.exe ;; *) exe= ;; esac
           for name in pdks pdks-antigravity pdks-claude-code pdks-codex pdks-memory; do
-            scripts/pack-rust-executable.sh "$name" "$TARGET" "$VERSION" "target/$TARGET/release/$name" "$RUNNER_TEMP/rust"
+            scripts/pack-rust-executable.sh "$name" "$TARGET" "$VERSION" "target/$TARGET/release/$name$exe" "$RUNNER_TEMP/rust"
           done
 
       - uses: actions/upload-artifact@v7
@@ -212,7 +225,7 @@ jobs:
           path: ${{ runner.temp }}/rust/*
           if-no-files-found: error
 
-  # The five executable crates go to crates.io from the same tag once both targets' tests
+  # The five executable crates go to crates.io from the same tag once every target's tests
   # passed, since a crates.io version cannot be taken back. `cargo binstall` then finds the
   # Release archives above through each crate's `repository`. Auth, the first hand-published
   # version, and skipping a version the registry already has work as in `publish-crate`.
@@ -260,8 +273,11 @@ jobs:
     needs: [rust-executables, release-assets]
     strategy:
       matrix:
-        runner: [macos-latest, ubuntu-latest, ubuntu-24.04-arm]
+        runner: [macos-latest, ubuntu-latest, ubuntu-24.04-arm, windows-latest, windows-11-arm]
     runs-on: ${{ matrix.runner }}
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v7
 
@@ -440,8 +456,11 @@ jobs:
     needs: [rust-executables, release-assets]
     strategy:
       matrix:
-        runner: [macos-latest, ubuntu-latest, ubuntu-24.04-arm]
+        runner: [macos-latest, ubuntu-latest, ubuntu-24.04-arm, windows-latest, windows-11-arm]
     runs-on: ${{ matrix.runner }}
+    defaults:
+      run:
+        shell: bash
     permissions:
       contents: read
     steps:
@@ -470,8 +489,8 @@ jobs:
 
       - run: python -I scripts/verify-pypi-wheels.py pypi-wheels
 
-      # The same archives give byte-identical wheels on every leg, so the wheels this leg built
-      # are the ones each platform verified.
+      # The same archives give byte-identical wheels on every macOS and Linux leg. Windows Python
+      # compresses with another zlib, so its legs verify wheels of the same contents.
       - if: matrix.runner == 'ubuntu-latest'
         uses: actions/upload-artifact@v7
         with:

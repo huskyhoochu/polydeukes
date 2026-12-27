@@ -2,7 +2,7 @@
 # Packs one built Rust executable for a GitHub Release:
 #   pack-rust-executable.sh <name> <target> <version> <binary> <out-dir>
 # writes <out-dir>/<name>-<target>-v<version>.tar.gz, holding one directory of the same name with
-# the executable and its license files. The file name and layout are the first defaults
+# the executable (`<name>.exe` for a Windows target) and its license files. The file name and layout are the first defaults
 # `cargo binstall` tries, so a crate whose `repository` is this repository needs no
 # `[package.metadata.binstall]` table.
 set -eu
@@ -15,12 +15,16 @@ out=$5
 
 root=$(cd "$(dirname "$0")/.." && pwd)
 stem="$name-$target-v$version"
+case $target in
+  *-windows-*) file=$name.exe ;;
+  *) file=$name ;;
+esac
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
 mkdir "$work/$stem"
-cp "$binary" "$work/$stem/$name"
-chmod 755 "$work/$stem/$name"
+cp "$binary" "$work/$stem/$file"
+chmod 755 "$work/$stem/$file"
 cp "$root/LICENSE" "$work/$stem/"
 if [ "$name" = pdks-memory ]; then
   # The embedded analyzer model and dictionary carry their own licenses.
@@ -36,5 +40,6 @@ else
   owner="--uid 0 --gid 0 --uname root --gname wheel"
 fi
 mkdir -p "$out"
+# GNU tar reads the drive letter of a Windows `-f` path as a host name, so it writes to stdout.
 # shellcheck disable=SC2086 # $owner is a list of flags.
-COPYFILE_DISABLE=1 tar $owner --no-xattrs -czf "$out/$stem.tar.gz" -C "$work" "$stem"
+COPYFILE_DISABLE=1 tar $owner --no-xattrs -czf - -C "$work" "$stem" > "$out/$stem.tar.gz"

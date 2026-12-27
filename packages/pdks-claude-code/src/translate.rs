@@ -141,7 +141,7 @@ fn shape_calls(
 /// makes it differ.
 fn target_paths(path: &str, base: &Path, root: &Path) -> Result<Vec<String>, String> {
     let real_root = canonical(root)?;
-    let absolute = resolve(&base.join(path))?;
+    let absolute = resolve(&base.join(&*file_change::host_path(path)))?;
     let spelled = name_below(&absolute, &real_root);
     let Some(real) = canonical_target(&absolute)? else {
         return Ok(vec![spelled]);
