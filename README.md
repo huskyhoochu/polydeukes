@@ -33,8 +33,7 @@ pdks-claude-code init
 
 Claude Code hooks can take effect in the current session immediately after `init`. Check the next
 tool call in `.polydeukes/roi.log`. If no row appears, reopen the project and try again. In Codex,
-approve hooks through `/hooks` before checking. For Git diff checks alone, run `pdks init`. Existing
-installations should follow the [migration guide](./docs/how-to/migrate-to-rust.md).
+approve hooks through `/hooks` before checking. For Git diff checks alone, run `pdks init`.
 
 ### 2. Configure your first discipline
 
@@ -118,12 +117,38 @@ Continue with [more discipline examples](./docs/how-to/write-disciplines.md),
 integration](./docs/how-to/connect-surfaces.md#change-set-surface),
 or `pdks docs` for the installed documentation.
 
+<a id="supported-platforms"></a>
+## Supported platforms
+
+| Host        | Executable         | Install or connect                                          |
+| ----------- | ------------------ | ----------------------------------------------------------- |
+| Claude Code | `pdks-claude-code` | Install the adapter, then run `pdks-claude-code init`       |
+| Codex CLI   | `pdks-codex`       | Install the adapter, then run `pdks-codex init`             |
+| Antigravity | `pdks-antigravity` | Install from source below, then run `pdks-antigravity init` |
+| Git         | `pdks`             | Install only the judge, then run `pdks init`                |
+
+Prebuilt executables support macOS arm64, Linux x64, and Linux arm64. Windows has no prebuilt
+release and is not tested. Evidence differs by host; see
+[host support](./docs/reference/host-support.md) and the [install guide](./docs/how-to/install.md).
+
+Install the Antigravity adapter from source with Rust 1.89 or newer. Install `pdks` separately.
+
+```sh
+cargo install --locked --git https://github.com/huskyhoochu/polydeukes pdks-antigravity
+```
+
 <a id="status-and-cli"></a>
 ## Status and CLI
 
-The project ships a Rust judge, three optional extensions, and TypeScript, Rust, and Python SDKs.
+The project ships a Rust judge, four optional extensions, and TypeScript, Rust, and Python SDKs.
 Disciplines advise by default; authors choose which should block. Configuration and registration
 path protection is handled separately.
+
+The [compatibility policy](./docs/reference/compatibility.md), applying from v1.0.0, defines what
+v1.x releases keep compatible.
+
+When upgrading from the Node judge or the earlier all-in-one executable, follow the
+[migration guide](./docs/how-to/migrate-to-rust.md).
 
 ```sh
 pdks init
@@ -154,8 +179,13 @@ analysis of whether that tooling can be extracted into a general discipline fram
 <a id="roadmap"></a>
 ## Roadmap
 
-The roadmap includes a verifiable work ledger and adversarial verification. The
-[design overview](./docs/why-polydeukes.md#what-remains-a-plan) describes those plans.
+Ledger, verify (adversarial verification), and definition-time evaluation are planned, not yet
+shipped, optional v1.x+ tracks outside the v1.0.0 contract. See the
+[design
+overview](./docs/why-polydeukes.md#what-remains-a-plan)
+and the
+[compatibility
+exclusions](./docs/reference/compatibility.md#not-guaranteed).
 
 <a id="thin-core-and-packages"></a>
 ## Executables and SDKs
@@ -165,6 +195,7 @@ The roadmap includes a verifiable work ledger and adversarial verification. The
 | `pdks`                   | Configuration, judgment, explanation, embedded docs      |
 | `pdks-claude-code`       | Claude Code event translation and hook registration      |
 | `pdks-codex`             | Codex event translation, tool history, hook registration |
+| `pdks-antigravity`       | Antigravity event translation and hook registration      |
 | `pdks-memory`            | Current Markdown queries, links, and local usage history |
 | `@polydeukes/sdk-ts`     | TypeScript process client                                |
 | `polydeukes-sdk` (crate) | Rust process client                                      |
@@ -203,6 +234,7 @@ layer you need.
 | [`docs/reference/configuration/index.md`](./docs/reference/configuration/index.md)               | Configuration reference — every key, its rules, and its pitfalls                        |
 | [`docs/reference/declaration-language/index.md`](./docs/reference/declaration-language/index.md) | Declaration language reference — every source, extraction step, relation, and mechanism |
 | [`docs/reference/packages/polydeukes.md`](./docs/reference/packages/polydeukes.md)               | Package reference — subcommands, exit codes, and the package contract                   |
+| [Compatibility policy](./docs/reference/compatibility.md)                                        | v1.x compatibility contract applying from v1.0.0                                        |
 
 <a id="why-and-the-journal"></a>
 ### Background and releases
@@ -233,7 +265,6 @@ Start with **installation → first judgment → connection and configuration �
 | Retrieve decisions and evidence                 | [Use memory](./docs/how-to/use-memory.md)                  |
 | Invoke judgment from a program                  | [SDKs and references](./docs/README.md#reference-packages) |
 | Diagnose skips, blocks, and installation errors | [Troubleshooting](./docs/troubleshooting.md)               |
-| Upgrade an earlier installation                 | [Migrate to Rust](./docs/how-to/migrate-to-rust.md)        |
 
 The [documentation home](./docs/README.md) connects these learning paths with the command
 references.

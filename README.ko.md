@@ -33,8 +33,7 @@ pdks-claude-code init
 
 Claude Code에서는 `init` 직후 현재 세션에서도 훅이 적용될 수 있습니다. 다음 도구 호출이
 `.polydeukes/roi.log`에 남는지 확인하세요. 행이 없으면 프로젝트를 다시 열고 시도하세요. Codex에서는
-`/hooks`에서 승인한 뒤 확인하세요. Git diff만 검사한다면 `pdks init`을 실행하세요. 기존 설치에는
-[이행 안내](./docs/how-to/migrate-to-rust.ko.md)를 적용합니다.
+`/hooks`에서 승인한 뒤 확인하세요. Git diff만 검사한다면 `pdks init`을 실행하세요.
 
 ### 2. 첫 규율 설정하기
 
@@ -117,11 +116,38 @@ git diff HEAD | pdks covenant check --diff
 연결](./docs/how-to/connect-surfaces.ko.md#change-set-surface)을
 읽거나, `pdks docs`로 설치된 판본의 문서를 확인하세요.
 
+<a id="supported-platforms"></a>
+## 지원 플랫폼
+
+| 호스트      | 실행 파일          | 설치 또는 연결                            |
+| ----------- | ------------------ | ----------------------------------------- |
+| Claude Code | `pdks-claude-code` | 어댑터 설치 후 `pdks-claude-code init`    |
+| Codex CLI   | `pdks-codex`       | 어댑터 설치 후 `pdks-codex init`          |
+| Antigravity | `pdks-antigravity` | 아래 소스 설치 후 `pdks-antigravity init` |
+| Git         | `pdks`             | 판정기만 설치하고 `pdks init`             |
+
+미리 빌드한 실행 파일은 macOS arm64, Linux x64, Linux arm64를 지원합니다. Windows용 미리 빌드한
+릴리스는 없으며 Windows는 테스트하지 않았습니다. 호스트별 증거는
+[호스트 지원](./docs/reference/host-support.ko.md), 설치 방법은
+[설치 안내](./docs/how-to/install.ko.md)를 확인하세요.
+
+Antigravity 어댑터는 Rust 1.89 이상으로 소스에서 설치합니다. `pdks`는 별도로 설치하세요.
+
+```sh
+cargo install --locked --git https://github.com/huskyhoochu/polydeukes pdks-antigravity
+```
+
 <a id="status-and-cli"></a>
 ## 현재 상태와 CLI
 
-Rust 본체와 선택 확장 세 개, TypeScript·Rust·Python SDK를 제공합니다. 판정은 기본적으로 권고를
+Rust 본체와 선택 확장 네 개, TypeScript·Rust·Python SDK를 제공합니다. 판정은 기본적으로 권고를
 기록하며, 작성자가 규율별로 차단을 선택합니다. 설정과 등록 경로의 보호는 별도로 동작합니다.
+
+v1.0.0부터 적용하는 [호환성 정책](./docs/reference/compatibility.ko.md)은 v1.x 릴리스가 호환성을
+유지하는 범위를 정의합니다.
+
+Node 판정기나 이전 단일 실행 파일에서 업그레이드한다면
+[이행 안내](./docs/how-to/migrate-to-rust.ko.md)를 따르세요.
 
 ```sh
 pdks init
@@ -155,8 +181,9 @@ AI에게 똑같이 적용되는 공유된 약속입니다. 이름의 유래와 �
 <a id="roadmap"></a>
 ## 로드맵
 
-검증 가능한 작업 장부(ledger)와 적대적 검증은 로드맵에 있습니다.
-[설계 설명](./docs/why-polydeukes.ko.md#what-remains-a-plan)에서 계획을 확인할 수 있습니다.
+장부(ledger), 적대적 검증(verify), 정의 시점 평가는 아직 제공하지 않는 선택적인 v1.x+ 계획이며
+v1.0.0 계약에 포함하지 않습니다. [설계 설명](./docs/why-polydeukes.ko.md#what-remains-a-plan)과
+[호환성 정책의 보장 제외 범위](./docs/reference/compatibility.ko.md#not-guaranteed)를 확인하세요.
 
 <a id="thin-core-and-packages"></a>
 ## 실행 파일과 SDK
@@ -166,6 +193,7 @@ AI에게 똑같이 적용되는 공유된 약속입니다. 이름의 유래와 �
 | `pdks`                   | 설정, 판정, 설명, 내장 문서               |
 | `pdks-claude-code`       | Claude Code 이벤트 번역과 훅 등록         |
 | `pdks-codex`             | Codex 이벤트 번역, 도구 이력, 훅 등록     |
+| `pdks-antigravity`       | Antigravity 이벤트 번역과 훅 등록         |
 | `pdks-memory`            | 현재 마크다운 조회, 링크와 로컬 사용 이력 |
 | `@polydeukes/sdk-ts`     | TypeScript 프로세스 클라이언트            |
 | `polydeukes-sdk` (crate) | Rust 프로세스 클라이언트                  |
@@ -203,6 +231,7 @@ AI에게 똑같이 적용되는 공유된 약속입니다. 이름의 유래와 �
 | [`docs/reference/configuration/index.ko.md`](./docs/reference/configuration/index.ko.md)               | 설정 레퍼런스 — 모든 키와 각 키의 규칙·함정                         |
 | [`docs/reference/declaration-language/index.ko.md`](./docs/reference/declaration-language/index.ko.md) | 선언 언어 참조 — 모든 소스, 추출 단계, 관계, 메커니즘의 문법과 제약 |
 | [`docs/reference/packages/polydeukes.ko.md`](./docs/reference/packages/polydeukes.ko.md)               | 패키지 레퍼런스 — 서브커맨드와 종료 코드, 패키지 계약               |
+| [호환성 정책](./docs/reference/compatibility.ko.md)                                                    | v1.0.0부터 적용하는 v1.x 호환성 계약                                |
 
 <a id="why-and-the-journal"></a>
 ### 배경과 릴리스
@@ -233,6 +262,5 @@ AI에게 똑같이 적용되는 공유된 약속입니다. 이름의 유래와 �
 | 결정과 근거를 다시 찾기     | [기억 사용](./docs/how-to/use-memory.ko.md)               |
 | 프로그램에서 판정 호출      | [SDK와 참조 문서](./docs/README.ko.md#reference-packages) |
 | 건너뜀·차단·설치 오류 해결  | [문제 해결](./docs/troubleshooting.ko.md)                 |
-| 이전 설치 업그레이드        | [Rust 이행](./docs/how-to/migrate-to-rust.ko.md)          |
 
 전체 학습 경로와 명령별 참조는 [문서 홈](./docs/README.ko.md)에 있습니다.

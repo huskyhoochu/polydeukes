@@ -29,20 +29,22 @@ Polydeukes는 AI 코딩 파트너와 함께 개발하기 위한 규율(disciplin
 <a id="help"></a>
 ## 도움말
 
-| 하고 싶은 일                         | 안내                                                 |
-| ------------------------------------ | ---------------------------------------------------- |
-| 건너뜀·차단·설치 오류 해결           | [문제 해결](./troubleshooting.ko.md)                 |
-| 반복되는 실수를 규율로 표현          | [규율 작성](./how-to/write-disciplines.ko.md)        |
-| 직접, CI, 훅에서 변경 집합 판정 실행 | [git 훅](./how-to/git-hooks.ko.md)                   |
-| 결정과 근거를 다시 찾기              | [기억 사용](./how-to/use-memory.ko.md)               |
-| 이전 설치 업그레이드                 | [Rust 이행](./how-to/migrate-to-rust.ko.md)          |
-| 문서 작성과 유지                     | [문서 기여](./contributing.ko.md)                    |
-| 프로그램에서 판정 호출               | [SDK와 참조 문서](./README.ko.md#reference-packages) |
+| 하고 싶은 일                                    | 안내                                                 |
+| ----------------------------------------------- | ---------------------------------------------------- |
+| 건너뜀·차단·설치 오류 해결                      | [문제 해결](./troubleshooting.ko.md)                 |
+| 반복되는 실수를 규율로 표현                     | [규율 작성](./how-to/write-disciplines.ko.md)        |
+| 직접, CI, 훅에서 변경 집합 판정 실행            | [git 훅](./how-to/git-hooks.ko.md)                   |
+| 결정과 근거를 다시 찾기                         | [기억 사용](./how-to/use-memory.ko.md)               |
+| 문서 작성과 유지                                | [문서 기여](./contributing.ko.md)                    |
+| 프로그램에서 판정 호출                          | [SDK와 참조 문서](./README.ko.md#reference-packages) |
+| Node 판정기·이전 단일 실행 파일 업그레이드 안내 | [Rust 이행](./how-to/migrate-to-rust.ko.md)          |
 
 <a id="reference"></a>
 ## 참조
 
 정확한 키와 종료 코드가 필요하면 참조 문서를 사용하세요.
+
+[호환성 정책](./reference/compatibility.ko.md)
 
 <a id="reference-cli"></a>
 ### CLI 명령어
@@ -120,7 +122,7 @@ Polydeukes는 개발자나 AI 에이전트가 하려는 일을 판정하고 결�
 
 | 표면          | 판정 대상                                                 | 연결 방법                                                                     | 대상                               |
 | ------------- | --------------------------------------------------------- | ----------------------------------------------------------------------------- | ---------------------------------- |
-| **세션**      | 도구 호출, 실행되기 전에                                  | `pdks-claude-code init` 또는 `pdks-codex init`                                | AI 파트너와 함께 개발하는 프로젝트 |
+| **세션**      | 도구 호출, 실행되기 전에                                  | `pdks-claude-code init`, `pdks-codex init`, `pdks-antigravity init`           | AI 파트너와 함께 개발하는 프로젝트 |
 | **변경 집합** | stdin의 unified diff — 스테이징 영역, 작업 트리, ref 범위 | `git diff --cached`를 파이프로 넘기는 pre-commit 훅, 또는 필요할 때 직접 실행 | 혼자 개발하는 사람, 그리고 CI      |
 
 변경 집합 표면은 필요할 때 직접 실행할 수도 있습니다. 작업 후에는

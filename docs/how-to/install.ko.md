@@ -121,6 +121,18 @@ uv tool install polydeukes-memory
 실행하고 새 셸을 여세요. 활성화한 가상 환경에서 같은 이름을 pip로 설치해도 됩니다. 등록된 훅이 그
 환경의 경로를 계속 사용할 수 있어야 합니다. Python SDK는 별도 패키지 `polydeukes-sdk`입니다.
 
+<a id="source"></a>
+### Antigravity 소스 설치
+
+`pdks-antigravity`는 Homebrew, crates.io, npm, PyPI, GitHub Releases에서 제공하지 않습니다. Rust
+1.89 이상으로 아래 명령을 실행하세요. 어댑터만 설치하므로 `pdks`는 별도로 설치합니다.
+
+```sh
+cargo install --locked --git https://github.com/huskyhoochu/polydeukes pdks-antigravity
+```
+
+`pdks-antigravity init`은 `.agents/hooks.json`에 훅을 등록합니다.
+
 <a id="verify"></a>
 ## 에이전트를 연결하기 전에 확인
 
@@ -138,7 +150,6 @@ pdks docs
 
 - [첫 판정](../tutorials/first-judgment.ko.md)
 - [호스트 또는 Git 연결](./connect-surfaces.ko.md)
-- 기존 설치를 사용 중이라면 훅 등록을 교체하기 전에 [이행 안내](./migrate-to-rust.ko.md)를 따르세요.
 
 <a id="releases"></a>
 ## 릴리스 압축본과 업그레이드
@@ -151,3 +162,7 @@ pdks docs
 설치한 패키지 관리자로 업그레이드합니다. 이후 `pdks --version`, 프로젝트의 `pdks explain`, 실제
 호스트 호출의 `.polydeukes/roi.log` 기록을 확인하세요. 설치된 `pdks docs`는 그 실행 파일을 빌드할
 때의 문서이며 웹사이트는 더 최신 릴리스를 설명할 수 있습니다.
+
+Node 판정기나 이전 단일 실행 파일에서 업그레이드할 때는 훅 등록을 교체하기 전에
+[이행 안내](./migrate-to-rust.ko.md)를 따르세요. 버전 사이에 바뀔 수 있는 범위는
+[호환성 정책](../reference/compatibility.ko.md)을 확인하세요.

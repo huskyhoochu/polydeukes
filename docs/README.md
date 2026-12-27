@@ -29,32 +29,34 @@ for your check.
 <a id="help"></a>
 ## Help
 
-| Your task                                               | Guide                                                 |
-| ------------------------------------------------------- | ----------------------------------------------------- |
-| Diagnose skips, blocks, and installation errors         | [Troubleshooting](./troubleshooting.md)               |
-| Turn recurring mistakes into a discipline               | [Write disciplines](./how-to/write-disciplines.md)    |
-| Run the change-set check by hand, in CI, or from a hook | [Git hooks](./how-to/git-hooks.md)                    |
-| Retrieve decisions and evidence                         | [Use memory](./how-to/use-memory.md)                  |
-| Upgrade an earlier installation                         | [Migrate to Rust](./how-to/migrate-to-rust.md)        |
-| Write and maintain documentation                        | [Contributing](./contributing.md)                     |
-| Invoke judgment from a program                          | [SDKs and references](./README.md#reference-packages) |
+| Your task                                                        | Guide                                                 |
+| ---------------------------------------------------------------- | ----------------------------------------------------- |
+| Diagnose skips, blocks, and installation errors                  | [Troubleshooting](./troubleshooting.md)               |
+| Turn recurring mistakes into a discipline                        | [Write disciplines](./how-to/write-disciplines.md)    |
+| Run the change-set check by hand, in CI, or from a hook          | [Git hooks](./how-to/git-hooks.md)                    |
+| Retrieve decisions and evidence                                  | [Use memory](./how-to/use-memory.md)                  |
+| Write and maintain documentation                                 | [Contributing](./contributing.md)                     |
+| Invoke judgment from a program                                   | [SDKs and references](./README.md#reference-packages) |
+| Upgrade note for the Node judge or earlier all-in-one executable | [Migrate to Rust](./how-to/migrate-to-rust.md)        |
 
 <a id="reference"></a>
 ## Reference
 
 Use the reference pages when you need exact keys and exit codes.
 
+[Compatibility policy](./reference/compatibility.md)
+
 <a id="reference-cli"></a>
 ### CLI commands
 
-| Command                                                    | Purpose                                                         |
-| ---------------------------------------------------------- | --------------------------------------------------------------- |
-| [`pdks covenant check`](./reference/cli/covenant-check.md) | Judge an input IR or unified diff; read verdicts and exit codes |
-| [`pdks init`](./reference/cli/init.md)                     | Create project configuration                                    |
-| [`pdks explain`](./reference/cli/explain.md)               | Inspect registered disciplines and enforcement                  |
-| [`pdks gain`](./reference/cli/gain.md)                     | Summarize telemetry verdicts, advisory consumption, dead rules  |
-| [`pdks docs`](./reference/cli/docs.md)                     | Search and retrieve installed documentation                     |
-| [`pdks memory`](./reference/cli/memory.md)                 | Search current Markdown documents and open their sections       |
+| Command                                                    | Purpose                                                              |
+| ---------------------------------------------------------- | -------------------------------------------------------------------- |
+| [`pdks covenant check`](./reference/cli/covenant-check.md) | Judge an input IR or unified diff; read verdicts and exit codes      |
+| [`pdks init`](./reference/cli/init.md)                     | Create project configuration                                         |
+| [`pdks explain`](./reference/cli/explain.md)               | Inspect registered disciplines and enforcement                       |
+| [`pdks gain`](./reference/cli/gain.md)                     | Summarize telemetry verdicts, advisory consumption, dead disciplines |
+| [`pdks docs`](./reference/cli/docs.md)                     | Search and retrieve installed documentation                          |
+| [`pdks memory`](./reference/cli/memory.md)                 | Search current Markdown documents and open their sections            |
 
 <a id="reference-configuration"></a>
 ### Configuration
@@ -120,10 +122,10 @@ tool for your check.
 <a id="two-surfaces"></a>
 ### Two surfaces
 
-| Surface        | Judges                                                             | Wired by                                                       | For                                    |
-| -------------- | ------------------------------------------------------------------ | -------------------------------------------------------------- | -------------------------------------- |
-| **Session**    | A tool call, before it runs                                        | `pdks-claude-code init` or `pdks-codex init`                   | A project developed with an AI partner |
-| **Change-set** | A unified diff on stdin — staged, the working tree, or a ref range | A pre-commit hook piping `git diff --cached`, or run on demand | A human developing alone, and CI       |
+| Surface        | Judges                                                             | Wired by                                                            | For                                    |
+| -------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------- | -------------------------------------- |
+| **Session**    | A tool call, before it runs                                        | `pdks-claude-code init`, `pdks-codex init`, `pdks-antigravity init` | A project developed with an AI partner |
+| **Change-set** | A unified diff on stdin — staged, the working tree, or a ref range | A pre-commit hook piping `git diff --cached`, or run on demand      | A human developing alone, and CI       |
 
 The change-set surface also answers on demand: `git diff HEAD | pdks covenant check --diff` after a
 task, `git diff main...HEAD | …` before a PR. Same verdict a commit would receive, delivered as an

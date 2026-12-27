@@ -123,6 +123,18 @@ is not on PATH, then start a new shell. Alternatively, install the same names wi
 activated virtual environment. Keep that environment available to the registered hook paths. The
 Python SDK is a different package, `polydeukes-sdk`.
 
+<a id="source"></a>
+### Antigravity source installation
+
+Homebrew, crates.io, npm, PyPI, and GitHub Releases do not carry `pdks-antigravity`. Run this
+command with Rust 1.89 or newer. It installs only the adapter; install `pdks` separately.
+
+```sh
+cargo install --locked --git https://github.com/huskyhoochu/polydeukes pdks-antigravity
+```
+
+`pdks-antigravity init` registers hooks in `.agents/hooks.json`.
+
 <a id="verify"></a>
 ## Verify before connecting an agent
 
@@ -140,8 +152,6 @@ extension cannot be found, install that extension and check its directory is on 
 
 - [Your first judgment](../tutorials/first-judgment.md)
 - [Connect your host or Git](./connect-surfaces.md)
-- For existing installations, follow [the migration guide](./migrate-to-rust.md) before replacing
-  hook registrations.
 
 <a id="releases"></a>
 ## Direct release archives and upgrades
@@ -154,3 +164,7 @@ executable on PATH; retain its license files. Each archive contains one executab
 Upgrade through the package manager you installed with. After upgrading, check `pdks --version`, run
 `pdks explain` in the project, and verify a real host call in `.polydeukes/roi.log`. Installed
 `pdks docs` describes its executable's build; the website may describe a newer release.
+
+When upgrading from the Node judge or the earlier all-in-one executable, follow
+[the migration guide](./migrate-to-rust.md) before replacing hook registrations. See the
+[compatibility policy](../reference/compatibility.md) for what may change between versions.

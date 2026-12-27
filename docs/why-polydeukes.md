@@ -26,13 +26,14 @@ better verification.
 
 ## What exists now
 
-The project provides the Rust pdks judge, two separate host adapters, a memory extension, and
+The project provides the Rust pdks judge, three separate host adapters, a memory extension, and
 TypeScript, Rust, and Python SDKs. Two observation surfaces serve different purposes:
 
-- The **session surface** judges one call before it runs — an input IR on stdin. Claude Code and
-  Codex have installers, and a program reaches the same surface through the TypeScript, Rust, or
-  Python SDK;
-  [what history and witness each host can prove differs](./reference/host-support.md#capabilities).
+- The **session surface** judges one call before it runs — an input IR on stdin. Claude Code, Codex,
+  and Antigravity have installers, and a program reaches the same surface through the TypeScript,
+  Rust, or Python SDK;
+  [what history and witness each host can prove
+  differs](./reference/host-support.md#capabilities).
   An adapter uses stable host events to assemble that evidence rather than treating an undocumented
   transcript format as a contract.
 - The **change-set surface** judges a unified diff read from stdin — a staged diff piped by a
@@ -105,14 +106,15 @@ failure path too: when an adapter cannot build the input, it sends the reason to
 of recording the failure itself, so the writer never changes with the outcome.
 
 A shared layer structure does not imply identical evidence. The three language SDKs call the
-executable and return values for the same four operations. The two host adapters own event
+executable and return values for the same four operations. The three host adapters own event
 translation, registration, and responses; the common runtime invokes the judge through the same
 executable. Execution and failure handling are shared while each host supplies only what it can
 prove. An unknown prompt origin is not promoted to a human message to make capabilities match.
 
-When the judge cannot start, the Claude Code and Codex adapters let the call proceed unjudged and
-print installation guidance. If the judge starts but does not answer before its deadline, the
-adapter stops it and the file-changing or shell call is refused. Prompts and session end proceed.
+When the judge cannot start, the Claude Code, Codex, and Antigravity adapters let the call proceed
+unjudged and print installation guidance. If the judge starts but does not answer before its
+deadline, the adapter stops it and the file-changing or shell call is refused. Prompts and session
+end proceed.
 
 ### Evidence with a stated boundary
 
@@ -182,9 +184,12 @@ design is hard to explain without them.
 <a id="what-remains-a-plan"></a>
 ## What remains a plan
 
-A verifiable **ledger** and adversarial **verification** are roadmap components, not shipped
-services. Of local **memory**, search and show over the project's documents, the links between them,
-the obligations carried over to a key, and the chain of replaced records ship.
+A verifiable **ledger**, adversarial **verification**, and **definition-time evaluation** are
+planned optional v1.x tracks outside the v1.0 contract and have not shipped. See the
+[compatibility
+exclusions](./reference/compatibility.md#not-guaranteed).
+Of local **memory**, search and show over the project's documents, the links between them, the
+obligations carried over to a key, and the chain of replaced records ship.
 
 What Polydeukes is not, and which tool or role does each of those jobs, is listed in
 [When Polydeukes fits and when another tool does](./when-to-use-polydeukes.md#what-it-is-not).
