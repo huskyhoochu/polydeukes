@@ -61,7 +61,7 @@
     "exit": 0,
     "stderr": [
       "discipline 'no-todo' broken on lib/a.txt: adds a TODO marker",
-      "covenant advisory: 1 verdict(s) recorded as advised, not blocked"
+      "covenant advisory: 1 verdict(s) recorded as advised, not blocked; 1 of them is enforce: block, pass --enforce block to stop on it\n"
     ],
     "rows": [
       [

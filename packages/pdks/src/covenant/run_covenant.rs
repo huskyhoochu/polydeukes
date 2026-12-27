@@ -51,10 +51,12 @@ pub enum Judgment {
 }
 
 /// What one wrapped judgment recorded. `valve_refused` is set when the valve was asked to
-/// relax a block and kept it.
+/// relax a block and kept it. `lowered_by_run` is set when the entry declares
+/// `enforce: block` and only the run's enforce level kept the break from blocking.
 pub struct Verdict {
     pub event: Event,
     pub valve_refused: bool,
+    pub lowered_by_run: bool,
 }
 
 impl Verdict {
@@ -82,6 +84,7 @@ impl Judgment {
         Verdict {
             event,
             valve_refused: event == Event::Blocked && valve.is_some(),
+            lowered_by_run: false,
         }
     }
 }
@@ -125,5 +128,6 @@ pub fn record_skip(label: &str, subject: &str, telemetry_path: &Path) -> Verdict
     Verdict {
         event: Event::Skipped,
         valve_refused: false,
+        lowered_by_run: false,
     }
 }

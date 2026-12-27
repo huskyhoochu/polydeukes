@@ -9,10 +9,11 @@ use super::run_covenant::{Attendance, Enforce, Judgment, Verdict, record_skip, r
 use super::transcript_mod::TranscriptMod;
 use super::ttl_witness::Valve;
 use super::{discipline, self_mod, shell_mod, transcript_mod};
-use crate::core::config::Entry;
+use crate::core::config::{Entry, Level};
 use crate::core::declaration::Scope;
 use crate::core::path_text::separator_reading;
 use crate::core::protocol::ToolCall;
+use crate::core::telemetry::Event;
 
 pub enum Judge {
     SelfMod {
@@ -88,6 +89,13 @@ impl ShellCall {
             command: (!commands.is_empty()).then(|| commands.join("\n")),
         }
     }
+}
+
+/// Whether a block run would stop a break of an entry at block. Judging it at that level leaves
+/// out a break the entry's own witness opens, which would not stop there either.
+fn stops_at_block(judge: &Judge, judgment: &Judgment, valve: Option<&Valve>) -> bool {
+    matches!(judge, Judge::Discipline(entry) if entry.level == Level::Block)
+        && judgment.verdict(Enforce::Block, valve).is_blocked()
 }
 
 /// Run every registration the call mentions, in registration order and without
@@ -173,14 +181,19 @@ pub fn dispatch(
             }
         };
         verdicts.push(match judgment {
-            Some(judgment) => run_covenant(
-                &judgment,
-                &registration.label,
-                &subject,
-                enforce,
-                context.valve,
-                context.telemetry_path,
-            ),
+            Some(judgment) => {
+                let mut verdict = run_covenant(
+                    &judgment,
+                    &registration.label,
+                    &subject,
+                    enforce,
+                    context.valve,
+                    context.telemetry_path,
+                );
+                verdict.lowered_by_run = verdict.event == Event::Advised
+                    && stops_at_block(&registration.judge, &judgment, context.valve);
+                verdict
+            }
             None => record_skip(&registration.label, &subject, context.telemetry_path),
         });
     }

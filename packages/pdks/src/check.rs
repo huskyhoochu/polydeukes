@@ -622,13 +622,12 @@ fn judge_input(
     let mut blocked = false;
     let mut valve_refused_a_block = false;
     let mut advised_count = 0;
+    let mut lowered_count = 0;
     let mut count = |verdicts: &[Verdict]| {
         blocked |= verdicts.iter().any(Verdict::is_blocked);
         valve_refused_a_block |= verdicts.iter().any(|verdict| verdict.valve_refused);
-        advised_count += verdicts
-            .iter()
-            .filter(|verdict| verdict.event == Event::Advised)
-            .count();
+        advised_count += tally(verdicts, |verdict| verdict.event == Event::Advised);
+        lowered_count += tally(verdicts, |verdict| verdict.lowered_by_run);
     };
     count(policy_verdict.as_slice());
     for call in &input.tool_calls {
@@ -655,18 +654,33 @@ fn judge_input(
             witness_state_line(config_path, config.witness.as_ref(), ttl.as_ref(), messages)
         );
     }
-    report_advised(advised_count, blocked);
+    report_advised(advised_count, lowered_count, blocked);
     if blocked { Exit::Blocked } else { Exit::Uphold }
 }
 
-fn report_advised(advised_count: usize, blocked: bool) {
+fn tally(verdicts: &[Verdict], counted: fn(&Verdict) -> bool) -> usize {
+    verdicts.iter().filter(|verdict| counted(verdict)).count()
+}
+
+fn report_advised(advised_count: usize, lowered_count: usize, blocked: bool) {
     if advised_count > 0 {
         let outcome = if blocked {
             "blocked by another verdict"
         } else {
             "not blocked"
         };
-        eprintln!("covenant advisory: {advised_count} verdict(s) recorded as advised, {outcome}");
+        let lowered = match lowered_count {
+            0 => String::new(),
+            1 => "; 1 of them is enforce: block, pass --enforce block to stop on it".to_string(),
+            count => {
+                format!(
+                    "; {count} of them are enforce: block, pass --enforce block to stop on them"
+                )
+            }
+        };
+        eprintln!(
+            "covenant advisory: {advised_count} verdict(s) recorded as advised, {outcome}{lowered}"
+        );
     }
 }
 

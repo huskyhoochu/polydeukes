@@ -19,7 +19,7 @@ input: call IR (one call, stdin) · disciplines 4 · sessionDisciplines 5 · dis
   skip     shell-unjudgeable   a shell command whose write target this layer cannot determine
   draft    still-thinking      unpromoted — no judgment
 
-input: --diff (change set, stdin) · disciplines 4 · disciplines: advise unless enforce: block
+input: --diff (change set, stdin) · disciplines 4 · disciplines: advise unless enforce: block and the run passes --enforce block
   registrations 6 · declare 4 · skip 1 · meta 1 · draft 1
   meta     self-mod            paths 1
   declare  db-only-under-store naming · change · empty placed · scope target.path · include 1 · exclude 0 · sources 0 · valve ✓ · why ✓

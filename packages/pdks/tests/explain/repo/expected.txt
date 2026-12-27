@@ -46,7 +46,7 @@ input: call IR (one call, stdin) · disciplines 12 · sessionDisciplines 16 · d
   skip     shell-unjudgeable                  a shell command whose write target this layer cannot determine
   draft    verbs-take-one-spec                unpromoted — no judgment
 
-input: --diff (change set, stdin) · disciplines 12 · disciplines: advise unless enforce: block
+input: --diff (change set, stdin) · disciplines 12 · disciplines: advise unless enforce: block and the run passes --enforce block
   registrations 14 · declare 12 · skip 1 · meta 1 · draft 1
   meta     self-mod                      paths 16
   declare  covenant-vocabulary           added-only · change · empty nothing-added · scope target.path · include 1 · exclude 1 · sources 0 · valve — · why ✓

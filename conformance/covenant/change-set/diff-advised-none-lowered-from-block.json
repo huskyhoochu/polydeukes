@@ -1,0 +1,120 @@
+{
+  "description": "The summary names no option when --enforce block would stop nothing: one entry is at advise and the other's own witness opens.",
+  "args": ["--diff"],
+  "tree": {
+    "polydeukes.config.yaml": {
+      "disciplines": [
+        {
+          "id": "declared-advise",
+          "declare": {
+            "mechanism": "added-only",
+            "scope": {
+              "source": "target.path",
+              "include": ["^lib/"]
+            },
+            "extract": {
+              "hit": [
+                {
+                  "op": "source",
+                  "of": "post"
+                },
+                {
+                  "op": "matches",
+                  "re": "TODO"
+                }
+              ]
+            },
+            "relate": [
+              {
+                "id": "no-todo-added",
+                "relation": {
+                  "op": "empty",
+                  "of": "hit"
+                },
+                "message": "adds a TODO marker"
+              }
+            ]
+          },
+          "enforce": "advise"
+        },
+        {
+          "id": "witness-opens",
+          "declare": {
+            "mechanism": "scoped-valve",
+            "scope": {
+              "source": "target.path",
+              "include": ["^lib/"]
+            },
+            "extract": {
+              "hit": [
+                {
+                  "op": "source",
+                  "of": "post"
+                },
+                {
+                  "op": "matches",
+                  "re": "TODO"
+                }
+              ]
+            },
+            "relate": [
+              {
+                "id": "no-todo-added",
+                "relation": {
+                  "op": "empty",
+                  "of": "hit"
+                },
+                "message": "adds a TODO marker"
+              }
+            ],
+            "witness": {
+              "extract": {
+                "marker": [
+                  {
+                    "op": "source",
+                    "of": "post"
+                  },
+                  {
+                    "op": "matches",
+                    "re": "allow-todo"
+                  }
+                ]
+              },
+              "relate": [
+                {
+                  "id": "acknowledged",
+                  "relation": {
+                    "op": "nonEmpty",
+                    "of": "marker"
+                  },
+                  "message": "the change carries no acknowledgement"
+                }
+              ]
+            }
+          },
+          "enforce": "block"
+        }
+      ]
+    },
+    "lib/a.txt": "// TODO allow-todo\n"
+  },
+  "stdin": "diff --git a/lib/a.txt b/lib/a.txt\nnew file mode 100644\n--- /dev/null\n+++ b/lib/a.txt\n@@ -0,0 +1 @@\n+// TODO allow-todo\n",
+  "expect": {
+    "exit": 0,
+    "stderr": ["covenant advisory: 2 verdict(s) recorded as advised, not blocked\n"],
+    "rows": [
+      [
+        "advised",
+        "declared-advise",
+        "lib/a.txt",
+        "[{\"id\":\"no-todo-added\",\"witnesses\":[{\"key\":\"0\",\"value\":\"// TODO allow-todo\"}],\"total\":1}]"
+      ],
+      [
+        "advised",
+        "witness-opens",
+        "lib/a.txt",
+        "[{\"id\":\"no-todo-added\",\"witnesses\":[{\"key\":\"0\",\"value\":\"// TODO allow-todo\"}],\"total\":1}]"
+      ]
+    ]
+  }
+}

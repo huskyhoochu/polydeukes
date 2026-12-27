@@ -1,0 +1,136 @@
+{
+  "description": "Under a run that advises, the summary counts only the entry declared at block, not one at advise.",
+  "args": ["--diff"],
+  "tree": {
+    "polydeukes.config.yaml": {
+      "disciplines": [
+        {
+          "id": "declared-block",
+          "declare": {
+            "mechanism": "added-only",
+            "scope": {
+              "source": "target.path",
+              "include": ["^lib/"]
+            },
+            "extract": {
+              "hit": [
+                {
+                  "op": "source",
+                  "of": "post"
+                },
+                {
+                  "op": "matches",
+                  "re": "TODO"
+                }
+              ]
+            },
+            "relate": [
+              {
+                "id": "no-todo-added",
+                "relation": {
+                  "op": "empty",
+                  "of": "hit"
+                },
+                "message": "adds a TODO marker"
+              }
+            ]
+          },
+          "enforce": "block"
+        },
+        {
+          "id": "declared-advise",
+          "declare": {
+            "mechanism": "added-only",
+            "scope": {
+              "source": "target.path",
+              "include": ["^lib/"]
+            },
+            "extract": {
+              "hit": [
+                {
+                  "op": "source",
+                  "of": "post"
+                },
+                {
+                  "op": "matches",
+                  "re": "TODO"
+                }
+              ]
+            },
+            "relate": [
+              {
+                "id": "no-todo-added",
+                "relation": {
+                  "op": "empty",
+                  "of": "hit"
+                },
+                "message": "adds a TODO marker"
+              }
+            ]
+          },
+          "enforce": "advise"
+        },
+        {
+          "id": "undeclared",
+          "declare": {
+            "mechanism": "added-only",
+            "scope": {
+              "source": "target.path",
+              "include": ["^lib/"]
+            },
+            "extract": {
+              "hit": [
+                {
+                  "op": "source",
+                  "of": "post"
+                },
+                {
+                  "op": "matches",
+                  "re": "TODO"
+                }
+              ]
+            },
+            "relate": [
+              {
+                "id": "no-todo-added",
+                "relation": {
+                  "op": "empty",
+                  "of": "hit"
+                },
+                "message": "adds a TODO marker"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "lib/a.txt": "// TODO allow-todo\n"
+  },
+  "stdin": "diff --git a/lib/a.txt b/lib/a.txt\nnew file mode 100644\n--- /dev/null\n+++ b/lib/a.txt\n@@ -0,0 +1 @@\n+// TODO allow-todo\n",
+  "expect": {
+    "exit": 0,
+    "stderr": [
+      "covenant advisory: 3 verdict(s) recorded as advised, not blocked; 1 of them is enforce: block, pass --enforce block to stop on it\n"
+    ],
+    "rows": [
+      [
+        "advised",
+        "declared-block",
+        "lib/a.txt",
+        "[{\"id\":\"no-todo-added\",\"witnesses\":[{\"key\":\"0\",\"value\":\"// TODO allow-todo\"}],\"total\":1}]"
+      ],
+      [
+        "advised",
+        "declared-advise",
+        "lib/a.txt",
+        "[{\"id\":\"no-todo-added\",\"witnesses\":[{\"key\":\"0\",\"value\":\"// TODO allow-todo\"}],\"total\":1}]"
+      ],
+      [
+        "advised",
+        "undeclared",
+        "lib/a.txt",
+        "[{\"id\":\"no-todo-added\",\"witnesses\":[{\"key\":\"0\",\"value\":\"// TODO allow-todo\"}],\"total\":1}]"
+      ]
+    ]
+  }
+}

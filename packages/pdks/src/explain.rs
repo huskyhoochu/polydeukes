@@ -260,7 +260,7 @@ pub fn explain(root: &Path, hosts: &[String]) -> Result<String, String> {
     );
     let change_set_header = format!(
         "input: --diff (change set, stdin) · disciplines {shared} · disciplines: advise unless \
-         enforce: block"
+         enforce: block and the run passes --enforce block"
     );
     Ok(format!(
         "pdks explain — {config_path}\n\n{}\n\n{}\n\n{}{session_list_note}\n",
