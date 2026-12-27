@@ -369,6 +369,11 @@ describe('sidebar', () => {
     // Catches `inSidebar: false` dropping a page or its raw Markdown entry instead of only its sidebar row.
     const hidden = catalog.documents.filter((d) => d.inSidebar === false);
     assert.equal(hidden.length, 21);
+    // `pdks docs` ships only bundled documents, so a hidden recipe must stay readable offline.
+    assert.deepEqual(
+      hidden.filter((d) => d.bundled !== true).map((d) => d.id),
+      [],
+    );
     const rawDocs = JSON.parse(
       readFileSync(join(root, 'packages/documentation/src/generated/raw-docs.json'), 'utf8'),
     );
@@ -392,23 +397,30 @@ describe('sidebar', () => {
     }
   });
 
-  it('links the Guide and Reference tracks in the header and marks the current one', () => {
-    // Catches a track link missing in one language, pointing at the other language, or marked on the wrong pages.
+  it('links the Guide and Reference tracks in the header and marks the current one, if any', () => {
+    // Catches a track link missing in one language, pointing at the other language, or marked on the wrong pages,
+    // such as Guide marked on the documentation home or the 404 page, which belong to neither track.
     for (const [prefix, guide, reference] of [
       ['', 'Guide', 'Reference'],
       ['ko/', '가이드', '참조'],
     ]) {
-      const expected = (inReference) => [
-        [`/${prefix}docs/how-to/install/`, inReference ? undefined : 'true', guide],
-        [`/${prefix}docs/reference/configuration/`, inReference ? 'true' : undefined, reference],
+      const expected = (track) => [
+        [`/${prefix}docs/how-to/install/`, track === 'guide' ? 'true' : undefined, guide],
+        [
+          `/${prefix}docs/reference/configuration/`,
+          track === 'reference' ? 'true' : undefined,
+          reference,
+        ],
       ];
-      for (const [route, inReference] of [
-        ['docs/how-to/install', false],
-        ['docs/recipes/pnpm-only', false],
-        ['docs/reference/cli/init', true],
-        ['docs/how-to/migrate-to-rust', true],
+      for (const [file, track] of [
+        ['docs/how-to/install/index.html', 'guide'],
+        ['docs/recipes/pnpm-only/index.html', 'guide'],
+        ['docs/reference/cli/init/index.html', 'reference'],
+        ['docs/how-to/migrate-to-rust/index.html', 'reference'],
+        ['docs/index.html', undefined],
+        ...(prefix ? [] : [['404.html', undefined]]),
       ]) {
-        const page = `${prefix}${route}/index.html`;
+        const page = `${prefix}${file}`;
         const nav = read(page)
           .match(/<header\b[\s\S]*?<\/header>/)?.[0]
           .match(/<nav\b[^>]*class="tracks[\s\S]*?<\/nav>/)?.[0];
@@ -419,7 +431,7 @@ describe('sidebar', () => {
             attr(tag, 'aria-current'),
             label.trim(),
           ]),
-          expected(inReference),
+          expected(track),
           page,
         );
       }

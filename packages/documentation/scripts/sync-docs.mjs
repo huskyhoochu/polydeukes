@@ -226,7 +226,8 @@ function seoTitle(title, locale, enTitle) {
 
 /**
  * Writes one translated document with catalog-sourced frontmatter, and returns the entry that
- * the raw-Markdown and `llms.txt` endpoints read from `src/generated/raw-docs.json`.
+ * the raw-Markdown and `llms.txt` endpoints and the header track links read from
+ * `src/generated/raw-docs.json`.
  */
 async function emit(doc, locale, translation) {
   const source = await readFile(join(DOCS_ROOT, translation.path), 'utf8');
@@ -264,6 +265,7 @@ async function emit(doc, locale, translation) {
   return {
     locale,
     route,
+    category: doc.category,
     file: relative(PACKAGE_ROOT, join(DOCS_ROOT, translation.path)),
     title: translation.title,
     summary: translation.summary,

@@ -32,15 +32,15 @@ for your check.
 | Your task                                               | Guide                                              |
 | ------------------------------------------------------- | -------------------------------------------------- |
 | Turn recurring mistakes into a discipline               | [Write disciplines](./how-to/write-disciplines.md) |
-| Connect an agent, Git, or CI                            | [Connect surfaces](./how-to/connect-surfaces.md)   |
-| Run the change-set check by hand, in CI, or from a hook | [Git hooks](./how-to/git-hooks.md)                 |
+| Connect an agent, Git, or CI                            | [Connect AI hosts](./how-to/connect-surfaces.md)   |
+| Run the change-set check by hand, in CI, or from a hook | [Git hooks & CI](./how-to/git-hooks.md)            |
 | Retrieve decisions and evidence                         | [Use memory](./how-to/use-memory.md)               |
 | Diagnose skips, blocks, and installation errors         | [Troubleshooting](./troubleshooting.md)            |
 
 <a id="recipes"></a>
 ## Recipes
 
-Choose a discipline for your task from the [recipe list](./recipes/index.md).
+Choose a discipline for your task from the [Recipe catalog](./recipes/index.md).
 
 <a id="further-reading"></a>
 

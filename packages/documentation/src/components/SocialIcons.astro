@@ -4,15 +4,18 @@
  *
  * Starlight renders this component in the desktop header and in the mobile menu, so one
  * override puts the links in both. Each track is a set of catalog categories; its link opens
- * the track's first sidebar page in the current language.
+ * the track's first sidebar page in the current language. The current track comes from the
+ * page's catalog category, so a page hidden from the sidebar still marks its track, and a page
+ * in neither track (the documentation home, 404) marks none.
  */
 import Default from '@astrojs/starlight/components/SocialIcons.astro';
 import catalog from '../../../../docs/catalog.json';
+import rawDocs from '../generated/raw-docs.json';
 
 type Entry = (typeof Astro.locals.starlightRoute.sidebar)[number];
 
 const korean = Astro.currentLocale === 'ko';
-const { sidebar } = Astro.locals.starlightRoute;
+const { id, sidebar } = Astro.locals.starlightRoute;
 const flatten = (entry: Entry): Extract<Entry, { type: 'link' }>[] =>
   entry.type === 'link' ? [entry] : entry.entries.flatMap(flatten);
 const pagesOf = (track: string) => {
@@ -22,19 +25,21 @@ const pagesOf = (track: string) => {
   return sidebar.filter((group) => labels.includes(group.label)).flatMap(flatten);
 };
 
-const guide = pagesOf('guide');
-const reference = pagesOf('reference');
-const inReference = reference.some((page) => page.isCurrent);
+const category = rawDocs.find((doc) => doc.route === id)?.category;
+const currentTrack = catalog.categories.find((entry) => entry.id === category)?.track;
 const tracks = [
-  { label: korean ? '가이드' : 'Guide', href: guide[0]?.href, current: !inReference },
-  { label: korean ? '참조' : 'Reference', href: reference[0]?.href, current: inReference },
+  { track: 'guide', label: korean ? '가이드' : 'Guide' },
+  { track: 'reference', label: korean ? '참조' : 'Reference' },
 ];
 ---
 
 <nav class="tracks" aria-label={korean ? '문서 트랙' : 'Documentation tracks'}>
   {
-    tracks.map(({ label, href, current }) => (
-      <a href={href} aria-current={current ? 'true' : undefined}>
+    tracks.map(({ track, label }) => (
+      <a
+        href={pagesOf(track)[0]?.href}
+        aria-current={track === currentTrack ? 'true' : undefined}
+      >
         {label}
       </a>
     ))

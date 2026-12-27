@@ -29,18 +29,18 @@ Polydeukes는 AI 코딩 파트너와 함께 개발하기 위한 규율(disciplin
 <a id="guides"></a>
 ## 가이드
 
-| 하고 싶은 일                         | 안내                                          |
-| ------------------------------------ | --------------------------------------------- |
-| 반복되는 실수를 규율로 표현          | [규율 작성](./how-to/write-disciplines.ko.md) |
-| 에이전트·Git·CI에 연결               | [표면 연결](./how-to/connect-surfaces.ko.md)  |
-| 직접, CI, 훅에서 변경 집합 판정 실행 | [git 훅](./how-to/git-hooks.ko.md)            |
-| 결정과 근거를 다시 찾기              | [기억 사용](./how-to/use-memory.ko.md)        |
-| 건너뜀·차단·설치 오류 해결           | [문제 해결](./troubleshooting.ko.md)          |
+| 하고 싶은 일                         | 안내                                                  |
+| ------------------------------------ | ----------------------------------------------------- |
+| 반복되는 실수를 규율로 표현          | [규율 작성](./how-to/write-disciplines.ko.md)         |
+| 에이전트·Git·CI에 연결               | [AI 호스트 연결하기](./how-to/connect-surfaces.ko.md) |
+| 직접, CI, 훅에서 변경 집합 판정 실행 | [Git 훅과 CI 연동](./how-to/git-hooks.ko.md)          |
+| 결정과 근거를 다시 찾기              | [기억 사용](./how-to/use-memory.ko.md)                |
+| 건너뜀·차단·설치 오류 해결           | [문제 해결](./troubleshooting.ko.md)                  |
 
 <a id="recipes"></a>
 ## 레시피
 
-[레시피 목록](./recipes/index.ko.md)에서 지금 하는 작업에 맞는 규율을 고르세요.
+[레시피 카탈로그](./recipes/index.ko.md)에서 지금 하는 작업에 맞는 규율을 고르세요.
 
 <a id="further-reading"></a>
 
