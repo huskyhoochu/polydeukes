@@ -55,7 +55,7 @@ Perform protected changes from your own terminal.
 Use this when you want git to judge staged changes before they become history.
 
 ```sh
-git diff --cached --no-color --no-ext-diff --no-textconv --src-prefix=a/ --dst-prefix=b/ | pdks covenant check --diff
+git diff --cached --no-color --no-ext-diff --no-textconv --no-renames --src-prefix=a/ --dst-prefix=b/ | pdks covenant check --diff
 ```
 
 Run it by hand, in CI, or from a commit hook. See

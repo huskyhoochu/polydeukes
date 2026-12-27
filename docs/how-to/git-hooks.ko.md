@@ -9,7 +9,7 @@
 ## 계약
 
 ```sh
-git diff --cached --no-color --no-ext-diff --no-textconv --src-prefix=a/ --dst-prefix=b/ | pdks covenant check --diff
+git diff --cached --no-color --no-ext-diff --no-textconv --no-renames --src-prefix=a/ --dst-prefix=b/ | pdks covenant check --diff
 ```
 
 이 명령은 작업 디렉터리의 `polydeukes.config.yaml`을 읽으며, git을 직접 호출하거나 사람에게 묻지
@@ -30,7 +30,7 @@ diff에는 판정할 것이 없으므로 명령은 종료 코드 0을 냅니다.
 128을 냈습니다. 셸이 지원한다면 파이프라인 앞에 `set -o pipefail;`을 붙여 git의 실패가 해당 단계를
 실패시키도록 하세요. [훅 없이 실행하기](#without-a-hook)의 기준 브랜치 비교 예제가 이 형식입니다.
 
-`git diff` 플래그는 색상, 외부 diff, textconv, 경로 접두 설정을 고정합니다.
+`git diff` 플래그는 색상, 외부 diff, textconv, 이름 변경 감지, 경로 접두 설정을 고정합니다.
 [생산자 고정하기](../reference/cli/covenant-check.ko.md#pin-the-producer)를 참고하세요. 판정 결과
 행은 `.polydeukes/roi.log`에 덧붙입니다.
 
@@ -51,7 +51,7 @@ diff에는 판정할 것이 없으므로 명령은 종료 코드 0을 냅니다.
 #!/usr/bin/env bash
 set -eo pipefail
 pdks covenant validate --staged
-git diff --cached --no-color --no-ext-diff --no-textconv --src-prefix=a/ --dst-prefix=b/ | pdks covenant check --diff
+git diff --cached --no-color --no-ext-diff --no-textconv --no-renames --src-prefix=a/ --dst-prefix=b/ | pdks covenant check --diff
 ```
 
 검증은 현재 Git 인덱스에서 루트 설정을 읽고 성공하면 파일 경로와 Git 객체 ID를 출력합니다. 파일이
@@ -65,13 +65,13 @@ git diff --cached --no-color --no-ext-diff --no-textconv --src-prefix=a/ --dst-p
 이 판정에는 훅이 필요하지 않습니다. 차단을 켜고 스테이징한 변경을 판정합니다.
 
 ```sh
-git diff --cached --no-color --no-ext-diff --no-textconv --src-prefix=a/ --dst-prefix=b/ | pdks covenant check --diff --enforce block
+git diff --cached --no-color --no-ext-diff --no-textconv --no-renames --src-prefix=a/ --dst-prefix=b/ | pdks covenant check --diff --enforce block
 ```
 
 작업 트리를 `HEAD`와 비교해 판정합니다.
 
 ```sh
-git diff --no-color --no-ext-diff --no-textconv --src-prefix=a/ --dst-prefix=b/ HEAD | pdks covenant check --diff
+git diff --no-color --no-ext-diff --no-textconv --no-renames --src-prefix=a/ --dst-prefix=b/ HEAD | pdks covenant check --diff
 ```
 
 추적 중인 보호 파일을 변경하고 스테이징하지 않은 상태에서 측정했을 때 종료 코드 0을 내고 `advised`
@@ -81,7 +81,7 @@ git diff --no-color --no-ext-diff --no-textconv --src-prefix=a/ --dst-prefix=b/ 
 CI에서 또는 풀 리퀘스트 전에 브랜치를 기준 브랜치와 비교해 판정합니다.
 
 ```sh
-set -o pipefail; git diff --no-color --no-ext-diff --no-textconv --src-prefix=a/ --dst-prefix=b/ main...HEAD | pdks covenant check --diff --enforce block
+set -o pipefail; git diff --no-color --no-ext-diff --no-textconv --no-renames --src-prefix=a/ --dst-prefix=b/ main...HEAD | pdks covenant check --diff --enforce block
 ```
 
 측정에서 브랜치가 보호 경로를 변경했을 때는 종료 코드 2를, 기준 ref가 없을 때는 128을 냈습니다. CI
@@ -101,7 +101,7 @@ set -o pipefail; git diff --no-color --no-ext-diff --no-textconv --src-prefix=a/
 
 ```sh
 #!/bin/sh
-git diff --cached --no-color --no-ext-diff --no-textconv --src-prefix=a/ --dst-prefix=b/ | pdks covenant check --diff
+git diff --cached --no-color --no-ext-diff --no-textconv --no-renames --src-prefix=a/ --dst-prefix=b/ | pdks covenant check --diff
 ```
 
 그런 다음 `chmod +x .git/hooks/pre-commit`을 실행합니다. 훅 파일이 이미 있으면 파일을 교체하지 말고
@@ -123,7 +123,7 @@ git diff --cached --no-color --no-ext-diff --no-textconv --src-prefix=a/ --dst-p
 pre-commit:
   commands:
     covenant:
-      run: git diff --cached --no-color --no-ext-diff --no-textconv --src-prefix=a/ --dst-prefix=b/ | pdks covenant check --diff
+      run: git diff --cached --no-color --no-ext-diff --no-textconv --no-renames --src-prefix=a/ --dst-prefix=b/ | pdks covenant check --diff
 ```
 
 그런 다음 `npx lefthook install`을 실행합니다.
@@ -163,7 +163,7 @@ LEFTHOOK=(0|false)\b|lefthook\s+uninstall
 다음 `.husky/pre-commit`의 내용을 교체합니다.
 
 ```sh
-git diff --cached --no-color --no-ext-diff --no-textconv --src-prefix=a/ --dst-prefix=b/ | pdks covenant check --diff
+git diff --cached --no-color --no-ext-diff --no-textconv --no-renames --src-prefix=a/ --dst-prefix=b/ | pdks covenant check --diff
 ```
 
 **끄기.** 측정한 훅 끄기 방법입니다.
@@ -200,7 +200,7 @@ repos:
     hooks:
       - id: covenant
         name: pdks covenant check
-        entry: sh -c 'git diff --cached --no-color --no-ext-diff --no-textconv --src-prefix=a/ --dst-prefix=b/ | pdks covenant check --diff'
+        entry: sh -c 'git diff --cached --no-color --no-ext-diff --no-textconv --no-renames --src-prefix=a/ --dst-prefix=b/ | pdks covenant check --diff'
         language: system
         pass_filenames: false
         always_run: true

@@ -77,7 +77,7 @@ printf 'old\n' > manual/start.ko.md
 git add manual/start.md manual/start.ko.md
 git commit -qm baseline
 printf 'new\n' > manual/start.md
-git diff --no-color --no-ext-diff --no-textconv --src-prefix=a/ --dst-prefix=b/ HEAD | pdks covenant check --diff
+git diff --no-color --no-ext-diff --no-textconv --no-renames --src-prefix=a/ --dst-prefix=b/ HEAD | pdks covenant check --diff
 ```
 
 ```text
@@ -88,7 +88,7 @@ covenant advisory: 1 verdict(s) recorded as advised, not blocked
 종료 코드는 0입니다. 짝이 없으므로 `advised`를 기록합니다.
 
 ```sh
-git diff --no-color --no-ext-diff --no-textconv --src-prefix=a/ --dst-prefix=b/ HEAD | pdks covenant check --diff --enforce block
+git diff --no-color --no-ext-diff --no-textconv --no-renames --src-prefix=a/ --dst-prefix=b/ HEAD | pdks covenant check --diff --enforce block
 ```
 
 ```text
@@ -101,7 +101,7 @@ covenant advisory: 1 verdict(s) recorded as advised, not blocked
 
 ```sh
 printf 'new\n' > manual/start.ko.md
-git diff --no-color --no-ext-diff --no-textconv --src-prefix=a/ --dst-prefix=b/ HEAD | pdks covenant check --diff
+git diff --no-color --no-ext-diff --no-textconv --no-renames --src-prefix=a/ --dst-prefix=b/ HEAD | pdks covenant check --diff
 ```
 
 출력 없이 종료 코드 0으로 끝납니다. `.polydeukes/roi.log`에 다음 행이 추가되며 타임스탬프는

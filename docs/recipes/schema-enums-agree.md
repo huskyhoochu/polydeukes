@@ -230,7 +230,7 @@ git config user.email recipe@example.invalid
 git add schemas/request.json schemas/response.json
 git commit -qm baseline
 printf '%s\n' '{"properties": {"status": {"enum": ["closed"]}}}' > schemas/request.json
-git diff --no-color --no-ext-diff --no-textconv --src-prefix=a/ --dst-prefix=b/ HEAD | pdks covenant check --diff
+git diff --no-color --no-ext-diff --no-textconv --no-renames --src-prefix=a/ --dst-prefix=b/ HEAD | pdks covenant check --diff
 ```
 
 ```text

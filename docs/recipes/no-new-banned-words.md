@@ -233,7 +233,7 @@ Judge the working tree against `HEAD` with the pinned diff flags:
 
 ```sh
 set -o pipefail
-git diff --no-color --no-ext-diff --no-textconv --src-prefix=a/ --dst-prefix=b/ HEAD |
+git diff --no-color --no-ext-diff --no-textconv --no-renames --src-prefix=a/ --dst-prefix=b/ HEAD |
   pdks covenant check --diff
 ```
 

@@ -113,8 +113,11 @@ depends on lines outside the hunk, such as two markers that must appear together
 present, is judged over the hunk alone: a diff that removes one marker passes, and a line added to a
 file that already holds the marker can break. The session surface judges the same declaration
 against the whole file. A file named as a `source` is read in full from the world axis below, but a
-`source` names a fixed path, not the file being changed. Creations and deletions carry the full
-text.
+`source` names a fixed path, not the file being changed. Separate creation and deletion blocks carry
+the full text.
+
+A `rename from O` / `rename to N` block supplies both paths and any changed hunks. The deletion of O
+has no `pre` text. A discipline that needs that text records `skipped` instead of `passed`.
 
 **The world axis is the working tree.** A file a declaration names by `source` is read from disk
 under the working directory — not from the index, not from a ref. When the index and the disk differ
@@ -222,6 +225,7 @@ change its text. Wire a hook with these flags so the judged text is the staged t
 | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
 | `--no-color`                      | `color.ui=always` wraps every line in escape codes; the translator recognizes no block and the run fails closed (exit 3)                      |
 | `--no-ext-diff` / `--no-textconv` | `diff.external` or a `.gitattributes` textconv driver substitutes text that exists nowhere on disk, and the disciplines judge that text       |
+| `--no-renames`                    | When Git detects a rename, it omits the old file’s full text. This flag gives the judge a full deletion and a full creation.                  |
 | `--src-prefix=a/ --dst-prefix=b/` | `diff.mnemonicPrefix` prints `c/`, `i/`, `w/`; the translator strips exactly `a/` and `b/`, so any other prefix survives into the judged path |
 
 A producer that dies mid-stream leaves 0 bytes on stdin, which is the empty observation and exit 0.
@@ -231,7 +235,7 @@ hook's failure.
 A hook that records every verdict and stops the commit only on a fail-closed run uses this line:
 
 ```sh
-git diff --cached --no-color --no-ext-diff --no-textconv --src-prefix=a/ --dst-prefix=b/ | pdks covenant check --diff
+git diff --cached --no-color --no-ext-diff --no-textconv --no-renames --src-prefix=a/ --dst-prefix=b/ | pdks covenant check --diff
 ```
 
 Append `--enforce block` to that line to stop the commit on a protected-path break too.

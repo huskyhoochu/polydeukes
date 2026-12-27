@@ -9,7 +9,7 @@ This page gives the command and the setup for four hook tools.
 ## The contract
 
 ```sh
-git diff --cached --no-color --no-ext-diff --no-textconv --src-prefix=a/ --dst-prefix=b/ | pdks covenant check --diff
+git diff --cached --no-color --no-ext-diff --no-textconv --no-renames --src-prefix=a/ --dst-prefix=b/ | pdks covenant check --diff
 ```
 
 The command reads `polydeukes.config.yaml` from the working directory, never calls git itself, and
@@ -29,9 +29,9 @@ pipeline exited 0 in bash and 128 (git's own code) with `set -o pipefail;` in fr
 supports it, put `set -o pipefail;` before the pipeline so git's failure fails the step. The
 branch-against-base example in [Without a hook](#without-a-hook) shows this form.
 
-The `git diff` flags fix the color, external diff, textconv, and path-prefix settings; see
-[Pin the producer](../reference/cli/covenant-check.md#pin-the-producer). Rows are appended to
-`.polydeukes/roi.log`.
+The `git diff` flags fix the color, external diff, textconv, rename detection, and path-prefix
+settings. See [Pin the producer](../reference/cli/covenant-check.md#pin-the-producer). Rows are
+appended to `.polydeukes/roi.log`.
 
 The results quoted on this page come from runs in a clean Linux x64 container with the released
 judge. With a staged change to a path in `protectedPaths`, the line above exited 0, created the
@@ -50,7 +50,7 @@ pre-commit hook from the repository root. Add the hook path to `protectedPaths` 
 #!/usr/bin/env bash
 set -eo pipefail
 pdks covenant validate --staged
-git diff --cached --no-color --no-ext-diff --no-textconv --src-prefix=a/ --dst-prefix=b/ | pdks covenant check --diff
+git diff --cached --no-color --no-ext-diff --no-textconv --no-renames --src-prefix=a/ --dst-prefix=b/ | pdks covenant check --diff
 ```
 
 Validation reads the root configuration from the active Git index and prints its path and blob ID on
@@ -65,13 +65,13 @@ the source changes.
 The check needs no hook. Judge staged changes with blocking enabled:
 
 ```sh
-git diff --cached --no-color --no-ext-diff --no-textconv --src-prefix=a/ --dst-prefix=b/ | pdks covenant check --diff --enforce block
+git diff --cached --no-color --no-ext-diff --no-textconv --no-renames --src-prefix=a/ --dst-prefix=b/ | pdks covenant check --diff --enforce block
 ```
 
 Judge the working tree against `HEAD`:
 
 ```sh
-git diff --no-color --no-ext-diff --no-textconv --src-prefix=a/ --dst-prefix=b/ HEAD | pdks covenant check --diff
+git diff --no-color --no-ext-diff --no-textconv --no-renames --src-prefix=a/ --dst-prefix=b/ HEAD | pdks covenant check --diff
 ```
 
 Measured with a tracked protected file changed but not staged, this exited 0 and wrote one `advised`
@@ -81,7 +81,7 @@ judged by this line.
 Judge a branch against its base in CI or before a pull request:
 
 ```sh
-set -o pipefail; git diff --no-color --no-ext-diff --no-textconv --src-prefix=a/ --dst-prefix=b/ main...HEAD | pdks covenant check --diff --enforce block
+set -o pipefail; git diff --no-color --no-ext-diff --no-textconv --no-renames --src-prefix=a/ --dst-prefix=b/ main...HEAD | pdks covenant check --diff --enforce block
 ```
 
 Measured, this exited 2 when the branch changed a protected path and 128 when the base ref did not
@@ -102,7 +102,7 @@ it. Git's own switches and the discipline that uses the patterns are in the sect
 
 ```sh
 #!/bin/sh
-git diff --cached --no-color --no-ext-diff --no-textconv --src-prefix=a/ --dst-prefix=b/ | pdks covenant check --diff
+git diff --cached --no-color --no-ext-diff --no-textconv --no-renames --src-prefix=a/ --dst-prefix=b/ | pdks covenant check --diff
 ```
 
 Then run `chmod +x .git/hooks/pre-commit`. If the hook file already exists, add the line to it
@@ -125,7 +125,7 @@ to `lefthook.yml`:
 pre-commit:
   commands:
     covenant:
-      run: git diff --cached --no-color --no-ext-diff --no-textconv --src-prefix=a/ --dst-prefix=b/ | pdks covenant check --diff
+      run: git diff --cached --no-color --no-ext-diff --no-textconv --no-renames --src-prefix=a/ --dst-prefix=b/ | pdks covenant check --diff
 ```
 
 Then run `npx lefthook install`.
@@ -165,7 +165,7 @@ to `.husky/_`, and adds a `prepare` script to `package.json`. Then replace the c
 `.husky/pre-commit`:
 
 ```sh
-git diff --cached --no-color --no-ext-diff --no-textconv --src-prefix=a/ --dst-prefix=b/ | pdks covenant check --diff
+git diff --cached --no-color --no-ext-diff --no-textconv --no-renames --src-prefix=a/ --dst-prefix=b/ | pdks covenant check --diff
 ```
 
 **Turning it off.** Measured ways to turn the hook off:
@@ -202,7 +202,7 @@ repos:
     hooks:
       - id: covenant
         name: pdks covenant check
-        entry: sh -c 'git diff --cached --no-color --no-ext-diff --no-textconv --src-prefix=a/ --dst-prefix=b/ | pdks covenant check --diff'
+        entry: sh -c 'git diff --cached --no-color --no-ext-diff --no-textconv --no-renames --src-prefix=a/ --dst-prefix=b/ | pdks covenant check --diff'
         language: system
         pass_filenames: false
         always_run: true

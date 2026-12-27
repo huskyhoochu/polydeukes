@@ -129,7 +129,7 @@ its supplied timeout and return `io::ErrorKind::TimedOut` on expiry.
 and `b/` paths are relative to `repo_root`. Produce a stable git format with:
 
 ```sh
-git diff --no-color --no-ext-diff --src-prefix=a/ --dst-prefix=b/ HEAD
+git diff --no-color --no-ext-diff --no-renames --src-prefix=a/ --dst-prefix=b/ HEAD
 ```
 
 Untracked files need `git add -N` to appear. Both covenant verbs default to blocking enforcement,

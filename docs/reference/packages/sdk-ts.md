@@ -154,7 +154,7 @@ The diff goes to stdin as UTF-8 with its newlines preserved. Its `a/` and `b/` p
 `repoRoot`. The SDK does not run git. For a stable producer format use:
 
 ```sh
-git diff --no-color --no-ext-diff --src-prefix=a/ --dst-prefix=b/ HEAD
+git diff --no-color --no-ext-diff --no-renames --src-prefix=a/ --dst-prefix=b/ HEAD
 ```
 
 Untracked files need `git add -N` before they appear. SDK enforcement defaults to `block` for both

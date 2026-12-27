@@ -54,8 +54,8 @@ SDK는 같은 릴리스 또는 이후 릴리스의 `pdks`가 필요하며, 이�
 `--unattended`를 거부하고 SDK는 이를 차단된 판정 결과(verdict)로 반환합니다.
 
 두 약속 동사는 지정한 `--config-layer`와 `--telemetry-path`를 덧붙입니다. diff는
-`git diff --no-color --no-ext-diff --src-prefix=a/ --dst-prefix=b/ HEAD`로 만듭니다. 추적하지 않는
-파일은 먼저 `git add -N`이 필요합니다. SDK가 git을 실행하지 않습니다.
+`git diff --no-color --no-ext-diff --no-renames --src-prefix=a/ --dst-prefix=b/ HEAD`로 만듭니다.
+추적하지 않는 파일은 먼저 `git add -N`이 필요합니다. SDK가 git을 실행하지 않습니다.
 
 `timeout`은 유한한 0 이상의 초입니다. `0`은 즉시 기한이며 `None`은 기다립니다. 프로세스 생성 뒤 통신
 중에 시작합니다. 기한을 넘기면 직접 자식을 죽이고 회수합니다. 후손은 계속 실행되며 Linux x64와 macOS

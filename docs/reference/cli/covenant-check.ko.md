@@ -108,7 +108,10 @@ diff 형식은 VCS 중립입니다. git · jj · hg · 손으로 쓴 `diff -u`�
 판정합니다. 그래서 표지 하나를 지운 diff는 통과하고, 이미 표지가 있는 파일에 줄 하나를 더한 diff는
 위반이 될 수 있습니다. 같은 선언을 세션 표면은 파일 전체로 판정합니다. `source`로 지정한 파일은
 아래의 세계 축에서 전체를 읽지만, `source`는 고정 경로를 가리킬 뿐 바뀌는 파일 자체를 가리키지
-못합니다. 생성과 삭제는 전체 텍스트를 담습니다.
+못합니다. 생성과 삭제가 별도 블록으로 나오면 각각 전체 텍스트를 담습니다.
+
+`rename from O` / `rename to N` 블록에는 두 경로가 담기며, 내용이 바뀌면 해당 hunk도 담깁니다. O의
+삭제에는 `pre` 텍스트가 없습니다. 이 텍스트가 필요한 규율은 `passed` 대신 `skipped`를 기록합니다.
 
 **세계 축은 작업 트리입니다.** 선언이 `source`로 지정한 파일은 작업 디렉터리의 디스크에서 읽습니다.
 index도 ref도 아닙니다. index와 디스크가 다르면(부분 스테이징) 판정되는 텍스트는 디스크의 것입니다.
@@ -212,6 +215,7 @@ pdks covenant check < input.json                                   # 다른 프�
 | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
 | `--no-color`                      | `color.ui=always`는 모든 줄을 이스케이프 코드로 감쌉니다. 번역기가 블록을 인식하지 못해 exit 3으로 fail-closed됩니다              |
 | `--no-ext-diff` / `--no-textconv` | `diff.external`이나 `.gitattributes`의 textconv 드라이버는 디스크 어디에도 없는 텍스트를 내고, 규율은 그 텍스트를 판정하게 됩니다 |
+| `--no-renames`                    | 이름 변경을 감지하면 Git은 이전 경로의 전체 텍스트를 생략합니다. 이 플래그를 쓰면 삭제와 생성을 각각 전체 텍스트로 보여 줍니다    |
 | `--src-prefix=a/ --dst-prefix=b/` | `diff.mnemonicPrefix`는 `c/`·`i/`·`w/`를 찍습니다. 번역기는 정확히 `a/`와 `b/`만 벗기므로 다른 접두는 판정 경로에 남습니다        |
 
 생산자가 도중에 죽으면 stdin은 0바이트가 되고, 그것은 빈 관측이라 exit 0입니다. 셸이 지원하면 파이프
@@ -220,7 +224,7 @@ pdks covenant check < input.json                                   # 다른 프�
 모든 판정 결과를 기록하고 판정 불가일 때만 커밋을 멈추는 훅의 명령줄입니다.
 
 ```sh
-git diff --cached --no-color --no-ext-diff --no-textconv --src-prefix=a/ --dst-prefix=b/ | pdks covenant check --diff
+git diff --cached --no-color --no-ext-diff --no-textconv --no-renames --src-prefix=a/ --dst-prefix=b/ | pdks covenant check --diff
 ```
 
 보호 경로 위반에도 커밋을 멈추려면 그 줄에 `--enforce block`을 덧붙입니다.

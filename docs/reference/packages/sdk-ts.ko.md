@@ -149,7 +149,7 @@ diff는 줄바꿈을 보존한 UTF-8로 stdin에 들어갑니다. `a/`와 `b/` �
 SDK는 git을 실행하지 않습니다. 생산 명령의 형식은 다음처럼 고정합니다.
 
 ```sh
-git diff --no-color --no-ext-diff --src-prefix=a/ --dst-prefix=b/ HEAD
+git diff --no-color --no-ext-diff --no-renames --src-prefix=a/ --dst-prefix=b/ HEAD
 ```
 
 추적하지 않은 파일은 `git add -N`을 해야 나타납니다. SDK의 강제 수준 기본값은 변경 집합 명령을

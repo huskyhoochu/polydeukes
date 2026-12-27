@@ -53,8 +53,8 @@ requires `pdks` from the same release or later; an older `pdks` rejects `--unatt
 usage line and exit 2, which the SDK returns as a blocked verdict.
 
 Both covenant verbs append `--config-layer` and `--telemetry-path` when specified. Generate a diff
-with `git diff --no-color --no-ext-diff --src-prefix=a/ --dst-prefix=b/ HEAD`; untracked files
-require `git add -N` first. The SDK does not run git.
+with `git diff --no-color --no-ext-diff --no-renames --src-prefix=a/ --dst-prefix=b/ HEAD`;
+untracked files require `git add -N` first. The SDK does not run git.
 
 `timeout` is a finite nonnegative number of seconds; `0` is an immediate deadline and `None` waits.
 It starts after process creation, during communication. Timeout kills and reaps the direct child;

@@ -53,7 +53,7 @@ pdks-codex init
 스테이징한 변경을 이력으로 기록하기 전에 Git에서 판정하려면 이 표면을 사용합니다.
 
 ```sh
-git diff --cached --no-color --no-ext-diff --no-textconv --src-prefix=a/ --dst-prefix=b/ | pdks covenant check --diff
+git diff --cached --no-color --no-ext-diff --no-textconv --no-renames --src-prefix=a/ --dst-prefix=b/ | pdks covenant check --diff
 ```
 
 직접 실행하거나 CI 또는 커밋 훅에서 실행할 수 있습니다. 훅 도구 설정과 훅 없이 실행하는 방법은

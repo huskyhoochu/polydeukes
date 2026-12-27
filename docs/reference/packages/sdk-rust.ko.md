@@ -127,7 +127,7 @@ timeout은 스폰 뒤 통신을 잽니다. stdin 쓰기와 두 출력 파이프 
 `b/` 뒤의 경로는 `repo_root` 기준입니다. git의 생산 형식은 다음처럼 고정합니다.
 
 ```sh
-git diff --no-color --no-ext-diff --src-prefix=a/ --dst-prefix=b/ HEAD
+git diff --no-color --no-ext-diff --no-renames --src-prefix=a/ --dst-prefix=b/ HEAD
 ```
 
 추적하지 않은 파일은 `git add -N`을 해야 나타납니다. 두 약속 동사는 변경 집합 명령을 포함해 모두
