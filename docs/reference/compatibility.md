@@ -68,9 +68,9 @@ human opens the witness valve. With `--diff`, it follows `--enforce` (`advise` b
 change-set surface has no witness valve.
 
 File-tool edits to the root configuration file are judged by `policy-lock` rather than whole-file
-`self-mod` lockout. `shell-mod` continues to block shell commands that mention the root
-configuration file, and explicitly listing the root configuration file in `protectedPaths` locks the
-whole file under `self-mod`.
+`self-mod` lockout. `shell-mod` blocks shell commands naming the root configuration unless it can
+prove they are read-only. Listing the filename in `protectedPaths` locks the whole file under
+`self-mod`.
 
 See the [configuration reference](./configuration/index.md).
 

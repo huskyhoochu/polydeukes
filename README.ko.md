@@ -40,16 +40,16 @@ Claude Code에서는 `init` 직후 현재 세션에서도 훅이 적용될 수 �
 
 ### 2. 첫 규율 설정하기
 
-첫 커밋은 에이전트 세션 밖의 터미널에서 루트 설정과 `disciplines.yaml`을 함께 스테이징하고 직접
-커밋하세요. 훅이 활성화되면 아직 추적하지 않는 루트 설정의 `git add`도 `shell-mod`가 차단할 수
-있습니다. 에이전트가 관리할 규율은
-[위임 파일](./docs/reference/configuration/index.ko.md#delegation)에 둡니다. 아래 예시는 소유자가
-관리하는 루트 규율입니다.
+모든 규율은 루트 설정의 `disciplines` 목록에 둡니다. 세션 밖의 터미널에서 생성된
+`polydeukes.config.yaml`을 스테이징하고 커밋하세요. 그래야 복구할 때 Git `HEAD`의 정상 설정을
+기준으로 삼을 수 있습니다. 세션에서는 `shell-mod`가 이 파일의 `git add`도 차단할 수 있습니다.
 
 설정을 불러오지 못하면 훅이 `pdks docs`까지 차단할 수 있습니다. 본인 터미널에서
-`pdks docs show troubleshooting --lang ko --section invalid-config`를 실행하세요. 세션에서는 현재
-디스크 내용에서 시작해 설정 파일 하나만 유효한 상태로 바꾸는 Edit 한 번으로
-[설정을 복구](./docs/troubleshooting.ko.md#invalid-config)할 수 있습니다.
+`pdks docs show troubleshooting --lang ko --section invalid-config`를 실행하세요. Git `HEAD`에서
+설정을 불러올 수 있으면 Edit 한 번으로 [설정을 복구](./docs/troubleshooting.ko.md#invalid-config)할
+수 있습니다. 현재 디스크 내용에서 시작해 설정 파일 하나만 유효하게 고치고 `HEAD`의 잠금을 모두
+유지하세요. 아직 설정을 커밋하지 않았거나 커밋한 설정을 불러올 수 없다면 세션 밖에서 직접 고친 뒤
+`pdks explain`으로 확인하고 커밋하세요.
 
 생성된 `polydeukes.config.yaml`을 편집기에서 여세요. `protectedPaths`와 `witness` 설정은 유지하세요.
 사람의 메시지를 공급하는 세션에서는 보호 경로나 `block`으로 설정한 규율이 호출을 차단할 때 사람이
@@ -65,25 +65,11 @@ disciplines:
   - id: "no-new-todo-lines"
     why: "소스에 줄을 추가하기 전에 TODO를 해결합니다."
     enforce: advise
-    declare:
-      mechanism: "added-only"
-      scope: { source: "target.path", include: ["^src/"] }
-      supply: { pre: "empty", post: "empty" }
-      extract:
-        before:
-          - { op: "source", of: "pre" }
-          - { op: "lines" }
-          - { op: "keyByPattern", re: "(.*TODO.*)" }
-        after:
-          - { op: "source", of: "post" }
-          - { op: "lines" }
-          - { op: "keyByPattern", re: "(.*TODO.*)" }
-        added:
-          - { op: "onlyIn", of: "after", notIn: "before", count: true }
-      relate:
-        - id: "nothing-added"
-          relation: { op: "empty", of: "added" }
-          message: "이 TODO를 해결하세요: {value}"
+    forbid:
+      added:
+        files: "^src/"
+        pattern: ".*TODO.*"
+        message: "이 TODO를 해결하세요: {value}"
 ```
 
 앞뒤 공백을 제거한 줄 전체를 비교합니다. 기존 TODO를 그대로 둔 편집은 이 약속을 지킵니다. 같은 줄을
@@ -94,12 +80,10 @@ disciplines:
 `advise`는 위반을 기록하고 작업을 계속 진행합니다. 위반한 세션 호출을 멈추려면 `enforce: block`을
 선택하세요. diff 검사에서도 차단 항목을 적용하려면 명령에 `--enforce block`을 붙이세요.
 
-설정 파일 자체도 에이전트 세션에서 보호됩니다. 직접 편집하거나, 에이전트에게 의도적인 편집을 맡길
-때는
-[증인 밸브
-절차](./docs/how-to/connect-surfaces.ko.md#witness-and-recovery)를
-따르세요. Claude Code에서는 설치된 `discipline-draft` 스킬에 문제를 설명하면 규율 항목 작성을
-도와줍니다.
+세션에서 설정 파일을 언급하는 셸 명령은 읽기 전용임을 확인할 수 없으면 `shell-mod`가 차단합니다.
+기본적으로 파일 도구로 편집한 결과를 불러올 수 있고 잠금을 모두 유지하면 통과합니다. 차단된 편집을
+허용하려면 [증인 밸브 절차](./docs/how-to/connect-surfaces.ko.md#witness-and-recovery)를 따르세요.
+Claude Code에서는 설치된 `discipline-draft` 스킬에 문제를 설명하면 규율 항목 작성을 도와줍니다.
 
 ### 3. 결과 확인하기
 
@@ -108,11 +92,11 @@ pdks explain
 git diff HEAD | pdks covenant check --diff
 ```
 
-`explain`은 두 표면 모두에서 `no-new-todo-lines`를 `declare`로 표시해야 합니다. 위반을 확인하려면
-`src/` 아래 Git이 추적 중인 파일에 `// TODO: quick-start check` 줄을 새로 추가하고 diff 명령을 다시
-실행하세요. 규율 이름이 담긴 진단 메시지, `.polydeukes/roi.log`의 `advised` 행, 종료 코드 0을 확인할
-수 있습니다. 로그의 `witnesses` 목록에 규율을 어긴 줄이 담깁니다. 추가한 줄을 지우고 다시 실행해
-진단 메시지가 사라지는지 확인하세요.
+`explain`은 두 표면 모두에서 컴파일한 `no-new-todo-lines`를 `declare`로 표시합니다. 위반을
+확인하려면 `src/` 아래 Git이 추적 중인 파일에 `// TODO: quick-start check` 줄을 새로 추가하고 diff
+명령을 다시 실행하세요. 규율 이름이 담긴 진단 메시지, `.polydeukes/roi.log`의 `advised` 행, 종료
+코드 0을 확인할 수 있습니다. 로그의 `witnesses` 목록에 규율을 어긴 줄이 담깁니다. 추가한 줄을 지우고
+다시 실행해 진단 메시지가 사라지는지 확인하세요.
 
 이어서 [다른 규율 예제](./docs/how-to/write-disciplines.ko.md),
 [pre-commit

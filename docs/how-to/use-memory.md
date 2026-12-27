@@ -11,8 +11,8 @@ extension](./install.md).
 ## Configure a document collection
 
 Run in a new example directory. In an existing project, merge the `memory` key into your
-configuration instead. Make this edit in your own terminal because configuration is protected in
-sessions.
+configuration instead. Run the shell example below in your own terminal. In a session, `shell-mod`
+blocks shell commands that write to the config.
 
 
 ```sh

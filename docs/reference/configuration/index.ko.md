@@ -53,7 +53,7 @@ protectedPaths:
 배열 형태는 기본적으로 잠기지 않습니다. 목록을 잠그려면
 `protectedPaths: { locked: true, paths: ["packages/core/src"] }`로 적으세요. 파일 도구로 루트 설정을
 편집하면 `policy-lock`이 항목별로 판정합니다. 파일 전체를 `self-mod`로 보호하려면 설정 파일명을
-명시하세요. 루트 설정을 언급하는 셸 명령은 계속 `shell-mod`가 차단합니다.
+명시하세요. 루트 설정을 언급하는 셸 명령은 읽기 전용임을 확인할 수 없으면 `shell-mod`가 차단합니다.
 
 <a id="adapters"></a>
 ## `adapters`

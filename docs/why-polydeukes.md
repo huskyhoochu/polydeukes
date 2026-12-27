@@ -68,14 +68,13 @@ See [the memory walkthrough](./how-to/use-memory.md).
 
 ### Shared covenants
 
-A covenant is a promise the developer accepts too, not a restriction imposed only on an AI.
-Delegation lets an agent maintain everyday disciplines without editing the policy that gives it that
-permission. Keep a discipline in the protected root when the agent must not be able to relax it
-after a block.
+A covenant is a promise the developer accepts too, not a restriction imposed only on an AI. An agent
+can edit unlocked entries in the root `disciplines` list with a file tool. Set `locked: true` on a
+discipline to keep the agent from relaxing it after a block.
 
-Configured protection applies to the observed action, regardless of who initiated it. It does not
-prevent every possible edit outside connected surfaces. Protecting the discovered config file is a
-built-in behavior; protecting other source files depends on the configured paths.
+Protection applies to observed actions regardless of who initiated them. In a session, `shell-mod`
+blocks commands naming the root config unless it can prove they are read-only. To protect an entire
+file, list it in `protectedPaths`. Edits outside connected surfaces can go unobserved.
 
 A human witness can allow a blocking judgment without rewriting the policy. In a supported session,
 the token must stand alone on the first line of a human message and remain within its TTL. The

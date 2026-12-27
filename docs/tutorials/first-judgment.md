@@ -66,12 +66,12 @@ Claude Code in this project to use the same hook on actual tool calls. Ask it to
 text file, then confirm that a new row appears in `.polydeukes/roi.log`. The direct probe above does
 not prove that a particular host session loaded its hook registration.
 
-**Before the first config edit:** the loader automatically protects the discovered config file, even
-though it is not written in `protectedPaths`. For an intentional session edit, read `witness.token`
-and type that token yourself on the first line of a message, with nothing else on that line. The
-starter token is `pdks witness` and its window is ten minutes. The valve supplies permission only
-after a blocking verdict; an agent cannot supply the human message for you. Alternatively, make the
-deliberate configuration edit from your own terminal.
+**Before the first config edit:** by default, a file-tool edit passes if the result loads and keeps
+all locks. Shell commands naming the config must be provably read-only to pass `shell-mod`. To allow
+a blocked edit, read `witness.token` and type that token yourself on the first line of a message,
+with nothing else on that line. The starter token is `pdks witness` and its window is ten minutes.
+The valve supplies permission only after a blocking verdict; an agent cannot supply the human
+message for you. Alternatively, make the deliberate configuration edit from your own terminal.
 
 If the probe fails because the package or configuration cannot load, repair the named file or
 reinstall from your own terminal. A witness cannot repair a failure that occurs before the valve is

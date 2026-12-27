@@ -66,8 +66,8 @@
 `advise`입니다. 변경 집합 표면에는 증인 밸브가 없습니다.
 
 파일 편집 도구를 통한 루트 설정 파일 수정은 파일 전체 `self-mod` 잠금 대신 `policy-lock`으로
-판정합니다. 다만 `shell-mod`는 루트 설정 파일을 언급하는 셸 명령을 계속 차단하며, 루트 설정 파일
-이름을 `protectedPaths`에 명시적으로 넣으면 파일 전체가 `self-mod`로 잠깁니다.
+판정합니다. 루트 설정 파일을 언급하는 셸 명령은 읽기 전용임을 확인할 수 없으면 `shell-mod`가
+차단합니다. 파일명을 `protectedPaths`에 넣으면 파일 전체가 `self-mod`로 잠깁니다.
 
 [설정 레퍼런스](./configuration/index.ko.md)를 참고하세요.
 

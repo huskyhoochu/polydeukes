@@ -54,7 +54,8 @@ under the home directory. Repository-relative entries `.claude/settings.json` an
 The array defaults to unlocked. To lock the list, use
 `protectedPaths: { locked: true, paths: ["packages/core/src"] }`. File tools editing the root
 configuration face per-item `policy-lock` checks. List the configuration filename explicitly for
-whole-file `self-mod` protection. Shell commands mentioning the root still trigger `shell-mod`.
+whole-file `self-mod` protection. `shell-mod` blocks commands naming the root config unless it can
+prove they are read-only.
 
 <a id="adapters"></a>
 ## `adapters`

@@ -40,11 +40,9 @@ approve hooks through `/hooks` before checking. For Git diff checks alone, run `
 
 ### 2. Configure your first discipline
 
-For the first commit, stage the root config and `disciplines.yaml` together and commit them yourself
-outside the agent session. Once hooks are active, `shell-mod` can block even `git add` for the
-untracked root config. Put entries the agent can maintain in the
-[delegated file](./docs/reference/configuration/index.md#delegation). The example below stays in the
-owner-managed root.
+Keep all disciplines in the root `disciplines` list. From a terminal outside the agent session,
+stage and commit the generated `polydeukes.config.yaml` so Git `HEAD` holds a working configuration
+for repairs. In a session, `shell-mod` can block even `git add` for this file.
 
 Open the generated `polydeukes.config.yaml` in your editor. Keep the generated `protectedPaths` and
 `witness` settings. In a session that supplies human messages, a person can use the top-level
@@ -52,9 +50,11 @@ Open the generated `polydeukes.config.yaml` in your editor. Keep the generated `
 log records that decision as `witnessed`.
 
 If the config fails to load, the hook can block even `pdks docs`. From your terminal, run
-`pdks docs show troubleshooting --section invalid-config`. In the session, a single Edit can
-[repair the config](./docs/troubleshooting.md#invalid-config) if it changes only that file, starts
-from its current contents and produces a valid configuration.
+`pdks docs show troubleshooting --section invalid-config`. A single Edit can
+[repair the config](./docs/troubleshooting.md#invalid-config) if Git `HEAD` has a config that loads.
+Edit only this file from its current contents, produce a valid config and preserve all locks in
+`HEAD`. If the config has never been committed or the committed version fails to load, fix it
+yourself outside the session, run `pdks explain` and commit the working version.
 
 Add this `disciplines` list, or append the entry to your existing list. You can also uncomment the
 generated example instead. Its active ID is `no-todo-in-shipped-code`. Use that ID in place of
@@ -66,25 +66,11 @@ disciplines:
   - id: "no-new-todo-lines"
     why: "Resolve TODOs before adding source lines."
     enforce: advise
-    declare:
-      mechanism: "added-only"
-      scope: { source: "target.path", include: ["^src/"] }
-      supply: { pre: "empty", post: "empty" }
-      extract:
-        before:
-          - { op: "source", of: "pre" }
-          - { op: "lines" }
-          - { op: "keyByPattern", re: "(.*TODO.*)" }
-        after:
-          - { op: "source", of: "post" }
-          - { op: "lines" }
-          - { op: "keyByPattern", re: "(.*TODO.*)" }
-        added:
-          - { op: "onlyIn", of: "after", notIn: "before", count: true }
-      relate:
-        - id: "nothing-added"
-          relation: { op: "empty", of: "added" }
-          message: "Resolve this TODO: {value}"
+    forbid:
+      added:
+        files: "^src/"
+        pattern: ".*TODO.*"
+        message: "Resolve this TODO: {value}"
 ```
 
 The comparison uses the whole line after trimming leading and trailing whitespace. An edit that
@@ -96,11 +82,11 @@ lines. A session edit compares the full before and after text.
 `advise` records the violation and lets work continue. Choose `enforce: block` to stop a violating
 session call. Add `--enforce block` to the diff command to enforce blocking entries there too.
 
-The config file itself is protected during agent sessions. Edit it yourself, or use the
-[witness valve
-procedure](./docs/how-to/connect-surfaces.md#witness-and-recovery)
-for an intentional agent edit. In Claude Code, the installed `discipline-draft` skill can help turn
-a problem you describe into an entry.
+In a session, `shell-mod` blocks commands that name the config unless it can prove they are
+read-only. By default, a file-tool edit passes if the result loads and preserves all locks. For a
+blocked edit you intend to allow, follow the
+[witness valve procedure](./docs/how-to/connect-surfaces.md#witness-and-recovery). In Claude Code,
+the installed `discipline-draft` skill can help turn a problem you describe into an entry.
 
 ### 3. Check the result
 
@@ -109,11 +95,11 @@ pdks explain
 git diff HEAD | pdks covenant check --diff
 ```
 
-`explain` should list `no-new-todo-lines` as `declare` on both surfaces. To see a violation, add a
-new `// TODO: quick-start check` line to a tracked file under `src/`, then rerun the diff command.
-Expect a diagnostic naming the discipline, an `advised` row in `.polydeukes/roi.log`, and exit code 0.
-The log's `witnesses` list contains the line that broke the discipline. Remove the added line and
-rerun to confirm the diagnostic disappears.
+`explain` lists the compiled `no-new-todo-lines` as `declare` on both surfaces. To see a violation,
+add a new `// TODO: quick-start check` line to a tracked file under `src/`, then rerun the diff
+command. Expect a diagnostic naming the discipline, an `advised` row in `.polydeukes/roi.log`, and
+exit code 0. The log's `witnesses` list contains the line that broke the discipline. Remove the
+added line and rerun to confirm the diagnostic disappears.
 
 Continue with [more discipline examples](./docs/how-to/write-disciplines.md),
 [pre-commit

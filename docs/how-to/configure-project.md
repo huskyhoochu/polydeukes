@@ -14,8 +14,9 @@ Polydeukes reads exactly one of `polydeukes.config.yaml`, `polydeukes.config.yml
 
 - With no file, commands that need configuration fail rather than silently use defaults.
 - With several files, merge the intended content and keep only one.
-- The discovered file automatically joins `protectedPaths`, so changing the configuration itself is
-  subject to protection.
+- By default, file-tool edits pass if the result loads and preserves all locks. For whole-file
+  protection, list the filename in `protectedPaths`. Shell commands naming it must be provably
+  read-only to pass `shell-mod`.
 
 `pdks docs` does not need project configuration. Consult the
 [configuration

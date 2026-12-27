@@ -53,12 +53,11 @@ pdks covenant validate --staged
 git diff --cached --no-color --no-ext-diff --no-textconv --src-prefix=a/ --dst-prefix=b/ | pdks covenant check --diff
 ```
 
-Validation reads regular blobs from the active Git index, prints the root and delegated paths and
-object IDs on success, and exits 2 on errors including missing, linked or conflicting configuration.
-It writes no verdict and reads no external layer. The second command still judges source changes
-with working-tree policy. If you remove a delegated discipline in both places, its block no longer
-applies to that commit. In review mode the log names the deleted ID. If you stage the removal but
-restore the working copy, the source still faces that discipline.
+Validation reads the root configuration from the active Git index and prints its path and blob ID on
+success. A missing file, symlink or merge conflict causes exit 2. Validation writes no verdict and
+reads no external layer. The second command judges source changes with working-tree policy. If you
+stage the removal of an unlocked discipline but restore it in the working tree, it still applies to
+the source changes.
 
 <a id="without-a-hook"></a>
 ## Without a hook
