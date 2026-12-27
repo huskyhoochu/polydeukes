@@ -129,8 +129,9 @@ git diff HEAD | pdks covenant check --diff
 | Antigravity | `pdks-antigravity` | 어댑터 설치 후 `pdks-antigravity init` |
 | Git         | `pdks`             | 판정기만 설치하고 `pdks init`          |
 
-미리 빌드한 실행 파일은 macOS arm64, Linux x64, Linux arm64를 지원합니다. Windows용 미리 빌드한
-릴리스는 없으며 Windows는 테스트하지 않았습니다. 호스트별 증거는
+미리 빌드한 실행 파일은 macOS arm64, Linux x64, Linux arm64, Windows x64, Windows arm64를
+지원합니다. Homebrew는 macOS arm64와 Linux에서 사용하고, Windows에서는 npm, PyPI, `cargo binstall`,
+GitHub Release 압축본 중 하나로 설치하세요. 호스트별 증거는
 [호스트 지원](./docs/reference/host-support.ko.md), 설치 방법은
 [설치 안내](./docs/how-to/install.ko.md)를 확인하세요.
 

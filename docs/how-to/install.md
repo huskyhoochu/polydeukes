@@ -9,9 +9,10 @@ separate executable. The judge alone can judge a Git diff without an agent integ
 <a id="platforms"></a>
 ## Platforms and runtimes
 
-Prebuilt releases support macOS arm64, Linux x64, and Linux arm64. There is no prebuilt release for
-Windows, and Windows is not tested. Native executables need no Node runtime. npm launchers require
-Node; the TypeScript SDK requires Node 24 or newer. Source installation requires Rust 1.89 or newer.
+Prebuilt releases support macOS arm64, Linux x64, Linux arm64, Windows x64, and Windows arm64.
+Homebrew covers macOS arm64 and Linux; on Windows, use npm, PyPI, `cargo binstall`, or a
+[release archive](#releases). Native executables need no Node runtime. npm launchers require Node;
+the TypeScript SDK requires Node 24 or newer. Source installation requires Rust 1.89 or newer.
 
 <a id="recommended"></a>
 ## Recommended installation
@@ -150,8 +151,9 @@ extension cannot be found, install that extension and check its directory is on 
 
 [GitHub Releases](https://github.com/huskyhoochu/polydeukes/releases) also provide
 `<executable>-<target>-v<version>.tar.gz`. Targets are `aarch64-apple-darwin`,
-`x86_64-unknown-linux-musl`, and `aarch64-unknown-linux-musl`. Extract the archive and place its
-executable on PATH; retain its license files. Each archive contains one executable.
+`x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl`, `x86_64-pc-windows-msvc`, and
+`aarch64-pc-windows-msvc`. Extract the archive and place its executable on PATH; retain its license
+files. Each archive contains one executable, named `<executable>.exe` for the Windows targets.
 
 Upgrade through the package manager you installed with. After upgrading, check `pdks --version`, run
 `pdks explain` in the project, and verify a real host call in `.polydeukes/roi.log`. Installed

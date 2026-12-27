@@ -9,8 +9,9 @@ Antigravity용 `pdks-antigravity`, 프로젝트 기억(memory)용 `pdks-memory`�
 <a id="platforms"></a>
 ## 플랫폼과 실행 환경
 
-미리 빌드한 릴리스는 macOS arm64, Linux x64, Linux arm64를 지원합니다. Windows용으로 미리 빌드한
-릴리스는 없으며 Windows는 테스트하지 않았습니다. 네이티브 실행 파일은 Node 없이 동작합니다. npm
+미리 빌드한 릴리스는 macOS arm64, Linux x64, Linux arm64, Windows x64, Windows arm64를 지원합니다.
+Homebrew는 macOS arm64와 Linux에서 사용하고, Windows에서는 npm, PyPI, `cargo binstall`,
+[릴리스 압축본](#releases) 중 하나로 설치하세요. 네이티브 실행 파일은 Node 없이 동작합니다. npm
 실행기는 Node가 필요하고 TypeScript SDK는 Node 24 이상, 소스 설치는 Rust 1.89 이상이 필요합니다.
 
 <a id="recommended"></a>
@@ -148,8 +149,9 @@ pdks docs
 
 [GitHub Releases](https://github.com/huskyhoochu/polydeukes/releases)는
 `<실행 파일>-<대상>-v<버전>.tar.gz`도 제공합니다. 대상은 `aarch64-apple-darwin`,
-`x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl`입니다. 압축을 풀어 실행 파일을 PATH에 놓고
-라이선스 파일을 보관하세요. 압축본 하나에는 실행 파일 하나가 있습니다.
+`x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl`, `x86_64-pc-windows-msvc`,
+`aarch64-pc-windows-msvc`입니다. 압축을 풀어 실행 파일을 PATH에 놓고 라이선스 파일을 보관하세요.
+압축본 하나에는 실행 파일 하나가 있으며, Windows 대상의 파일 이름은 `<실행 파일>.exe`입니다.
 
 설치한 패키지 관리자로 업그레이드합니다. 이후 `pdks --version`, 프로젝트의 `pdks explain`, 실제
 호스트 호출의 `.polydeukes/roi.log` 기록을 확인하세요. 설치된 `pdks docs`는 그 실행 파일을 빌드할

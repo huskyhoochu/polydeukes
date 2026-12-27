@@ -130,9 +130,10 @@ or `pdks docs` for the installed documentation.
 | Antigravity | `pdks-antigravity` | Install the adapter, then run `pdks-antigravity init` |
 | Git         | `pdks`             | Install only the judge, then run `pdks init`          |
 
-Prebuilt executables support macOS arm64, Linux x64, and Linux arm64. Windows has no prebuilt
-release and is not tested. Evidence differs by host; see
-[host support](./docs/reference/host-support.md) and the [install guide](./docs/how-to/install.md).
+Prebuilt executables support macOS arm64, Linux x64, Linux arm64, Windows x64, and Windows arm64.
+Homebrew covers macOS arm64 and Linux; on Windows, use npm, PyPI, `cargo binstall`, or a GitHub
+Release archive. Evidence differs by host; see [host support](./docs/reference/host-support.md) and
+the [install guide](./docs/how-to/install.md).
 
 <a id="status-and-cli"></a>
 ## Status and CLI

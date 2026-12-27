@@ -10,12 +10,11 @@ python -m pip install polydeukes-sdk
 ```
 
 Download `pdks-<target>-v<version>.tar.gz` from a
-[GitHub
-Release](https://github.com/huskyhoochu/polydeukes/releases),
-extract the archive, mark the executable executable, and put it on an absolute `PATH` directory as
-`pdks`, or pass its path as `executable`. Keep the SDK and executable on the same minor release.
-Prebuilt executables support Linux x64, Linux arm64, and macOS arm64. On macOS, a browser download
-may require `xattr -d com.apple.quarantine /path/to/pdks`.
+[GitHub Release](https://github.com/huskyhoochu/polydeukes/releases), extract the archive, mark the
+executable executable, and put it on an absolute `PATH` directory as `pdks` (`pdks.exe` on Windows),
+or pass its path as `executable`. Keep the SDK and executable on the same minor release. Prebuilt
+executables support macOS arm64, Linux x64, Linux arm64, Windows x64, and Windows arm64. On macOS, a
+browser download may require `xattr -d com.apple.quarantine /path/to/pdks`.
 
 Run the example from a configured project root. In a new example project, run `pdks init` first. For
 memory queries, also prepare the extension and document collection using the

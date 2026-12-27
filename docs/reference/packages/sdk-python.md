@@ -30,8 +30,8 @@ handled. Frozen dataclasses are shallow: their nested input dictionaries remain 
 
 All three verbs use one resolver and runner. A specified `executable` is a file path relative to the
 caller's cwd, even for a bare name; its symlink spelling is preserved. Otherwise the first
-executable regular file named `pdks` in an absolute `PATH` directory runs. Empty and relative
-entries are skipped. A selected executable's failure returns a failure result.
+executable regular file named `pdks` (`pdks.exe` on Windows) in an absolute `PATH` directory runs.
+Empty and relative entries are skipped. A selected executable's failure returns a failure result.
 
 The child cwd is the absolute `repo_root` or `root`, based on the caller's cwd. Configuration and
 telemetry paths are passed unchanged; the child resolves relative values from that root. The SDK

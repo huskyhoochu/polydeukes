@@ -11,9 +11,10 @@ python -m pip install polydeukes-sdk
 
 [GitHub Release](https://github.com/huskyhoochu/polydeukes/releases)에서
 `pdks-<target>-v<version>.tar.gz`를 받아 압축을 풀고 실행 파일에 실행 권한을 부여한 뒤, 절대 `PATH`
-디렉터리에 `pdks`라는 이름으로 두거나 `executable`에 경로를 지정합니다. SDK와 실행 파일의 minor
-버전을 맞춥니다. 미리 빌드한 실행 파일의 대상은 Linux x64·arm64와 macOS arm64입니다. macOS에서
-브라우저로 받았다면 `xattr -d com.apple.quarantine /path/to/pdks`가 필요할 수 있습니다.
+디렉터리에 `pdks`(Windows에서는 `pdks.exe`)라는 이름으로 두거나 `executable`에 경로를 지정합니다.
+SDK와 실행 파일의 minor 버전을 맞춥니다. 미리 빌드한 실행 파일의 대상은 macOS arm64, Linux
+x64·arm64, Windows x64·arm64입니다. macOS에서 브라우저로 받았다면
+`xattr -d com.apple.quarantine /path/to/pdks`가 필요할 수 있습니다.
 
 예제는 설정이 있는 프로젝트 루트에서 실행합니다. 새 예제 프로젝트라면 먼저 `pdks init`을 실행하세요.
 기억 예제를 실행하려면 [기억 사용 안내](../../docs/how-to/use-memory.ko.md)에 따라 확장과 문서

@@ -9,10 +9,10 @@
 cargo add polydeukes-sdk
 ```
 
-[설치 안내](../../docs/how-to/install.ko.md#releases)에 따라 Linux x64, Linux arm64 또는 macOS
-arm64용 `pdks`를 설치합니다. Release에서 내려받았다면 먼저 `.tar.gz` 압축을 풀고, 추출한 실행 파일을
-`executable`이나 `PATH`의 절대 디렉터리로 선택합니다. crate는 그 파일을 직접 실행하므로 Node나 npm
-설치가 필요하지 않습니다.
+[설치 안내](../../docs/how-to/install.ko.md#releases)에 따라 macOS arm64, Linux x64, Linux arm64,
+Windows x64 또는 Windows arm64용 `pdks`를 설치합니다. Release에서 내려받았다면 먼저 `.tar.gz` 압축을
+풀고, 추출한 실행 파일을 `executable`이나 `PATH`의 절대 디렉터리로 선택합니다. crate는 그 파일을
+직접 실행하므로 Node나 npm 설치가 필요하지 않습니다.
 
 <a id="overview"></a>
 ## 개요
@@ -26,8 +26,8 @@ arm64용 `pdks`를 설치합니다. Release에서 내려받았다면 먼저 `.ta
   stderr에 `Vec<u8>`을 씁니다.
 
 루트와 명시한 실행 파일은 호출자의 cwd 기준이며 실행 파일의 symlink 경로 표기를 보존합니다.
-미지정이면 `PATH`의 절대 디렉터리에서 실행할 수 있는 파일 `pdks`를 처음 선택하고 빈 항목과 상대
-항목은 건너뜁니다. 선택한 파일이 실패해도 다른 후보를 재시도하지 않습니다.
+미지정이면 `PATH`의 절대 디렉터리에서 실행할 수 있는 파일 `pdks`(Windows에서는 `pdks.exe`)를 처음
+선택하고 빈 항목과 상대 항목은 건너뜁니다. 선택한 파일이 실패해도 다른 후보를 재시도하지 않습니다.
 `timeout: Option<Duration>`은 자식 종료 뒤 후손이 잡은 파이프를 포함해 스폰 뒤 통신에 적용됩니다.
 `None`이면 기한이 없고 0은 스폰 뒤 만료됩니다. 만료 시 직접 자식을 종료·회수하고 호출자의 파이프
 수집 대기를 끝냅니다. 분리된 읽기 스레드는 파이프가 닫히면 끝나며 후손은 종료하지 않습니다.

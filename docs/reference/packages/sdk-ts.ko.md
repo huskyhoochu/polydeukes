@@ -18,8 +18,8 @@ CLI가 맡습니다.
 세 동사는 실행 파일 선택과 바이트 단위 프로세스 통신을 공유합니다. 루트는 호출자의 현재 디렉터리
 기준으로 절대화되어 자식의 cwd가 됩니다. 명시한 `executable`도 이름만 적었더라도 호출자의 cwd
 기준으로 해석하며 symlink 경로 표기를 보존합니다. 미지정이면 `PATH`의 절대 디렉터리에서 실행할 수
-있는 일반 파일 `pdks`를 처음 선택합니다. 빈 항목과 상대 항목은 건너뜁니다. 선택한 실행 파일이
-실패하면 다른 후보를 재시도하지 않고 실패 값을 돌려줍니다.
+있는 일반 파일 `pdks`(Windows에서는 `pdks.exe`)를 처음 선택합니다. 빈 항목과 상대 항목은 건너뜁니다.
+선택한 실행 파일이 실패하면 다른 후보를 재시도하지 않고 실패 값을 돌려줍니다.
 
 <a id="install"></a>
 ## 설치
@@ -28,11 +28,11 @@ CLI가 맡습니다.
 pnpm add @polydeukes/sdk-ts
 ```
 
-SDK 호스트에는 Node >=24가 필요합니다. [설치 안내](../../how-to/install.ko.md#releases)에 따라 Linux
-x64, Linux arm64 또는 macOS arm64용 `pdks`를 설치합니다. Release에서 내려받았다면 먼저 `.tar.gz`
-압축을 풀고, 추출한 실행 파일을 `executable`이나 `PATH`의 절대 디렉터리로 선택합니다. SDK는 그
-파일을 직접 실행합니다. `@polydeukes/core`와 `polydeukes`에 대한 런타임·peer 의존성이 없으며 전송
-타입은 SDK에 포함됩니다.
+SDK 호스트에는 Node >=24가 필요합니다. [설치 안내](../../how-to/install.ko.md#releases)에 따라 macOS
+arm64, Linux x64, Linux arm64, Windows x64 또는 Windows arm64용 `pdks`를 설치합니다. Release에서
+내려받았다면 먼저 `.tar.gz` 압축을 풀고, 추출한 실행 파일을 `executable`이나 `PATH`의 절대
+디렉터리로 선택합니다. SDK는 그 파일을 직접 실행합니다. `@polydeukes/core`와 `polydeukes`에 대한
+런타임·peer 의존성이 없으며 전송 타입은 SDK에 포함됩니다.
 
 기억 검색은 `pdks memory ...`를 통해 SDK 프로세스의 `PATH`에 있는 `pdks-memory`를 실행합니다.
 [설치 안내](../../how-to/install.ko.md)에 따라 확장을 설치하고, 로컬 npm 설치라면 SDK를 실행하기

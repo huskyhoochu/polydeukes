@@ -9,7 +9,7 @@ judgment, configuration, telemetry, and memory search.
 cargo add polydeukes-sdk
 ```
 
-Install `pdks` for Linux x64, Linux arm64, or macOS arm64 using the
+Install `pdks` for macOS arm64, Linux x64, Linux arm64, Windows x64, or Windows arm64 using the
 [installation guide](../../docs/how-to/install.md#releases). For a Release download, extract the
 `.tar.gz` archive first, then select the extracted executable through `executable` or an absolute
 `PATH` directory. The crate runs that file directly and needs neither Node nor an npm installation.
@@ -26,12 +26,12 @@ Install `pdks` for Linux x64, Linux arm64, or macOS arm64 using the
   `Vec<u8>` stdin, stdout, and stderr.
 
 Roots and explicit executable paths resolve from the caller's cwd, preserving executable symlink
-spelling. Otherwise the first executable file `pdks` in an absolute `PATH` directory is selected;
-empty and relative entries are skipped. A selected file's failure never retries another candidate.
-`timeout: Option<Duration>` covers communication after spawn, including pipes retained by
-descendants after child exit. `None` means no deadline; zero expires after spawn. Expiry kills and
-reaps the direct child and ends the caller's pipe collection. Descendants keep their own lifetimes;
-detached readers finish when their pipes close.
+spelling. Otherwise the first executable file `pdks` (`pdks.exe` on Windows) in an absolute `PATH`
+directory is selected; empty and relative entries are skipped. A selected file's failure never
+retries another candidate. `timeout: Option<Duration>` covers communication after spawn, including
+pipes retained by descendants after child exit. `None` means no deadline; zero expires after spawn.
+Expiry kills and reaps the direct child and ends the caller's pipe collection. Descendants keep
+their own lifetimes; detached readers finish when their pipes close.
 
 <a id="examples"></a>
 ## Examples

@@ -9,11 +9,12 @@ The CLI owns judgment, configuration, telemetry, and memory search.
 pnpm add @polydeukes/sdk-ts
 ```
 
-The SDK host needs Node >=24. Install `pdks` for Linux x64, Linux arm64, or macOS arm64 using the
-[installation guide](../../docs/how-to/install.md#releases). For a Release download, extract the
-`.tar.gz` archive first, then select the extracted executable through `executable` or an absolute
-`PATH` directory. The SDK runs that file directly. Runtime and peer dependencies on
-`@polydeukes/core` and `polydeukes` are unnecessary; transport types ship in the SDK.
+The SDK host needs Node >=24. Install `pdks` for macOS arm64, Linux x64, Linux arm64, Windows x64,
+or Windows arm64 using the [installation guide](../../docs/how-to/install.md#releases). For a
+Release download, extract the `.tar.gz` archive first, then select the extracted executable through
+`executable` or an absolute `PATH` directory. The SDK runs that file directly. Runtime and peer
+dependencies on `@polydeukes/core` and `polydeukes` are unnecessary; transport types ship in the
+SDK.
 
 <a id="overview"></a>
 ## Overview
@@ -29,11 +30,11 @@ The SDK host needs Node >=24. Install `pdks` for Linux x64, Linux arm64, or macO
   `SpawnOutcome` byte transport.
 
 Explicit executable paths and roots resolve from the caller's cwd; symlink spelling is preserved.
-Otherwise the first executable file named `pdks` in an absolute `PATH` directory is selected.
-Failure never retries another candidate. `timeoutMs` is finite nonnegative milliseconds; absent
-means no deadline, and zero expires after spawn. The deadline covers pipe communication, including
-descendant-held pipes; expiry kills and reaps the direct child and closes the pipes without killing
-descendants.
+Otherwise the first executable file named `pdks` (`pdks.exe` on Windows) in an absolute `PATH`
+directory is selected. Failure never retries another candidate. `timeoutMs` is finite nonnegative
+milliseconds; absent means no deadline, and zero expires after spawn. The deadline covers pipe
+communication, including descendant-held pipes; expiry kills and reaps the direct child and closes
+the pipes without killing descendants.
 
 <a id="examples"></a>
 ## Examples

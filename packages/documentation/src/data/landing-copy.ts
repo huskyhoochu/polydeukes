@@ -85,7 +85,7 @@ export const copy: { en: LandingCopy; ko: LandingCopy } = {
     copiedLabel: 'Command copied',
     heroDocsLink: 'Open documentation',
     heroSummary:
-      'Native Rust executables for macOS and Linux. Connects to Claude Code, Codex CLI, Antigravity, and Git.',
+      'Native Rust executables for macOS, Linux, and Windows. Connects to Claude Code, Codex CLI, Antigravity, and Git.',
     chartCaption:
       "Named for Gemini's immortal twin—Castor holds agent calls on the left, Pollux their verdicts on the right.",
     chartMore: 'What this name means for the product',
@@ -189,7 +189,7 @@ export const copy: { en: LandingCopy; ko: LandingCopy } = {
     copiedLabel: '명령을 복사했습니다',
     heroDocsLink: '문서로 시작하기',
     heroSummary:
-      'macOS·Linux용 네이티브 Rust 실행 파일. Claude Code, Codex CLI, Antigravity, Git에 연결됩니다.',
+      'macOS·Linux·Windows용 네이티브 Rust 실행 파일. Claude Code, Codex CLI, Antigravity, Git에 연결됩니다.',
     chartCaption:
       '쌍둥이자리의 불멸의 형제에서 따온 이름—왼쪽 카스토르에 에이전트 호출, 오른쪽 폴룩스에 판정이 놓입니다.',
     chartMore: '이 이름이 제품에서 뜻하는 것',

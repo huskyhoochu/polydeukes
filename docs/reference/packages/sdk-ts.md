@@ -18,9 +18,9 @@ configuration, and telemetry.
 All three verbs share executable resolution and byte-oriented process communication. Roots become
 absolute relative to the caller's current directory and become the child's cwd. An explicit
 `executable` is also resolved relative to the caller's cwd, even when it is a bare filename; symlink
-spelling is preserved. Otherwise, the first executable regular file named `pdks` in an absolute
-`PATH` directory is selected. Empty and relative entries are skipped. A selected executable's
-failure returns a failure value without retrying another candidate.
+spelling is preserved. Otherwise, the first executable regular file named `pdks` (`pdks.exe` on
+Windows) in an absolute `PATH` directory is selected. Empty and relative entries are skipped. A
+selected executable's failure returns a failure value without retrying another candidate.
 
 <a id="install"></a>
 ## Install
@@ -29,11 +29,12 @@ failure returns a failure value without retrying another candidate.
 pnpm add @polydeukes/sdk-ts
 ```
 
-The SDK host needs Node >=24. Install `pdks` for Linux x64, Linux arm64, or macOS arm64 using the
-[installation guide](../../how-to/install.md#releases). For a Release download, extract the
-`.tar.gz` archive first, then select the extracted executable through `executable` or an absolute
-`PATH` directory. The SDK runs that file directly. Runtime and peer dependencies on
-`@polydeukes/core` and `polydeukes` are unnecessary; transport types ship in the SDK.
+The SDK host needs Node >=24. Install `pdks` for macOS arm64, Linux x64, Linux arm64, Windows x64,
+or Windows arm64 using the [installation guide](../../how-to/install.md#releases). For a Release
+download, extract the `.tar.gz` archive first, then select the extracted executable through
+`executable` or an absolute `PATH` directory. The SDK runs that file directly. Runtime and peer
+dependencies on `@polydeukes/core` and `polydeukes` are unnecessary; transport types ship in the
+SDK.
 
 Memory search runs `pdks memory ...`, which invokes `pdks-memory` on the SDK process's `PATH`.
 Follow the [installation guide](../../how-to/install.md) to install the extension. For a local npm

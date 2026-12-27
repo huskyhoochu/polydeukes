@@ -10,10 +10,10 @@ pnpm add @polydeukes/sdk-ts
 ```
 
 SDK 호스트에는 Node >=24가 필요합니다. [설치 안내](../../docs/how-to/install.ko.md#releases)에 따라
-Linux x64, Linux arm64 또는 macOS arm64용 `pdks`를 설치합니다. Release에서 내려받았다면 먼저
-`.tar.gz` 압축을 풀고, 실행 파일 경로를 `executable`에 지정하거나 실행 파일이 있는 디렉터리의 절대
-경로를 `PATH`에 추가합니다. SDK는 그 파일을 직접 실행합니다. `@polydeukes/core`와 `polydeukes`에
-대한 런타임·peer 의존성이 없으며 전송 타입은 SDK에 포함됩니다.
+macOS arm64, Linux x64, Linux arm64, Windows x64 또는 Windows arm64용 `pdks`를 설치합니다.
+Release에서 내려받았다면 먼저 `.tar.gz` 압축을 풀고, 실행 파일 경로를 `executable`에 지정하거나 실행
+파일이 있는 디렉터리의 절대 경로를 `PATH`에 추가합니다. SDK는 그 파일을 직접 실행합니다.
+`@polydeukes/core`와 `polydeukes`에 대한 런타임·peer 의존성이 없으며 전송 타입은 SDK에 포함됩니다.
 
 <a id="overview"></a>
 ## 개요
@@ -30,10 +30,10 @@ Linux x64, Linux arm64 또는 macOS arm64용 `pdks`를 설치합니다. Release�
   바이트를 전송합니다.
 
 명시한 실행 파일과 루트는 호출자의 cwd 기준이며 symlink 경로 표기를 보존합니다. 미지정이면 `PATH`의
-절대 디렉터리에서 실행할 수 있는 파일 `pdks`를 처음 선택하고 실패해도 다른 후보를 재시도하지
-않습니다. `timeoutMs`는 유한한 0 이상 밀리초이고 미지정이면 기한이 없으며 0은 스폰 뒤 만료됩니다.
-기한은 후손이 잡은 파이프를 포함한 통신에 적용됩니다. 만료 시 직접 자식을 종료·회수하고 파이프를
-닫으며 후손은 종료하지 않습니다.
+절대 디렉터리에서 실행할 수 있는 파일 `pdks`(Windows에서는 `pdks.exe`)를 처음 선택하고 실패해도 다른
+후보를 재시도하지 않습니다. `timeoutMs`는 유한한 0 이상 밀리초이고 미지정이면 기한이 없으며 0은 스폰
+뒤 만료됩니다. 기한은 후손이 잡은 파이프를 포함한 통신에 적용됩니다. 만료 시 직접 자식을
+종료·회수하고 파이프를 닫으며 후손은 종료하지 않습니다.
 
 <a id="examples"></a>
 ## 예제

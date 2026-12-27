@@ -46,8 +46,8 @@ Polydeukes ships the native Rust executable `pdks`, the judge. Optional executab
 judge from programs.
 
 Homebrew is the recommended installation route, as confirmed by the owner on 2026-11-10. Other
-routes are crates.io, npm/pnpm, and PyPI. Prebuilt executables support macOS arm64, Linux x64, and
-Linux arm64. There is no prebuilt Windows release.
+routes are crates.io, npm/pnpm, and PyPI. Prebuilt executables support macOS arm64, Linux x64, Linux
+arm64, Windows x64, and Windows arm64. Homebrew covers macOS arm64 and Linux only.
 
 The documentation body comes from Markdown under `docs/` and `docs/catalog.json`, through
 `packages/documentation/scripts/sync-docs.mjs`. The same Markdown is compiled into the executable

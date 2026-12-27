@@ -12,8 +12,8 @@ caller-built inputs and returns results as values.
 Every verb shares one resolver and process runner. A root becomes absolute relative to the caller's
 cwd and becomes the child's cwd. An explicit `executable` is a file path relative to the caller's
 cwd, even for a bare filename, and preserves symlink spelling. Otherwise the first executable
-regular file `pdks` in an absolute `PATH` directory is selected. Empty and relative entries are
-skipped. Failure of the selected file never triggers another candidate.
+regular file `pdks` (`pdks.exe` on Windows) in an absolute `PATH` directory is selected. Empty and
+relative entries are skipped. Failure of the selected file never triggers another candidate.
 
 <a id="install"></a>
 ## Install
@@ -22,7 +22,7 @@ skipped. Failure of the selected file never triggers another candidate.
 cargo add polydeukes-sdk
 ```
 
-Install `pdks` for Linux x64, Linux arm64, or macOS arm64 using the
+Install `pdks` for macOS arm64, Linux x64, Linux arm64, Windows x64, or Windows arm64 using the
 [installation guide](../../how-to/install.md#releases). For a Release download, extract the
 `.tar.gz` archive first, then select the extracted executable through `executable` or an absolute
 `PATH` directory. The crate runs that file directly and needs neither Node nor an npm installation.

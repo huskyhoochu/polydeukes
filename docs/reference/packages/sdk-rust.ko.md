@@ -11,8 +11,9 @@
 
 모든 동사는 실행 파일 선택기와 프로세스 실행기를 공유합니다. 루트는 호출자의 cwd 기준으로 절대화되어
 자식의 cwd가 됩니다. 명시한 `executable`은 이름만 적었더라도 호출자의 cwd 기준 파일 경로이며 symlink
-경로 표기를 보존합니다. 미지정이면 `PATH`의 절대 디렉터리에서 실행할 수 있는 일반 파일 `pdks`를 처음
-선택합니다. 빈 항목과 상대 항목은 건너뛰며, 선택한 파일이 실패해도 다른 후보를 실행하지 않습니다.
+경로 표기를 보존합니다. 미지정이면 `PATH`의 절대 디렉터리에서 실행할 수 있는 일반 파일
+`pdks`(Windows에서는 `pdks.exe`)를 처음 선택합니다. 빈 항목과 상대 항목은 건너뛰며, 선택한 파일이
+실패해도 다른 후보를 실행하지 않습니다.
 
 <a id="install"></a>
 ## 설치
@@ -21,13 +22,13 @@
 cargo add polydeukes-sdk
 ```
 
-[설치 안내](../../how-to/install.ko.md#releases)에 따라 Linux x64, Linux arm64 또는 macOS arm64용
-`pdks`를 설치합니다. Release에서 내려받았다면 먼저 `.tar.gz` 압축을 풀고, 추출한 실행 파일을
-`executable`이나 `PATH`의 절대 디렉터리로 선택합니다. crate는 그 파일을 직접 실행하므로 Node나 npm
-설치가 필요하지 않습니다. 기억 검색은 `pdks memory ...`를 통해 SDK 프로세스의 `PATH`에 있는
-`pdks-memory`를 실행합니다. [설치 안내](../../how-to/install.ko.md)에 따라 확장을 설치하고, 로컬 npm
-설치라면 SDK를 실행하기 전에 프로젝트의 `node_modules/.bin` 절대 경로를 `PATH`에 추가하세요. 실행
-파일이 없으면 `pdks`가 출력한 이유와 함께 `Unavailable`을 반환합니다.
+[설치 안내](../../how-to/install.ko.md#releases)에 따라 macOS arm64, Linux x64, Linux arm64, Windows
+x64 또는 Windows arm64용 `pdks`를 설치합니다. Release에서 내려받았다면 먼저 `.tar.gz` 압축을 풀고,
+추출한 실행 파일을 `executable`이나 `PATH`의 절대 디렉터리로 선택합니다. crate는 그 파일을 직접
+실행하므로 Node나 npm 설치가 필요하지 않습니다. 기억 검색은 `pdks memory ...`를 통해 SDK 프로세스의
+`PATH`에 있는 `pdks-memory`를 실행합니다. [설치 안내](../../how-to/install.ko.md)에 따라 확장을
+설치하고, 로컬 npm 설치라면 SDK를 실행하기 전에 프로젝트의 `node_modules/.bin` 절대 경로를 `PATH`에
+추가하세요. 실행 파일이 없으면 `pdks`가 출력한 이유와 함께 `Unavailable`을 반환합니다.
 
 <a id="verb"></a>
 ## `check_covenant`
