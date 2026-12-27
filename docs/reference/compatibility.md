@@ -25,22 +25,61 @@ removes it. It keeps working until that major release.
 <a id="guaranteed-configuration"></a>
 ### Configuration
 
-The configuration file follows `schema/polydeukes.schema.json`. Its name can be
-`polydeukes.config.yaml`, `polydeukes.config.yml`, or `polydeukes.config.json`.
+Each project uses one root configuration file. The runtime accepts `polydeukes.config.yaml`,
+`polydeukes.config.yml`, or `polydeukes.config.json`. `schema/polydeukes.schema.json` defines the
+top-level keys and reserved discipline IDs listed below.
 
-| Item                             | Guaranteed names                                                                                                             |
-| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| 9 top-level keys                 | `$schema`, `delegation`, `protectedPaths`, `adapters`, `memory`, `telemetry`, `disciplines`, `sessionDisciplines`, `witness` |
-| 6 always-reserved discipline IDs | `self-mod`, `shell-mod`, `transcript-mod`, `covenant-check`, `shell-unjudgeable`, `baseline`                                 |
+| Item                             | Guaranteed names                                                                                                      |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| 8 top-level keys                 | `$schema`, `protectedPaths`, `adapters`, `memory`, `telemetry`, `disciplines`, `sessionDisciplines`, `witness`        |
+| 5 authoring keywords             | `forbid` (`command`, `added`, `path`, `actor`, `edit`), `requireBefore`, `keepLines`, `requireCompanion`, `matchJson` |
+| 5 lockable policy blocks         | `witness`, `protectedPaths`, `telemetry`, `adapters`, `memory`                                                        |
+| 7 always-reserved discipline IDs | `self-mod`, `shell-mod`, `transcript-mod`, `covenant-check`, `shell-unjudgeable`, `baseline`, `policy-lock`           |
+
+**Unified discipline list and routing.** You can place every discipline in the single root
+`disciplines` list. At load time, `pdks` compiles each entry and routes it deterministically by the
+evidence channels its compiled declaration binds: entries binding a session channel (`transcript`,
+`channel`, `command`, or `actor`) route to the session surface, while entries binding no session
+channel route to `disciplines` (judged on both surfaces; entries reading `changes` are judged on the
+change-set surface and recorded as `skipped` on the session surface). A single entry cannot bind
+both `changes` and a session channel. Explicit `sessionDisciplines` remains accepted for backward
+compatibility and is emitted in compiled IR output; entries placed there must bind a session
+channel.
+
+**Authoring keywords and derived IR.** Each judged discipline uses either one of the five authoring
+keywords (`forbid` with exactly one target key — `command`, `added`, `path`, `actor`, or `edit` —
+`requireBefore`, `keepLines`, `requireCompanion`, or `matchJson`) or a direct `declare` block.
+`pdks` compiles the root configuration into declaration IR in memory on every run.
+`.polydeukes/generated.yaml` is maintained as a derived IR snapshot for inspection and tooling;
+treat this snapshot as read-only, because the judge never reads or trusts it as runtime truth.
+
+**Per-discipline and per-policy-block locking (`policy-lock`).** Both disciplines and the five
+policy blocks (`witness`, `protectedPaths`, `telemetry`, `adapters`, `memory`) default to
+`locked: false` so teams can author and tune configuration before locking it (`protectedPaths`
+accepts either an array of paths or `{ locked, paths }`). Locking can only tighten in one direction:
+setting `locked: false` to `true` (or raising `enforce` from `advise` to `block`) is allowed without
+a witness, whereas unlocking (`true` to `false` or omitting `locked`), weakening (`block` to
+`advise` or converting to `draft: true`), deleting, renaming, or changing the compiled canonical IR
+of a locked discipline — or changing or deleting a locked policy block — breaks `policy-lock`.
+Whenever at least one discipline or policy block is `locked: true`, the `witness` block is
+implicitly protected as the trust root: modifying, deleting, or adding `witness` also breaks
+`policy-lock`. In a session, `policy-lock` blocks these changes regardless of `--enforce`, unless a
+human opens the witness valve. With `--diff`, it follows `--enforce` (`advise` by default). The
+change-set surface has no witness valve.
+
+File-tool edits to the root configuration file are judged by `policy-lock` rather than whole-file
+`self-mod` lockout. `shell-mod` continues to block shell commands that mention the root
+configuration file, and explicitly listing the root configuration file in `protectedPaths` locks the
+whole file under `self-mod`.
 
 See the [configuration reference](./configuration/index.md).
-
-When `delegation.mode: review` is active, `delegation-review` is also reserved.
 
 <a id="guaranteed-declarations"></a>
 ### Declaration language
 
-The declaration contract is defined by `schema/algebra-declaration.schema.json`.
+The declaration contract is defined by `schema/algebra-declaration.schema.json`. The five authoring
+keywords compile into this declaration IR, and a direct `declare` block writes a declaration without
+lowering.
 
 | Item          | Guaranteed names                                                               |
 | ------------- | ------------------------------------------------------------------------------ |
@@ -120,9 +159,42 @@ The following may change in any release:
   contract and `--json` output.
 - Text layout of `pdks explain` and `pdks gain`. For machines, use `pdks gain --json`.
   `pdks explain` has no JSON output.
-- Internal runtime files: `.polydeukes/*-sessions/` and `.polydeukes/memory-log.jsonl`.
+- Internal runtime files and derived snapshot formatting: `.polydeukes/*-sessions/`,
+  `.polydeukes/memory-log.jsonl`, and `.polydeukes/generated.yaml` (treat this snapshot as
+  read-only; the judge never reads it as runtime truth).
 - Optional work planned after 1.0: ledger, verify, and definition-time evaluation. These are not
   part of the v1.0 contract. They are planned as backward-compatible v1.x additions.
+
+<a id="upgrade-v0-30"></a>
+## Upgrading from v0.28.x or v0.29.x to v0.30.0
+
+Pre-1.0 minor releases can change the configuration contract before v1.0.0 freezes it. v0.30.0
+consolidates configuration into a single root file and shifts protection from whole-file lockout to
+per-item locking:
+
+- **Whole-file `self-mod` lockout replaced by `policy-lock`.** In v0.28.x and v0.29.x, the
+  discovered root configuration file was added automatically to `protectedPaths`, locking the whole
+  file under `self-mod`. In v0.30.0, file-tool edits to the root configuration file are judged per
+  discipline and per policy block by `policy-lock`. `shell-mod` still blocks shell commands that
+  mention the root configuration file. If you still want whole-file `self-mod` lockout, list your
+  root configuration filename explicitly in `protectedPaths`.
+- **Global default `locked: false` and one-way locking.** Omitting `locked` defaults to `false` on
+  both disciplines and policy blocks, so existing entries upgraded from v0.28.x or v0.29.x start
+  unlocked while you author and tune them. Locking can only tighten in one direction: setting
+  `false` to `true` is allowed without a witness, whereas setting `true` to `false`, weakening,
+  deleting, renaming, or changing compiled canonical IR breaks `policy-lock`. In a session,
+  `policy-lock` blocks these changes regardless of `--enforce`, unless a human opens the witness
+  valve. With `--diff`, it follows `--enforce` (`advise` by default), and the change-set surface has
+  no witness valve. After upgrading, run `pdks explain` to review active disciplines and set
+  `locked: true` on safety-critical disciplines and policy blocks.
+- **Implicit `witness` trust-root protection.** Once at least one discipline or policy block sets
+  `locked: true`, modifying, deleting, or adding the `witness` block breaks `policy-lock` under the
+  same session and `--diff` enforcement behavior.
+- **`delegation` removed.** The `delegation` top-level key and the `delegation-review` reserved ID
+  are removed in v0.30.0, and a configuration that still carries `delegation` fails to load. Move
+  delegated disciplines directly into the root `disciplines` list, remove the `delegation` key, and
+  mark safety-critical entries with `locked: true`. Existing `sessionDisciplines` lists remain
+  accepted and can be consolidated into `disciplines` at any time.
 
 See [configuration](./configuration/index.md),
 [declaration language](./declaration-language/index.md), [CLI](./cli/covenant-check.md), and

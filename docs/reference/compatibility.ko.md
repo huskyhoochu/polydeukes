@@ -25,22 +25,57 @@
 <a id="guaranteed-configuration"></a>
 ### 설정
 
-설정 파일은 `schema/polydeukes.schema.json`을 따릅니다. 파일 이름은 `polydeukes.config.yaml`,
-`polydeukes.config.yml`, `polydeukes.config.json` 중 하나입니다.
+각 프로젝트는 루트 설정 파일 하나를 사용합니다. `polydeukes.config.yaml`, `polydeukes.config.yml`,
+`polydeukes.config.json` 중 하나를 사용하세요. 아래 표의 최상위 키와 예약된 규율 ID는
+`schema/polydeukes.schema.json`에 정의합니다.
 
-| 항목                                | 보장하는 이름                                                                                                                |
-| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| 최상위 키 9개                       | `$schema`, `delegation`, `protectedPaths`, `adapters`, `memory`, `telemetry`, `disciplines`, `sessionDisciplines`, `witness` |
-| 항상 예약된 규율(discipline) ID 6개 | `self-mod`, `shell-mod`, `transcript-mod`, `covenant-check`, `shell-unjudgeable`, `baseline`                                 |
+| 항목                                | 보장하는 이름                                                                                                         |
+| ----------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| 최상위 키 8개                       | `$schema`, `protectedPaths`, `adapters`, `memory`, `telemetry`, `disciplines`, `sessionDisciplines`, `witness`        |
+| 규율 작성 키워드 5개                | `forbid` (`command`, `added`, `path`, `actor`, `edit`), `requireBefore`, `keepLines`, `requireCompanion`, `matchJson` |
+| 잠글 수 있는 정책 블록 5개          | `witness`, `protectedPaths`, `telemetry`, `adapters`, `memory`                                                        |
+| 항상 예약된 규율(discipline) ID 7개 | `self-mod`, `shell-mod`, `transcript-mod`, `covenant-check`, `shell-unjudgeable`, `baseline`, `policy-lock`           |
+
+**통합 규율 목록과 자동 분류.** 모든 규율은 루트 설정 파일의 단일 `disciplines` 목록에 작성할 수
+있습니다. `pdks`는 로드 시 각 항목을 컴파일한 뒤 선언이 바인딩하는 증거 채널에 따라 결정론적으로
+분류합니다. 세션 채널(`transcript`, `channel`, `command`, `actor`)을 바인딩하는 항목은 세션 표면으로
+분류되고, 세션 채널을 바인딩하지 않는 항목은 `disciplines`로 분류되어 양쪽 표면에서 판정합니다(단,
+`changes`를 읽는 항목은 변경 집합 표면에서 판정하고 세션 표면에서는 `skipped`로 기록합니다). 단일
+항목은 `changes`와 세션 채널을 함께 바인딩할 수 없습니다. 명시적 `sessionDisciplines` 목록은 하위
+호환성을 위해 계속 허용되며 컴파일된 IR 출력에 기록됩니다. 이 목록에 두는 항목은 세션 채널을
+바인딩해야 합니다.
+
+**규율 작성 키워드와 파생 IR 스냅샷.** 판정 대상 규율은 규율 작성 키워드 5개(`forbid`와 상호 배타
+대상 키 `command`·`added`·`path`·`actor`·`edit` 중 하나, `requireBefore`, `keepLines`,
+`requireCompanion`, `matchJson`) 중 하나 또는 선언을 직접 작성하는 `declare` 블록을 사용합니다.
+`pdks`는 매 실행마다 루트 설정을 메모리에서 선언 IR로 직접 컴파일합니다.
+`.polydeukes/generated.yaml`은 점검과 도구 연동을 위한 파생 IR 스냅샷으로 유지합니다. 판정기는 이
+파일을 런타임 정본으로 읽거나 신뢰하지 않으므로 이 스냅샷은 읽기 전용으로 사용하세요.
+
+**규율·정책 블록 단위 잠금(`policy-lock`).** 규율과 정책 블록 5개(`witness`, `protectedPaths`,
+`telemetry`, `adapters`, `memory`)는 모두 기본값이 `locked: false`이므로 잠그기 전에 자유롭게
+작성하고 조정할 수 있습니다(`protectedPaths`는 경로 배열이나 `{ locked, paths }` 객체 형식을 모두
+허용합니다). 잠금은 한 방향으로만 강화할 수 있습니다. `locked: false`를 `true`로 올리거나
+`enforce`를 `advise`에서 `block`으로 높이는 변경은 증인 없이 허용합니다. 반면 잠긴 규율의 잠금
+해제(`true`에서 `false`로 변경하거나 `locked` 생략), 약화(`block`에서 `advise`로 하향하거나
+`draft: true`로 전환), 삭제, 이름 변경, 컴파일된 정규화 IR 변경이나 잠긴 정책 블록의 수정·삭제는
+`policy-lock` 위반에 해당합니다. 규율이나 정책 블록이 하나라도 `locked: true`이면 `witness` 블록은
+신뢰 루트로 암묵적으로 보호되며, `witness`를 수정·삭제·추가하는 변경도 `policy-lock` 위반에
+해당합니다. 세션에서는 `--enforce` 설정과 관계없이 `policy-lock`이 이러한 변경을 차단합니다. 사람이
+증인(witness) 밸브를 열면 허용합니다. `--diff`에서는 `--enforce` 설정을 따르며 기본값은
+`advise`입니다. 변경 집합 표면에는 증인 밸브가 없습니다.
+
+파일 편집 도구를 통한 루트 설정 파일 수정은 파일 전체 `self-mod` 잠금 대신 `policy-lock`으로
+판정합니다. 다만 `shell-mod`는 루트 설정 파일을 언급하는 셸 명령을 계속 차단하며, 루트 설정 파일
+이름을 `protectedPaths`에 명시적으로 넣으면 파일 전체가 `self-mod`로 잠깁니다.
 
 [설정 레퍼런스](./configuration/index.ko.md)를 참고하세요.
-
-`delegation.mode: review`를 사용하면 `delegation-review`도 예약됩니다.
 
 <a id="guaranteed-declarations"></a>
 ### 선언 언어
 
-선언 계약은 `schema/algebra-declaration.schema.json`에 정의합니다.
+선언 계약은 `schema/algebra-declaration.schema.json`에 정의합니다. 규율 작성 키워드 5개는 이 선언
+IR로 컴파일되며, 선언을 직접 작성하는 `declare` 블록은 변환 없이 그대로 전달합니다.
 
 | 항목            | 보장하는 이름                                                             |
 | --------------- | ------------------------------------------------------------------------- |
@@ -120,9 +155,39 @@
   제외합니다.
 - `pdks explain`과 `pdks gain`의 텍스트 배치입니다. 프로그램에서는 `pdks gain --json`을 사용하세요.
   `pdks explain`은 JSON 출력을 제공하지 않습니다.
-- 내부 런타임 파일인 `.polydeukes/*-sessions/`와 `.polydeukes/memory-log.jsonl`입니다.
+- 내부 런타임 파일(`.polydeukes/*-sessions/`, `.polydeukes/memory-log.jsonl`)과 파생 IR 스냅샷인
+  `.polydeukes/generated.yaml`의 출력 형식입니다(이 스냅샷은 읽기 전용으로 사용하세요. 판정기는
+  런타임 정본으로 읽지 않습니다).
 - 1.0 이후에 계획한 선택 작업인 ledger, verify, 정의 시점 평가입니다. v1.0 계약에 포함하지 않습니다.
   하위 호환성을 유지하는 v1.x 추가 기능으로 계획합니다.
+
+<a id="upgrade-v0-30"></a>
+## v0.28.x · v0.29.x에서 v0.30.0으로 업그레이드
+
+v1.0.0에서 계약을 동결하기 전의 1.0 미만 minor 릴리스에서는 설정 계약이 바뀔 수 있습니다. v0.30.0은
+설정을 단일 루트 파일로 통합하고 보호 경계를 파일 전체 잠금에서 항목 단위 잠금으로 전환합니다.
+
+- **파일 전체 `self-mod` 잠금을 `policy-lock`으로 대체합니다.** v0.28.x와 v0.29.x에서는 발견된 루트
+  설정 파일이 `protectedPaths`에 자동으로 추가되어 파일 전체가 `self-mod`로 잠겼습니다.
+  v0.30.0에서는 파일 편집 도구를 통한 루트 설정 파일 수정을 `policy-lock`이 규율·정책 블록 단위로
+  판정합니다. `shell-mod`는 루트 설정 파일을 언급하는 셸 명령을 계속 차단합니다. 파일 전체
+  `self-mod` 잠금이 여전히 필요하면 루트 설정 파일 이름을 `protectedPaths`에 명시적으로 추가하세요.
+- **전역 기본값 `locked: false`와 단방향 잠금.** `locked`를 생략하면 규율과 정책 블록 모두 기본값이
+  `false`이므로, v0.28.x나 v0.29.x에서 업그레이드한 기존 항목은 잠기지 않은 상태로 시작합니다.
+  잠금은 한 방향으로만 강화할 수 있습니다. `false`에서 `true`로 올리는 변경은 증인 없이 허용하지만,
+  `true`에서 `false`로 풀거나 약화·삭제·이름 변경·정규화 IR 변경을 하면 `policy-lock` 위반에
+  해당합니다. 세션에서는 `--enforce` 설정과 관계없이 차단하며 사람이 증인 밸브를 열면 허용합니다.
+  `--diff`에서는 `--enforce` 설정을 따르며 기본값은 `advise`이고, 변경 집합 표면에는 증인 밸브가
+  없습니다. 업그레이드 직후 `pdks explain`을 실행해 활성 규율을 확인하고 안전 핵심 규율과 정책
+  블록에 `locked: true`를 설정하세요.
+- **`witness` 신뢰 루트를 암묵적으로 보호합니다.** 규율이나 정책 블록이 하나라도 `locked: true`로
+  설정되면 `witness` 블록을 수정·삭제·추가하는 변경도 같은 세션 및 `--diff` 기준으로 `policy-lock`
+  위반에 해당합니다.
+- **`delegation` 키가 제거되었습니다.** v0.30.0에서는 최상위 `delegation` 키와 예약 ID
+  `delegation-review`를 제거했으며, `delegation` 키가 남아 있는 설정은 로드에 실패합니다. 기존 위임
+  파일에 있던 규율을 루트 `disciplines` 목록으로 직접 옮기고 `delegation` 키를 삭제한 뒤, 안전 핵심
+  항목에 `locked: true`를 설정하세요. 기존 `sessionDisciplines` 목록은 계속 허용되며 원할 때 단일
+  `disciplines` 목록으로 통합할 수 있습니다.
 
 [설정](./configuration/index.ko.md), [선언 언어](./declaration-language/index.ko.md),
 [CLI](./cli/covenant-check.ko.md), [SDK 레퍼런스](./packages/core.ko.md#consumer-contract)를
