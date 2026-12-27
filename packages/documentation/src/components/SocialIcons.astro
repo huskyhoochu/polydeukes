@@ -1,0 +1,69 @@
+---
+/**
+ * The Guide and Reference track links, ahead of Starlight's social icons.
+ *
+ * Starlight renders this component in the desktop header and in the mobile menu, so one
+ * override puts the links in both. Each track is a set of catalog categories; its link opens
+ * the track's first sidebar page in the current language.
+ */
+import Default from '@astrojs/starlight/components/SocialIcons.astro';
+import catalog from '../../../../docs/catalog.json';
+
+type Entry = (typeof Astro.locals.starlightRoute.sidebar)[number];
+
+const korean = Astro.currentLocale === 'ko';
+const { sidebar } = Astro.locals.starlightRoute;
+const flatten = (entry: Entry): Extract<Entry, { type: 'link' }>[] =>
+  entry.type === 'link' ? [entry] : entry.entries.flatMap(flatten);
+const pagesOf = (track: string) => {
+  const labels = catalog.categories
+    .filter((category) => category.track === track)
+    .map((category) => (korean ? category.ko : category.en));
+  return sidebar.filter((group) => labels.includes(group.label)).flatMap(flatten);
+};
+
+const guide = pagesOf('guide');
+const reference = pagesOf('reference');
+const inReference = reference.some((page) => page.isCurrent);
+const tracks = [
+  { label: korean ? '가이드' : 'Guide', href: guide[0]?.href, current: !inReference },
+  { label: korean ? '참조' : 'Reference', href: reference[0]?.href, current: inReference },
+];
+---
+
+<nav class="tracks" aria-label={korean ? '문서 트랙' : 'Documentation tracks'}>
+  {
+    tracks.map(({ label, href, current }) => (
+      <a href={href} aria-current={current ? 'true' : undefined}>
+        {label}
+      </a>
+    ))
+  }
+</nav>
+<Default />
+
+<style>
+  .tracks {
+    display: flex;
+    gap: 1rem;
+  }
+
+  a {
+    padding-block: 0.5rem;
+    color: var(--sl-color-gray-3);
+    font-size: var(--sl-text-sm);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  a:hover,
+  [aria-current] {
+    color: var(--sl-color-white);
+  }
+
+  [aria-current] {
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 0.35em;
+  }
+</style>

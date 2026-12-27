@@ -2,6 +2,8 @@
 
 [English](./work-stays-recoverable.md) · **한국어**
 
+[← 레시피 카탈로그](./index.ko.md)
+
 이 규율(discipline)은 에이전트의 셸 명령을 실행 전에 판정하며, 커밋하지 않은 작업을 버리거나 lease
 없이 원격 브랜치를 덮어쓰는 명령줄에서 위반을 판정합니다.
 
@@ -229,3 +231,5 @@ lease를 포함한 강제 푸시인 `git push --force-with-lease origin main`과
 
 어댑터나 판정기가 시작되지 못하면 호출은 판정 없이 진행됩니다. 연결한 뒤 `.polydeukes/roi.log`에
 행이 남는지 확인하세요.
+
+[← 레시피 카탈로그](./index.ko.md)

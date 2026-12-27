@@ -2,6 +2,8 @@
 
 [English](./new-imports-follow-a-docs-lookup.md) · **한국어**
 
+[← 레시피 카탈로그](./index.ko.md)
+
 이 규율(discipline)은 JavaScript나 TypeScript 파일에 없던 패키지의 import를 추가할 때, 같은 세션에
 그 패키지를 context7로 조회한 성공 기록이 있는지 확인합니다. 편집 전후의 패키지 이름을 비교하며,
 조회 기록이 없으면 권고합니다. 기본 강제 수준이 권고이므로 편집은 그대로 진행됩니다.
@@ -516,3 +518,5 @@ import하고 `zod`만 조회한 사례는 `passed`를 기록합니다. 템플릿
 context7 호출 페이로드는 캡처하지 않았습니다. 입력에 적힌 도구 이름과 `succeeded` 값만으로는 Claude
 Code나 Codex의 증거 전달을 증명할 수 없습니다. 어댑터나 판정기가 시작되지 못하면 호출은 판정 없이
 진행됩니다. 연결 후 기록 행을 확인하세요.
+
+[← 레시피 카탈로그](./index.ko.md)

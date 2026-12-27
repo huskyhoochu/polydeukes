@@ -2,6 +2,8 @@
 
 [English](./few-test-runs-per-edit.md) · **한국어**
 
+[← 레시피 카탈로그](./index.ko.md)
+
 이 규율(discipline)은 마지막으로 성공한 편집 뒤 `session.toolCalls`에 일치하는 테스트 실행이 세 번을
 넘으면 권고합니다. `PreToolUse` 시점 대화 기록에 판정 중인 호출이 이미 들어 있는 Claude Code에서는
 네 번째 실행에서, 완료된 `PostToolUse` 호출만 세션 증거로 읽는 Codex에서는 다섯 번째 실행에서
@@ -461,3 +463,5 @@ advised	few-test-runs-per-edit	-	[{"id":"few-runs","witnesses":[{"key":"4","valu
 이 JSON 검사는 판정기의 동작을 보여 주며 실제 호스트의 증거 전달을 증명하지 않습니다. 어댑터나
 판정기가 시작되지 못하면 호출은 판정 없이 지나갑니다. 연결한 뒤 `.polydeukes/roi.log`에서 이 항목의
 행을 확인하세요.
+
+[← 레시피 카탈로그](./index.ko.md)

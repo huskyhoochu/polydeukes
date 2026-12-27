@@ -2,6 +2,8 @@
 
 [English](./migrations-are-generated.md) · **한국어**
 
+[← 레시피 카탈로그](./index.ko.md)
+
 이 규율(discipline)은 생성된 SQL, 스냅샷, 마이그레이션 기록 파일을 대상으로 하는 편집 도구 호출을
 차단합니다. 예시는 drizzle-kit과 루트의 `drizzle/` 디렉터리를 사용합니다. 생성기의 출력 경로에 맞춰
 네 곳을 바꾸세요. `scope.include`의 세 패턴과 `extract.handEdited`의 `matches`에 있는 `^drizzle/`
@@ -331,3 +333,5 @@ diff도 `--enforce block` 여부와 관계없이 `passed covenant-check`만 기�
 
 이 JSON 입력은 판정기를 확인하며 실제 호스트의 증거 전달을 증명하지 않습니다. 어댑터나 판정기가
 시작되지 못하면 호출은 판정 없이 진행됩니다. 연결 후 기록 행을 확인하세요.
+
+[← 레시피 카탈로그](./index.ko.md)

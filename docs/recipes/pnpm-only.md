@@ -2,6 +2,8 @@
 
 **English** · [한국어](./pnpm-only.ko.md)
 
+[← Recipe catalog](./index.md)
+
 This applies when your project uses pnpm. This discipline judges an agent's shell command before it
 runs and advises on the listed npm commands and recognised yarn invocations.
 
@@ -297,3 +299,5 @@ The adapter must observe the call as a configured shell tool; other host tools a
 equivalent. These JSON checks demonstrate the judge, not delivery from a live host. If the adapter
 or the judge cannot start, the call proceeds unjudged. Confirm a row in `.polydeukes/roi.log` after
 wiring.
+
+[← Recipe catalog](./index.md)

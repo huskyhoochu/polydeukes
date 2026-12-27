@@ -2,6 +2,8 @@
 
 [English](./document-read-before-edit.md) · **한국어**
 
+[← 레시피 카탈로그](./index.ko.md)
+
 이 규율은 여러분의 프로젝트에 선택한 소스 파일과 관련된 설계 문서가 있을 때 적용합니다. 이
 규율(discipline)은 수정 전에 성공한 문서 읽기가 세션 이력에 있는지 확인합니다. 기본 강제 수준은
 권고이므로 읽기 기록이 없어도 수정은 그대로 진행됩니다.
@@ -465,3 +467,5 @@ advised	document-read-before-edit	src/example.ts	[{"id":"read-first","witnesses"
 
 이 JSON 검사는 실제 호스트가 증거를 전달했다는 증명이 아닙니다. 어댑터나 판정기가 시작되지 못하면
 호출은 판정 없이 지나갑니다. 연결한 뒤 `.polydeukes/roi.log`의 행을 확인하세요.
+
+[← 레시피 카탈로그](./index.ko.md)

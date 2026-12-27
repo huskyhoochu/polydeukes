@@ -2,6 +2,8 @@
 
 [English](./internal-modules-stay-internal.md) · **한국어**
 
+[← 레시피 카탈로그](./index.ko.md)
+
 이 레시피는 `src/billing/internal/`을 예로 듭니다. `scope.exclude`와 추출 패턴 두 곳의 모듈 경로를
 자기 프로젝트에 맞게 바꾸세요. 이 규율(discipline)은 `src/billing/` 밖의 `src/` 파일에 따옴표 안
 경로가 `billing/internal` 구성 요소를 포함하는 줄이 더해지면 권고합니다. 줄의 글자를 맞추며 import
@@ -344,3 +346,5 @@ echo 'import { charge } from "src/billing/internal/charge";' > src/checkout.ts
 이 JSON 검사는 판정기의 동작을 보여 주며 실제 호스트의 증거 전달을 증명하지 않습니다. 어댑터나
 판정기가 시작되지 못하면 호출은 판정 없이 지나갑니다. 연결한 뒤 `.polydeukes/roi.log`에서 이 항목의
 행을 확인하세요.
+
+[← 레시피 카탈로그](./index.ko.md)

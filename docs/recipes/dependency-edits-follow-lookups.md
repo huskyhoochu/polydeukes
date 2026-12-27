@@ -2,6 +2,8 @@
 
 **English** · [한국어](./dependency-edits-follow-lookups.ko.md)
 
+[← Recipe catalog](./index.md)
+
 This discipline advises before a root or workspace `package.json` edit unless both a successful
 `npm view` and a successful documentation-tool call precede it. The documentation-tool name must
 contain `context7`. Compared with [the registry-only recipe](./manifest-needs-evidence.md), this
@@ -365,3 +367,5 @@ this session entry is not judged on that surface.
 
 These JSON inputs exercise the judge, not evidence delivery by a live host. If the adapter or judge
 cannot start, the call proceeds unjudged. Confirm telemetry rows after connecting it.
+
+[← Recipe catalog](./index.md)

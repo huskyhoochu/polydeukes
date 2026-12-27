@@ -2,6 +2,8 @@
 
 [English](./dependency-edits-follow-lookups.md) · **한국어**
 
+[← 레시피 카탈로그](./index.ko.md)
+
 이 규율(discipline)은 루트나 워크스페이스의 `package.json`을 수정하기 전에 성공한 `npm view`와 문서
 조회 도구 호출이 모두 있는지 확인하고, 하나라도 없으면 권고합니다. 문서 조회 도구는 이름에
 `context7`이 들어 있어야 합니다. [레지스트리 조회 레시피](./manifest-needs-evidence.ko.md)에 더해
@@ -362,3 +364,5 @@ advised	dependency-edits-follow-lookups	package.json	[{"id":"npm-view","witnesse
 
 이 JSON 입력은 판정기를 확인하며 실제 호스트의 증거 전달을 증명하지 않습니다. 어댑터나 판정기가
 시작되지 못하면 호출은 판정 없이 진행됩니다. 연결 후 기록 행을 확인하세요.
+
+[← 레시피 카탈로그](./index.ko.md)

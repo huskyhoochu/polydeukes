@@ -2,6 +2,8 @@
 
 **English** · [한국어](./no-new-banned-words.ko.md)
 
+[← Recipe catalog](./index.md)
+
 This applies when your project has selected words to avoid in its source and tests. This discipline
 advises when a file's matching-line count increases for a first-match word. Existing matching lines
 may remain in that file; only the first listed word matched on each line is its key.
@@ -345,3 +347,5 @@ The adapter must actually observe file content through a supported edit tool; ar
 are not automatically equivalent. These JSON checks demonstrate the judge, not live host delivery.
 If the adapter or judge cannot start, the call proceeds unjudged. Confirm the entry’s row in
 `.polydeukes/roi.log` after wiring.
+
+[← Recipe catalog](./index.md)

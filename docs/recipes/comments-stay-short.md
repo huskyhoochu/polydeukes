@@ -2,6 +2,8 @@
 
 **English** · [한국어](./comments-stay-short.ko.md)
 
+[← Recipe catalog](./index.md)
+
 This discipline advises when one edit adds a run of four or more consecutive `//` lines under
 `src/`. It compares matching runs before and after the edit, so existing comment runs can remain.
 
@@ -364,3 +366,5 @@ that entry on either surface.
 
 These JSON inputs exercise the judge, not evidence delivery by a live host. If the adapter or judge
 cannot start, the call proceeds unjudged. Confirm telemetry rows after connecting it.
+
+[← Recipe catalog](./index.md)

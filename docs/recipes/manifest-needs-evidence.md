@@ -2,6 +2,8 @@
 
 **English** · [한국어](./manifest-needs-evidence.ko.md)
 
+[← Recipe catalog](./index.md)
+
 This applies when your project gets its dependencies from the npm registry and its manifest is the
 root `package.json`. This discipline checks for a successful earlier `npm view` call in the session
 history before an edit. By default it advises, so the edit still happens when that lookup is
@@ -430,3 +432,5 @@ receives only a generic pass: the change-set surface does not judge this entry.
 
 These JSON checks do not prove delivery of evidence by a live host. If the adapter or judge cannot
 start, the call proceeds unjudged. Confirm rows in `.polydeukes/roi.log` after wiring.
+
+[← Recipe catalog](./index.md)

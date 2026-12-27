@@ -13,10 +13,10 @@ const BROKEN_CONFIG: &str = "intentionally: [invalid";
 const TOPICS: [&str; 6] = [
     "install",
     "recipes",
+    "covenant",
     "config",
     "discipline",
     "witness",
-    "covenant",
 ];
 const FAIL_PREFIX: &str = "pdks docs: ";
 
@@ -292,7 +292,7 @@ mod argument_errors {
         let text = out(&root);
         assert!(text.starts_with("pdks docs\nUsage: pdks docs [topic]\n"));
         assert!(text.contains(
-            "\nTopics:\n  install\n  recipes\n  config\n  discipline\n  witness\n  covenant\n"
+            "\nTopics:\n  install\n  recipes\n  covenant\n  config\n  discipline\n  witness\n"
         ));
         for args in [&["--help"][..], &["search", "--help"], &["show", "--help"]] {
             let output = sandbox.docs(args);

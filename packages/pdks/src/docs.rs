@@ -8,10 +8,10 @@ mod bundle {
 const TOPICS: [&str; 6] = [
     "install",
     "recipes",
+    "covenant",
     "config",
     "discipline",
     "witness",
-    "covenant",
 ];
 const LANGUAGES: [&str; 2] = ["en", "ko"];
 const DEFAULT_LIMIT: usize = 5;

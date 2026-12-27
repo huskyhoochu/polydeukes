@@ -2,6 +2,8 @@
 
 **English** · [한국어](./deletes-name-their-target.ko.md)
 
+[← Recipe catalog](./index.md)
+
 This discipline judges an agent's Unix shell command before it runs and breaks on the listed broad
 target spellings for rm: the root, home, current or parent directory, or every entry in a directory.
 
@@ -282,3 +284,5 @@ mapping, the call yields only a generic fallback pass, not a judgment of this en
 
 If the adapter or the judge cannot start, the call proceeds unjudged. Confirm a row in
 `.polydeukes/roi.log` after wiring.
+
+[← Recipe catalog](./index.md)

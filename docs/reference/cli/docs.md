@@ -17,8 +17,8 @@ pdks docs show <document-id> [--lang en|ko] [--section <section-id>] [--json]
 ```
 
 Use `pdks docs --help`, `pdks docs search --help`, or `pdks docs show --help` for syntax. The
-default language is English. The six topics are `install`, `recipes`, `config`, `discipline`,
-`witness`, and `covenant`, in documentation category order. `recipes` prints the recipe list. Each
+default language is English. The six topics are `install`, `recipes`, `covenant`, `config`,
+`discipline`, and `witness`, in documentation category order. `recipes` prints the recipe list. Each
 topic is mapped by the same catalog that drives search and retrieval.
 
 <a id="search"></a>

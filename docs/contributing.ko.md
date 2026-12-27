@@ -33,13 +33,20 @@ H2/H3마다 안정 ID가 필요합니다. H1은 문서 제목이지 절이 아�
 
 - `categories`는 문서 분류의 ID와 영·한 이름을 내비게이션 순서로 담습니다. 각 문서의 `category`는 그
   ID 가운데 하나여야 하며, 문서 홈만 `navigation`을 씁니다. 사이트 사이드바와 문서 홈의 절 순서는 이
-  배열을 따릅니다.
+  배열을 따릅니다. 각 분류에는 `track`(`guide` 또는 `reference`)도 있습니다.
 - `documents` 항목은 `id`, `category`, `order`, `bundled`, 그리고 `en`/`ko`의
   `{path,title,summary}`를 가집니다. 제목과 요약은 일반 텍스트로 작성합니다. 백틱 같은 마크다운 서식
   문자는 웹사이트 제목과 탐색 메뉴에 그대로 표시됩니다.
+- 선택 필드 `inSidebar: false`는 페이지, 마크다운 원문, `/llms.txt`, `pdks docs`를 유지하면서
+  웹사이트 사이드바에서만 제외합니다. 개별 레시피가 사용합니다.
+- 선택 필드 `sidebarLabel`의 `{en,ko}`는 짧은 사이드바 이름입니다. 없으면 제목을 사용합니다.
+- 선택 필드 `referenceGroup`(`cli`, `hosts`, `sdks`, `advanced`, `maintenance`)은 참조 문서의 하위
+  그룹을 지정합니다.
 - `bundled: true` 파일은 `pdks docs`를 위해 실행 파일에 내장됩니다. `bundled: false` 파일은 저장소와
   문서 웹사이트에 표시되며 `pdks docs` 검색·조회 대상에서는 제외됩니다. 이 페이지와 설계 설명이
   `bundled: false`입니다.
+
+절차, 예제, 원칙은 가이드 트랙의 장에 배치합니다. 키, 입력, 출력, 계약은 참조에 배치합니다.
 
 `docs/*.md` 파일을 추가할 때는 카탈로그에도 등록하세요.
 
@@ -58,8 +65,9 @@ H2/H3마다 안정 ID가 필요합니다. H1은 문서 제목이지 절이 아�
 `tabs`가 있는 문서는 전체가 MDX로 빌드되므로 코드 밖의 텍스트도 유효한 MDX여야 합니다(예를 들어 HTML
 주석, `<https://…>` 자동 링크, 이스케이프하지 않은 `{`는 사용할 수 없습니다).
 
-참조 사이드바에서는 `reference/cli/`와 `reference/packages/`를 각각 별도 그룹으로 묶습니다. 설정과
-선언 언어를 포함한 나머지 참조 문서는 직접 연결합니다.
+참조 사이드바의 하위 그룹은 `referenceGroup`으로 정하며 처음에는 접혀 있습니다. 설정처럼
+`referenceGroup`이 없는 참조 문서는 직접 연결합니다. 사이트 헤더는 가이드와 참조 트랙으로
+연결합니다.
 
 동기화 과정은 문서 제목과 언어 전환 줄을 제거하고 카탈로그 메타데이터를 frontmatter에 넣은 뒤,
 마크다운 링크를 사이트 경로로 바꿉니다. 영어 페이지는 `/docs/`, 한국어 페이지는 `/ko/docs/`를
@@ -95,9 +103,9 @@ node scripts/check-docs.mjs
 <a id="recipes"></a>
 ## 레시피
 
-레시피의 순서는 고정입니다. 제목과 언어 전환, 약속, 실행 조건, 붙여 넣을 위치와 YAML, 에이전트에게
-설정 맡기기, 직접 확인하기, 수정하기, 한계 순으로 작성합니다. 두 언어에서 절 ID는 `agent-prompt`,
-`try-it`, `change-it`, `limits`를 사용합니다.
+레시피의 순서는 고정입니다. 제목과 언어 전환, 레시피 목록으로 돌아가는 링크, 약속, 실행 조건, 붙여
+넣을 위치와 YAML, 에이전트에게 설정 맡기기, 직접 확인하기, 수정하기, 한계, 같은 목록 링크 순으로
+작성합니다. 두 언어에서 절 ID는 `agent-prompt`, `try-it`, `change-it`, `limits`를 사용합니다.
 
 YAML 블록은 목록 키(`disciplines:` 또는 `sessionDisciplines:`)로 시작하는 완전한 설정 파일이며, 블록
 끝에 줄바꿈 하나를 더한 텍스트는 `conformance/covenant/recipes/<entry id>/*.json`의 모든 사례에 담긴
@@ -107,8 +115,8 @@ YAML 블록은 목록 키(`disciplines:` 또는 `sessionDisciplines:`)로 시작
 프롬프트에도 그대로 넣습니다.
 
 목록 페이지 `docs/recipes/index.md`와 한국어 페이지는 모든 레시피를 두 언어로 연결합니다. 새
-레시피를 추가할 때는 목록에 행을 넣고 카탈로그 항목도 추가하세요. 목록 페이지에 레시피 링크가 없으면
-`node scripts/verify-recipes.mjs`가 실패합니다.
+레시피를 추가할 때는 목록에 행을 넣고 `inSidebar: false`를 지정한 카탈로그 항목도 추가하세요. 목록
+페이지에 레시피 링크가 없으면 `node scripts/verify-recipes.mjs`가 실패합니다.
 
 <a id="check-commands"></a>
 ## 실행할 명령

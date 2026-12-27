@@ -2,6 +2,8 @@
 
 **English** · [한국어](./new-imports-follow-a-docs-lookup.ko.md)
 
+[← Recipe catalog](./index.md)
+
 For JavaScript or TypeScript files, this discipline advises when an edit imports a package that was
 not already imported in that file, unless the session contains a successful context7 lookup for the
 same package. It compares package names in the file before and after the edit. The default is
@@ -521,3 +523,5 @@ The 52 case inputs are hand-written and were rerun with a release build on 2026-
 payload for a context7 call was captured: the tool names and `succeeded` fields in these inputs do
 not prove delivery by Claude Code or Codex. If the adapter or judge cannot start, the call proceeds
 unjudged. Confirm telemetry rows after connecting it.
+
+[← Recipe catalog](./index.md)

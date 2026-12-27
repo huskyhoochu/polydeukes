@@ -2,6 +2,8 @@
 
 **English** · [한국어](./output-is-read-whole.ko.md)
 
+[← Recipe catalog](./index.md)
+
 This discipline judges an agent's shell command before it runs and advises when a listed test,
 search, Git or build command pipes its output directly to head or tail.
 
@@ -268,3 +270,5 @@ The adapter must observe the call as a configured shell tool; other host tools a
 equivalent. These JSON checks demonstrate the judge, not delivery from a live host. If the adapter
 or the judge cannot start, the call proceeds unjudged. Confirm a row in `.polydeukes/roi.log` after
 wiring.
+
+[← Recipe catalog](./index.md)

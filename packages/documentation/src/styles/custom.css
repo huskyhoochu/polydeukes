@@ -59,3 +59,18 @@ html {
 table {
   font-variant-numeric: tabular-nums;
 }
+
+/* Reference is the last chapter; the line above it separates it from the four Guide chapters. */
+.sidebar-content .top-level > li:last-child {
+  margin-top: 1.25rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--rule);
+}
+
+/* Beside the track links, a narrow desktop header has room for the search icon alone, as on mobile;
+   the button keeps its accessible name. */
+@media (min-width: 50rem) and (max-width: 63.99rem) {
+  site-search button[data-open-modal] > :is(span, kbd) {
+    display: none;
+  }
+}

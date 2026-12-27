@@ -2,6 +2,8 @@
 
 [English](./changelog-keeps-every-release.md) · **한국어**
 
+[← 레시피 카탈로그](./index.ko.md)
+
 프로젝트의 CHANGELOG.md가 `## 1.2.3` 또는 `## [1.2.3]` 형식의 릴리스 제목을 쓸 때 적용합니다. 이
 규율(discipline)은 일치하는 제목 줄이 사라지거나 바뀌면 권고합니다.
 
@@ -324,3 +326,5 @@ covenant advisory: 1 verdict(s) recorded as advised, not blocked
 같은 것으로 보지는 않습니다. 이 JSON 검사는 판정기의 동작을 보여 주며 실제 호스트의 전달을 증명하지
 않습니다. 어댑터나 판정기가 시작되지 못하면 호출은 판정 없이 지나갑니다. 연결한 뒤
 `.polydeukes/roi.log`에서 이 항목의 행을 확인하세요.
+
+[← 레시피 카탈로그](./index.ko.md)

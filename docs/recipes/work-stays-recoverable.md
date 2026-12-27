@@ -2,6 +2,8 @@
 
 **English** · [한국어](./work-stays-recoverable.ko.md)
 
+[← Recipe catalog](./index.md)
+
 This discipline judges an agent's shell command before it runs and breaks on a command line that
 discards uncommitted work or overwrites a remote branch without a lease.
 
@@ -230,3 +232,5 @@ include one; to add it, see [opening a blocked call](../troubleshooting.md#openi
 
 If the adapter or the judge cannot start, the call proceeds unjudged. Confirm a row in
 `.polydeukes/roi.log` after wiring.
+
+[← Recipe catalog](./index.md)

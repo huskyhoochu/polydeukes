@@ -2,6 +2,8 @@
 
 **English** · [한국어](./file-names-follow-the-convention.ko.md)
 
+[← Recipe catalog](./index.md)
+
 This discipline advises when the last path component of a file under `src/` contains an uppercase
 letter or underscore. Editing an existing file with such a name also advises; this is not limited to
 file creation.
@@ -274,3 +276,5 @@ nothing, and exits 0. A diff of its resulting file can be judged on the change-s
 These JSON checks demonstrate the judge, not delivery of evidence by a live host. If the adapter or
 judge cannot start, the call proceeds unjudged. Confirm the entry's row in `.polydeukes/roi.log`
 after wiring.
+
+[← Recipe catalog](./index.md)

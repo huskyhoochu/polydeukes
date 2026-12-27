@@ -2,6 +2,8 @@
 
 [English](./manifest-needs-evidence.md) · **한국어**
 
+[← 레시피 카탈로그](./index.ko.md)
+
 이 규율은 여러분의 프로젝트가 npm 레지스트리에서 의존성을 가져오고 루트의 `package.json`을
 매니페스트로 사용할 때 적용합니다. 이 규율(discipline)은 수정 전에 성공한 `npm view` 호출이 세션
 이력에 있는지 확인합니다. 기본 강제 수준은 권고이므로 조회 기록이 없어도 수정은 그대로 진행됩니다.
@@ -424,3 +426,5 @@ advised	manifest-needs-evidence	package.json	[{"id":"npm-view","witnesses":[{"ke
 
 이 JSON 검사는 실제 호스트가 증거를 전달했다는 증명이 아닙니다. 어댑터나 판정기가 시작되지 못하면
 호출은 판정 없이 지나갑니다. 연결한 뒤 `.polydeukes/roi.log`의 행을 확인하세요.
+
+[← 레시피 카탈로그](./index.ko.md)

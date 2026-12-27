@@ -2,6 +2,8 @@
 
 [English](./hooks-stay-armed.md) · **한국어**
 
+[← 레시피 카탈로그](./index.ko.md)
+
 저장소에 커밋 훅이 있을 때 적용하는 규율(discipline)입니다. 에이전트의 명령을 실행하기 전에
 명령줄에서 Git의 커밋 훅 건너뛰기 옵션과 훅 위치 설정을 확인합니다.
 
@@ -267,3 +269,5 @@ discipline 'hooks-stay-armed' broken on -: command line skips or changes a commi
 
 어댑터나 판정기가 시작되지 못하면 호출은 판정 없이 진행됩니다. 연결한 뒤 `.polydeukes/roi.log`에
 행이 남는지 확인하세요.
+
+[← 레시피 카탈로그](./index.ko.md)

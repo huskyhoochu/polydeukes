@@ -5,6 +5,13 @@
 Polydeukes is a development discipline framework for building alongside an AI coding partner. Choose
 a guide for your task below.
 
+| Track     | Purpose                                         | Chapters                                                                                  |
+| --------- | ----------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Guide     | Learn, complete a task, understand how it works | [Get started](#start-here), [Guides](#guides), [Recipes](#recipes), [Concepts](#concepts) |
+| Reference | Look up keys, flags, exit codes, contracts      | [Reference](#reference)                                                                   |
+
+<a id="choose-a-tool"></a>
+
 <a id="start-here"></a>
 ## Get started
 
@@ -12,82 +19,33 @@ a guide for your task below.
 | ---------------------------------------- | ---------------------------------------------------- |
 | Choose packages and extensions           | [Install](./how-to/install.md)                       |
 | See an allowed and a blocked observation | [First judgment](./tutorials/first-judgment.md)      |
-| Connect an agent, Git, or CI             | [Connect surfaces](./how-to/connect-surfaces.md)     |
 | Write project configuration              | [Configure a project](./how-to/configure-project.md) |
+
+Read [when Polydeukes fits and when another tool does](./when-to-use-polydeukes.md) to choose a tool
+for your check.
+
+<a id="help"></a>
+
+<a id="guides"></a>
+## Guides
+
+| Your task                                               | Guide                                              |
+| ------------------------------------------------------- | -------------------------------------------------- |
+| Turn recurring mistakes into a discipline               | [Write disciplines](./how-to/write-disciplines.md) |
+| Connect an agent, Git, or CI                            | [Connect surfaces](./how-to/connect-surfaces.md)   |
+| Run the change-set check by hand, in CI, or from a hook | [Git hooks](./how-to/git-hooks.md)                 |
+| Retrieve decisions and evidence                         | [Use memory](./how-to/use-memory.md)               |
+| Diagnose skips, blocks, and installation errors         | [Troubleshooting](./troubleshooting.md)            |
 
 <a id="recipes"></a>
 ## Recipes
 
 Choose a discipline for your task from the [recipe list](./recipes/index.md).
 
-<a id="choose-a-tool"></a>
-## Choose a tool
-
-Read [when Polydeukes fits and when another tool does](./when-to-use-polydeukes.md) to choose a tool
-for your check.
-
-<a id="help"></a>
-## Help
-
-| Your task                                                        | Guide                                                 |
-| ---------------------------------------------------------------- | ----------------------------------------------------- |
-| Diagnose skips, blocks, and installation errors                  | [Troubleshooting](./troubleshooting.md)               |
-| Turn recurring mistakes into a discipline                        | [Write disciplines](./how-to/write-disciplines.md)    |
-| Run the change-set check by hand, in CI, or from a hook          | [Git hooks](./how-to/git-hooks.md)                    |
-| Retrieve decisions and evidence                                  | [Use memory](./how-to/use-memory.md)                  |
-| Write and maintain documentation                                 | [Contributing](./contributing.md)                     |
-| Invoke judgment from a program                                   | [SDKs and references](./README.md#reference-packages) |
-| Upgrade note for the Node judge or earlier all-in-one executable | [Migrate to Rust](./how-to/migrate-to-rust.md)        |
-
-<a id="reference"></a>
-## Reference
-
-Use the reference pages when you need exact keys and exit codes.
-
-[Compatibility policy](./reference/compatibility.md)
-
-<a id="reference-cli"></a>
-### CLI commands
-
-| Command                                                    | Purpose                                                              |
-| ---------------------------------------------------------- | -------------------------------------------------------------------- |
-| [`pdks covenant check`](./reference/cli/covenant-check.md) | Judge an input IR or unified diff; read verdicts and exit codes      |
-| [`pdks init`](./reference/cli/init.md)                     | Create project configuration                                         |
-| [`pdks explain`](./reference/cli/explain.md)               | Inspect registered disciplines and enforcement                       |
-| [`pdks gain`](./reference/cli/gain.md)                     | Summarize telemetry verdicts, advisory consumption, dead disciplines |
-| [`pdks docs`](./reference/cli/docs.md)                     | Search and retrieve installed documentation                          |
-| [`pdks memory`](./reference/cli/memory.md)                 | Search current Markdown documents and open their sections            |
-
-<a id="reference-configuration"></a>
-### Configuration
-
-[Configuration reference](./reference/configuration/index.md) covers `polydeukes.config.yaml` keys,
-enforcement levels, discipline lists, and witness settings.
-
-<a id="reference-declaration-language"></a>
-### Declaration language
-
-[Declaration language reference](./reference/declaration-language/index.md) lists every source,
-extraction step, combinator, relation, and mechanism with its syntax and constraints.
-
-<a id="reference-packages"></a>
-### Packages
-
-| Package                                                             | Responsibility                                                                                                                     |
-| ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| [`polydeukes` (the `pdks` CLI)](./reference/packages/polydeukes.md) | Package contract, and the judge that lives inside it; subcommands live under [`reference/cli/`](./reference/cli/covenant-check.md) |
-| [Input IR / schemas](./reference/packages/core.md)                  | The protocol, the input IR, the config schema, telemetry                                                                           |
-| [`pdks-claude-code`](./reference/packages/adapter-claude-code.md)   | Claude Code session surface — hook payloads become the input IR                                                                    |
-| [`pdks-codex`](./reference/packages/adapter-codex.md)               | Codex session surface — hook payloads become the input IR, one element per file the patch touches                                  |
-| [`@polydeukes/sdk-ts`](./reference/packages/sdk-ts.md)              | Call the judge from TypeScript and handle its result                                                                               |
-| [`pdks-memory`](./reference/packages/memory.md)                     | Optional Markdown queries over current files                                                                                       |
-
-[Host support](./reference/host-support.md)
-
-[Rust SDK](./reference/packages/sdk-rust.md) · [Python SDK](./reference/packages/sdk-python.md)
-
 <a id="further-reading"></a>
-## Further reading
+
+<a id="concepts"></a>
+## Concepts
 
 Read [the judgment model and observation limits](./concepts/judgment.md) to understand what your
 disciplines can establish, and the [design explanation](./why-polydeukes.md) for the project's
@@ -130,3 +88,67 @@ tool for your check.
 The change-set surface also answers on demand: `git diff HEAD | pdks covenant check --diff` after a
 task, `git diff main...HEAD | …` before a PR. Same verdict a commit would receive, delivered as an
 exit code with no prompt — the gate is whatever consumes that code.
+
+<a id="reference"></a>
+## Reference
+
+Use the reference pages when you need exact keys and exit codes.
+
+<a id="reference-configuration"></a>
+### Configuration
+
+[Configuration reference](./reference/configuration/index.md) covers `polydeukes.config.yaml` keys,
+enforcement levels, discipline lists, and witness settings.
+
+<a id="reference-cli"></a>
+### CLI commands
+
+| Command                                                    | Purpose                                                              |
+| ---------------------------------------------------------- | -------------------------------------------------------------------- |
+| [`pdks covenant check`](./reference/cli/covenant-check.md) | Judge an input IR or unified diff; read verdicts and exit codes      |
+| [`pdks init`](./reference/cli/init.md)                     | Create project configuration                                         |
+| [`pdks explain`](./reference/cli/explain.md)               | Inspect registered disciplines and enforcement                       |
+| [`pdks gain`](./reference/cli/gain.md)                     | Summarize telemetry verdicts, advisory consumption, dead disciplines |
+| [`pdks docs`](./reference/cli/docs.md)                     | Search and retrieve installed documentation                          |
+| [`pdks memory`](./reference/cli/memory.md)                 | Search current Markdown documents and open their sections            |
+
+<a id="reference-hosts"></a>
+### Hosts & adapters
+
+[Host support](./reference/host-support.md)
+
+| Package                                                           | Responsibility                                                                                    |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| [`pdks-claude-code`](./reference/packages/adapter-claude-code.md) | Claude Code session surface — hook payloads become the input IR                                   |
+| [`pdks-codex`](./reference/packages/adapter-codex.md)             | Codex session surface — hook payloads become the input IR, one element per file the patch touches |
+
+<a id="reference-packages"></a>
+### SDKs & binaries
+
+| Package                                                             | Responsibility                                                                                                                     |
+| ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| [`polydeukes` (the `pdks` CLI)](./reference/packages/polydeukes.md) | Package contract, and the judge that lives inside it; subcommands live under [`reference/cli/`](./reference/cli/covenant-check.md) |
+| [`pdks-memory`](./reference/packages/memory.md)                     | Optional Markdown queries over current files                                                                                       |
+| [`@polydeukes/sdk-ts`](./reference/packages/sdk-ts.md)              | Call the judge from TypeScript and handle its result                                                                               |
+
+[Rust SDK](./reference/packages/sdk-rust.md) · [Python SDK](./reference/packages/sdk-python.md)
+
+<a id="reference-declaration-language"></a>
+### Advanced
+
+[Declaration language reference](./reference/declaration-language/index.md) lists every source,
+extraction step, combinator, relation, and mechanism with its syntax and constraints.
+
+| Package                                            | Responsibility                                           |
+| -------------------------------------------------- | -------------------------------------------------------- |
+| [Input IR / schemas](./reference/packages/core.md) | The protocol, the input IR, the config schema, telemetry |
+
+<a id="reference-maintenance"></a>
+### Policy & maintenance
+
+[Compatibility policy](./reference/compatibility.md)
+
+| Your task                                                        | Guide                                          |
+| ---------------------------------------------------------------- | ---------------------------------------------- |
+| Upgrade note for the Node judge or earlier all-in-one executable | [Migrate to Rust](./how-to/migrate-to-rust.md) |
+| Write and maintain documentation                                 | [Contributing](./contributing.md)              |

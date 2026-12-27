@@ -2,6 +2,8 @@
 
 **English** · [한국어](./hooks-stay-armed.ko.md)
 
+[← Recipe catalog](./index.md)
+
 This applies when your repository has a commit hook. This discipline checks an agent's command line
 for Git's commit-hook skip options and hook-location setting before the command runs.
 
@@ -271,3 +273,5 @@ mapping, the call yields only a generic fallback pass, not a judgment of this en
 
 If the adapter or the judge cannot start, the call proceeds unjudged. Confirm a row in
 `.polydeukes/roi.log` after wiring.
+
+[← Recipe catalog](./index.md)

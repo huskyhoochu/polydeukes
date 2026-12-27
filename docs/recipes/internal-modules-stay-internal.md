@@ -2,6 +2,8 @@
 
 **English** · [한국어](./internal-modules-stay-internal.ko.md)
 
+[← Recipe catalog](./index.md)
+
 This recipe uses `src/billing/internal/` as its example. Replace the module path with your own in
 `scope.exclude` and both extraction patterns. This discipline advises when a file outside
 `src/billing/`, under `src/`, gains a line with a quoted path containing the `billing/internal`
@@ -345,3 +347,5 @@ change-set surface can judge the resulting diff of a shell write.
 These JSON checks demonstrate the judge, not delivery of evidence by a live host. If the adapter or
 judge cannot start, the call proceeds unjudged. Confirm the entry's row in `.polydeukes/roi.log`
 after wiring.
+
+[← Recipe catalog](./index.md)

@@ -2,6 +2,8 @@
 
 **English** · [한국어](./docs-stay-bilingual.ko.md)
 
+[← Recipe catalog](./index.md)
+
 This applies when your project keeps English and Korean Markdown documents in pairs, such as
 `manual/start.md` and `manual/start.ko.md`. This discipline checks that both paths occur in the same
 change set.
@@ -254,3 +256,5 @@ the session surface. The change-set surface judges the result when the diff is p
 These checks demonstrate the judge, not delivery from a live host. If the adapter or judge cannot
 start, the call proceeds unjudged. Confirm the expected row in `.polydeukes/roi.log` after
 connecting a session.
+
+[← Recipe catalog](./index.md)

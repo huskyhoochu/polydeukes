@@ -25,9 +25,13 @@ const REPO_BLOB = 'https://github.com/huskyhoochu/polydeukes/blob/main';
 /** Where a reader edits the source of a page, which is the original under `docs/`. */
 const EDIT_BASE = 'https://github.com/huskyhoochu/polydeukes/edit/main/docs';
 
-const REFERENCE_LABELS = {
-  'reference/cli/': { en: 'CLI commands', ko: 'CLI 명령어' },
-  'reference/packages/': { en: 'Packages', ko: '패키지' },
+/** Sidebar subgroups of the Reference category, keyed by a document's `referenceGroup`. */
+const REFERENCE_GROUPS = {
+  cli: { en: 'CLI commands', ko: 'CLI 명령어' },
+  hosts: { en: 'Hosts & adapters', ko: '호스트와 어댑터' },
+  sdks: { en: 'SDKs & binaries', ko: 'SDK와 실행 파일' },
+  advanced: { en: 'Advanced', ko: '고급 참조' },
+  maintenance: { en: 'Policy & maintenance', ko: '정책과 유지보수' },
 };
 
 /** The catalog entry rendered as the documentation index; it is not placed in the sidebar. */
@@ -268,8 +272,9 @@ async function emit(doc, locale, translation) {
 
 /**
  * Builds one sidebar from documents, one group per catalog category in the catalog's
- * category order. Reference subgroups occupy their first member's position, and Starlight
- * resolves Korean labels through `translations`.
+ * category order. A document with `inSidebar: false` still gets its page but no entry here.
+ * Reference subgroups start collapsed at their first member's position, and Starlight resolves
+ * Korean labels through `translations`.
  */
 function buildSidebar(documents, categories) {
   const groups = new Map();
@@ -279,31 +284,34 @@ function buildSidebar(documents, categories) {
     if (!categories.some(({ id }) => id === doc.category)) {
       throw new Error(`${doc.id}: category "${doc.category}" is not in catalog categories`);
     }
-    if (!doc.en) continue;
+    if (!doc.en || doc.inSidebar === false) continue;
     if (!groups.has(doc.category)) groups.set(doc.category, []);
     const item = {
-      label: doc.en.title,
+      label: doc.sidebarLabel?.en ?? doc.en.title,
       ...(doc.ko
         ? {
             translations: {
-              ko: doc.ko.title,
+              ko: doc.sidebarLabel?.ko ?? doc.ko.title,
             },
           }
         : {}),
       link: toSitePath(doc.en.path, 'en'),
     };
-    const referencePath =
-      doc.category === 'reference'
-        ? Object.keys(REFERENCE_LABELS).find((path) => doc.en.path.startsWith(path))
-        : undefined;
-    if (referencePath) {
-      if (!referenceGroups.has(referencePath)) {
-        const labels = REFERENCE_LABELS[referencePath];
-        const group = { label: labels.en, translations: { ko: labels.ko }, items: [] };
-        referenceGroups.set(referencePath, group);
+    const { referenceGroup } = doc;
+    if (referenceGroup) {
+      if (!referenceGroups.has(referenceGroup)) {
+        const labels = REFERENCE_GROUPS[referenceGroup];
+        if (!labels) throw new Error(`${doc.id}: unknown referenceGroup "${referenceGroup}"`);
+        const group = {
+          label: labels.en,
+          translations: { ko: labels.ko },
+          collapsed: true,
+          items: [],
+        };
+        referenceGroups.set(referenceGroup, group);
         groups.get(doc.category).push(group);
       }
-      referenceGroups.get(referencePath).items.push(item);
+      referenceGroups.get(referenceGroup).items.push(item);
     } else {
       groups.get(doc.category).push(item);
     }

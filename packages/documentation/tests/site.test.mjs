@@ -292,18 +292,15 @@ describe('sidebar', () => {
     );
   });
 
-  it('lists the catalog documents of each category sorted by order', () => {
-    // Catches a document placed in the wrong group, or a group ordered other than by `order`.
+  it('lists the visible catalog documents of each category sorted by order', () => {
+    // Catches a document placed in the wrong group, a group ordered other than by `order`, or a hidden document listed.
     assert.ok(categories.length > 0, 'the catalog has categories');
     for (const [i, category] of categories.entries()) {
       const expected = catalog.documents
-        .filter((d) => d.category === category.id)
+        .filter((d) => d.category === category.id && d.inSidebar !== false)
         .sort((a, b) => a.order - b.order)
         .map((d) => linkOf(d.en.path));
-      const listed = links(sidebar[i]?.items ?? []);
-      // A reference subgroup sits at its first member's position, so its members leave catalog order.
-      if (category.id === 'reference') assert.deepEqual(listed.toSorted(), expected.toSorted());
-      else assert.deepEqual(listed, expected, category.id);
+      assert.deepEqual(links(sidebar[i]?.items ?? []), expected, category.id);
     }
   });
 
@@ -311,28 +308,122 @@ describe('sidebar', () => {
     // Catches a catalog edited wrongly, which would make the comparison above agree with itself.
     assert.deepEqual(
       categories.map((c) => c.id),
-      ['start', 'recipes', 'choose', 'help', 'reference', 'reading'],
+      ['start', 'guides', 'recipes', 'concepts', 'reference'],
     );
     assert.deepEqual(
       categories.map((c) => c.en),
-      ['Get started', 'Recipes', 'Choose a tool', 'Help', 'Reference', 'Further reading'],
+      ['Get started', 'Guides', 'Recipes', 'Concepts', 'Reference'],
+    );
+    assert.deepEqual(
+      categories.map((c) => c.ko),
+      ['시작', '가이드', '레시피', '핵심 개념', '참조'],
+    );
+    assert.deepEqual(
+      categories.map((c) => c.track),
+      ['guide', 'guide', 'guide', 'guide', 'reference'],
     );
     assert.deepEqual(idsIn('start'), [
       'install',
       'first-judgment',
-      'connect-surfaces',
       'configure-project',
+      'when-to-use',
     ]);
-    assert.deepEqual(idsIn('choose'), ['when-to-use']);
-    assert.deepEqual(idsIn('help'), [
-      'troubleshooting',
+    assert.deepEqual(idsIn('guides'), [
       'write-disciplines',
+      'connect-surfaces',
       'git-hooks',
       'use-memory',
-      'migrate-to-rust',
-      'contributing-docs',
+      'troubleshooting',
     ]);
-    assert.deepEqual(idsIn('reading'), ['concepts', 'project-memory', 'why-polydeukes']);
+    assert.deepEqual(idsIn('concepts'), ['concepts', 'project-memory', 'why-polydeukes']);
+  });
+
+  it('lists only the catalog page under Recipes, with its short label', () => {
+    // Catches a recipe added without `inSidebar: false`, or a label taken from the long page title.
+    assert.deepEqual(sidebar[categories.findIndex((c) => c.id === 'recipes')].items, [
+      {
+        label: 'Recipe catalog',
+        translations: { ko: '레시피 카탈로그' },
+        link: '/docs/recipes/',
+      },
+    ]);
+  });
+
+  it('puts Configuration first under Reference, then five collapsed subgroups', () => {
+    // Catches a subgroup that starts open, a document filed in the wrong subgroup, or one left outside.
+    const [configuration, ...groups] = sidebar.at(-1).items;
+    assert.equal(configuration.link, '/docs/reference/configuration/');
+    assert.deepEqual(
+      groups.map((g) => [g.label, g.translations.ko, g.collapsed, g.items.length]),
+      [
+        ['CLI commands', 'CLI 명령어', true, 6],
+        ['Hosts & adapters', '호스트와 어댑터', true, 3],
+        ['SDKs & binaries', 'SDK와 실행 파일', true, 5],
+        ['Advanced', '고급 참조', true, 2],
+        ['Policy & maintenance', '정책과 유지보수', true, 3],
+      ],
+    );
+  });
+
+  it('still builds and indexes both languages of the 21 recipes hidden from the sidebar', () => {
+    // Catches `inSidebar: false` dropping a page or its raw Markdown entry instead of only its sidebar row.
+    const hidden = catalog.documents.filter((d) => d.inSidebar === false);
+    assert.equal(hidden.length, 21);
+    const rawDocs = JSON.parse(
+      readFileSync(join(root, 'packages/documentation/src/generated/raw-docs.json'), 'utf8'),
+    );
+    for (const doc of hidden) {
+      const slug = doc.en.path.match(/^recipes\/(.+)\.md$/)?.[1];
+      assert.ok(slug, `${doc.id} is a recipe`);
+      for (const [locale, route, catalogHref] of [
+        ['en', `docs/recipes/${slug}`, '/docs/recipes/'],
+        ['ko', `ko/docs/recipes/${slug}`, '/ko/docs/recipes/'],
+      ]) {
+        assert.ok(existsSync(join(dist, route, 'index.html')), `${route} is built`);
+        assert.ok(
+          rawDocs.some((entry) => entry.locale === locale && entry.route === route),
+          `raw-docs.json lists ${route}`,
+        );
+        // The sidebar links the catalog too, so only the page body counts.
+        const main = read(`${route}/index.html`).match(/<main\b[\s\S]*?<\/main>/)?.[0] ?? '';
+        const back = tags(main, 'a').filter((t) => attr(t, 'href') === catalogHref);
+        assert.equal(back.length, 2, `${route} links the recipe catalog at its top and bottom`);
+      }
+    }
+  });
+
+  it('links the Guide and Reference tracks in the header and marks the current one', () => {
+    // Catches a track link missing in one language, pointing at the other language, or marked on the wrong pages.
+    for (const [prefix, guide, reference] of [
+      ['', 'Guide', 'Reference'],
+      ['ko/', '가이드', '참조'],
+    ]) {
+      const expected = (inReference) => [
+        [`/${prefix}docs/how-to/install/`, inReference ? undefined : 'true', guide],
+        [`/${prefix}docs/reference/configuration/`, inReference ? 'true' : undefined, reference],
+      ];
+      for (const [route, inReference] of [
+        ['docs/how-to/install', false],
+        ['docs/recipes/pnpm-only', false],
+        ['docs/reference/cli/init', true],
+        ['docs/how-to/migrate-to-rust', true],
+      ]) {
+        const page = `${prefix}${route}/index.html`;
+        const nav = read(page)
+          .match(/<header\b[\s\S]*?<\/header>/)?.[0]
+          .match(/<nav\b[^>]*class="tracks[\s\S]*?<\/nav>/)?.[0];
+        assert.ok(nav, `${page} has track links in its header`);
+        assert.deepEqual(
+          [...nav.matchAll(/(<a\b[^>]*>)([^<]*)<\/a>/g)].map(([, tag, label]) => [
+            attr(tag, 'href'),
+            attr(tag, 'aria-current'),
+            label.trim(),
+          ]),
+          expected(inReference),
+          page,
+        );
+      }
+    }
   });
 
   it('the documentation home sections are the catalog categories, in order, in both languages', () => {
@@ -353,7 +444,7 @@ describe('sidebar', () => {
     }
   });
 
-  it('renders the six Korean category names as sidebar group labels, in order', () => {
+  it('renders the five Korean category names as sidebar group labels, in order', () => {
     // Catches a rendered sidebar that kept old labels even though sidebar.json is correct.
     const html = read('ko/docs/how-to/install/index.html');
     const labels = [
@@ -362,7 +453,7 @@ describe('sidebar', () => {
       ),
     ].map((m) => m[1]);
     const expected = categories.map((c) => c.ko);
-    assert.equal(expected.length, 6);
+    assert.equal(expected.length, 5);
     assert.deepEqual(
       labels.filter((l) => expected.includes(l)),
       expected,

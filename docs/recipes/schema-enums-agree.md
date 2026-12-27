@@ -2,6 +2,8 @@
 
 **English** · [한국어](./schema-enums-agree.ko.md)
 
+[← Recipe catalog](./index.md)
+
 This applies when your project has two valid JSON schemas whose selected enum arrays should contain
 the same values. This discipline compares those values when either file changes.
 
@@ -374,3 +376,5 @@ on the session surface. The change-set surface judges the result when the diff i
 These checks demonstrate the judge, not delivery from a live host. If the adapter or judge cannot
 start, the call proceeds unjudged. Confirm the expected row in `.polydeukes/roi.log` after
 connecting a session.
+
+[← Recipe catalog](./index.md)

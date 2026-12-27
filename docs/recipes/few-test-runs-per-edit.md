@@ -2,6 +2,8 @@
 
 **English** · [한국어](./few-test-runs-per-edit.ko.md)
 
+[← Recipe catalog](./index.md)
+
 This discipline advises once `session.toolCalls` holds more than three matching test runs since the
 last successful edit — the fourth run on Claude Code (where the transcript already includes the call
 being judged at `PreToolUse`) and the fifth run on Codex (where session evidence holds only earlier
@@ -464,3 +466,5 @@ generic `passed covenant-check`, not this discipline's judgment.
 These JSON checks demonstrate the judge, not delivery of evidence by a live host. If the adapter or
 judge cannot start, the call proceeds unjudged. Confirm the entry's row in `.polydeukes/roi.log`
 after wiring.
+
+[← Recipe catalog](./index.md)

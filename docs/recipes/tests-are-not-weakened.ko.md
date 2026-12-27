@@ -2,6 +2,8 @@
 
 [English](./tests-are-not-weakened.md) · **한국어**
 
+[← 레시피 카탈로그](./index.ko.md)
+
 이 규율(discipline)은 JavaScript나 TypeScript 테스트 파일에 건너뛰기 표시, 스냅샷 단언, 타임아웃
 설정이 더해지면 권고합니다. 각 줄에서 처음 일치한 표기별로 줄 수를 셉니다. 타임아웃 설정 줄의 추가를
 확인하며 숫자가 늘어났는지는 확인하지 않습니다.
@@ -359,3 +361,5 @@ echo 'it.skip("works", () => {});' > src/cart.test.ts
 이 JSON 검사는 판정기의 동작을 보여 주며 실제 호스트의 증거 전달을 증명하지 않습니다. 어댑터나
 판정기가 시작되지 못하면 호출은 판정 없이 지나갑니다. 연결한 뒤 `.polydeukes/roi.log`에서 이 항목의
 행을 확인하세요.
+
+[← 레시피 카탈로그](./index.ko.md)

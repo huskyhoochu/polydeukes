@@ -35,13 +35,22 @@ previous slug or explicit id.
 
 - `categories` lists documentation category IDs and their English and Korean names in navigation
   order. Each document's `category` must be one of those IDs; only the documentation home uses
-  `navigation`. The website sidebar and documentation home sections follow this array's order.
+  `navigation`. The website sidebar and documentation home sections follow this array's order. Each
+  category also carries `track` (`guide` or `reference`).
 - `documents` entries carry `id`, `category`, `order`, `bundled`, and `en`/`ko`
   `{path,title,summary}`. Write titles and summaries as plain text. Markdown formatting such as
   backticks is displayed literally in website titles and navigation.
+- Optional `inSidebar: false` keeps the page, raw Markdown, `/llms.txt`, and `pdks docs`, but leaves
+  it out of the website sidebar. Individual recipes use it.
+- Optional `sidebarLabel` `{en,ko}` supplies the short sidebar label; without it, the title is used.
+- Optional `referenceGroup` (`cli`, `hosts`, `sdks`, `advanced`, `maintenance`) names the subgroup
+  of a Reference document.
 - `bundled: true` files are embedded in the executable for `pdks docs`. `bundled: false` files
   appear in the repository and on the documentation website; `pdks docs` excludes them. This page
   and the design explanation are `bundled: false`.
+
+Place procedures, examples, and principles in a Guide-track chapter. Place keys, inputs, outputs,
+and contracts in Reference.
 
 Do not add a `docs/*.md` file that the catalog does not name.
 
@@ -60,8 +69,9 @@ the Markdown source show them as sections. A document with `tabs` is built as MD
 text outside code must also be valid MDX (for example, no HTML comments, `<https://…>` autolinks, or
 bare `{`).
 
-In the Reference sidebar, `reference/cli/` and `reference/packages/` form separate groups. Other
-reference pages, including configuration and declaration language, remain direct links.
+Reference sidebar subgroups come from `referenceGroup` and start collapsed. A Reference document
+without `referenceGroup`, such as configuration, is a direct link. The site header links to the
+Guide and Reference tracks.
 
 The sync step removes the document title and language switch, writes catalog metadata as
 frontmatter, and converts Markdown links into site routes. English pages use `/docs/`, Korean pages
@@ -98,9 +108,10 @@ existing file and, when they carry a fragment, to an existing heading slug or ex
 <a id="recipes"></a>
 ## Recipes
 
-A recipe follows this fixed order: title and language switch; promise; facts; placement and YAML;
-Set it up with your agent; Try it; Change it; Limits. Use the section IDs `agent-prompt`, `try-it`,
-`change-it`, and `limits` in both languages.
+A recipe follows this fixed order: title and language switch; link back to the recipe catalog;
+promise; facts; placement and YAML; Set it up with your agent; Try it; Change it; Limits; the same
+link back to the recipe catalog. Use the section IDs `agent-prompt`, `try-it`, `change-it`, and
+`limits` in both languages.
 
 The YAML block starts with its list key (`disciplines:` or `sessionDisciplines:`), is a complete
 configuration file; the block plus a final newline must equal the configuration text of every case
@@ -110,7 +121,7 @@ either a string a case pins or what the document's own steps print when run. Kee
 in both languages and include it verbatim inside the agent prompt.
 
 The list page, `docs/recipes/index.md`, and its Korean counterpart link every recipe in both
-languages. Add a row there and a catalog entry for each new recipe.
+languages. Add a row there and a catalog entry with `inSidebar: false` for each new recipe.
 `node scripts/verify-recipes.mjs` fails when a recipe has no link on the list page.
 
 <a id="check-commands"></a>

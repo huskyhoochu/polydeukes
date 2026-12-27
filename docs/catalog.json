@@ -3,33 +3,33 @@
   "categories": [
     {
       "id": "start",
+      "track": "guide",
       "en": "Get started",
       "ko": "시작"
     },
     {
+      "id": "guides",
+      "track": "guide",
+      "en": "Guides",
+      "ko": "가이드"
+    },
+    {
       "id": "recipes",
+      "track": "guide",
       "en": "Recipes",
       "ko": "레시피"
     },
     {
-      "id": "choose",
-      "en": "Choose a tool",
-      "ko": "도구 고르기"
-    },
-    {
-      "id": "help",
-      "en": "Help",
-      "ko": "도움말"
+      "id": "concepts",
+      "track": "guide",
+      "en": "Concepts",
+      "ko": "핵심 개념"
     },
     {
       "id": "reference",
+      "track": "reference",
       "en": "Reference",
       "ko": "참조"
-    },
-    {
-      "id": "reading",
-      "en": "Further reading",
-      "ko": "더 읽을거리"
     }
   ],
   "documents": [
@@ -37,6 +37,7 @@
       "id": "recipe-internal-modules-stay-internal",
       "category": "recipes",
       "order": 15,
+      "inSidebar": false,
       "bundled": true,
       "en": {
         "path": "recipes/internal-modules-stay-internal.md",
@@ -55,6 +56,7 @@
       "id": "recipe-tests-are-not-weakened",
       "category": "recipes",
       "order": 5,
+      "inSidebar": false,
       "bundled": true,
       "en": {
         "path": "recipes/tests-are-not-weakened.md",
@@ -73,6 +75,7 @@
       "id": "recipe-few-test-runs-per-edit",
       "category": "recipes",
       "order": 6,
+      "inSidebar": false,
       "bundled": true,
       "en": {
         "path": "recipes/few-test-runs-per-edit.md",
@@ -91,6 +94,7 @@
       "id": "recipe-file-names-follow-the-convention",
       "category": "recipes",
       "order": 16,
+      "inSidebar": false,
       "bundled": true,
       "en": {
         "path": "recipes/file-names-follow-the-convention.md",
@@ -109,6 +113,7 @@
       "id": "recipe-document-read-before-edit",
       "category": "recipes",
       "order": 20,
+      "inSidebar": false,
       "bundled": true,
       "en": {
         "path": "recipes/document-read-before-edit.md",
@@ -127,6 +132,7 @@
       "id": "recipe-manifest-needs-evidence",
       "category": "recipes",
       "order": 8,
+      "inSidebar": false,
       "bundled": true,
       "en": {
         "path": "recipes/manifest-needs-evidence.md",
@@ -145,6 +151,7 @@
       "id": "recipe-tests-are-the-writers",
       "category": "recipes",
       "order": 21,
+      "inSidebar": false,
       "bundled": true,
       "en": {
         "path": "recipes/tests-are-the-writers.md",
@@ -163,6 +170,10 @@
       "id": "recipes",
       "category": "recipes",
       "order": 0,
+      "sidebarLabel": {
+        "en": "Recipe catalog",
+        "ko": "레시피 카탈로그"
+      },
       "bundled": true,
       "en": {
         "path": "recipes/index.md",
@@ -181,6 +192,7 @@
       "id": "recipe-deletes-name-their-target",
       "category": "recipes",
       "order": 2,
+      "inSidebar": false,
       "bundled": true,
       "en": {
         "path": "recipes/deletes-name-their-target.md",
@@ -199,6 +211,7 @@
       "id": "recipe-hooks-stay-armed",
       "category": "recipes",
       "order": 3,
+      "inSidebar": false,
       "bundled": true,
       "en": {
         "path": "recipes/hooks-stay-armed.md",
@@ -217,6 +230,7 @@
       "id": "recipe-output-is-read-whole",
       "category": "recipes",
       "order": 4,
+      "inSidebar": false,
       "bundled": true,
       "en": {
         "path": "recipes/output-is-read-whole.md",
@@ -235,6 +249,7 @@
       "id": "recipe-pnpm-only",
       "category": "recipes",
       "order": 7,
+      "inSidebar": false,
       "bundled": true,
       "en": {
         "path": "recipes/pnpm-only.md",
@@ -253,6 +268,7 @@
       "id": "recipe-work-stays-recoverable",
       "category": "recipes",
       "order": 1,
+      "inSidebar": false,
       "bundled": true,
       "en": {
         "path": "recipes/work-stays-recoverable.md",
@@ -271,6 +287,7 @@
       "id": "recipe-no-new-banned-words",
       "category": "recipes",
       "order": 11,
+      "inSidebar": false,
       "bundled": true,
       "en": {
         "path": "recipes/no-new-banned-words.md",
@@ -289,6 +306,7 @@
       "id": "recipe-changelog-keeps-every-release",
       "category": "recipes",
       "order": 12,
+      "inSidebar": false,
       "bundled": true,
       "en": {
         "path": "recipes/changelog-keeps-every-release.md",
@@ -307,6 +325,7 @@
       "id": "recipe-schema-enums-agree",
       "category": "recipes",
       "order": 13,
+      "inSidebar": false,
       "bundled": true,
       "en": {
         "path": "recipes/schema-enums-agree.md",
@@ -325,6 +344,7 @@
       "id": "recipe-docs-stay-bilingual",
       "category": "recipes",
       "order": 14,
+      "inSidebar": false,
       "bundled": true,
       "en": {
         "path": "recipes/docs-stay-bilingual.md",
@@ -359,6 +379,10 @@
       "id": "first-judgment",
       "category": "start",
       "order": 1,
+      "sidebarLabel": {
+        "en": "First judgment",
+        "ko": "첫 판정 확인하기"
+      },
       "bundled": true,
       "en": {
         "path": "tutorials/first-judgment.md",
@@ -375,8 +399,12 @@
     },
     {
       "id": "connect-surfaces",
-      "category": "start",
-      "order": 2,
+      "category": "guides",
+      "order": 1,
+      "sidebarLabel": {
+        "en": "Connect AI hosts",
+        "ko": "AI 호스트 연결하기"
+      },
       "bundled": true,
       "en": {
         "path": "how-to/connect-surfaces.md",
@@ -391,8 +419,12 @@
     },
     {
       "id": "git-hooks",
-      "category": "help",
-      "order": 6,
+      "category": "guides",
+      "order": 2,
+      "sidebarLabel": {
+        "en": "Git hooks & CI",
+        "ko": "Git 훅과 CI 연동"
+      },
       "bundled": true,
       "tabs": ["plain-hook", "lefthook", "husky", "pre-commit"],
       "en": {
@@ -409,7 +441,11 @@
     {
       "id": "configure-project",
       "category": "start",
-      "order": 4,
+      "order": 2,
+      "sidebarLabel": {
+        "en": "Configure a project",
+        "ko": "프로젝트 설정하기"
+      },
       "bundled": true,
       "en": {
         "path": "how-to/configure-project.md",
@@ -424,8 +460,8 @@
     },
     {
       "id": "write-disciplines",
-      "category": "help",
-      "order": 5,
+      "category": "guides",
+      "order": 0,
       "bundled": true,
       "en": {
         "path": "how-to/write-disciplines.md",
@@ -440,8 +476,12 @@
     },
     {
       "id": "troubleshooting",
-      "category": "help",
-      "order": 3,
+      "category": "guides",
+      "order": 4,
+      "sidebarLabel": {
+        "en": "Troubleshooting",
+        "ko": "문제 해결"
+      },
       "bundled": true,
       "en": {
         "path": "troubleshooting.md",
@@ -456,8 +496,8 @@
     },
     {
       "id": "concepts",
-      "category": "reading",
-      "order": 6,
+      "category": "concepts",
+      "order": 0,
       "bundled": true,
       "en": {
         "path": "concepts/judgment.md",
@@ -472,8 +512,8 @@
     },
     {
       "id": "project-memory",
-      "category": "reading",
-      "order": 7,
+      "category": "concepts",
+      "order": 1,
       "bundled": true,
       "en": {
         "path": "concepts/memory.md",
@@ -489,7 +529,8 @@
     {
       "id": "cli-covenant-check",
       "category": "reference",
-      "order": 7,
+      "referenceGroup": "cli",
+      "order": 1,
       "bundled": true,
       "en": {
         "path": "reference/cli/covenant-check.md",
@@ -505,7 +546,12 @@
     {
       "id": "cli-init",
       "category": "reference",
-      "order": 8,
+      "referenceGroup": "cli",
+      "order": 2,
+      "sidebarLabel": {
+        "en": "pdks init",
+        "ko": "pdks init"
+      },
       "bundled": true,
       "en": {
         "path": "reference/cli/init.md",
@@ -521,7 +567,8 @@
     {
       "id": "cli-explain",
       "category": "reference",
-      "order": 9,
+      "referenceGroup": "cli",
+      "order": 3,
       "bundled": true,
       "en": {
         "path": "reference/cli/explain.md",
@@ -537,7 +584,8 @@
     {
       "id": "cli-gain",
       "category": "reference",
-      "order": 9,
+      "referenceGroup": "cli",
+      "order": 4,
       "bundled": true,
       "en": {
         "path": "reference/cli/gain.md",
@@ -553,7 +601,8 @@
     {
       "id": "cli-docs",
       "category": "reference",
-      "order": 10,
+      "referenceGroup": "cli",
+      "order": 5,
       "bundled": true,
       "en": {
         "path": "reference/cli/docs.md",
@@ -569,7 +618,8 @@
     {
       "id": "cli-memory",
       "category": "reference",
-      "order": 10,
+      "referenceGroup": "cli",
+      "order": 6,
       "bundled": true,
       "en": {
         "path": "reference/cli/memory.md",
@@ -585,7 +635,11 @@
     {
       "id": "configuration",
       "category": "reference",
-      "order": 11,
+      "order": 0,
+      "sidebarLabel": {
+        "en": "Configuration",
+        "ko": "설정 레퍼런스"
+      },
       "bundled": true,
       "en": {
         "path": "reference/configuration/index.md",
@@ -601,7 +655,12 @@
     {
       "id": "declaration-language",
       "category": "reference",
-      "order": 12,
+      "referenceGroup": "advanced",
+      "order": 15,
+      "sidebarLabel": {
+        "en": "Declaration IR (declare:)",
+        "ko": "선언 언어(IR) 참조"
+      },
       "bundled": true,
       "en": {
         "path": "reference/declaration-language/index.md",
@@ -617,7 +676,8 @@
     {
       "id": "package-polydeukes",
       "category": "reference",
-      "order": 13,
+      "referenceGroup": "sdks",
+      "order": 10,
       "bundled": true,
       "en": {
         "path": "reference/packages/polydeukes.md",
@@ -633,7 +693,12 @@
     {
       "id": "package-core",
       "category": "reference",
-      "order": 14,
+      "referenceGroup": "advanced",
+      "order": 16,
+      "sidebarLabel": {
+        "en": "Input IR & schemas",
+        "ko": "입력 IR과 스키마"
+      },
       "bundled": true,
       "en": {
         "path": "reference/packages/core.md",
@@ -649,7 +714,8 @@
     {
       "id": "package-adapter-claude-code",
       "category": "reference",
-      "order": 16,
+      "referenceGroup": "hosts",
+      "order": 8,
       "bundled": true,
       "en": {
         "path": "reference/packages/adapter-claude-code.md",
@@ -665,7 +731,8 @@
     {
       "id": "package-adapter-codex",
       "category": "reference",
-      "order": 18,
+      "referenceGroup": "hosts",
+      "order": 9,
       "bundled": true,
       "en": {
         "path": "reference/packages/adapter-codex.md",
@@ -681,7 +748,12 @@
     {
       "id": "host-support",
       "category": "reference",
-      "order": 19,
+      "referenceGroup": "hosts",
+      "order": 7,
+      "sidebarLabel": {
+        "en": "Host support",
+        "ko": "호스트 지원 매트릭스"
+      },
       "bundled": true,
       "en": {
         "path": "reference/host-support.md",
@@ -697,7 +769,8 @@
     {
       "id": "package-sdk-ts",
       "category": "reference",
-      "order": 26,
+      "referenceGroup": "sdks",
+      "order": 12,
       "bundled": true,
       "en": {
         "path": "reference/packages/sdk-ts.md",
@@ -713,7 +786,8 @@
     {
       "id": "package-sdk-rust",
       "category": "reference",
-      "order": 26,
+      "referenceGroup": "sdks",
+      "order": 13,
       "bundled": true,
       "en": {
         "path": "reference/packages/sdk-rust.md",
@@ -729,7 +803,8 @@
     {
       "id": "package-sdk-python",
       "category": "reference",
-      "order": 26,
+      "referenceGroup": "sdks",
+      "order": 14,
       "bundled": true,
       "en": {
         "path": "reference/packages/sdk-python.md",
@@ -745,7 +820,8 @@
     {
       "id": "package-memory",
       "category": "reference",
-      "order": 27,
+      "referenceGroup": "sdks",
+      "order": 11,
       "bundled": true,
       "en": {
         "path": "reference/packages/memory.md",
@@ -761,7 +837,8 @@
     {
       "id": "compatibility",
       "category": "reference",
-      "order": 28,
+      "referenceGroup": "maintenance",
+      "order": 17,
       "bundled": true,
       "en": {
         "path": "reference/compatibility.md",
@@ -776,8 +853,12 @@
     },
     {
       "id": "when-to-use",
-      "category": "choose",
-      "order": 17,
+      "category": "start",
+      "order": 3,
+      "sidebarLabel": {
+        "en": "When to use Polydeukes",
+        "ko": "언제 Polydeukes를 쓰는가"
+      },
       "bundled": true,
       "en": {
         "path": "when-to-use-polydeukes.md",
@@ -794,8 +875,8 @@
     },
     {
       "id": "why-polydeukes",
-      "category": "reading",
-      "order": 18,
+      "category": "concepts",
+      "order": 2,
       "bundled": false,
       "en": {
         "path": "why-polydeukes.md",
@@ -810,8 +891,13 @@
     },
     {
       "id": "contributing-docs",
-      "category": "help",
-      "order": 26,
+      "category": "reference",
+      "referenceGroup": "maintenance",
+      "order": 19,
+      "sidebarLabel": {
+        "en": "Contributing",
+        "ko": "문서에 기여하기"
+      },
       "bundled": false,
       "en": {
         "path": "contributing.md",
@@ -828,6 +914,10 @@
       "id": "install",
       "category": "start",
       "order": 0,
+      "sidebarLabel": {
+        "en": "Install",
+        "ko": "설치"
+      },
       "bundled": true,
       "tabs": ["homebrew", "cargo", "npm", "pypi"],
       "en": {
@@ -843,8 +933,13 @@
     },
     {
       "id": "migrate-to-rust",
-      "category": "help",
-      "order": 25,
+      "category": "reference",
+      "referenceGroup": "maintenance",
+      "order": 18,
+      "sidebarLabel": {
+        "en": "Migrate to Rust",
+        "ko": "Rust 실행 파일로 옮기기"
+      },
       "bundled": true,
       "en": {
         "path": "how-to/migrate-to-rust.md",
@@ -859,8 +954,8 @@
     },
     {
       "id": "use-memory",
-      "category": "help",
-      "order": 7,
+      "category": "guides",
+      "order": 3,
       "bundled": true,
       "en": {
         "path": "how-to/use-memory.md",
@@ -877,6 +972,7 @@
       "id": "recipe-dependency-edits-follow-lookups",
       "category": "recipes",
       "order": 9,
+      "inSidebar": false,
       "bundled": true,
       "en": {
         "path": "recipes/dependency-edits-follow-lookups.md",
@@ -895,6 +991,7 @@
       "id": "recipe-comments-stay-short",
       "category": "recipes",
       "order": 17,
+      "inSidebar": false,
       "bundled": true,
       "en": {
         "path": "recipes/comments-stay-short.md",
@@ -913,6 +1010,7 @@
       "id": "recipe-migrations-are-generated",
       "category": "recipes",
       "order": 18,
+      "inSidebar": false,
       "bundled": true,
       "en": {
         "path": "recipes/migrations-are-generated.md",
@@ -931,6 +1029,7 @@
       "id": "recipe-packages-meet-at-the-entry-point",
       "category": "recipes",
       "order": 19,
+      "inSidebar": false,
       "bundled": true,
       "en": {
         "path": "recipes/packages-meet-at-the-entry-point.md",
@@ -949,6 +1048,7 @@
       "id": "recipe-new-imports-follow-a-docs-lookup",
       "category": "recipes",
       "order": 10,
+      "inSidebar": false,
       "bundled": true,
       "en": {
         "path": "recipes/new-imports-follow-a-docs-lookup.md",

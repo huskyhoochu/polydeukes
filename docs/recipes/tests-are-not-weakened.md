@@ -2,6 +2,8 @@
 
 **English** · [한국어](./tests-are-not-weakened.ko.md)
 
+[← Recipe catalog](./index.md)
+
 This discipline advises when a JavaScript or TypeScript test file gains a skip marker, snapshot
 assertion, or timeout setting. It counts matching lines by their first matched spelling. A timeout
 setting added on a line is checked; an increase in its numeric value is not.
@@ -360,3 +362,5 @@ change-set surface can judge the resulting diff of a shell write.
 These JSON checks demonstrate the judge, not delivery of evidence by a live host. If the adapter or
 judge cannot start, the call proceeds unjudged. Confirm the entry's row in `.polydeukes/roi.log`
 after wiring.
+
+[← Recipe catalog](./index.md)

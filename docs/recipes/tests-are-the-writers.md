@@ -2,6 +2,8 @@
 
 **English** · [한국어](./tests-are-the-writers.ko.md)
 
+[← Recipe catalog](./index.md)
+
 This applies when your project assigns test writing and implementation to separate subagents, and
 the implementing subagent has a fixed agent type name. This discipline advises when `implementer`
 makes an observed file change under `tests/`. With the default, the edit still happens.
@@ -364,3 +366,5 @@ this discipline.
 
 Hand-written JSON does not establish host delivery. If the adapter or judge cannot start, the call
 proceeds unjudged. Confirm records for actual calls after connecting.
+
+[← Recipe catalog](./index.md)

@@ -2,6 +2,8 @@
 
 **English** · [한국어](./migrations-are-generated.ko.md)
 
+[← Recipe catalog](./index.md)
+
 This discipline blocks file-editing tool calls targeting generated SQL, snapshots and the migration
 journal. The example uses drizzle-kit and a root `drizzle/` directory. Adapt four places to your
 generator's output paths: the three `scope.include` patterns and the `^drizzle/` prefix in
@@ -333,3 +335,5 @@ live host reports that deletion is a separate observation.
 
 These JSON inputs exercise the judge, not evidence delivery by a live host. If the adapter or judge
 cannot start, the call proceeds unjudged. Confirm telemetry rows after connecting it.
+
+[← Recipe catalog](./index.md)

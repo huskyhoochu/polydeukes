@@ -2,6 +2,8 @@
 
 [English](./output-is-read-whole.md) · **한국어**
 
+[← 레시피 카탈로그](./index.ko.md)
+
 이 규율(discipline)은 에이전트의 셸 명령을 실행 전에 판정하며, 나열된 테스트·검색·Git·빌드 명령의
 출력을 head나 tail에 직접 파이프로 넘기는 명령줄에 권고합니다.
 
@@ -265,3 +267,5 @@ discipline 'output-is-read-whole' broken on -: command line cuts check or search
 않습니다. 이 JSON 검사는 판정기의 동작을 보여 주며 실제 호스트가 호출을 전달한다는 증거는 아닙니다.
 어댑터나 판정기가 시작되지 못하면 호출은 판정 없이 지나갑니다. 연결한 뒤 `.polydeukes/roi.log`의
 행을 확인하세요.
+
+[← 레시피 카탈로그](./index.ko.md)

@@ -2,6 +2,8 @@
 
 **English** · [한국어](./changelog-keeps-every-release.ko.md)
 
+[← Recipe catalog](./index.md)
+
 This applies when your project uses CHANGELOG.md with `## 1.2.3` or `## [1.2.3]` release headings.
 This discipline advises when a matching heading line disappears or changes.
 
@@ -329,3 +331,5 @@ The adapter must actually observe file content through a supported edit tool; ar
 are not automatically equivalent. These JSON checks demonstrate the judge, not live host delivery.
 If the adapter or judge cannot start, the call proceeds unjudged. Confirm the entry’s row in
 `.polydeukes/roi.log` after wiring.
+
+[← Recipe catalog](./index.md)

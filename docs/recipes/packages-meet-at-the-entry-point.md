@@ -2,6 +2,8 @@
 
 **English** · [한국어](./packages-meet-at-the-entry-point.ko.md)
 
+[← Recipe catalog](./index.md)
+
 This discipline blocks added import, export and dynamic import references below `@acme/<package>` or
 beginning with `../../` in `packages/<name>/src/`.
 [The internal-module recipe](./internal-modules-stay-internal.md) checks an internal directory name;
@@ -347,3 +349,5 @@ supplied removed and added lines; session inputs compare whole-file snapshots.
 
 These JSON inputs exercise the judge, not evidence delivery by a live host. If the adapter or judge
 cannot start, the call proceeds unjudged. Confirm telemetry rows after connecting it.
+
+[← Recipe catalog](./index.md)

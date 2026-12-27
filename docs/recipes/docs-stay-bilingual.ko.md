@@ -2,6 +2,8 @@
 
 [English](./docs-stay-bilingual.md) · **한국어**
 
+[← 레시피 카탈로그](./index.ko.md)
+
 이 규율(discipline)은 여러분의 프로젝트가 `manual/start.md`와 `manual/start.ko.md`처럼 영어와 한국어
 Markdown 문서를 쌍으로 관리할 때 적용합니다. 같은 변경 집합에 두 경로가 있는지 확인합니다.
 
@@ -254,3 +256,5 @@ covenant advisory: 2 verdict(s) recorded as advised, not blocked
 이 검사들은 판정기를 확인하며 실제 호스트의 전달을 입증하지는 않습니다. 어댑터나 판정기가 시작되지
 못하면 호출은 판정 없이 진행됩니다. 세션을 연결한 뒤 `.polydeukes/roi.log`에 예상한 행이 있는지
 확인하세요.
+
+[← 레시피 카탈로그](./index.ko.md)

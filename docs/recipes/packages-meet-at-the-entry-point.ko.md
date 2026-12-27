@@ -2,6 +2,8 @@
 
 [English](./packages-meet-at-the-entry-point.md) · **한국어**
 
+[← 레시피 카탈로그](./index.ko.md)
+
 이 규율(discipline)은 `packages/<이름>/src/`에서 `@acme/<패키지>` 아래의 경로나 `../../`로 시작하는
 경로를 가리키는 import, export, 동적 import가 추가되면 차단합니다.
 [모듈 내부 경로 레시피](./internal-modules-stay-internal.ko.md)는 내부 디렉터리 이름을 보고, 이
@@ -346,3 +348,5 @@ import와 `./a`, `../b`, `@other/lib/src/x`, `lodash/fp/get`도 지나갑니다.
 
 이 JSON 입력은 판정기를 확인하며 실제 호스트의 증거 전달을 증명하지 않습니다. 어댑터나 판정기가
 시작되지 못하면 호출은 판정 없이 진행됩니다. 연결 후 기록 행을 확인하세요.
+
+[← 레시피 카탈로그](./index.ko.md)

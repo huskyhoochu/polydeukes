@@ -2,6 +2,8 @@
 
 **English** · [한국어](./document-read-before-edit.ko.md)
 
+[← Recipe catalog](./index.md)
+
 This applies when your project has a design document relevant to the selected source files. This
 discipline checks for a successful earlier read in the session history before an edit. By default it
 advises, so the edit still happens when that read is missing.
@@ -473,3 +475,5 @@ Earlier calls are the ones the host supplies for the agent making the edit; see
 
 These JSON checks do not prove delivery of evidence by a live host. If the adapter or judge cannot
 start, the call proceeds unjudged. Confirm rows in `.polydeukes/roi.log` after wiring.
+
+[← Recipe catalog](./index.md)
