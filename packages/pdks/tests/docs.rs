@@ -159,15 +159,51 @@ mod cli_cases {
     }
 
     #[test]
-    fn a_phrase_found_nowhere_prints_the_empty_text_form() {
-        // Catches: the text form printing a header line or no empty-list marker.
+    fn an_empty_text_search_names_its_language_and_suggests_the_other() {
+        // Catches: a hint that names the language just searched, or no empty-list marker.
         let sandbox = Sandbox::new();
-        let output = sandbox.docs(&["search", "zz-docs-no-such-phrase-539"]);
-        assert_eq!(code(&output), Some(0));
-        assert_eq!(
-            out(&output),
-            "0 results for zz-docs-no-such-phrase-539\n[]\n"
-        );
+        let query = "zz-docs-no-such-phrase-539";
+        let cases: [(&[&str], &str, &str); 3] = [
+            (&[], "en", "ko"),
+            (&["--lang", "en"], "en", "ko"),
+            (&["--lang", "ko"], "ko", "en"),
+        ];
+        for (flags, searched, other) in cases {
+            let output = sandbox.docs(&[&["search", query], flags].concat());
+            assert_eq!(code(&output), Some(0), "{flags:?}: {}", err(&output));
+            assert_eq!(
+                out(&output),
+                format!("0 results for {query} ({searched}); try --lang {other}\n[]\n"),
+                "{flags:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_language_without_a_topic_lists_every_topic_in_that_language() {
+        // Catches: `--lang` read as a command name, a missing topic, or titles taken from the
+        // other language.
+        let sandbox = Sandbox::new();
+        for (language, hangul) in [("en", false), ("ko", true)] {
+            let output = sandbox.docs(&["--lang", language]);
+            assert_eq!(code(&output), Some(0), "{language}: {}", err(&output));
+            let text = out(&output);
+            let mut lines = text.lines();
+            assert_eq!(lines.next(), Some("Topics:"));
+            let rows: Vec<(&str, &str)> = lines
+                .map(|line| line.trim().split_once(' ').expect("a topic and its title"))
+                .collect();
+            assert_eq!(rows.iter().map(|row| row.0).collect::<Vec<_>>(), TOPICS);
+            for (topic, title) in rows {
+                assert_eq!(
+                    title
+                        .chars()
+                        .any(|c| ('\u{ac00}'..='\u{d7a3}').contains(&c)),
+                    hangul,
+                    "{language} {topic}: {title}"
+                );
+            }
+        }
     }
 
     #[test]
@@ -213,7 +249,7 @@ mod argument_errors {
         // Catches: any one of these slipping through as valid (a later duplicate silently winning,
         // a missing value swallowing the next flag, a stray positional ignored).
         let sandbox = Sandbox::new();
-        let cases: [&[&str]; 23] = [
+        let cases: [&[&str]; 27] = [
             &["search", "x", "--json", "--json"],
             &["search", "x", "--lang", "en", "--lang", "en"],
             &["search", "x", "--limit", "1", "--limit", "2"],
@@ -244,6 +280,10 @@ mod argument_errors {
             &["show", "cli-docs", "--section", "../x"],
             &["install", "--lang", "en", "--lang", "en"],
             &["install", "extra"],
+            &["--lang"],
+            &["--lang", "fr"],
+            &["--lang", "ko", "--lang", "ko"],
+            &["--lang", "ko", "install"],
         ];
         for args in cases {
             assert_fails(&sandbox, args);

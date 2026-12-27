@@ -61,7 +61,7 @@ struct Search {
 fn root_help() -> String {
     let topics = TOPICS.map(|topic| format!("  {topic}")).join("\n");
     format!(
-        "pdks docs\nUsage: pdks docs [topic]\n       pdks docs search <query> [--lang en|ko] [--limit N] [--json]\n       pdks docs show <document-id> [--lang en|ko] [--section <section-id>] [--json]\n\nTopics:\n{topics}\n"
+        "pdks docs\nUsage: pdks docs [topic]\n       pdks docs [topic] --lang en|ko\n       pdks docs search <query> [--lang en|ko] [--limit N] [--json]\n       pdks docs show <document-id> [--lang en|ko] [--section <section-id>] [--json]\n\nTopics:\n{topics}\n"
     )
 }
 
@@ -483,7 +483,11 @@ fn search_json(search: &Search) -> Result<String, String> {
 
 fn render_search_text(search: &Search) -> String {
     if search.results.is_empty() {
-        return format!("0 results for {}\n[]\n", search.query);
+        let other = if search.language == "ko" { "en" } else { "ko" };
+        return format!(
+            "0 results for {} ({}); try --lang {other}\n[]\n",
+            search.query, search.language
+        );
     }
     let mut blocks = vec![format!(
         "{} results for {} ({})",
@@ -539,6 +543,39 @@ fn render_topic(
         shell_command(&["pdks", "docs", "show", &see_also, "--lang", language])
     ));
     Ok(parts.join("\n\n") + "\n")
+}
+
+/// Every topic with the title, in `language`, of the first document it prints, and the section's
+/// when it prints only one.
+fn render_topic_list(
+    documents: &[Document],
+    topics: &Value,
+    language: &str,
+) -> Result<String, String> {
+    let mut lines = vec!["Topics:".to_owned()];
+    for topic in TOPICS {
+        let reference = topics
+            .get(topic)
+            .and_then(|entry| entry.get("references"))
+            .and_then(|references| references.get(0))
+            .ok_or_else(|| format!("unknown docs topic: {topic}"))?;
+        let id = text_field(reference, "documentId");
+        let translation = find_document(documents, &id)
+            .ok_or_else(|| format!("unknown topic document: {id}"))?
+            .translation(language);
+        let title = match reference.get("sectionId").and_then(Value::as_str) {
+            None => translation.title.clone(),
+            Some(wanted) => {
+                let section = parse_sections(markdown_of(&translation.path)?)?
+                    .into_iter()
+                    .find(|section| section.id == wanted)
+                    .ok_or_else(|| format!("unknown section: {wanted}"))?;
+                format!("{}: {}", translation.title, section.title)
+            }
+        };
+        lines.push(format!("  {topic:<10}  {title}"));
+    }
+    Ok(lines.join("\n") + "\n")
 }
 
 fn show(documents: &[Document], args: &[String]) -> Result<String, String> {
@@ -618,6 +655,10 @@ pub fn run(args: &[String]) -> Result<String, String> {
             }
         }
         "show" => show(&documents, rest),
+        "--lang" => {
+            let flags = parse_flags(args, "docs", &["--lang"])?;
+            render_topic_list(&documents, &topics, flags.language.unwrap_or("en"))
+        }
         topic if TOPICS.contains(&topic) => {
             let flags = parse_flags(rest, "docs", &["--lang"])?;
             render_topic(&documents, &topics, topic, flags.language.unwrap_or("en"))
