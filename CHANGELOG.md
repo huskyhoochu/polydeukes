@@ -9,6 +9,13 @@ This project is **alpha**. Releases are tagged by release-please, and the first 
 publication lands with v0.3.0; the design docs remain the source of truth for
 everything not yet implemented.
 
+## [0.32.1](https://github.com/huskyhoochu/polydeukes/compare/v0.32.0...v0.32.1) (2026-12-28)
+
+
+### Bug Fixes
+
+* **pdks:** block file tools that reach a protected path through a link (COVENANT-36) ([#491](https://github.com/huskyhoochu/polydeukes/issues/491)) ([32c9bbb](https://github.com/huskyhoochu/polydeukes/commit/32c9bbb0d3dcc3e864ef01987c08952b6aedbf91)), closes [#465](https://github.com/huskyhoochu/polydeukes/issues/465)
+
 ## [0.32.0](https://github.com/huskyhoochu/polydeukes/compare/v0.31.0...v0.32.0) (2026-12-27)
 
 
