@@ -1315,9 +1315,15 @@ fn a_command_that_reaches_the_session_record_through_a_link_is_blocked() {
             &format!("rm reaches the session transcript {evidence} through {word}"),
         );
     }
-    // The record named as written keeps its own reason.
-    for command in ["rm ~/rec/s.jsonl", "rm .//rec/s.jsonl"] {
-        let (_, _, stderr) = sandbox.check(BLOCK, &recorded(&evidence, &shell(command)));
+    // The record named as written keeps its own reason. A relative word is joined to the directory
+    // `pdks` runs in, which macOS spells without the link its temporary directory lies behind.
+    let real = fs::canonicalize(&*evidence).expect("the record exists");
+    let real = real.to_string_lossy();
+    for (evidence, command) in [
+        (&evidence, "rm ~/rec/s.jsonl"),
+        (&real, "rm .//rec/s.jsonl"),
+    ] {
+        let (_, _, stderr) = sandbox.check(BLOCK, &recorded(evidence, &shell(command)));
         assert!(
             stderr.contains("rm names the session transcript"),
             "{command}\n{stderr}"
