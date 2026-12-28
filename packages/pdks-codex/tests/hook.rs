@@ -7,9 +7,9 @@
 // records its argv, working directory and stdin in a directory outside the project root, so a
 // file left inside the root is always something the adapter wrote.
 
-#[cfg(not(target_os = "macos"))]
 mod common;
 
+#[cfg(not(target_os = "macos"))]
 use std::ffi::OsStr;
 use std::fs;
 use std::io::Write;
