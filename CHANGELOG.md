@@ -9,6 +9,14 @@ This project is **alpha**. Releases are tagged by release-please, and the first 
 publication lands with v0.3.0; the design docs remain the source of truth for
 everything not yet implemented.
 
+## [0.32.3](https://github.com/huskyhoochu/polydeukes/compare/v0.32.2...v0.32.3) (2026-12-28)
+
+
+### Bug Fixes
+
+* **pdks:** block shell commands that reach a protected path via a link ([#497](https://github.com/huskyhoochu/polydeukes/issues/497)) ([24afd27](https://github.com/huskyhoochu/polydeukes/commit/24afd279efc28d72c6611782434366dbbd839d2a))
+* **pdks:** block shell globs that may expand to a protected path ([#501](https://github.com/huskyhoochu/polydeukes/issues/501)) ([623e7ac](https://github.com/huskyhoochu/polydeukes/commit/623e7ac9e232e8ebf590f4dfe21e2ec718b78535))
+
 ## [0.32.2](https://github.com/huskyhoochu/polydeukes/compare/v0.32.1...v0.32.2) (2026-12-28)
 
 
