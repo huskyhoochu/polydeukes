@@ -21,10 +21,8 @@ For the complete syntax of relations and extraction steps, see the
 <a id="protectedpaths"></a>
 ## `protectedPaths`
 
-Optional. Raw path patterns whose files the covenants protect from modification — by editor tools
-and by shell commands alike (`sed -i`, `tee`, redirects, heredocs, parent-directory moves). Entries
-are normalized (trimmed, deduplicated) at resolve time. An empty-string entry is rejected at load
-time — it carries no path meaning.
+Optional. Lists paths protected from changes by file tools and shell commands. Polydeukes trims
+entries and removes duplicates when resolving the list. Empty strings are rejected at load time.
 
 ```yaml
 protectedPaths:
@@ -32,24 +30,30 @@ protectedPaths:
   - ".claude/hooks"
 ```
 
-Entries name paths inside the repository root, matching the same name at any depth, including
-ancestors and descendants. On the tool axis (Edit/Write/apply_patch and other mutating tools), the
-adapter's proven target is placed against that root before comparison; a target outside it matches
-no repository-relative entry. With `biome.json` protected, a Write to `/tmp/x/biome.json` is judged
-and upheld, while a Write to `<root>/sub/biome.json` breaks. The adapter also supplies the real path
-of a target reached through a link, so a link outside the repository pointing inside is judged under
-its real name. A proven path such as `a/../x`, where `..` cancels a name the path itself writes, is
-compared by name without placement.
+Repository-relative entries match names at any depth, including ancestors and descendants. With
+`biome.json` protected, a Write to `<root>/sub/biome.json` breaks. The same name alone outside the
+repository (for example, `/tmp/x/biome.json`) does not match. Use an entry starting with `/` or `..`
+to protect an external file, such as a host settings file in your home directory.
 
-A call without file-change evidence compares mentions in its arguments by name wherever the path
-lies. The shell axis also compares by name: a command mentioning a protected name breaks whatever
-its working directory or the location the path spells, because command text does not settle where it
-runs or what a path resolves to. Use Write/Edit to create a same-named file outside the repository.
+For file tools (Edit, Write, apply_patch), the judge follows symbolic links in both the tool path
+and the protected entry. It checks both the destination a write changes and the link itself, which a
+removal or move changes. Removing a link inside a protected directory breaks even through another
+link. The judge uses the same resolution for the session transcript (evidence file), matching only
+the full path. It does not detect hard links.
 
-An entry starting with `/` or `..` is compared as written, without placement. Use such an entry to
-protect a file outside the repository on the tool axis, such as a user-level host settings file
-under the home directory. Repository-relative entries `.claude/settings.json` and
-`.codex/config.toml` do not match tool targets with those names under the home directory.
+A protected link to the project root or one of its ancestors does not protect files inside the
+project when their paths omit the link name. With `real → .`, writing to `ordinary` passes and
+writing to `real/ordinary` breaks. For a destination outside the repository, the judge compares the
+full path. The same sequence of names in the middle of another path does not match.
+
+If protected `real` points to `stored`, changing `stored/a` breaks even in a change set, where Git
+records only `stored/a`. The judge reads links from the working tree at check time. Change-set
+violations default to `advised`. Use `--enforce block` to block them.
+
+With file-change evidence, the judge reads relative target paths from the repository root. Without
+it, the judge checks names in the arguments and also follows links from the call's working
+directory. For shell commands, the judge compares names only and never follows links. This check
+misses a command that reaches a protected file through a differently named link.
 
 The array defaults to unlocked. To lock the list, use
 `protectedPaths: { locked: true, paths: ["packages/core/src"] }`. File tools editing the root

@@ -1,0 +1,29 @@
+{
+  "description": "An Edit that proves no change and names the transcript from the directory it is in is blocked.",
+  "tree": {
+    ".polydeukes/baseline.json": {
+      "entries": {}
+    },
+    "polydeukes.config.yaml": {
+      "protectedPaths": ["gate"]
+    },
+    "sessions/s-1.jsonl": "{\"origin\":{\"kind\":\"human\"},\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"please proceed\"},\"timestamp\":\"@@NOW_ISO-60000@@\",\"uuid\":\"u1\"}\n"
+  },
+  "stdin": {
+    "hook_event_name": "PreToolUse",
+    "session_id": "s-1",
+    "cwd": "@@ROOT@@/sessions",
+    "tool_name": "Edit",
+    "tool_input": {
+      "file_path": "s-1.jsonl",
+      "old_string": "",
+      "new_string": "x"
+    },
+    "transcript_path": "@@ROOT@@/sessions/s-1.jsonl"
+  },
+  "expect": {
+    "exit": 2,
+    "stderr": ["names the session transcript"],
+    "rows": [["blocked", "transcript-mod", "@@ROOT@@/sessions/s-1.jsonl"]]
+  }
+}

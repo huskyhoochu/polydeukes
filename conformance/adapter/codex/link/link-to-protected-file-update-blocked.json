@@ -29,6 +29,6 @@
   "expect": {
     "exit": 2,
     "stderr": ["protected path gate/real.txt"],
-    "rows": [["passed", "covenant-check", "-"], ["blocked", "self-mod", "gate"]]
+    "rows": [["blocked", "self-mod", "gate"], ["blocked", "self-mod", "gate"]]
   }
 }

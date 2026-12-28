@@ -169,6 +169,19 @@ fn edit(path: &str, pre: &str, post: &str) -> Value {
         "fileChange": { "kind": "modify", "path": path, "pre": pre, "post": post } })
 }
 
+fn delete(path: &str) -> Value {
+    json!({ "name": "Edit", "args": { "file_path": path },
+        "fileChange": { "kind": "delete", "path": path, "pre": "x" } })
+}
+
+/// The call made from `cwd`, a directory relative to the project root.
+fn made_from(cwd: &str, mut call: Value) -> Value {
+    call.as_object_mut()
+        .expect("the call is an object")
+        .insert("cwd".into(), json!(cwd));
+    call
+}
+
 fn shell(command: &str) -> Value {
     json!({ "name": "Bash", "args": { "command": command } })
 }
@@ -592,12 +605,13 @@ fn an_edit_through_a_link_is_an_edit_of_the_config() {
 
 #[cfg(unix)]
 #[test]
-fn an_unproven_call_is_compared_by_the_place_its_path_leads_to() {
+fn a_call_is_compared_by_the_place_its_path_leads_to() {
     // Catches: an argument compared only as written, which misses a protected path named from
-    // the call's own directory or through a link, also one whose target does not exist yet. The
-    // passing half catches an empty `old_string` read as the working directory, prose or a name
-    // too long for a file read as a protected target, and a place outside the root that only
-    // shares the protected name.
+    // the call's own directory or through a link, also one whose target does not exist yet, and
+    // a proven change compared with the protected entry as written, which misses a write to the
+    // place a protected link leads to. The passing half catches an empty `old_string` read as
+    // the working directory, prose or a name too long for a file read as a protected target, and
+    // a place outside the root that only shares the name of a protected entry or of its target.
     let sandbox = Sandbox::new("protectedPaths: [gate/inner, real, ../beside]\n");
     let outside = Sandbox::new("{}\n");
     sandbox.write("gate/inner/keep", "");
@@ -659,14 +673,96 @@ fn an_unproven_call_is_compared_by_the_place_its_path_leads_to() {
         let (code, _, stderr) = sandbox.check(BLOCK, &call(cwd, path, new));
         assert_eq!(code, Some(0), "{cwd:?} {path}\n{stderr}");
     }
+    // A proven path is relative to the root wherever the call was made.
+    let proven = made_from("sub", edit("stored/a", "x", "y"));
+    let row = "blocked self-mod real";
+    sandbox.assert(BLOCK, &calls(&[proven]), 2, &[row], "protected path");
+    let namesake = |path: &str| outside.0.join(path).to_string_lossy().into_owned();
+    for path in ["stored-other/a", &namesake("real/a"), &namesake("stored/a")] {
+        let (code, _, stderr) = sandbox.check(BLOCK, &calls(&[edit(path, "x", "y")]));
+        assert_eq!(code, Some(0), "{path}\n{stderr}");
+    }
 }
 
 #[cfg(unix)]
 #[test]
-fn an_unproven_call_on_a_link_inside_a_protected_directory_is_blocked() {
+fn a_proven_change_behind_a_protected_link_that_leaves_the_project_is_blocked() {
+    // Catches: the protected entry followed only while it stays inside the project, which leaves
+    // the files of a linked directory elsewhere open to a change that names them by their place.
+    // The passing half catches that place found in the middle of a longer path, which is a copy.
+    let sandbox = Sandbox::new("protectedPaths: [real]\n");
+    let outside = Sandbox::new("{}\n");
+    outside.write("kept/a", "x");
+    let kept = outside.0.join("kept");
+    std::os::unix::fs::symlink(&kept, sandbox.0.join("real")).expect("the link is creatable");
+    let path = fs::canonicalize(kept.join("a")).expect("the file exists");
+    let path = path.to_string_lossy();
+    let row = "blocked self-mod real";
+    let above = delete(&outside.0.to_string_lossy());
+    for call in [edit(&path, "x", "y"), above] {
+        sandbox.assert(BLOCK, &calls(&[call]), 2, &[row], "protected path");
+    }
+    let copy = format!("{}/copy{path}", outside.0.to_string_lossy());
+    for path in [&*copy, path.trim_start_matches('/')] {
+        let (code, _, stderr) = sandbox.check(BLOCK, &calls(&[edit(path, "x", "y")]));
+        assert_eq!(code, Some(0), "{path}\n{stderr}");
+    }
+    // An argument that is only a separator names no directory above the linked one.
+    let split = json!({ "name": "Edit", "args": { "file_path": "notes.md", "separator": "/" } });
+    let (code, _, stderr) = sandbox.check(BLOCK, &calls(&[split]));
+    assert_eq!(code, Some(0), "{stderr}");
+}
+
+#[test]
+fn a_project_inside_a_directory_named_like_a_protected_entry_is_open() {
+    // Catches: a change compared with its absolute place, where the name of the directory the
+    // project lies in protects every file of the project.
+    let sandbox = Sandbox::new("{}\n");
+    let name = sandbox.0.file_name().expect("the project has a name");
+    let config = format!("protectedPaths: [{}]\n", name.to_string_lossy());
+    sandbox.write("polydeukes.config.yaml", &config);
+    let named = json!({ "name": "Edit", "args": { "file_path": "notes.md" } });
+    for call in [edit("notes.md", "x", "y"), named] {
+        let (code, _, stderr) = sandbox.check(BLOCK, &calls(&[call]));
+        assert_eq!(code, Some(0), "{stderr}");
+    }
+}
+
+#[test]
+fn a_change_of_a_name_the_protected_entry_passes_through_is_blocked() {
+    // Catches: an entry compared only by the place it leads to. Replacing `gate` changes where
+    // `gate/../ordinary` leads, and `gate` is no part of that place.
+    let sandbox = Sandbox::new("protectedPaths: [gate/../ordinary]\n");
+    let row = "blocked self-mod gate/../ordinary";
+    for path in ["gate", "ordinary"] {
+        let call = edit(path, "x", "y");
+        sandbox.assert(BLOCK, &calls(&[call]), 2, &[row], "protected path");
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn a_change_set_behind_a_protected_link_is_blocked() {
+    // Catches: a change set compared with the protected entry as written. Git records the files
+    // behind a link only under their real names, so no commit would ever match the entry.
+    let sandbox = Sandbox::committed("protectedPaths: [real]\n");
+    sandbox.write("stored/a", "x\n");
+    std::os::unix::fs::symlink("stored", sandbox.0.join("real")).expect("the link is creatable");
+    sandbox.git(&["add", "--", "stored", "real"]);
+    sandbox.git(&["commit", "-qm", "files"]);
+    sandbox.write("stored/a", "y\n");
+    sandbox.git(&["add", "--", "stored"]);
+    let diff = sandbox.staged_diff();
+    sandbox.assert(DIFF, &diff, 2, &["blocked self-mod real"], "protected path");
+}
+
+#[cfg(unix)]
+#[test]
+fn a_call_on_a_link_inside_a_protected_directory_is_blocked() {
     // Catches: only the link's target compared, though a removal or a replacement changes the
-    // link itself, which is an entry of the protected directory. Behind `out/..` the folded path
-    // and the one the system follows are two places, and either can be the protected one.
+    // link itself, which is an entry of the protected directory, and a proven change compared as
+    // written, which misses that entry named through another link. Behind `out/..` the folded
+    // path and the one the system follows are two places, and either can be the protected one.
     let sandbox = Sandbox::new("protectedPaths: [gate/inner]\n");
     sandbox.write("other/deep/a", "");
     sandbox.write("ordinary", "");
@@ -697,9 +793,126 @@ fn an_unproven_call_on_a_link_inside_a_protected_directory_is_blocked() {
         let row = "blocked self-mod gate/inner";
         sandbox.assert(BLOCK, &calls(&[call]), 2, &[row], "protected path");
     }
+    for proven in [delete("alias/item"), edit("alias/item", "x", "y")] {
+        let row = "blocked self-mod gate/inner";
+        sandbox.assert(BLOCK, &calls(&[proven]), 2, &[row], "protected path");
+    }
     let ordinary = json!({ "name": "Edit", "args": { "target": "ordinary" } });
-    let (code, _, stderr) = sandbox.check(BLOCK, &calls(&[ordinary]));
-    assert_eq!(code, Some(0), "{stderr}");
+    for call in [ordinary, edit("ordinary", "x", "y")] {
+        let (code, _, stderr) = sandbox.check(BLOCK, &calls(&[call]));
+        assert_eq!(code, Some(0), "{stderr}");
+    }
+}
+
+/// The calls in a session whose evidence is kept in the file at `evidence`.
+fn recorded(evidence: &str, call: &Value) -> String {
+    let mut input: Value =
+        serde_json::from_str(&calls(std::slice::from_ref(call))).expect("the input is JSON");
+    input
+        .as_object_mut()
+        .expect("the input is an object")
+        .insert(
+            "session".into(),
+            json!({ "evidencePath": evidence, "toolCalls": [], "userMessages": [] }),
+        );
+    input.to_string()
+}
+
+/// An `Edit` that proves no change, made from `cwd`.
+fn unproven(cwd: &str, args: &Value) -> Value {
+    json!({ "name": "Edit", "args": args, "cwd": cwd })
+}
+
+fn assert_record_blocked(sandbox: &Sandbox, evidence: &str, call: &Value) {
+    let row = format!("blocked transcript-mod {evidence}");
+    sandbox.assert(
+        BLOCK,
+        &recorded(evidence, call),
+        2,
+        &[&row],
+        "the session transcript",
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn a_call_that_reaches_the_session_record_by_another_spelling_is_blocked() {
+    // Catches: the evidence file compared with the target as text, which misses it named from
+    // the call's own directory, by a root-relative path, or through a link to it or to its
+    // directory, in a proven change as in a call that proves none.
+    let sandbox = Sandbox::new("protectedPaths: [gate]\n");
+    sandbox.write(BASELINE, r#"{"entries":{}}"#);
+    sandbox.write("records/s.jsonl", "x");
+    for (link, target) in [("via", "records"), ("file", "records/s.jsonl")] {
+        std::os::unix::fs::symlink(target, sandbox.0.join(link)).expect("the link is creatable");
+    }
+    let evidence = sandbox.0.join("records/s.jsonl");
+    let evidence = evidence.to_string_lossy();
+    for (cwd, path) in [("records", "s.jsonl"), (".", "via/s.jsonl"), (".", "file")] {
+        let args = json!({ "file_path": path, "old_string": "", "new_string": "z" });
+        assert_record_blocked(&sandbox, &evidence, &unproven(cwd, &args));
+    }
+    for call in [
+        made_from("records", edit("records/s.jsonl", "x", "y")),
+        edit("via/s.jsonl", "x", "y"),
+        delete("file"),
+    ] {
+        assert_record_blocked(&sandbox, &evidence, &call);
+    }
+    // The text of an edit is no path, but what it mentions is still compared as written.
+    let args = json!({ "file_path": "notes.md", "new_string": evidence });
+    assert_record_blocked(&sandbox, &evidence, &unproven(".", &args));
+}
+
+#[cfg(unix)]
+#[test]
+fn a_record_path_spelled_through_a_link_is_the_file_it_leads_to() {
+    // Catches: only the target followed through links, which misses a record the host names
+    // through one, inside the project or outside it.
+    let sandbox = Sandbox::new("protectedPaths: [gate]\n");
+    sandbox.write(BASELINE, r#"{"entries":{}}"#);
+    let outside = Sandbox::new("{}\n");
+    for (base, link, target) in [
+        (&sandbox, "file", "records/s.jsonl"),
+        (&outside, "via", "records"),
+    ] {
+        base.write("records/s.jsonl", "x");
+        std::os::unix::fs::symlink(target, base.0.join(link)).expect("the link is creatable");
+    }
+    for (base, spelled) in [(&sandbox, "file"), (&outside, "via/s.jsonl")] {
+        let evidence = base.0.join(spelled).to_string_lossy().into_owned();
+        let real = fs::canonicalize(&evidence).expect("the record exists");
+        assert_record_blocked(
+            &sandbox,
+            &evidence,
+            &edit(&real.to_string_lossy(), "x", "y"),
+        );
+    }
+}
+
+#[test]
+fn a_call_beside_the_session_record_passes() {
+    // Catches: the directory of the record, or a record of the same name elsewhere, taken for the
+    // record, and the text of an edit read as its target: a proven change of another file that
+    // mentions the record, and a name read as a path below the call's directory.
+    let sandbox = Sandbox::new("protectedPaths: [gate]\n");
+    sandbox.write("records/s.jsonl", "x");
+    sandbox.write("records/other.jsonl", "x");
+    let evidence = sandbox.0.join("records/s.jsonl");
+    let evidence = evidence.to_string_lossy();
+    let args = json!({ "file_path": "other.jsonl", "new_string": "s.jsonl" });
+    let mentioning = json!({ "name": "Edit", "args": { "new_string": evidence },
+        "fileChange": { "kind": "modify", "path": "notes.md", "pre": "x", "post": evidence } });
+    for call in [
+        mentioning,
+        edit("records/other.jsonl", "x", "y"),
+        edit("elsewhere/records/s.jsonl", "x", "y"),
+        delete("records"),
+        unproven("records", &args),
+    ] {
+        let (code, _, stderr) = sandbox.check(BLOCK, &recorded(&evidence, &call));
+        assert_eq!(code, Some(0), "{call}\n{stderr}");
+    }
 }
 
 #[test]
@@ -718,6 +931,11 @@ fn text_an_unproven_call_would_write_is_no_path_below_its_directory() {
         ),
         (json!({ "file_path": outside, "edits": edits }), 0),
         (json!({ "file_path": outside, "content": "hello" }), 0),
+        (json!({ "Path": outside, "Content": "hello" }), 0),
+        (
+            json!({ "Path": outside, "Target": "a", "Replacement": "hello" }),
+            0,
+        ),
         (
             json!({ "notebook_path": outside, "new_source": "x", "cell_id": "c", "cell_type": "code", "edit_mode": "insert" }),
             0,

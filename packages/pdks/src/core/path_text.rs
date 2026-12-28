@@ -109,6 +109,57 @@ pub fn destination(path: &Path, links: &mut usize, parents: &mut Vec<PathBuf>) -
     Some(resolved)
 }
 
+/// The spellings of `root` that [`places`] makes a path relative to: as written and as followed.
+pub fn roots(root: &Path) -> Vec<PathBuf> {
+    std::iter::once(root.to_path_buf())
+        .chain(followed(root))
+        .collect()
+}
+
+fn followed(path: &Path) -> Option<PathBuf> {
+    destination(path, &mut 40, &mut Vec::new())
+}
+
+/// The places `text` can lead to when it is read from `base`, relative to a root when below it:
+/// `..` folded before links are followed, as an adapter folds it, and after, as the system does.
+/// Each is taken with its last name followed, which a write changes, and with that name kept,
+/// which a removal or a replacement changes. A place that cannot be followed is left out, because
+/// no write reaches it either.
+pub fn places(text: &str, base: &Path, roots: &[PathBuf]) -> Vec<String> {
+    let path = on_disk(&slashed(text));
+    let folded = resolve_from(base, &path.to_string_lossy());
+    let joined = base.join(path);
+    let entry = |path: &Path| Some(followed(path.parent()?)?.join(path.file_name()?));
+    [
+        followed(&folded),
+        followed(&joined),
+        entry(&folded),
+        entry(&joined),
+        Some(folded),
+    ]
+    .into_iter()
+    .flatten()
+    .map(|place| {
+        let place = place.to_string_lossy();
+        roots
+            .iter()
+            .find_map(|root| below(&place, &root.to_string_lossy()))
+            .unwrap_or_else(|| place.into_owned())
+    })
+    .collect()
+}
+
+/// `path` relative to `root`, or `None` when it lies elsewhere. `Path::strip_prefix` reads `C:\Repo`
+/// and `c:\repo` as two directories.
+fn below(path: &str, root: &str) -> Option<String> {
+    let (path, root) = (slashed(path), slashed(root));
+    let mut rest = path.split('/');
+    for name in root.trim_end_matches('/').split('/') {
+        rest.next().filter(|part| same_segment(part, name))?;
+    }
+    Some(rest.collect::<Vec<_>>().join("/"))
+}
+
 /// The filesystem path a `slashed` text names.
 pub fn on_disk(slashed: &str) -> PathBuf {
     if cfg!(windows) {

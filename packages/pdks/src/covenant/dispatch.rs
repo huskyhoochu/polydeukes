@@ -17,7 +17,7 @@ use crate::core::telemetry::Event;
 
 pub enum Judge {
     SelfMod {
-        protected_paths: Vec<String>,
+        protected: self_mod::Protected,
         mutating_tool_names: Vec<String>,
     },
     ShellMod {
@@ -106,13 +106,12 @@ pub fn dispatch(
     context: &Context,
 ) -> Vec<Verdict> {
     let shell = ShellCall::new(call, context);
-    let root = context.supply.root.to_string_lossy();
     let mut verdicts = Vec::new();
     for registration in registrations {
         let mut enforce = context.enforce;
         let (subject, judgment): (String, Judgment) = match &registration.judge {
             Judge::SelfMod {
-                protected_paths,
+                protected,
                 mutating_tool_names,
             } => {
                 if !mutating_tool_names
@@ -121,7 +120,7 @@ pub fn dispatch(
                 {
                     continue;
                 }
-                let Some(judged) = self_mod::judge(call, protected_paths, &root) else {
+                let Some(judged) = protected.judge(call) else {
                     continue;
                 };
                 judged

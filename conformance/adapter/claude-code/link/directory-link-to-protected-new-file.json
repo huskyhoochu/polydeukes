@@ -22,9 +22,6 @@
   "expect": {
     "exit": 2,
     "stderr": ["Write would modify protected path gate/new.txt"],
-    "rows": [
-      ["passed", "covenant-check", "@@ROOT@@/shortcut/new.txt"],
-      ["blocked", "self-mod", "gate"]
-    ]
+    "rows": [["blocked", "self-mod", "gate"], ["blocked", "self-mod", "gate"]]
   }
 }

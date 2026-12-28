@@ -3,7 +3,10 @@
 //! The file is compared by whole-path equality, never as an ancestor, so the home-directory
 //! spellings (`~`, `$HOME`, `${HOME}`, `~<user>`) are closed with the home value instead of
 //! by protecting home itself. A shell call is judged by the shared shell judgment; a call to
-//! a mutating tool is judged on its proven change, else on every string in its `args`.
+//! a mutating tool is judged on its proven change, else on every string in its `args`, and then
+//! on the places those paths lead to through links.
+
+use std::path::Path;
 
 use super::dispatch::{Judge, Registration, ShellCall};
 use super::mention::{
@@ -11,9 +14,10 @@ use super::mention::{
     rooted_segments, starts_with_segments, string_values,
 };
 use super::run_covenant::Judgment;
+use super::self_mod::targets;
 use super::shell_mod::{Target, judge_shell};
 use super::shell_path::shell_path;
-use crate::core::path_text::{same_segment, slashed};
+use crate::core::path_text::{places, same_segment, slashed};
 use crate::core::protocol::ToolCall;
 
 /// How PowerShell and `cmd.exe` spell the home directory.
@@ -155,29 +159,25 @@ pub fn registration(
     })
 }
 
-fn judge_mutating(call: &ToolCall, transcript: &Transcript) -> Option<String> {
-    if let Some(change_path) = proven_change_path(call) {
-        return transcript.names(change_path, None).then(|| {
-            format!(
-                "{} would modify the session transcript {change_path}",
-                call.name
-            )
-        });
-    }
-    // No target is proven here, so the reason reports the observation, not a write.
+fn judge_mutating(call: &ToolCall, spec: &TranscriptMod) -> Option<String> {
+    let transcript = &spec.transcript;
+    let proven = proven_change_path(call);
     let mut strings: Vec<&str> = Vec::new();
-    if let Some(args) = &call.args {
+    if let Some(args) = call.args.as_ref().filter(|_| proven.is_none()) {
         string_values(args, &mut strings);
     }
-    strings
-        .into_iter()
-        .any(|text| transcript.names_token(text, None))
-        .then(|| {
-            format!(
-                "{} names the session transcript {} with no proven target",
-                call.name, transcript.path
-            )
-        })
+    let named = proven.is_some_and(|path| transcript.names(path, None))
+        || strings
+            .into_iter()
+            .any(|text| transcript.names_token(text, None));
+    (named || spec.is_reached_by(call)).then(|| match proven {
+        Some(path) => format!("{} would modify the session transcript {path}", call.name),
+        // No target is proven here, so the reason reports the observation, not a write.
+        None => format!(
+            "{} names the session transcript {} with no proven target",
+            call.name, transcript.path
+        ),
+    })
 }
 
 /// The judgment of one call, or `None` when it is upheld and so not routed here. A call whose
@@ -198,12 +198,32 @@ pub fn judge(spec: &TranscriptMod, call: &ToolCall, shell: &ShellCall) -> Option
         .iter()
         .any(|name| !name.is_empty() && *name == call.name)
     {
-        return judge_mutating(call, transcript).map(Judgment::Broken);
+        return judge_mutating(call, spec).map(Judgment::Broken);
     }
     None
 }
 
 impl TranscriptMod {
+    /// True when a place the call's targets lead to is a place of the evidence file.
+    fn is_reached_by(&self, call: &ToolCall) -> bool {
+        let root = Path::new(&self.root);
+        // No root is taken off, so both sides stay absolute however the root is spelled.
+        let evidence = places(&self.transcript.path, root, &[]);
+        let same = |left: &str, right: &str| {
+            let (left, right) = (slashed(left), slashed(right));
+            left.split('/').count() == right.split('/').count()
+                && left
+                    .split('/')
+                    .zip(right.split('/'))
+                    .all(|(left, right)| same_segment(left, right))
+        };
+        let (texts, base) = targets(call, root);
+        texts
+            .into_iter()
+            .flat_map(|text| places(text, &base, &[]))
+            .any(|target| evidence.iter().any(|place| same(&target, place)))
+    }
+
     pub fn subject(&self) -> &str {
         &self.transcript.path
     }

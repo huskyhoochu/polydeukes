@@ -468,7 +468,7 @@ pub(crate) fn assemble(
     let mut registrations: Vec<Registration> = Vec::new();
     if !mutating.is_empty() {
         registrations.push(self_mod::registration(
-            config.protected_paths.clone(),
+            self_mod::Protected::new(&config.protected_paths, root),
             mutating.to_vec(),
         ));
     }
@@ -777,18 +777,12 @@ fn judge_edit(
 ) -> Result<Option<ConfigEdit>, String> {
     let file = &settled.files.policy;
     let mutating = tools.map_or(&[][..], |tools| &tools.mutating);
-    let mut edits = Vec::new();
-    let mut protected = false;
+    let (mut edits, mut others) = (Vec::new(), Vec::new());
     for call in &input.tool_calls {
         if targets_config(call, file, spec.root, mutating) {
             edits.push(call);
         } else if call.file_change.is_some() || mutating.contains(&call.name) {
-            protected |= self_mod::judge(
-                call,
-                &settled.config.protected_paths,
-                &spec.root.to_string_lossy(),
-            )
-            .is_some();
+            others.push(call);
         }
     }
     let edit = match edits.as_slice() {
@@ -801,7 +795,8 @@ fn judge_edit(
             ));
         }
     };
-    if protected {
+    let protected = self_mod::Protected::new(&settled.config.protected_paths, spec.root);
+    if others.iter().any(|call| protected.judge(call).is_some()) {
         return Err(format!(
             "edit {} separately from protected files",
             file.path
@@ -969,8 +964,8 @@ fn settle_load_failure(spec: &CheckSpec, failure: &LoadFailure) -> Exit {
             .and_then(|_| load_config::parse_config_source(post, config_path));
         match (repaired, staged::head(spec.root)) {
             (Ok(proposed), Ok(Some(head))) => {
-                let root = spec.root.to_string_lossy();
-                let (label, judgment) = match self_mod::judge(call, &head.protected_paths, &root) {
+                let protected = self_mod::Protected::new(&head.protected_paths, spec.root);
+                let (label, judgment) = match protected.judge(call) {
                     Some((_, judgment)) => ("self-mod", Some(judgment)),
                     None => (review::LABEL, lock_judgment(config_path, &head, &proposed)),
                 };

@@ -32,7 +32,7 @@
     "stderr": ["protected path gate/b.txt"],
     "rows": [
       ["passed", "covenant-check", "-"],
-      ["passed", "covenant-check", "-"],
+      ["blocked", "self-mod", "gate"],
       ["blocked", "self-mod", "gate"]
     ]
   }

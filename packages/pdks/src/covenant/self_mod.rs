@@ -9,16 +9,16 @@ use serde_json::Value;
 
 use super::dispatch::{Judge, Registration};
 use super::mention::{
-    Location, entry_points_outside, locate, mentions_path, path_matches_protected,
-    proven_change_path,
+    Location, entry_points_outside, locate, mentions_path, path_matches_protected, path_segments,
+    proven_change_path, starts_with_segments,
 };
 use super::run_covenant::Judgment;
-use crate::core::path_text::{destination, on_disk, resolve_from, slashed};
+use crate::core::path_text::{places, roots, slashed};
 use crate::core::protocol::ToolCall;
 
 /// Arguments that hold what an edit reads or writes, never where. A name missing here is read as a
 /// path, so an unknown tool stays compared.
-const TEXT_ARGS: [&str; 7] = [
+const TEXT_ARGS: [&str; 10] = [
     "old_string",
     "new_string",
     "content",
@@ -26,6 +26,9 @@ const TEXT_ARGS: [&str; 7] = [
     "cell_id",
     "cell_type",
     "edit_mode",
+    "Content",
+    "Target",
+    "Replacement",
 ];
 
 /// Every string in `value` that may name a path, at any depth. An empty one names no file, yet
@@ -42,40 +45,6 @@ fn path_texts<'a>(value: &'a Value, out: &mut Vec<&'a str>) {
     }
 }
 
-fn followed(path: &Path) -> Option<PathBuf> {
-    destination(path, &mut 40, &mut Vec::new())
-}
-
-/// The places `text` can lead to when it is read from `base`, relative to a root when below it:
-/// `..` folded before links are followed, as an adapter folds it, and after, as the system does.
-/// Each is taken with its last name followed, which a write changes, and with that name kept,
-/// which a removal or a replacement changes. A place that cannot be followed is left out, because
-/// no write reaches it either.
-fn places(text: &str, base: &Path, roots: &[PathBuf]) -> Vec<String> {
-    let path = on_disk(&slashed(text));
-    let folded = resolve_from(base, &path.to_string_lossy());
-    let joined = base.join(path);
-    let entry = |path: &Path| Some(followed(path.parent()?)?.join(path.file_name()?));
-    [
-        followed(&folded),
-        followed(&joined),
-        entry(&folded),
-        entry(&joined),
-        Some(folded),
-    ]
-    .into_iter()
-    .flatten()
-    .map(|place| {
-        roots
-            .iter()
-            .find_map(|root| place.strip_prefix(root).ok())
-            .unwrap_or(&place)
-            .to_string_lossy()
-            .into_owned()
-    })
-    .collect()
-}
-
 /// Whether a resolved target is protected by `entry`. One that lies outside `root` matches only
 /// an entry that itself points outside the root.
 fn reaches(target: &str, entry: &str, root: &str) -> bool {
@@ -83,61 +52,104 @@ fn reaches(target: &str, entry: &str, root: &str) -> bool {
         && path_matches_protected(target, entry)
 }
 
-/// The protected path a mutating call targets, with the broken judgment, or `None` when it
-/// targets none. The call is judged on its proven `fileChange` target, every kind included,
-/// and otherwise on every string in `args`, at any depth: as a mention, and, unless it is the
-/// text of the edit, as a path read from the call's own directory. The dispatcher routes only calls to mutating tools.
-///
-/// The proven path is compared whole: an adapter already resolved it, and splitting it would
-/// break a path that contains a space into words that name nothing.
-pub fn judge(
-    call: &ToolCall,
-    protected_paths: &[String],
-    root: &str,
-) -> Option<(String, Judgment)> {
-    let (entry, target) = if let Some(change_path) = proven_change_path(call) {
-        let entry = protected_paths
-            .iter()
-            .find(|path| reaches(change_path, path, root))?;
-        (entry, change_path)
-    } else {
-        let args = call.args.as_ref()?;
-        let root_dir = Path::new(root);
-        let base = root_dir.join(call.cwd.as_deref().unwrap_or_default());
-        let roots: Vec<PathBuf> = std::iter::once(root_dir.to_path_buf())
-            .chain(followed(root_dir))
-            .collect();
-        let mut texts = Vec::new();
-        path_texts(args, &mut texts);
-        let targets: Vec<String> = texts
-            .into_iter()
-            .flat_map(|text| places(text, &base, &roots))
-            .collect();
-        let entry = protected_paths.iter().find(|path| {
-            mentions_path(args, path)
-                || std::iter::once((*path).clone())
-                    .chain(places(path, root_dir, &roots))
-                    .any(|entry| targets.iter().any(|target| reaches(target, &entry, root)))
-        })?;
-        (entry, entry.as_str())
-    };
-    Some((
-        entry.clone(),
-        Judgment::Broken(format!(
-            "{} would modify protected path {target}",
-            call.name
-        )),
-    ))
+/// Whether a resolved target lies at, below or above a place an entry leads to. A place outside
+/// the root is one file or directory, not a name, so it is compared from its beginning.
+fn lies_on(target: &str, place: &str, root: &str) -> bool {
+    let (target_text, place_text) = (slashed(target), slashed(place));
+    if !place_text.starts_with('/') {
+        return reaches(target, place, root);
+    }
+    let (target, place) = (path_segments(&target_text), path_segments(&place_text));
+    target_text.starts_with('/')
+        && !target.is_empty()
+        && (starts_with_segments(&target, &place) || starts_with_segments(&place, &target))
 }
 
-pub fn registration(
-    protected_paths: Vec<String>,
-    mutating_tool_names: Vec<String>,
-) -> Registration {
+/// The strings that may name what a mutating call changes, and the directory they are read from:
+/// the proven path from the root, else every argument that is not the text of the edit from the
+/// call's own directory.
+pub(super) fn targets<'a>(call: &'a ToolCall, root: &Path) -> (Vec<&'a str>, PathBuf) {
+    if let Some(path) = proven_change_path(call) {
+        return (vec![path], root.to_path_buf());
+    }
+    let mut texts = Vec::new();
+    if let Some(args) = &call.args {
+        path_texts(args, &mut texts);
+    }
+    (texts, root.join(call.cwd.as_deref().unwrap_or_default()))
+}
+
+/// The protected entries with the places each leads to, followed once for every call of a run.
+pub struct Protected {
+    root: String,
+    roots: Vec<PathBuf>,
+    entries: Vec<(String, Vec<String>)>,
+}
+
+impl Protected {
+    pub fn new(paths: &[String], root: &Path) -> Self {
+        let roots = roots(root);
+        let entries = paths
+            .iter()
+            .map(|path| {
+                let mut led_to = places(path, root, &roots);
+                led_to.dedup();
+                (path.clone(), led_to)
+            })
+            .collect();
+        Self {
+            root: root.to_string_lossy().into_owned(),
+            roots,
+            entries,
+        }
+    }
+
+    pub fn count(&self) -> usize {
+        self.entries.len()
+    }
+
+    /// The protected path a mutating call targets, with the broken judgment, or `None` when it
+    /// targets none. The targets and the protected entries are compared as the places they lead
+    /// to; an entry and a proven path are also compared as written, and the arguments of an
+    /// unproven call as mentions. The dispatcher routes only calls to mutating tools.
+    ///
+    /// A proven path is never split into candidates: that would break one that contains a space
+    /// into words that name nothing.
+    pub fn judge(&self, call: &ToolCall) -> Option<(String, Judgment)> {
+        let proven = proven_change_path(call);
+        let (texts, base) = targets(call, Path::new(&self.root));
+        let mut targets: Vec<String> = texts
+            .into_iter()
+            .flat_map(|text| places(text, &base, &self.roots))
+            .chain(proven.map(str::to_string))
+            .collect();
+        targets.dedup();
+        let mentions = call.args.as_ref().filter(|_| proven.is_none());
+        let (entry, _) = self.entries.iter().find(|(path, led_to)| {
+            mentions.is_some_and(|args| mentions_path(args, path))
+                || targets.iter().any(|target| {
+                    reaches(target, path, &self.root)
+                        || led_to
+                            .iter()
+                            .any(|place| lies_on(target, place, &self.root))
+                })
+        })?;
+        let target = proven.unwrap_or(entry);
+        Some((
+            entry.clone(),
+            Judgment::Broken(format!(
+                "{} would modify protected path {target}",
+                call.name
+            )),
+        ))
+    }
+}
+
+pub fn registration(protected: Protected, mutating_tool_names: Vec<String>) -> Registration {
     Registration {
         label: "self-mod".to_string(),
         judge: Judge::SelfMod {
-            protected_paths,
+            protected,
             mutating_tool_names,
         },
     }

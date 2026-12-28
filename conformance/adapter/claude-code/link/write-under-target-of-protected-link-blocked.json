@@ -1,0 +1,30 @@
+{
+  "description": "A Write by the real name of the directory a protected link leads to is blocked.",
+  "tree": {
+    ".polydeukes/baseline.json": {
+      "entries": {}
+    },
+    "polydeukes.config.yaml": {
+      "protectedPaths": ["real"]
+    },
+    "stored/a": "x\n"
+  },
+  "links": {
+    "real": "stored"
+  },
+  "stdin": {
+    "hook_event_name": "PreToolUse",
+    "session_id": "s-1",
+    "cwd": "@@ROOT@@",
+    "tool_name": "Write",
+    "tool_input": {
+      "file_path": "@@ROOT@@/stored/a",
+      "content": "y\n"
+    }
+  },
+  "expect": {
+    "exit": 2,
+    "stderr": ["protected path stored/a"],
+    "rows": [["blocked", "self-mod", "real"]]
+  }
+}

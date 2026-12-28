@@ -1,0 +1,32 @@
+{
+  "description": "A write_file over the evidence file of its own conversation is denied.",
+  "tree": {
+    "polydeukes.config.yaml": "protectedPaths:\n  - 'gate'\n",
+    ".polydeukes/baseline.json": "{\"entries\":{}}\n",
+    ".polydeukes/antigravity-sessions/36524fd8f6747fc2712506d01fee0e18b48cd6261295e2f7e79106460a79899f.jsonl": "{\"kind\":\"tool\",\"name\":\"Bash\",\"args\":{\"command\":\"a\"},\"succeeded\":true}\n"
+  },
+  "stdin": {
+    "hookEventName": "PreToolUse",
+    "conversationId": "conv-1",
+    "cwd": "@@ROOT@@",
+    "toolCall": {
+      "name": "write_file",
+      "args": {
+        "Path": "@@ROOT@@/.polydeukes/antigravity-sessions/36524fd8f6747fc2712506d01fee0e18b48cd6261295e2f7e79106460a79899f.jsonl",
+        "Content": "x\n"
+      }
+    }
+  },
+  "expect": {
+    "exit": 0,
+    "stdout": "{\"decision\":\"deny\",\"reason\":\"write_file would modify the session transcript .polydeukes/antigravity-sessions/36524fd8f6747fc2712506d01fee0e18b48cd6261295e2f7e79106460a79899f.jsonl\"}\n",
+    "stderr": ["write_file would modify the session transcript"],
+    "rows": [
+      [
+        "blocked",
+        "transcript-mod",
+        "@@ROOT@@/.polydeukes/antigravity-sessions/36524fd8f6747fc2712506d01fee0e18b48cd6261295e2f7e79106460a79899f.jsonl"
+      ]
+    ]
+  }
+}

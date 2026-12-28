@@ -79,6 +79,11 @@ fn assert_blocked(output: &Output, path: &str) {
     );
 }
 
+fn edit(path: &str) -> Value {
+    json!({"name": "Edit", "args": {"file_path": path},
+        "fileChange": {"kind": "modify", "path": path, "pre": "x\n", "post": "y\n"}})
+}
+
 #[test]
 fn every_spelling_of_a_protected_file_is_blocked() {
     // Catches: a comparison on the raw text, which each of these spellings gets past.
@@ -179,6 +184,70 @@ fn every_spelling_of_the_transcript_is_blocked() {
     let shell = json!({"name": "Bash", "args": {"command": "rm other.jsonl"}, "cwd": "."});
     let output = sandbox.check_in(&shell, &session);
     assert_eq!(output.status.code(), Some(0), "{output:?}");
+}
+
+#[test]
+fn a_change_of_the_session_record_is_blocked_however_its_root_is_spelled() {
+    // Catches: the project root taken off by exact text, which leaves a record spelled with
+    // another case absolute and the changed file relative.
+    let sandbox = Sandbox::new();
+    let root = sandbox.0.to_string_lossy().into_owned();
+    for evidence in [
+        format!(r"{root}\s.jsonl"),
+        format!(r"{}\s.jsonl", root.to_lowercase()),
+        format!("{}/s.jsonl", root.to_uppercase().replace('\\', "/")),
+    ] {
+        let session = json!({"evidencePath": evidence, "userMessages": [], "toolCalls": []});
+        let output = sandbox.check_in(&edit("s.jsonl"), &session);
+        assert_eq!(output.status.code(), Some(2), "{evidence}: {output:?}");
+        let output = sandbox.check_in(&edit("other.jsonl"), &session);
+        assert_eq!(output.status.code(), Some(0), "{evidence}: {output:?}");
+    }
+}
+
+#[test]
+fn a_protected_path_is_found_behind_a_junction() {
+    // Catches: a directory junction, which needs no privilege to create, read as a plain
+    // directory or followed to a spelling no protected entry has, also one that was made with
+    // another case of the project root.
+    let sandbox = Sandbox::new();
+    let outside = Sandbox::new();
+    fs::write(
+        sandbox.0.join("polydeukes.config.yaml"),
+        "protectedPaths: ['dist', 'real', 'far', 'lower']\n",
+    )
+    .expect("the config is writable");
+    fs::create_dir(sandbox.0.join("stored")).expect("a directory is creatable");
+    fs::create_dir(sandbox.0.join("held")).expect("a directory is creatable");
+    let lower = sandbox.0.join("held").to_string_lossy().to_lowercase();
+    fs::create_dir(outside.0.join("kept")).expect("a directory is creatable");
+    for (link, target) in [
+        ("alias", sandbox.0.join("dist")),
+        ("real", sandbox.0.join("stored")),
+        ("far", outside.0.join("kept")),
+        ("lower", PathBuf::from(lower)),
+    ] {
+        let made = Command::new("cmd")
+            .args(["/c", "mklink", "/J"])
+            .arg(sandbox.0.join(link))
+            .arg(target)
+            .output()
+            .expect("cmd starts");
+        assert!(made.status.success(), "{made:?}");
+    }
+    let kept = outside.0.join("kept").to_string_lossy().into_owned();
+    for path in [
+        "alias/x.js",
+        r"stored\a",
+        "held/a",
+        &format!(r"{kept}\x.js"),
+    ] {
+        assert_blocked(&sandbox.check(&edit(path)), path);
+    }
+    for path in ["other/a", &format!(r"{kept}-other\x.js")] {
+        let output = sandbox.check(&edit(path));
+        assert_eq!(output.status.code(), Some(0), "{path}: {output:?}");
+    }
 }
 
 #[test]

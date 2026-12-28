@@ -123,11 +123,9 @@ fn render_surface(
         let label = &registration.label;
         match &registration.judge {
             Judge::DisciplineSkip(_) | Judge::ShellMod { .. } => {}
-            Judge::SelfMod {
-                protected_paths, ..
-            } => {
+            Judge::SelfMod { protected, .. } => {
                 meta += 1;
-                let description = format!("paths {}", protected_paths.len());
+                let description = format!("paths {}", protected.count());
                 lines.push(row("meta", label, width, &description));
             }
             Judge::TranscriptMod(_) => {

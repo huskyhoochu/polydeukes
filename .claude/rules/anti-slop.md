@@ -18,7 +18,7 @@ fail-closed, protected-path, `policy-lock` and witness safeguards.
   `read_input` → `dispatch` → telemetry row. A helper that is right alone but unreached proves
   nothing.
 - Settle config, tools and session once per run in `check.rs`, then pass them typed (`Settled`,
-  `Tools`, `Session`). Reuse `self_mod::judge` and `review::policy_diff` instead of a second
+  `Tools`, `Session`). Reuse `self_mod::Protected` and `review::policy_diff` instead of a second
   comparison.
 - Keep path spelling in `core/path_text.rs`. A new spelling is a case for that module, not a branch
   at the call site.

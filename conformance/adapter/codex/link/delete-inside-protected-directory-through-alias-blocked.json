@@ -1,0 +1,35 @@
+{
+  "description": "Deleting a link kept in a protected directory, named through a link to that directory, is blocked.",
+  "tree": {
+    ".polydeukes/baseline.json": {
+      "entries": {}
+    },
+    "polydeukes.config.yaml": {
+      "protectedPaths": ["gate/inner"]
+    },
+    "ordinary": "x\n"
+  },
+  "links": {
+    "gate/inner/item": "../../ordinary",
+    "alias": "gate/inner"
+  },
+  "stdin": {
+    "session_id": "s-1",
+    "turn_id": "t-1",
+    "transcript_path": null,
+    "cwd": "@@ROOT@@",
+    "hook_event_name": "PreToolUse",
+    "model": "gpt-5",
+    "permission_mode": "default",
+    "tool_name": "apply_patch",
+    "tool_use_id": "call-1",
+    "tool_input": {
+      "command": "*** Begin Patch\n*** Delete File: alias/item\n*** End Patch"
+    }
+  },
+  "expect": {
+    "exit": 2,
+    "stderr": ["protected path alias/item"],
+    "rows": [["blocked", "self-mod", "gate/inner"], ["passed", "covenant-check", "-"]]
+  }
+}

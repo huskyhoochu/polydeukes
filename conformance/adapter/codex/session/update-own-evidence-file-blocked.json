@@ -1,0 +1,37 @@
+{
+  "description": "A patch that rewrites the evidence file of its own session is blocked.",
+  "tree": {
+    ".polydeukes/baseline.json": {
+      "entries": {}
+    },
+    "polydeukes.config.yaml": {
+      "protectedPaths": ["gate"]
+    },
+    ".polydeukes/codex-sessions/6a840baf5d8c3ff241688aeb14546e653774cd5387faf1cb982b0fbbf1fbb810.jsonl": "{\"kind\":\"tool\",\"name\":\"Bash\",\"args\":{\"command\":\"a\"},\"succeeded\":true}\n"
+  },
+  "stdin": {
+    "session_id": "s-1",
+    "turn_id": "t-1",
+    "transcript_path": null,
+    "cwd": "@@ROOT@@",
+    "hook_event_name": "PreToolUse",
+    "model": "gpt-5",
+    "permission_mode": "default",
+    "tool_name": "apply_patch",
+    "tool_use_id": "call-1",
+    "tool_input": {
+      "command": "*** Begin Patch\n*** Update File: .polydeukes/codex-sessions/6a840baf5d8c3ff241688aeb14546e653774cd5387faf1cb982b0fbbf1fbb810.jsonl\n@@\n-{\"kind\":\"tool\",\"name\":\"Bash\",\"args\":{\"command\":\"a\"},\"succeeded\":true}\n+{\"kind\":\"tool\",\"name\":\"Bash\",\"args\":{\"command\":\"b\"},\"succeeded\":true}\n*** End Patch"
+    }
+  },
+  "expect": {
+    "exit": 2,
+    "stderr": ["would modify the session transcript"],
+    "rows": [
+      [
+        "blocked",
+        "transcript-mod",
+        "@@ROOT@@/.polydeukes/codex-sessions/6a840baf5d8c3ff241688aeb14546e653774cd5387faf1cb982b0fbbf1fbb810.jsonl"
+      ]
+    ]
+  }
+}
