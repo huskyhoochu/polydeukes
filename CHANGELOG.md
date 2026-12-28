@@ -9,6 +9,13 @@ This project is **alpha**. Releases are tagged by release-please, and the first 
 publication lands with v0.3.0; the design docs remain the source of truth for
 everything not yet implemented.
 
+## [0.32.2](https://github.com/huskyhoochu/polydeukes/compare/v0.32.1...v0.32.2) (2026-12-28)
+
+
+### Bug Fixes
+
+* **codex:** declare the shared test module on macOS too ([#493](https://github.com/huskyhoochu/polydeukes/issues/493)) ([aa3951e](https://github.com/huskyhoochu/polydeukes/commit/aa3951ec91be55d7df1aaae1af259a5f2e81eeab))
+
 ## [0.32.1](https://github.com/huskyhoochu/polydeukes/compare/v0.32.0...v0.32.1) (2026-12-28)
 
 
