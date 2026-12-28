@@ -9,6 +9,13 @@ This project is **alpha**. Releases are tagged by release-please, and the first 
 publication lands with v0.3.0; the design docs remain the source of truth for
 everything not yet implemented.
 
+## [0.32.4](https://github.com/huskyhoochu/polydeukes/compare/v0.32.3...v0.32.4) (2026-12-28)
+
+
+### Bug Fixes
+
+* **pdks:** expect the session record by its real path on macOS too ([#502](https://github.com/huskyhoochu/polydeukes/issues/502)) ([80b59bc](https://github.com/huskyhoochu/polydeukes/commit/80b59bcab1b11671d8321c72c59b04a56f2e6877))
+
 ## [0.32.3](https://github.com/huskyhoochu/polydeukes/compare/v0.32.2...v0.32.3) (2026-12-28)
 
 
