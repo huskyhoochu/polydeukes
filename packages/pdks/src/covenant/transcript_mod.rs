@@ -14,37 +14,32 @@ use super::mention::{
     rooted_segments, starts_with_segments, string_values,
 };
 use super::run_covenant::Judgment;
-use super::self_mod::targets;
-use super::shell_mod::{Target, judge_shell};
-use super::shell_path::shell_path;
-use crate::core::path_text::{places, same_segment, slashed};
+use super::self_mod::{directory, targets};
+use super::shell_mod::{Target, follow_shell, judge_shell};
+use super::shell_path::{Home, shell_path};
+use crate::core::path_text::{Base, places, same_segment, slashed};
 use crate::core::protocol::ToolCall;
-
-/// How PowerShell and `cmd.exe` spell the home directory.
-const WINDOWS_HOMES: &[&str] = if cfg!(windows) {
-    &["$env:USERPROFILE", "%USERPROFILE%"]
-} else {
-    &[]
-};
 
 pub struct Transcript {
     /// The evidence path as configured: the row subject and the path every reason names.
     pub path: String,
     target: Vec<String>,
-    /// Leading segments that stand for the home directory.
-    home_prefixes: Vec<String>,
-    home_segments: Vec<String>,
+    /// The home directory when the path lies below it.
+    home: Option<Home>,
+    /// The absolute places the path leads to through links.
+    led_to: Vec<String>,
 }
 
 pub struct TranscriptMod {
     transcript: Transcript,
     root: String,
+    home: Option<Home>,
     mutating_tool_names: Vec<String>,
 }
 
 /// A candidate plus the rooted suffix behind a glued prefix (`curl -o/abs`, `host:/abs`,
 /// `>>/abs`), which whole-path equality would otherwise miss.
-fn path_forms(candidate: &str) -> impl Iterator<Item = &str> {
+pub fn path_forms(candidate: &str) -> impl Iterator<Item = &str> {
     let rooted = if candidate.starts_with(['/', '~', '$']) {
         None
     } else {
@@ -64,43 +59,24 @@ fn path_forms(candidate: &str) -> impl Iterator<Item = &str> {
 
 impl Transcript {
     /// `None` for a path with no segment that names a file: the covenant has nothing to compare.
-    fn new(path: &str, home: Option<&str>) -> Option<Self> {
+    fn new(path: &str, root: &Path, home: Option<&Home>) -> Option<Self> {
         let compared = slashed(path);
         let segments = path_segments(&compared);
         if segments.iter().all(|segment| *segment == ".") {
             return None;
         }
-        let home = home.map(slashed);
-        let home = home
-            .as_deref()
-            .filter(|home| home.starts_with('/'))
-            .map(|home| home.trim_end_matches('/'))
-            .and_then(|home| Some((home, path_segments(home).last().copied()?)));
-        let under_home = home.is_some_and(|(home, _)| {
-            compared.starts_with('/') && starts_with_segments(&segments, &path_segments(home))
+        let home = home.filter(|home| {
+            compared.starts_with('/') && starts_with_segments(&segments, &path_segments(&home.path))
         });
-        let home_prefixes = match home {
-            Some((_, user)) if under_home => ["~", "$HOME", "${HOME}"]
-                .iter()
-                .chain(WINDOWS_HOMES)
-                .map(|prefix| (*prefix).to_string())
-                .chain([format!("~{user}")])
-                .collect(),
-            _ => Vec::new(),
-        };
         Some(Self {
             path: path.to_string(),
             target: resolve_dot_segments(&segments)
                 .into_iter()
                 .map(str::to_string)
                 .collect(),
-            home_prefixes,
-            home_segments: home
-                .map(|(home, _)| path_segments(home))
-                .unwrap_or_default()
-                .into_iter()
-                .map(str::to_string)
-                .collect(),
+            home: home.cloned(),
+            // No root is taken off, so both sides stay absolute however the root is spelled.
+            led_to: places(path, &Base::new(root), &[]),
         })
     }
 
@@ -109,17 +85,12 @@ impl Transcript {
     fn names(&self, candidate: &str, cwd: Option<&str>) -> bool {
         let candidate = &*slashed(candidate);
         let segments = path_segments(candidate);
-        let home_expanded = segments.first().is_some_and(|head| {
-            self.home_prefixes
-                .iter()
-                .any(|prefix| same_segment(prefix, head))
+        let below_home = segments.split_first().and_then(|(head, rest)| {
+            let home = self.home.as_ref().filter(|home| home.is_spelled(head))?;
+            Some(format!("{}/{}", home.path, rest.join("/")))
         });
-        let joined = shell_path(candidate, cwd);
-        let resolved = if home_expanded {
-            let home = self.home_segments.iter().map(String::as_str);
-            let expanded: Vec<&str> = home.chain(segments.iter().skip(1).copied()).collect();
-            rooted_segments(expanded)
-        } else if joined.starts_with('/') {
+        let joined = below_home.unwrap_or_else(|| shell_path(candidate, cwd));
+        let resolved = if joined.starts_with('/') {
             rooted_segments(path_segments(&joined))
         } else {
             resolve_dot_segments(&path_segments(&joined))
@@ -140,20 +111,37 @@ impl Transcript {
             .flat_map(path_forms)
             .any(|candidate| self.names(candidate, cwd))
     }
+
+    /// True when `text`, read from `base`, leads to a place of the transcript.
+    pub fn is_reached_by(&self, text: &str, base: &Base) -> bool {
+        places(text, base, &[])
+            .iter()
+            .any(|target| self.led_to.iter().any(|place| same_place(target, place)))
+    }
+}
+
+fn same_place(left: &str, right: &str) -> bool {
+    let (left, right) = (slashed(left), slashed(right));
+    left.split('/').count() == right.split('/').count()
+        && left
+            .split('/')
+            .zip(right.split('/'))
+            .all(|(left, right)| same_segment(left, right))
 }
 
 pub fn registration(
     path: &str,
     root: &str,
-    home: Option<&str>,
+    home: Option<Home>,
     mutating_tool_names: &[String],
 ) -> Option<Registration> {
-    let transcript = Transcript::new(path, home)?;
+    let transcript = Transcript::new(path, Path::new(root), home.as_ref())?;
     Some(Registration {
         label: "transcript-mod".to_string(),
         judge: Judge::TranscriptMod(TranscriptMod {
             transcript,
             root: root.to_string(),
+            home,
             mutating_tool_names: mutating_tool_names.to_vec(),
         }),
     })
@@ -189,7 +177,12 @@ pub fn judge(spec: &TranscriptMod, call: &ToolCall, shell: &ShellCall) -> Option
             &slashed(&spec.root),
             &slashed(call.cwd.as_deref().unwrap_or(".")),
         );
-        if let Some(hit) = judge_shell(&shell.lines, &Target::Transcript(transcript), Some(&cwd)) {
+        let target = Target::Transcript(transcript);
+        let hit = judge_shell(&shell.lines, &target, Some(&cwd)).or_else(|| {
+            let start = directory(call.cwd.as_deref(), Path::new(&spec.root));
+            follow_shell(&shell.lines, &target, &start, spec.home.as_ref())
+        });
+        if let Some(hit) = hit {
             return Some(Judgment::Broken(hit.reason));
         }
     }
@@ -206,22 +199,10 @@ pub fn judge(spec: &TranscriptMod, call: &ToolCall, shell: &ShellCall) -> Option
 impl TranscriptMod {
     /// True when a place the call's targets lead to is a place of the evidence file.
     fn is_reached_by(&self, call: &ToolCall) -> bool {
-        let root = Path::new(&self.root);
-        // No root is taken off, so both sides stay absolute however the root is spelled.
-        let evidence = places(&self.transcript.path, root, &[]);
-        let same = |left: &str, right: &str| {
-            let (left, right) = (slashed(left), slashed(right));
-            left.split('/').count() == right.split('/').count()
-                && left
-                    .split('/')
-                    .zip(right.split('/'))
-                    .all(|(left, right)| same_segment(left, right))
-        };
-        let (texts, base) = targets(call, root);
+        let (texts, base) = targets(call, Path::new(&self.root));
         texts
             .into_iter()
-            .flat_map(|text| places(text, &base, &[]))
-            .any(|target| evidence.iter().any(|place| same(&target, place)))
+            .any(|text| self.transcript.is_reached_by(text, &base))
     }
 
     pub fn subject(&self) -> &str {

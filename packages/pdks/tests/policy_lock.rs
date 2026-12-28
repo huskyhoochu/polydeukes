@@ -96,6 +96,8 @@ impl Sandbox {
             .current_dir(&self.0)
             .env_remove("POLYDEUKES_TELEMETRY_PATH")
             .env_remove("GIT_INDEX_FILE")
+            // A command may name the project from the home directory.
+            .env("HOME", &self.0)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
@@ -654,6 +656,7 @@ fn a_call_is_compared_by_the_place_its_path_leads_to() {
         (None, "dangling", "gate/inner"),
         (None, "dangling/new", "gate/inner"),
         (None, &absolute, "gate/inner"),
+        (Some("loop"), &absolute, "gate/inner"),
         (None, "stored/new", "real"),
         (Some("sub"), "../../beside/new", "../beside"),
     ] {
@@ -702,6 +705,9 @@ fn a_proven_change_behind_a_protected_link_that_leaves_the_project_is_blocked() 
     for call in [edit(&path, "x", "y"), above] {
         sandbox.assert(BLOCK, &calls(&[call]), 2, &[row], "protected path");
     }
+    let row = "blocked shell-mod real";
+    let command = calls(&[shell(&format!("rm {path}"))]);
+    sandbox.assert(BLOCK, &command, 2, &[row], "protected path real through");
     let copy = format!("{}/copy{path}", outside.0.to_string_lossy());
     for path in [&*copy, path.trim_start_matches('/')] {
         let (code, _, stderr) = sandbox.check(BLOCK, &calls(&[edit(path, "x", "y")]));
@@ -960,6 +966,238 @@ fn text_an_unproven_call_would_write_is_no_path_below_its_directory() {
         let (code, _, stderr) = sandbox.check(BLOCK, &calls(&[call]));
         assert_eq!(code, Some(exit), "{args}\n{stderr}");
     }
+}
+
+/// Protected entries `gate/inner` and `real`, links that lead to them, to the config and to the
+/// session record `rec/s.jsonl`, and a link below `gate/inner` that leads out of it.
+#[cfg(unix)]
+fn linked() -> Sandbox {
+    let sandbox = Sandbox::new("protectedPaths: [gate/inner, real]\n");
+    sandbox.write(BASELINE, r#"{"entries":{}}"#);
+    for path in [
+        "gate/inner/keep",
+        "stored/a",
+        "sub/deeper/a",
+        "ordinary",
+        "other/deep/a",
+        "-dash/a",
+        "d$/a",
+        "~/a",
+        "rec/s.jsonl",
+        "rec/other",
+    ] {
+        sandbox.write(path, "x");
+    }
+    for (link, target) in [
+        ("alias", "gate/inner"),
+        ("gate/inner/item", "../../ordinary"),
+        ("real", "stored"),
+        ("conf.yaml", CONFIG),
+        ("recs", "rec"),
+        ("two words", "gate/inner"),
+        ("out", "other/deep"),
+        ("other/fall", "../gate/inner/absent"),
+        ("other/log", "../rec/s.jsonl"),
+        ("~/quoted", "../gate/inner"),
+    ] {
+        std::os::unix::fs::symlink(target, sandbox.0.join(link)).expect("the link is creatable");
+    }
+    sandbox
+}
+
+/// Asserts that each `(cwd, command, entry, reason)` is blocked at the entry for the reason.
+#[cfg(unix)]
+fn assert_reached(sandbox: &Sandbox, cases: &[(&str, &str, &str, &str)]) {
+    for (cwd, command, entry, reason) in cases {
+        let input = calls(&[made_from(cwd, shell(command))]);
+        let (code, rows, stderr) = sandbox.check(BLOCK, &input);
+        assert_eq!(code, Some(2), "{cwd} {command}\n{stderr}");
+        let row = format!("blocked shell-mod {entry}");
+        assert!(rows.contains(&row), "{command}: {rows:?}");
+        assert!(stderr.contains(reason), "{command}\n{stderr}");
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn a_command_that_reaches_a_protected_path_through_a_link_is_blocked() {
+    // Catches: a word or a redirect target compared only as written; a home spelling, a path
+    // glued to an option or a quoted name with a space left unread; and an unreadable span not
+    // compared. The last case catches the new reason replacing the one for a path named as
+    // written.
+    let sandbox = linked();
+    let gate = "reaches protected path gate/inner through";
+    let real = "reaches protected path real through";
+    let config = format!("reaches protected path {CONFIG} through");
+    let glued = format!("tar -C{}/alias -xf x", sandbox.0.to_string_lossy());
+    let user = sandbox.0.file_name().expect("the project has a name");
+    let named = format!("rm ~{}/alias/item", user.to_string_lossy());
+    let reason = "rm reaches protected path gate/inner through alias/item";
+    let unread = "untokenizable command line reaches protected path gate/inner";
+    let written = "rm mentions protected path gate/inner without read-only proof";
+    let cases = [
+        ("rm alias/item", "gate/inner", reason),
+        ("echo x > alias/keep", "gate/inner", gate),
+        ("echo x > stored/a", "real", real),
+        ("rm -r stored", "real", real),
+        ("sed -i s/a/b/ conf.yaml", CONFIG, &*config),
+        ("cp x --target-directory=alias", "gate/inner", gate),
+        (&glued, "gate/inner", gate),
+        ("rm 'two words'", "gate/inner", gate),
+        ("rm ~/alias/item", "gate/inner", gate),
+        ("rm '~/quoted'", "gate/inner", gate),
+        ("echo $(rm alias/item)", "gate/inner", gate),
+        ("echo $(rm \"alias/item\")", "gate/inner", gate),
+        ("echo $(cat x>alias/item)", "gate/inner", gate),
+        ("X=`rm alias/item`", "gate/inner", gate),
+        (&named, "gate/inner", gate),
+        ("rm $HOME/alias/item", "gate/inner", gate),
+        ("rm ${HOME}/alias/item", "gate/inner", gate),
+        ("rm alias/*", "gate/inner", gate),
+        ("bash -c \"rm alias/item\"", "gate/inner", gate),
+        ("echo \"alias/item", "gate/inner", unread),
+        ("rm alias/item gate/inner/keep", "gate/inner", written),
+    ]
+    .map(|(command, entry, reason)| (".", command, entry, reason));
+    assert_reached(&sandbox, &cases);
+}
+
+#[cfg(unix)]
+#[test]
+fn a_command_is_read_from_every_directory_it_may_run_in() {
+    // Catches: a relative word read from the root instead of the call's directory or the one a
+    // `cd` or `pushd` named, a `cd` that
+    // replaces the directories before it, though it may fail or be undone; and one in a group, after
+    // `--` or to a quoted name left unread; a third `cd` in a row or one back to a known directory
+    // that loses where they led to; a `cd` without a target.
+    // Behind `out/..` the shell goes back to the project and the system to `other`, and either
+    // can lead to the protected path.
+    let sandbox = linked();
+    let gate = "rm reaches protected path gate/inner through";
+    let cases = [
+        ("sub", "rm ../alias/item"),
+        (".", "cd sub && rm ../alias/item"),
+        (".", "pushd sub && rm ../alias/item"),
+        (".", "cd sub && cd deeper && rm ../../alias/item"),
+        (".", "cd 1; cd 2; cd 3; rm ../../../alias/item"),
+        (".", "cd sub; cd ..; cd sub; cd deeper; rm ../../alias/item"),
+        ("sub", "cd && rm alias/item"),
+        ("sub", "cd -P -- && rm alias/item"),
+        (".", "cd -P sub/deeper && rm ../../alias/item"),
+        (".", "cd ~/sub && rm ../alias/item"),
+        (".", "cd missing || rm alias/item"),
+        (".", "cd sub && cd missing || rm ../alias/item"),
+        (".", "cd sub; cd deeper; cd -; rm ../alias/item"),
+        (".", "cd sub/deeper; cd -; cd other && rm ../alias/item"),
+        (".", "cd 1; cd 2; cd 3; cd 4; cd 5; cd 6; rm alias/item"),
+        (".", "X=1 cd sub && rm ../alias/item"),
+        (".", "{ cd sub; rm ../alias/item; }"),
+        (".", "(cd sub && rm ../alias/item)"),
+        (".", "cd -- -dash && rm ../alias/item"),
+        (".", "cd 'd$' && rm ../alias/item"),
+        ("sub", "cd ../out/.. && rm alias/item"),
+        (".", "cd out/.. && rm fall"),
+        ("sub/../out/..", "rm alias/item"),
+        ("out/..", "rm fall"),
+        (".", "rm out/absent/../../fall/new"),
+    ]
+    .map(|(cwd, command)| (cwd, command, "gate/inner", gate));
+    assert_reached(&sandbox, &cases);
+}
+
+#[cfg(unix)]
+#[test]
+fn a_command_that_reaches_no_protected_path_through_a_link_passes() {
+    // Catches: the root or its parent taken for what lies below it, a read of an ordinary file
+    // that a link below a protected directory leads to, the text `echo` and `printf` print or
+    // the name of the command read as a target, the directory of the session record taken for
+    // the record, a `cd` target with a variable, a substitution or a glob read literally, and a
+    // variable other than the home directory read as a path.
+    let sandbox = linked();
+    let evidence = sandbox.0.join("rec/s.jsonl");
+    let evidence = evidence.to_string_lossy();
+    for command in [
+        "ls .",
+        "ls ..",
+        "cat ordinary",
+        "echo stored",
+        "printf stored",
+        "stored/a --help",
+        "ls sub",
+        "cat recs/other",
+        "cd $S && rm ../alias/item",
+        "cd `pwd` && rm ../alias/item",
+        "cd s* && rm ../alias/item",
+        r#"rm "$PWD"/alias/item"#,
+    ] {
+        let (code, rows, stderr) = sandbox.check(BLOCK, &recorded(&evidence, &shell(command)));
+        assert_eq!(code, Some(0), "{command}\n{stderr}");
+        assert!(
+            rows.iter().all(|row| !row.starts_with("blocked")),
+            "{command}: {rows:?}"
+        );
+    }
+}
+
+#[test]
+fn a_directory_above_the_project_is_not_above_an_absolute_entry_inside_it() {
+    // Catches: an entry taken to lie outside the project because it is spelled from the root,
+    // which blocks every command that names `..`.
+    let sandbox = Sandbox::new("{}\n");
+    let entry = sandbox.0.join("gate");
+    sandbox.write(CONFIG, &json!({ "protectedPaths": [entry] }).to_string());
+    let above = calls(&[shell("ls ..")]);
+    let (code, _, stderr) = sandbox.check(BLOCK, &above);
+    assert_eq!(code, Some(0), "{stderr}");
+}
+
+#[cfg(unix)]
+#[test]
+fn a_command_that_reaches_the_session_record_through_a_link_is_blocked() {
+    // Catches: the record compared with a shell word as text only, which misses it behind a
+    // link, below the directory a `cd` named, or spelled from the home directory.
+    let sandbox = linked();
+    let evidence = sandbox.0.join("rec/s.jsonl");
+    let evidence = evidence.to_string_lossy();
+    for (command, word) in [
+        ("rm recs/s.jsonl", "recs/s.jsonl"),
+        ("cd rec && rm s.jsonl", "s.jsonl"),
+        ("rm ~/recs/s.jsonl", "~/recs/s.jsonl"),
+    ] {
+        sandbox.assert(
+            BLOCK,
+            &recorded(&evidence, &shell(command)),
+            2,
+            &[&format!("blocked transcript-mod {evidence}")],
+            &format!("rm reaches the session transcript {evidence} through {word}"),
+        );
+    }
+    // The record named as written keeps its own reason.
+    for command in ["rm ~/rec/s.jsonl", "rm .//rec/s.jsonl"] {
+        let (_, _, stderr) = sandbox.check(BLOCK, &recorded(&evidence, &shell(command)));
+        assert!(
+            stderr.contains("rm names the session transcript"),
+            "{command}\n{stderr}"
+        );
+    }
+    let behind = made_from("out/..", shell("rm log"));
+    assert_record_blocked(&sandbox, &evidence, &behind);
+}
+
+#[cfg(unix)]
+#[test]
+fn a_link_to_the_config_is_judged_before_any_other_protected_path() {
+    // Catches: the config behind a link compared after the listed entries, which lets a caller
+    // that only records breaks run a command that rewrites the policy.
+    let sandbox = Sandbox::new("protectedPaths: [gate]\n");
+    std::os::unix::fs::symlink(CONFIG, sandbox.0.join("conf.yaml")).expect("the link is creatable");
+    sandbox.assert(
+        &["--enforce", "advise"],
+        &calls(&[shell("rm gate conf.yaml")]),
+        2,
+        &[&format!("blocked shell-mod {CONFIG}")],
+        "",
+    );
 }
 
 #[test]

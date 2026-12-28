@@ -1,0 +1,28 @@
+{
+  "description": "A shell command that removes a file through a link to a protected directory is blocked.",
+  "tree": {
+    "polydeukes.config.yaml": "protectedPaths:\n  - 'gate'\n",
+    ".polydeukes/baseline.json": "{\"entries\":{}}\n",
+    "gate/item": "x\n"
+  },
+  "links": {
+    "alias": "gate"
+  },
+  "stdin": {
+    "hookEventName": "PreToolUse",
+    "conversationId": "conv-1",
+    "cwd": "@@ROOT@@",
+    "toolCall": {
+      "name": "run_command",
+      "args": {
+        "CommandLine": "rm alias/item"
+      }
+    }
+  },
+  "expect": {
+    "exit": 0,
+    "stdout": "{\"decision\":\"deny\",\"reason\":\"rm reaches protected path gate through alias/item\"}\n",
+    "stderr": ["rm reaches protected path gate through alias/item"],
+    "rows": [["blocked", "shell-mod", "gate"]]
+  }
+}

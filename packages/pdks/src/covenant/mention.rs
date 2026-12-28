@@ -159,14 +159,29 @@ pub fn entry_points_outside(entry: &str) -> bool {
 /// True when `candidate` names the protected path, a descendant of it, or a relative
 /// ancestor of it, compared on segments rather than substrings.
 pub fn path_matches_protected(candidate: &str, protected: &str) -> bool {
-    let (candidate, protected) = (slashed(candidate), slashed(protected));
-    let candidate = path_segments(&candidate);
-    let protected = path_segments(&protected);
-    if protected.is_empty() {
-        return false;
+    Candidate::new(&slashed(candidate)).matches(protected)
+}
+
+/// A `slashed` path split once for every protected entry it is compared with.
+pub struct Candidate<'a> {
+    pub segments: Vec<&'a str>,
+    resolved: Vec<&'a str>,
+}
+
+impl<'a> Candidate<'a> {
+    pub fn new(path: &'a str) -> Self {
+        let segments = path_segments(path);
+        let resolved = resolve_dot_segments(&segments);
+        Self { segments, resolved }
     }
-    segments_match(&candidate, &protected)
-        || segments_match(&resolve_dot_segments(&candidate), &protected)
+
+    pub fn matches(&self, protected: &str) -> bool {
+        let protected = slashed(protected);
+        let protected = path_segments(&protected);
+        !protected.is_empty()
+            && (segments_match(&self.segments, &protected)
+                || segments_match(&self.resolved, &protected))
+    }
 }
 
 /// Split a string on the characters that join a path to other lexemes (whitespace, `=`, `,`,

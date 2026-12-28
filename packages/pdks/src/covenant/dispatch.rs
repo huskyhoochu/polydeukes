@@ -6,6 +6,7 @@ use std::path::Path;
 
 use super::bash_line::{Tokenized, tokenize_command_line};
 use super::run_covenant::{Attendance, Enforce, Judgment, Verdict, run_covenant};
+use super::shell_path::Home;
 use super::transcript_mod::TranscriptMod;
 use super::ttl_witness::Valve;
 use super::{discipline, self_mod, shell_mod, transcript_mod};
@@ -21,8 +22,10 @@ pub enum Judge {
         mutating_tool_names: Vec<String>,
     },
     ShellMod {
-        protected_paths: Vec<String>,
-        config_path: String,
+        /// The protected paths and the config.
+        protected: self_mod::Protected,
+        config: self_mod::Protected,
+        home: Option<Home>,
     },
     TranscriptMod(TranscriptMod),
     /// A discipline entry: routed and judged by its own declaration.
@@ -126,23 +129,25 @@ pub fn dispatch(
                 judged
             }
             Judge::ShellMod {
-                protected_paths,
-                config_path,
+                protected,
+                config,
+                home,
             } => {
-                let judge = |paths: &[String]| {
-                    shell_mod::judge(&call.name, &shell, paths, call.cwd.as_deref())
+                let judge = |protected: &self_mod::Protected| {
+                    let cwd = call.cwd.as_deref();
+                    shell_mod::judge(&call.name, &shell, protected, home.as_ref(), cwd)
                 };
-                // Asked first and alone: another path in the same command would hide the config,
-                // and one write to it can remove every lock, so no posture softens that.
-                let config = judge(std::slice::from_ref(config_path))
-                    .filter(|(subject, _)| subject == config_path);
+                let Some(judged) = judge(protected) else {
+                    continue;
+                };
+                // Asked alone: another path in the same command would hide the config, and one
+                // write to it can remove every lock, so no posture softens that.
+                let config =
+                    judge(config).filter(|(subject, _)| config.paths().any(|path| path == subject));
                 if config.is_some() {
                     enforce = Enforce::Block;
                 }
-                let Some(judged) = config.or_else(|| judge(protected_paths)) else {
-                    continue;
-                };
-                judged
+                config.unwrap_or(judged)
             }
             Judge::TranscriptMod(spec) => {
                 let Some(judgment) = transcript_mod::judge(spec, call, &shell) else {

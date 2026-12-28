@@ -52,14 +52,32 @@ violations default to `advised`. Use `--enforce block` to block them.
 
 With file-change evidence, the judge reads relative target paths from the repository root. Without
 it, the judge checks names in the arguments and also follows links from the call's working
-directory. For shell commands, the judge compares names only and never follows links. This check
-misses a command that reaches a protected file through a differently named link.
+directory.
+
+For shell commands, the judge checks names first and follows links if no name matches. With
+`protectedPaths: [gate/inner]` and `alias → gate/inner`, `rm alias/item` breaks with the reason
+`rm reaches protected path gate/inner through alias/item`. Reads such as `cat alias/item` also
+break. The same checks apply to the root configuration and the session transcript (full path only).
+
+The judge resolves relative paths from the call's working directory and up to seven possible
+destinations of earlier `cd` or `pushd` commands in the same shell command, most recent first. `~`,
+`$HOME`, and `cd` without a target refer to the home directory.
+
+For commands with values only the shell knows, the judge records `skipped shell-unjudgeable`. It
+cannot follow a path whose beginning only the shell knows, as in `"$DIR"/item` or
+`$(cat list)/item`. It still checks paths written out inside `$(...)`, so it blocks both
+`rm $(echo alias/item)` and `echo $(rm "alias/item")`. A `cd` inside `$(...)` does not change the
+directory the judge uses to resolve those paths.
+
+The judge cannot see links created during the command, writes inside scripts it runs, or directory
+changes made by options such as `git -C dir` or `make -C dir`.
 
 The array defaults to unlocked. To lock the list, use
 `protectedPaths: { locked: true, paths: ["packages/core/src"] }`. File tools editing the root
 configuration face per-item `policy-lock` checks. List the configuration filename explicitly for
-whole-file `self-mod` protection. `shell-mod` blocks commands naming the root config unless it can
-prove they are read-only.
+whole-file `self-mod` protection. At every enforcement level, including `advise`, `shell-mod` blocks
+shell commands that name the root configuration (even reads such as `cat polydeukes.config.yaml`) or
+reach it through a link.
 
 <a id="adapters"></a>
 ## `adapters`

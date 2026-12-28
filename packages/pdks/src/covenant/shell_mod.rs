@@ -1,19 +1,23 @@
 //! The shell judgment shared by the shell-mod and transcript-mod covenants: a shell command
-//! that mentions the compared target breaks. The ladder below only picks which sentence
-//! explains the break.
+//! that mentions the compared target breaks, and so does one whose words lead to it through
+//! links. The ladder below only picks which sentence explains a mention.
+
+use std::path::{Path, PathBuf};
 
 use super::bash_line::{SimpleCommand, Tokenized};
 use super::dispatch::{Judge, Registration, ShellCall};
-use super::mention::untokenizable_line_candidates;
+use super::mention::{path_candidates, untokenizable_line_candidates};
 use super::mutation_rules::detect;
 use super::run_covenant::Judgment;
-use super::shell_path::{mentions_shell_path, shell_word_cwd};
-use super::transcript_mod::Transcript;
+use super::self_mod::{Protected, directory};
+use super::shell_path::{Home, mentions_shell_path, shell_word_cwd};
+use super::transcript_mod::{Transcript, path_forms};
+use crate::core::path_text::{Base, PATH_LIMIT, on_disk, slashed};
 
 /// What a shell line is compared with.
 pub enum Target<'a> {
     /// The protected paths: ancestor, descendant or equal, as written and joined onto `cwd`.
-    Protected(&'a [String]),
+    Protected(&'a Protected),
     /// The session transcript: whole-path equality in every spelling of its location.
     Transcript(&'a Transcript),
 }
@@ -30,17 +34,24 @@ impl Target<'_> {
     /// of the texts mentions, or the transcript's path.
     fn mention(&self, texts: &[&str], cwd: Option<&str>) -> Option<&str> {
         match self {
-            Target::Protected(paths) => paths
-                .iter()
-                .find(|path| {
-                    texts
-                        .iter()
-                        .any(|text| mentions_shell_path(text, path, cwd))
-                })
-                .map(String::as_str),
+            Target::Protected(protected) => protected.paths().find(|path| {
+                texts
+                    .iter()
+                    .any(|text| mentions_shell_path(text, path, cwd))
+            }),
             Target::Transcript(transcript) => texts
                 .iter()
                 .any(|text| transcript.names_token(text, cwd))
+                .then_some(transcript.path.as_str()),
+        }
+    }
+
+    /// The target `text`, read from `base`, leads to through links.
+    fn reached_by(&self, text: &str, base: &Base) -> Option<&str> {
+        match self {
+            Target::Protected(protected) => protected.reached_by(text, base),
+            Target::Transcript(transcript) => transcript
+                .is_reached_by(text, base)
                 .then_some(transcript.path.as_str()),
         }
     }
@@ -57,10 +68,18 @@ impl Target<'_> {
         }
     }
 
+    fn noun(&self, hit: &str) -> String {
+        match self {
+            Target::Protected(_) => format!("protected path {hit}"),
+            Target::Transcript(_) => format!("the session transcript {hit}"),
+        }
+    }
+
     fn reason(&self, clause: &Clause, hit: &str) -> String {
-        let (verb, noun) = match self {
-            Target::Protected(_) => ("mentions", format!("protected path {hit}")),
-            Target::Transcript(_) => ("names", format!("the session transcript {hit}")),
+        let noun = self.noun(hit);
+        let verb = match self {
+            Target::Protected(_) => "mentions",
+            Target::Transcript(_) => "names",
         };
         match clause {
             Clause::Unread => format!("untokenizable command line {verb} {noun}"),
@@ -145,6 +164,12 @@ fn judge_command<'a>(
     })
 }
 
+/// Text the tokenizer did not take apart. The shell would remove quotes and backslashes, so a
+/// target split by them (`sr"c"`) would otherwise be missed.
+fn unquoted(text: &str) -> String {
+    text.replace(['\'', '"', '\\'], "")
+}
+
 /// The first hit in the command lines, or `None` when none mentions the target.
 /// For each line, an unread span is answered before the commands, so a mention only the span
 /// can see is named as one.
@@ -154,10 +179,8 @@ pub fn judge_shell<'a>(
     cwd: Option<&str>,
 ) -> Option<Hit<'a>> {
     for line in lines {
-        // The shell would remove quotes and backslashes, so a target split by them
-        // (`sr"c"`) would otherwise defeat the scan that replaces the one they stopped.
         for span in &line.unread {
-            let stripped = span.replace(['\'', '"', '\\'], "");
+            let stripped = unquoted(span);
             let candidates = untokenizable_line_candidates(&stripped);
             if let Some(hit) = target.mention(&candidates, cwd) {
                 return Some(Hit {
@@ -175,12 +198,162 @@ pub fn judge_shell<'a>(
     None
 }
 
+/// Words that may stand before the command they run in the same shell.
+const LEADING_WORDS: &[&str] = &[
+    "{", "!", "if", "then", "elif", "else", "do", "while", "until", "time", "builtin", "command",
+];
+
+/// The directory a `cd` or `pushd` names, or `None` when only the shell knows it.
+fn changed_directory(command: &SimpleCommand, home: Option<&Home>) -> Option<PathBuf> {
+    // A subshell is read as part of its first word.
+    let bare = |text: &str| text.trim_start_matches(['$', '(', '`']).to_string();
+    let mut words = command
+        .words
+        .iter()
+        .skip_while(|word| word.text.contains('=') || LEADING_WORDS.contains(&&*word.text));
+    if !matches!(&*bare(&words.next()?.text), "cd" | "pushd") {
+        return None;
+    }
+    let mut to =
+        words.find(|word| !word.text.starts_with('-') || matches!(&*word.text, "-" | "--"));
+    if to.is_some_and(|word| word.text == "--") {
+        to = words.next();
+    }
+    let Some(mut to) = to else {
+        return home.map(|home| on_disk(&home.path));
+    };
+    // The option with which `cmd.exe` also changes the drive.
+    if cfg!(windows) && to.text.eq_ignore_ascii_case("/d") {
+        to = words.next().unwrap_or(to);
+    }
+    let text = slashed(&to.text);
+    let text = home.map_or_else(|| text.clone(), |home| home.expand(&text));
+    let is_known = !(to.opaque && text.contains(['$', '`', '*', '?']));
+    is_known.then(|| on_disk(&text))
+}
+
+/// The target one of the texts leads to from one of the directories, and the part that does.
+fn follow<'a, 't>(
+    mut texts: impl Iterator<Item = &'t str>,
+    target: &'a Target,
+    bases: &[Base],
+    home: Option<&Home>,
+) -> Option<(&'a str, String)> {
+    let reached = |path: &str| {
+        // An absolute path is the same one from every directory.
+        let count = if path.starts_with('/') {
+            1
+        } else {
+            bases.len()
+        };
+        bases
+            .iter()
+            .take(count)
+            .find_map(|base| target.reached_by(path, base))
+    };
+    texts.find_map(|text| {
+        let text = &*slashed(text);
+        // A quoted word is one word to the shell, so it can hold a space.
+        let whole = path_candidates(text)
+            .all(|candidate| candidate != text)
+            .then_some(text);
+        path_candidates(text)
+            .chain(whole)
+            .flat_map(path_forms)
+            .filter(|form| form.len() <= PATH_LIMIT)
+            .find_map(|form| {
+                // A quoted `~` is a name, and the quotes are gone here.
+                let expanded = home
+                    .map(|home| home.expand(form))
+                    .filter(|expanded| expanded != form);
+                reached(form)
+                    .or_else(|| reached(&expanded?))
+                    .map(|hit| (hit, form.to_string()))
+            })
+    })
+}
+
+/// Whether a word holds a command of its own, which `echo` or an assignment does not keep from
+/// running.
+fn runs_a_command(text: &str) -> bool {
+    ["$(", "`", "<(", ">("]
+        .iter()
+        .any(|opening| text.contains(opening))
+}
+
+/// How many directories one line is read from.
+const DIRECTORY_LIMIT: usize = 8;
+
+/// The first hit of a word that leads to the target through links, for lines `judge_shell` finds
+/// no mention in. A word is read from the directory of the call and from the last ones a `cd`
+/// before it may have led to, because only the run shows which of them took effect.
+pub fn follow_shell<'a>(
+    lines: &[Tokenized],
+    target: &'a Target,
+    start: &Path,
+    home: Option<&Home>,
+) -> Option<Hit<'a>> {
+    let hit = |subject: &str, (entry, text): (&'a str, String)| Hit {
+        entry,
+        reason: format!("{subject} reaches {} through {text}", target.noun(entry)),
+    };
+    for line in lines {
+        let mut bases = vec![Base::new(start)];
+        for command in &line.commands {
+            let words = command
+                .words
+                .iter()
+                .enumerate()
+                .filter(|(index, word)| {
+                    shell_word_cwd(command, *index, Some(".")).is_some()
+                        || runs_a_command(&word.text)
+                })
+                .map(|(_, word)| word)
+                .chain(command.redirects.iter().map(|redirect| &redirect.target))
+                .map(|word| word.text.as_str());
+            let (commands, words): (Vec<&str>, Vec<&str>) =
+                words.partition(|text| runs_a_command(text));
+            let commands: Vec<String> = commands.into_iter().map(unquoted).collect();
+            let inner = commands
+                .iter()
+                .flat_map(|text| untokenizable_line_candidates(text));
+            if let Some(found) = follow(words.into_iter().chain(inner), target, &bases, home) {
+                let first = command.words.first().map_or("", |word| word.text.as_str());
+                return Some(hit(first, found));
+            }
+            if let Some(to) = changed_directory(command, home) {
+                // The `cd` before this one may have failed or been undone. The last base stays the
+                // directory every `cd` so far led to.
+                let next = [bases.first(), bases.last()].map(|base| base?.join(&to));
+                for base in next.into_iter().flatten() {
+                    if let Some(at) = bases.iter().skip(1).position(|known| *known == base) {
+                        bases.remove(at + 1);
+                    }
+                    bases.push(base);
+                    if bases.len() > DIRECTORY_LIMIT {
+                        bases.remove(1);
+                    }
+                }
+            }
+        }
+        for span in &line.unread {
+            let stripped = unquoted(span);
+            let candidates = untokenizable_line_candidates(&stripped);
+            if let Some(found) = follow(candidates.into_iter(), target, &bases, home) {
+                return Some(hit("untokenizable command line", found));
+            }
+        }
+    }
+    None
+}
+
 /// The row subject and judgment of a shell call, or `None` when it is not routed here. A shell
 /// call with no command string cannot be read, so it takes the placeholder subject and breaks.
 pub fn judge(
     call_name: &str,
     shell: &ShellCall,
-    protected_paths: &[String],
+    protected: &Protected,
+    home: Option<&Home>,
     cwd: Option<&str>,
 ) -> Option<(String, Judgment)> {
     if !shell.is_shell {
@@ -194,17 +367,21 @@ pub fn judge(
             )),
         ));
     }
-    let target = Target::Protected(protected_paths);
-    let hit = judge_shell(&shell.lines, &target, cwd)?;
+    let target = Target::Protected(protected);
+    let hit = judge_shell(&shell.lines, &target, cwd).or_else(|| {
+        let start = directory(cwd, protected.root());
+        follow_shell(&shell.lines, &target, &start, home)
+    })?;
     Some((hit.entry.to_string(), Judgment::Broken(hit.reason)))
 }
 
-pub fn registration(protected_paths: Vec<String>, config_path: String) -> Registration {
+pub fn registration(protected: Protected, config: Protected, home: Option<Home>) -> Registration {
     Registration {
         label: "shell-mod".to_string(),
         judge: Judge::ShellMod {
-            protected_paths,
-            config_path,
+            protected,
+            config,
+            home,
         },
     }
 }

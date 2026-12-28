@@ -9,11 +9,11 @@ use serde_json::Value;
 
 use super::dispatch::{Judge, Registration};
 use super::mention::{
-    Location, entry_points_outside, locate, mentions_path, path_matches_protected, path_segments,
+    Candidate, Location, entry_points_outside, locate, mentions_path, path_segments,
     proven_change_path, starts_with_segments,
 };
 use super::run_covenant::Judgment;
-use crate::core::path_text::{places, roots, slashed};
+use crate::core::path_text::{Base, places, roots, slashed};
 use crate::core::protocol::ToolCall;
 
 /// Arguments that hold what an edit reads or writes, never where. A name missing here is read as a
@@ -45,38 +45,72 @@ fn path_texts<'a>(value: &'a Value, out: &mut Vec<&'a str>) {
     }
 }
 
-/// Whether a resolved target is protected by `entry`. One that lies outside `root` matches only
-/// an entry that itself points outside the root.
-fn reaches(target: &str, entry: &str, root: &str) -> bool {
-    (locate(target, root) != Location::Outside || entry_points_outside(entry))
-        && path_matches_protected(target, entry)
+/// A resolved target as the protected entries are compared with it.
+struct Reached<'a> {
+    is_absolute: bool,
+    is_outside: bool,
+    path: Candidate<'a>,
 }
 
-/// Whether a resolved target lies at, below or above a place an entry leads to. A place outside
-/// the root is one file or directory, not a name, so it is compared from its beginning.
-fn lies_on(target: &str, place: &str, root: &str) -> bool {
-    let (target_text, place_text) = (slashed(target), slashed(place));
-    if !place_text.starts_with('/') {
-        return reaches(target, place, root);
+impl<'a> Reached<'a> {
+    /// `target` is `slashed`.
+    fn new(target: &'a str, root: &str) -> Self {
+        Self {
+            is_absolute: target.starts_with('/'),
+            is_outside: locate(target, root) == Location::Outside,
+            path: Candidate::new(target),
+        }
     }
-    let (target, place) = (path_segments(&target_text), path_segments(&place_text));
-    target_text.starts_with('/')
-        && !target.is_empty()
-        && (starts_with_segments(&target, &place) || starts_with_segments(&place, &target))
+
+    /// Whether the target is protected by `entry`. One that lies outside the root matches only
+    /// an entry that itself points outside the root.
+    fn is_protected_by(&self, entry: &str) -> bool {
+        (!self.is_outside || entry_points_outside(entry)) && self.path.matches(entry)
+    }
+
+    /// Whether the target lies at, below or above a place an entry leads to. A place outside the
+    /// root is one file or directory, not a name, so it is compared from its beginning.
+    fn lies_on(&self, place: &str) -> bool {
+        let text = slashed(place);
+        if !text.starts_with('/') {
+            return self.is_protected_by(place);
+        }
+        let (target, place) = (&self.path.segments, path_segments(&text));
+        self.is_absolute
+            && !target.is_empty()
+            && (starts_with_segments(target, &place) || starts_with_segments(&place, target))
+    }
 }
 
 /// The strings that may name what a mutating call changes, and the directory they are read from:
 /// the proven path from the root, else every argument that is not the text of the edit from the
 /// call's own directory.
-pub(super) fn targets<'a>(call: &'a ToolCall, root: &Path) -> (Vec<&'a str>, PathBuf) {
+pub(super) fn targets<'a>(call: &'a ToolCall, root: &Path) -> (Vec<&'a str>, Base) {
     if let Some(path) = proven_change_path(call) {
-        return (vec![path], root.to_path_buf());
+        return (vec![path], Base::new(root));
     }
     let mut texts = Vec::new();
     if let Some(args) = &call.args {
         path_texts(args, &mut texts);
     }
-    (texts, root.join(call.cwd.as_deref().unwrap_or_default()))
+    (texts, Base::new(&directory(call.cwd.as_deref(), root)))
+}
+
+/// The directory a call was made from.
+pub(super) fn directory(cwd: Option<&str>, root: &Path) -> PathBuf {
+    root.join(cwd.unwrap_or_default())
+}
+
+fn slashed_all(paths: Vec<String>) -> Vec<String> {
+    paths
+        .into_iter()
+        .map(|path| slashed(&path).into_owned())
+        .collect()
+}
+
+/// Whether a target is protected by an entry as written or by a place it leads to.
+fn is_reached(target: &Reached, entry: &str, led_to: &[String]) -> bool {
+    target.is_protected_by(entry) || led_to.iter().any(|place| target.lies_on(place))
 }
 
 /// The protected entries with the places each leads to, followed once for every call of a run.
@@ -89,10 +123,11 @@ pub struct Protected {
 impl Protected {
     pub fn new(paths: &[String], root: &Path) -> Self {
         let roots = roots(root);
+        let base = Base::new(root);
         let entries = paths
             .iter()
             .map(|path| {
-                let mut led_to = places(path, root, &roots);
+                let mut led_to = places(path, &base, &roots);
                 led_to.dedup();
                 (path.clone(), led_to)
             })
@@ -106,6 +141,35 @@ impl Protected {
 
     pub fn count(&self) -> usize {
         self.entries.len()
+    }
+
+    pub fn root(&self) -> &Path {
+        Path::new(&self.root)
+    }
+
+    /// The entries as written, in configuration order.
+    pub fn paths(&self) -> impl Iterator<Item = &str> {
+        self.entries.iter().map(|(path, _)| path.as_str())
+    }
+
+    /// The first entry `text`, read from `base`, leads to. A place outside the project, such as
+    /// `..`, is above or on only an entry that leads outside as well.
+    pub fn reached_by(&self, text: &str, base: &Base) -> Option<&str> {
+        let targets = slashed_all(places(text, base, &self.roots));
+        let targets: Vec<Reached> = targets
+            .iter()
+            .map(|target| Reached::new(target, &self.root))
+            .collect();
+        self.entries
+            .iter()
+            .find(|(path, led_to)| {
+                let leads_outside = led_to.iter().any(|place| slashed(place).starts_with('/'));
+                targets
+                    .iter()
+                    .filter(|target| leads_outside || !target.is_absolute)
+                    .any(|target| is_reached(target, path, led_to))
+            })
+            .map(|(path, _)| path.as_str())
     }
 
     /// The protected path a mutating call targets, with the broken judgment, or `None` when it
@@ -124,15 +188,17 @@ impl Protected {
             .chain(proven.map(str::to_string))
             .collect();
         targets.dedup();
+        let targets = slashed_all(targets);
+        let targets: Vec<Reached> = targets
+            .iter()
+            .map(|target| Reached::new(target, &self.root))
+            .collect();
         let mentions = call.args.as_ref().filter(|_| proven.is_none());
         let (entry, _) = self.entries.iter().find(|(path, led_to)| {
             mentions.is_some_and(|args| mentions_path(args, path))
-                || targets.iter().any(|target| {
-                    reaches(target, path, &self.root)
-                        || led_to
-                            .iter()
-                            .any(|place| lies_on(target, place, &self.root))
-                })
+                || targets
+                    .iter()
+                    .any(|target| is_reached(target, path, led_to))
         })?;
         let target = proven.unwrap_or(entry);
         Some((

@@ -1,0 +1,29 @@
+{
+  "description": "A shell command that removes a file through a link to a protected directory is blocked.",
+  "tree": {
+    "polydeukes.config.yaml": {
+      "protectedPaths": ["gate"]
+    },
+    ".polydeukes/baseline.json": {
+      "entries": {}
+    },
+    "gate/item": "x\n"
+  },
+  "links": {
+    "alias": "gate"
+  },
+  "stdin": {
+    "hook_event_name": "PreToolUse",
+    "session_id": "s-1",
+    "cwd": "@@ROOT@@",
+    "tool_name": "Bash",
+    "tool_input": {
+      "command": "rm alias/item"
+    }
+  },
+  "expect": {
+    "exit": 2,
+    "stderr": ["rm reaches protected path gate through alias/item"],
+    "rows": [["blocked", "shell-mod", "gate"]]
+  }
+}

@@ -29,6 +29,7 @@ use crate::covenant::dispatch::{Context, Registration, dispatch};
 use crate::covenant::extract::normalize;
 use crate::covenant::mention::{mentions_path, string_values};
 use crate::covenant::run_covenant::{Attendance, Enforce, Judgment, Verdict, run_covenant};
+use crate::covenant::shell_path::Home;
 use crate::covenant::ttl_witness::{TtlSpec, Valve, witness_expired_at};
 use crate::covenant::{self_mod, shell_mod, transcript_mod};
 use crate::diff::{self, STAGED_DELETE, STAGED_WRITE};
@@ -465,6 +466,7 @@ pub(crate) fn assemble(
     shell_tools: &[String],
     evidence_path: Option<&str>,
 ) -> Vec<Registration> {
+    let home = home_dir().as_deref().and_then(Home::new);
     let mut registrations: Vec<Registration> = Vec::new();
     if !mutating.is_empty() {
         registrations.push(self_mod::registration(
@@ -473,19 +475,17 @@ pub(crate) fn assemble(
         ));
     }
     if !shell_tools.is_empty() {
+        let mut with_config = config.protected_paths.clone();
+        with_config.push(config_path.to_string());
         registrations.push(shell_mod::registration(
-            config.protected_paths.clone(),
-            config_path.to_string(),
+            self_mod::Protected::new(&with_config, root),
+            self_mod::Protected::new(&[config_path.to_string()], root),
+            home.clone(),
         ));
     }
     if let Some(path) = evidence_path {
         let root = root.to_string_lossy();
-        registrations.extend(transcript_mod::registration(
-            path,
-            &root,
-            home_dir().as_deref(),
-            mutating,
-        ));
+        registrations.extend(transcript_mod::registration(path, &root, home, mutating));
     }
     registrations.extend(discipline::registrations(entries));
     registrations.push(shell_unjudgeable_registration());

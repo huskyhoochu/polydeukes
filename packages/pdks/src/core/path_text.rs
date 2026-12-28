@@ -64,42 +64,63 @@ pub fn canonicalize_existing(path: &Path) -> Option<PathBuf> {
 /// `path.resolve` against the root: an absolute argument replaces the root, then `.`, `..` and
 /// repeated separators are folded lexically, without touching the filesystem.
 pub fn resolve_from(root: &Path, argument: &str) -> PathBuf {
-    let mut resolved = PathBuf::new();
-    for component in root.join(argument).components() {
+    fold(PathBuf::new(), &root.join(argument))
+}
+
+/// `path` read from `folded`, a directory without `.` and `..`, on the text alone.
+fn fold(mut folded: PathBuf, path: &Path) -> PathBuf {
+    for component in path.components() {
         match component {
             Component::CurDir => {}
             Component::ParentDir => {
-                resolved.pop();
+                folded.pop();
             }
-            other => resolved.push(other),
+            other => folded.push(other),
         }
     }
-    resolved
+    folded
 }
 
 /// Resolve links before subsequent `..` components, including links to a file that a write would
 /// create. `canonicalize` alone requires the final file to exist.
 pub fn destination(path: &Path, links: &mut usize, parents: &mut Vec<PathBuf>) -> Option<PathBuf> {
-    let mut resolved = PathBuf::new();
+    descend(PathBuf::new(), path, links, Some(parents))
+}
+
+/// `destination` of `path` read from `resolved`, a directory without links.
+fn descend(
+    mut resolved: PathBuf,
+    path: &Path,
+    links: &mut usize,
+    mut parents: Option<&mut Vec<PathBuf>>,
+) -> Option<PathBuf> {
+    // Nothing lies below a missing directory, so the disk is not asked again until `..` leaves it.
+    let mut missing = false;
     for component in path.components() {
         match component {
             Component::CurDir => {}
             Component::ParentDir => {
                 // create_dir_all can create this directory even though ".." leaves it.
-                parents.push(resolved.clone());
+                if let Some(parents) = parents.as_deref_mut() {
+                    parents.push(resolved.clone());
+                }
                 resolved.pop();
+                missing = false;
             }
             Component::Normal(name) => {
                 resolved.push(name);
+                if missing {
+                    continue;
+                }
                 match fs::symlink_metadata(&resolved) {
                     Ok(meta) if meta.is_symlink() => {
                         *links = links.checked_sub(1)?;
                         let target = fs::read_link(&resolved).ok()?;
                         resolved.pop();
-                        resolved = destination(&resolved.join(target), links, parents)?;
+                        resolved = descend(resolved, &target, links, parents.as_deref_mut())?;
                     }
                     Ok(_) => {}
-                    Err(error) if error.kind() == ErrorKind::NotFound => {}
+                    Err(error) if error.kind() == ErrorKind::NotFound => missing = true,
                     Err(_) => return None,
                 }
             }
@@ -117,7 +138,44 @@ pub fn roots(root: &Path) -> Vec<PathBuf> {
 }
 
 fn followed(path: &Path) -> Option<PathBuf> {
-    destination(path, &mut 40, &mut Vec::new())
+    follow(PathBuf::new(), path)
+}
+
+/// `path` followed from `place`, a directory without links.
+fn follow(place: PathBuf, path: &Path) -> Option<PathBuf> {
+    descend(place, path, &mut 40, None)
+}
+
+/// The longest path Linux opens. A longer one names nothing there, and every comparison costs its
+/// length.
+pub const PATH_LIMIT: usize = 4096;
+
+/// A directory that paths are read from, followed through links once for all of them.
+#[derive(PartialEq)]
+pub struct Base {
+    folded: PathBuf,
+    /// Where the directory leads to with `..` folded first, and as the system follows it.
+    leads: [Option<PathBuf>; 2],
+}
+
+impl Base {
+    pub fn new(path: &Path) -> Self {
+        let folded = resolve_from(path, "");
+        let leads = [followed(&folded), followed(path)];
+        Self { folded, leads }
+    }
+
+    /// The directory `to` names when it is read from this one, or `None` when none of its
+    /// spellings can be opened.
+    pub fn join(&self, to: &Path) -> Option<Self> {
+        let opens = |path: &PathBuf| path.as_os_str().len() <= PATH_LIMIT;
+        let [_, dir] = &self.leads;
+        let system = dir.clone().and_then(|dir| follow(dir, to)).filter(opens);
+        let folded = Some(fold(self.folded.clone(), to)).filter(opens);
+        let folded = folded.or_else(|| system.clone())?;
+        let leads = [followed(&folded), system];
+        Some(Self { folded, leads })
+    }
 }
 
 /// The places `text` can lead to when it is read from `base`, relative to a root when below it:
@@ -125,39 +183,70 @@ fn followed(path: &Path) -> Option<PathBuf> {
 /// Each is taken with its last name followed, which a write changes, and with that name kept,
 /// which a removal or a replacement changes. A place that cannot be followed is left out, because
 /// no write reaches it either.
-pub fn places(text: &str, base: &Path, roots: &[PathBuf]) -> Vec<String> {
+pub fn places(text: &str, base: &Base, roots: &[PathBuf]) -> Vec<String> {
     let path = on_disk(&slashed(text));
-    let folded = resolve_from(base, &path.to_string_lossy());
-    let joined = base.join(path);
-    let entry = |path: &Path| Some(followed(path.parent()?)?.join(path.file_name()?));
-    [
-        followed(&folded),
-        followed(&joined),
-        entry(&folded),
-        entry(&joined),
-        Some(folded),
-    ]
-    .into_iter()
-    .flatten()
-    .map(|place| {
-        let place = place.to_string_lossy();
-        roots
-            .iter()
-            .find_map(|root| below(&place, &root.to_string_lossy()))
-            .unwrap_or_else(|| place.into_owned())
-    })
-    .collect()
+    let folded = fold(base.folded.clone(), &path);
+    let climbs = path.components().any(|part| part == Component::ParentDir);
+    // An absolute path does not depend on the directory, which may lead nowhere.
+    let from = |lead: &Option<PathBuf>| {
+        if path.has_root() {
+            Some(PathBuf::new())
+        } else {
+            lead.clone()
+        }
+    };
+    let [as_folded, as_system] = &base.leads;
+    let readings = [
+        if climbs {
+            (Some(PathBuf::new()), &folded)
+        } else {
+            (from(as_folded), &path)
+        },
+        (from(as_system), &path),
+    ];
+    let mut found = Vec::new();
+    for (lead, rest) in readings {
+        let Some(lead) = lead else { continue };
+        match (rest.parent(), rest.file_name()) {
+            (Some(parent), Some(name)) => {
+                if let Some(parent) = follow(lead, parent) {
+                    found.push(parent.join(name));
+                    found.extend(follow(parent, Path::new(name)));
+                }
+            }
+            _ => found.extend(follow(lead, rest)),
+        }
+    }
+    found.push(folded);
+    found.sort_unstable();
+    found.dedup();
+    found
+        .into_iter()
+        .map(|place| {
+            let place = place.to_string_lossy();
+            roots
+                .iter()
+                .find_map(|root| below(&place, &root.to_string_lossy()))
+                .unwrap_or_else(|| place.into_owned())
+        })
+        .collect()
 }
 
 /// `path` relative to `root`, or `None` when it lies elsewhere. `Path::strip_prefix` reads `C:\Repo`
 /// and `c:\repo` as two directories.
 fn below(path: &str, root: &str) -> Option<String> {
     let (path, root) = (slashed(path), slashed(root));
-    let mut rest = path.split('/');
+    let mut rest = Some(&*path);
     for name in root.trim_end_matches('/').split('/') {
-        rest.next().filter(|part| same_segment(part, name))?;
+        let (part, below) = rest?
+            .split_once('/')
+            .map_or((rest?, None), |(part, below)| (part, Some(below)));
+        if !same_segment(part, name) {
+            return None;
+        }
+        rest = below;
     }
-    Some(rest.collect::<Vec<_>>().join("/"))
+    Some(rest.unwrap_or_default().to_string())
 }
 
 /// The filesystem path a `slashed` text names.

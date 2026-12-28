@@ -50,6 +50,7 @@ impl Sandbox {
         let mut child = Command::new(env!("CARGO_BIN_EXE_pdks"))
             .args(["covenant", "check", "--enforce", "block"])
             .current_dir(&self.0)
+            .env("HOME", &self.0)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
@@ -247,6 +248,23 @@ fn a_protected_path_is_found_behind_a_junction() {
     for path in ["other/a", &format!(r"{kept}-other\x.js")] {
         let output = sandbox.check(&edit(path));
         assert_eq!(output.status.code(), Some(0), "{path}: {output:?}");
+    }
+    // Catches: a shell word compared only as written, or read from the root after a `cd`, also one
+    // with the drive option of `cmd.exe`; and any variable of PowerShell taken for the home.
+    let shell = |command: &str| json!({"name": "Bash", "args": {"command": command}});
+    for command in [
+        "rm alias/x.js",
+        r"rm alias\x.js",
+        r"cd other && rm ..\alias\x.js",
+        r"cd /d other && rm ..\alias\x.js",
+        r"rm $env:UserProfile\alias\x.js",
+        "rm stored/a",
+    ] {
+        assert_blocked(&sandbox.check(&shell(command)), command);
+    }
+    for command in ["rm other/a", r"rm $env:TEMP\alias\x.js"] {
+        let output = sandbox.check(&shell(command));
+        assert_eq!(output.status.code(), Some(0), "{command}: {output:?}");
     }
 }
 
