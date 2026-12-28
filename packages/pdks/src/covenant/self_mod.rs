@@ -13,7 +13,7 @@ use super::mention::{
     proven_change_path, starts_with_segments,
 };
 use super::run_covenant::Judgment;
-use crate::core::path_text::{Base, places, roots, slashed};
+use crate::core::path_text::{Base, expands_to, on_disk, places, roots, slashed};
 use crate::core::protocol::ToolCall;
 
 /// Arguments that hold what an edit reads or writes, never where. A name missing here is read as a
@@ -77,7 +77,6 @@ impl<'a> Reached<'a> {
         }
         let (target, place) = (&self.path.segments, path_segments(&text));
         self.is_absolute
-            && !target.is_empty()
             && (starts_with_segments(target, &place) || starts_with_segments(&place, target))
     }
 }
@@ -110,7 +109,9 @@ fn slashed_all(paths: Vec<String>) -> Vec<String> {
 
 /// Whether a target is protected by an entry as written or by a place it leads to.
 fn is_reached(target: &Reached, entry: &str, led_to: &[String]) -> bool {
-    target.is_protected_by(entry) || led_to.iter().any(|place| target.lies_on(place))
+    // `/`, which on Windows has a drive, is what a word such as `src/` ends with.
+    let is_root = target.is_absolute && target.path.segments.len() <= usize::from(cfg!(windows));
+    !is_root && (target.is_protected_by(entry) || led_to.iter().any(|place| target.lies_on(place)))
 }
 
 /// The protected entries with the places each leads to, followed once for every call of a run.
@@ -169,6 +170,43 @@ impl Protected {
                     .filter(|target| leads_outside || !target.is_absolute)
                     .any(|target| is_reached(target, path, led_to))
             })
+            .map(|(path, _)| path.as_str())
+    }
+
+    /// The first entry the glob `pattern`, read from `base`, can expand to a path at, below or
+    /// above. No directory is listed: the entries are the only names that matter. A directory that
+    /// holds the project is above none of them, and nothing is below a file.
+    pub fn globbed_by(&self, pattern: &str, base: &Base) -> Option<&str> {
+        let globs = slashed_all(places(pattern, base, &self.roots));
+        let is_globbed = |place: &str| {
+            let place = slashed(place);
+            let is_file = || self.root().join(on_disk(&place)).is_file();
+            let expands_below = |root: &str, glob: &str| {
+                let glob = path_segments(glob);
+                let root = path_segments(root);
+                let names = [&root[..], &path_segments(&place)[..]].concat();
+                let wants_directory = pattern.ends_with('/') || glob.len() > names.len();
+                glob.len() > root.len()
+                    && glob
+                        .iter()
+                        .zip(&names)
+                        .all(|(glob, name)| expands_to(glob, name))
+                    && !(wants_directory && is_file())
+            };
+            globs.iter().any(
+                |glob| match (glob.starts_with('/'), place.starts_with('/')) {
+                    (false, true) => false,
+                    (true, false) => self
+                        .roots
+                        .iter()
+                        .any(|root| expands_below(&slashed(&root.to_string_lossy()), glob)),
+                    _ => expands_below("", glob),
+                },
+            )
+        };
+        self.entries
+            .iter()
+            .find(|(_, led_to)| led_to.iter().any(|place| is_globbed(place)))
             .map(|(path, _)| path.as_str())
     }
 

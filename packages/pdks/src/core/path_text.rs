@@ -151,7 +151,7 @@ fn follow(place: PathBuf, path: &Path) -> Option<PathBuf> {
 pub const PATH_LIMIT: usize = 4096;
 
 /// A directory that paths are read from, followed through links once for all of them.
-#[derive(PartialEq)]
+#[derive(Clone, PartialEq)]
 pub struct Base {
     folded: PathBuf,
     /// Where the directory leads to with `..` folded first, and as the system follows it.
@@ -262,6 +262,42 @@ pub fn on_disk(slashed: &str) -> PathBuf {
 pub fn same_segment(left: &str, right: &str) -> bool {
     left == right
         || (cfg!(windows) && entry_name(left).to_lowercase() == entry_name(right).to_lowercase())
+}
+
+/// Whether a shell can expand the path segment `pattern` to `name`. `*` stands for any text and `?`
+/// for one character, and a name that starts with `.` is matched only by a pattern that does.
+pub fn expands_to(pattern: &str, name: &str) -> bool {
+    if same_segment(pattern, name) {
+        return true;
+    }
+    let is_hidden = name.starts_with('.') && !pattern.starts_with('.');
+    if is_hidden || !pattern.contains(['*', '?']) {
+        return false;
+    }
+    let (pattern, name) = if cfg!(windows) {
+        (pattern.to_lowercase(), entry_name(name).to_lowercase())
+    } else {
+        (pattern.to_string(), name.to_string())
+    };
+    // Whether the pattern read so far matches the first 0, 1, 2, ... characters of the name.
+    let mut matched = vec![true];
+    matched.resize(name.chars().count() + 1, false);
+    for wanted in pattern.chars() {
+        if wanted == '*' {
+            let mut any = false;
+            for is_matched in &mut matched {
+                any |= *is_matched;
+                *is_matched = any;
+            }
+        } else {
+            let next = matched
+                .iter()
+                .zip(name.chars())
+                .map(|(is_matched, found)| *is_matched && (wanted == '?' || wanted == found));
+            matched = std::iter::once(false).chain(next).collect();
+        }
+    }
+    matched.last() == Some(&true)
 }
 
 /// A command line as a shell with `\` path separators reads it, `None` where `\` is no separator

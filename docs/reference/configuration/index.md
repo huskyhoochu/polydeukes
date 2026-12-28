@@ -59,9 +59,25 @@ For shell commands, the judge checks names first and follows links if no name ma
 `rm reaches protected path gate/inner through alias/item`. Reads such as `cat alias/item` also
 break. The same checks apply to the root configuration and the session transcript (full path only).
 
-The judge resolves relative paths from the call's working directory and up to seven possible
-destinations of earlier `cd` or `pushd` commands in the same shell command, most recent first. `~`,
-`$HOME`, and `cd` without a target refer to the home directory.
+For link checks, the judge resolves relative paths from the call's working directory and up to seven
+possible destinations of earlier `cd` or `pushd` commands in the same shell command, most recent
+first. `~`, `$HOME`, and `cd` without a target refer to the home directory.
+
+If neither names nor links match, the judge checks unquoted globs in file arguments and redirect
+targets. Within each path segment, `*` matches any text and `?` one character. A leading `.` must be
+explicit. Matching a protected path, a path below it, or a parent directory inside the project
+breaks even on reads (full path only for the session transcript). At the project root, `grep x *`
+matches the configuration. `grep x *.md` and `ls */src` pass unless a protected entry matches.
+`sed -i s/a/b/ polydeukes.config.*` breaks with
+`sed may expand polydeukes.config.* to protected path polydeukes.config.yaml`.
+
+The judge compares names without listing directories, so missing entries still match and it does not
+follow a link whose name matches `al*` in `al*/item`. Relative globs use only the current directory,
+assuming each `cd` or `pushd` succeeds. After `cd "$DIR"` or `popd`, the judge skips relative globs
+until a change to an absolute path. It does not expand `[...]`, `{a,b}`, or fully single-quoted
+patterns such as `find . -name '*.yml'` (which passes) and `git rm '*.yml'` (which Git expands). It
+does not check globs separately inside `$(...)` or when the closing `)` of a subshell is attached to
+the glob.
 
 For commands with values only the shell knows, the judge records `skipped shell-unjudgeable`. It
 cannot follow a path whose beginning only the shell knows, as in `"$DIR"/item` or
@@ -76,8 +92,8 @@ The array defaults to unlocked. To lock the list, use
 `protectedPaths: { locked: true, paths: ["packages/core/src"] }`. File tools editing the root
 configuration face per-item `policy-lock` checks. List the configuration filename explicitly for
 whole-file `self-mod` protection. At every enforcement level, including `advise`, `shell-mod` blocks
-shell commands that name the root configuration (even reads such as `cat polydeukes.config.yaml`) or
-reach it through a link.
+shell commands that name the root configuration, reach it through a link, or use a glob that may
+expand to it, even for reads such as `cat polydeukes.config.yaml`.
 
 <a id="adapters"></a>
 ## `adapters`

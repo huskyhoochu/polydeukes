@@ -27,6 +27,7 @@
       "discipline 'deletes-name-their-target' broken on -: command line deletes a broad target: rm -rf *"
     ],
     "rows": [
+      ["blocked", "shell-mod", "polydeukes.config.yaml"],
       [
         "blocked",
         "deletes-name-their-target",

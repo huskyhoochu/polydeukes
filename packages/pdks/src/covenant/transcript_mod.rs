@@ -17,7 +17,7 @@ use super::run_covenant::Judgment;
 use super::self_mod::{directory, targets};
 use super::shell_mod::{Target, follow_shell, judge_shell};
 use super::shell_path::{Home, shell_path};
-use crate::core::path_text::{Base, places, same_segment, slashed};
+use crate::core::path_text::{Base, expands_to, places, same_segment, slashed};
 use crate::core::protocol::ToolCall;
 
 pub struct Transcript {
@@ -116,17 +116,30 @@ impl Transcript {
     pub fn is_reached_by(&self, text: &str, base: &Base) -> bool {
         places(text, base, &[])
             .iter()
-            .any(|target| self.led_to.iter().any(|place| same_place(target, place)))
+            .any(|target| self.is_led_to(target, same_segment))
     }
-}
 
-fn same_place(left: &str, right: &str) -> bool {
-    let (left, right) = (slashed(left), slashed(right));
-    left.split('/').count() == right.split('/').count()
-        && left
-            .split('/')
-            .zip(right.split('/'))
-            .all(|(left, right)| same_segment(left, right))
+    /// True when the glob `pattern`, read from `base`, can expand to a place of the transcript. One
+    /// that ends with `/` expands only to directories.
+    pub fn is_globbed_by(&self, pattern: &str, base: &Base) -> bool {
+        !pattern.ends_with('/')
+            && places(pattern, base, &[])
+                .iter()
+                .any(|target| self.is_led_to(target, expands_to))
+    }
+
+    /// True when every segment of `target` is that of one place, as `is_same` compares them.
+    fn is_led_to(&self, target: &str, is_same: fn(&str, &str) -> bool) -> bool {
+        let target = slashed(target);
+        self.led_to.iter().any(|place| {
+            let place = slashed(place);
+            target.split('/').count() == place.split('/').count()
+                && target
+                    .split('/')
+                    .zip(place.split('/'))
+                    .all(|(left, right)| is_same(left, right))
+        })
+    }
 }
 
 pub fn registration(

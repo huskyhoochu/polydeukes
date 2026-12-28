@@ -1127,7 +1127,7 @@ fn a_command_that_reaches_no_protected_path_through_a_link_passes() {
         "cat recs/other",
         "cd $S && rm ../alias/item",
         "cd `pwd` && rm ../alias/item",
-        "cd s* && rm ../alias/item",
+        "cd s?b && rm ../alias/item",
         r#"rm "$PWD"/alias/item"#,
     ] {
         let (code, rows, stderr) = sandbox.check(BLOCK, &recorded(&evidence, &shell(command)));
@@ -1137,6 +1137,149 @@ fn a_command_that_reaches_no_protected_path_through_a_link_passes() {
             "{command}: {rows:?}"
         );
     }
+}
+
+#[test]
+fn a_glob_that_may_expand_to_a_protected_path_is_blocked() {
+    // Catches: a word with `*` or `?` compared only as written; a path above or below the entry,
+    // a hidden name or a redirect target left out; a glob read from the root instead of the
+    // directory the shell is in; and an absolute glob dropped after a `cd` only the shell knows
+    // or when it stands for the project itself; and one made longer than a path by repeating `*`.
+    let entry = "packages/core/dist";
+    let sandbox = Sandbox::new(&format!(
+        "protectedPaths: [lefthook.yml, {entry}, .hooks/run]\n"
+    ));
+    sandbox.write(BASELINE, r#"{"entries":{}}"#);
+    let absolute = sandbox.0.join("lefthook.*");
+    let absolute = format!("cd $DIR && rm {}", absolute.to_string_lossy());
+    let long = format!("lefthook.{}", "*".repeat(5000));
+    let above = sandbox.0.parent().expect("the project has a parent");
+    let above = above.join("*").join("lefthook.*");
+    let above = format!("rm {}", above.to_string_lossy());
+    for (cwd, command, word, blocked) in [
+        (
+            ".",
+            "sed -i s/a/b/ polydeukes.config.*",
+            "polydeukes.config.*",
+            CONFIG,
+        ),
+        (
+            ".",
+            "rm polydeukes.config.y?ml",
+            "polydeukes.config.y?ml",
+            CONFIG,
+        ),
+        (".", "echo x > lefthook.y*", "lefthook.y*", "lefthook.yml"),
+        (".", "rm l*h*k.y*l", "l*h*k.y*l", "lefthook.yml"),
+        (
+            ".",
+            "rm packages/*/dist/index.js",
+            "packages/*/dist/index.js",
+            entry,
+        ),
+        (".", "rm packages/core/d*", "packages/core/d*", entry),
+        (".", "rm -r packages/*", "packages/*", entry),
+        (".", "rm .*/run", ".*/run", ".hooks/run"),
+        (".", "rm ~/lefthook.*", "~/lefthook.*", "lefthook.yml"),
+        ("packages", "rm */dist/index.js", "*/dist/index.js", entry),
+        (
+            ".",
+            "cd docs; cd ..; rm lefthook.*",
+            "lefthook.*",
+            "lefthook.yml",
+        ),
+        (
+            ".",
+            "cd $DIR; cd ~ && rm lefthook.*",
+            "lefthook.*",
+            "lefthook.yml",
+        ),
+        (".", &absolute, "lefthook.*", "lefthook.yml"),
+        (".", &above, "lefthook.*", "lefthook.yml"),
+        (".", &format!("rm {long}"), &long, "lefthook.yml"),
+    ] {
+        let (code, rows, stderr) = sandbox.check(BLOCK, &calls(&[made_from(cwd, shell(command))]));
+        assert_eq!(code, Some(2), "{command}\n{stderr}");
+        let row = format!("blocked shell-mod {blocked}");
+        assert!(rows.contains(&row), "{command}: {rows:?}");
+        assert!(
+            stderr.contains(&format!("{word} to protected path {blocked}")),
+            "{command}\n{stderr}"
+        );
+    }
+    // A name the glob leaves visible keeps its own reason.
+    let (_, _, stderr) = sandbox.check(BLOCK, &calls(&[shell("rm packages/core/dist/*")]));
+    assert!(stderr.contains("inside an opaque token"), "{stderr}");
+}
+
+#[test]
+fn a_glob_that_expands_to_no_protected_path_passes() {
+    // Catches: a glob taken for any name; a part of a word read as a glob of its own; a quoted
+    // glob, the name of the command or the text `echo` prints expanded; `*` matched with a hidden
+    // name; the parents of the project taken for what lies below them; and a glob read from the
+    // project after a `cd` that leaves it or that only the shell knows; a path below
+    // a file; and a path in the project taken for one outside it.
+    let sandbox = Sandbox::new(
+        "protectedPaths: [lefthook.yml, packages/core/dist, .hooks/run, /srv/shared/x]\n",
+    );
+    sandbox.write(BASELINE, r#"{"entries":{}}"#);
+    sandbox.write("lefthook.yml", "x");
+    let above = sandbox.0.parent().expect("the project has a parent");
+    let above = format!("ls {}/*", above.to_string_lossy());
+    let evidence = sandbox.0.join("rec/s.jsonl");
+    let evidence = evidence.to_string_lossy();
+    for command in [
+        "cat docs/*.md",
+        "grep x *.md",
+        "ls packages/w*",
+        "ls packages/*/src",
+        "cat lefthook.y?",
+        "cat ?lefthook.yml",
+        "rm */run",
+        "ls */src",
+        "ls s*/shared",
+        "ls -d l*/",
+        "rm \"lefthook.y*\"",
+        "find . -name '*.yml'",
+        "grep --include=*.yml x docs",
+        "echo lefthook.*",
+        "packages/*/dist/run --help",
+        "cd docs && ls && cat *",
+        "cd /tmp/other && cat *",
+        "cd $DIR && cat *",
+        "popd; cat *",
+        "cat \"$HOME/*.yml\"",
+        "ls rec/*/s.jsonl",
+        "ls rec/*/",
+        "ls r*",
+        &above,
+    ] {
+        let (code, rows, stderr) = sandbox.check(BLOCK, &recorded(&evidence, &shell(command)));
+        assert_eq!(code, Some(0), "{command}\n{stderr}");
+        assert!(
+            rows.iter().all(|row| !row.starts_with("blocked")),
+            "{command}: {rows:?}"
+        );
+    }
+}
+
+#[test]
+fn a_glob_that_may_expand_to_the_session_record_is_blocked() {
+    // Catches: the record left out of the comparison of globs.
+    let sandbox = Sandbox::new("{}\n");
+    sandbox.write(BASELINE, r#"{"entries":{}}"#);
+    let evidence = sandbox.0.join("rec/s.jsonl");
+    let evidence = evidence.to_string_lossy();
+    sandbox.assert(
+        BLOCK,
+        &recorded(&evidence, &shell("rm ~/rec/*.jsonl")),
+        2,
+        &[
+            &format!("blocked transcript-mod {evidence}"),
+            "skipped shell-unjudgeable -",
+        ],
+        &format!("rm may expand ~/rec/*.jsonl to the session transcript {evidence}"),
+    );
 }
 
 #[test]

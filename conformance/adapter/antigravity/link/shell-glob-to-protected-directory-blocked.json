@@ -1,0 +1,28 @@
+{
+  "description": "A shell command whose glob may expand to a protected file is blocked.",
+  "tree": {
+    "polydeukes.config.yaml": "protectedPaths:\n  - 'gate'\n",
+    ".polydeukes/baseline.json": "{\"entries\":{}}\n",
+    "gate/item": "x\n"
+  },
+  "stdin": {
+    "hookEventName": "PreToolUse",
+    "conversationId": "conv-1",
+    "cwd": "@@ROOT@@",
+    "toolCall": {
+      "name": "run_command",
+      "args": {
+        "CommandLine": "rm ga*/item"
+      }
+    }
+  },
+  "expect": {
+    "exit": 0,
+    "stdout": "{\"decision\":\"deny\",\"reason\":\"rm may expand ga*/item to protected path gate\"}\n",
+    "stderr": ["rm may expand ga*/item to protected path gate"],
+    "rows": [
+      ["blocked", "shell-mod", "gate"],
+      ["skipped", "shell-unjudgeable", "-", "no-observation"]
+    ]
+  }
+}

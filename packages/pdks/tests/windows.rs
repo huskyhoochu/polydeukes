@@ -125,6 +125,11 @@ fn every_spelling_of_a_protected_file_is_blocked() {
         let shell = json!({"name": "Bash", "args": {"command": format!("rm {path}")}});
         assert_blocked(&sandbox.check(&shell), path);
     }
+    // Catches: a glob compared by the exact case of the names it expands to.
+    for path in [r"D?ST\X.js", "POLYDEUKES.CONFIG.*"] {
+        let shell = json!({"name": "Bash", "args": {"command": format!("rm {path}")}});
+        assert_blocked(&sandbox.check(&shell), path);
+    }
     // Catches: a comparison so loose that it blocks everything.
     for path in [r"distant\x.js", r"src\dist.js"] {
         let shell = json!({"name": "Bash", "args": {"command": format!("rm {path}")}});
@@ -262,7 +267,8 @@ fn a_protected_path_is_found_behind_a_junction() {
     ] {
         assert_blocked(&sandbox.check(&shell(command)), command);
     }
-    for command in ["rm other/a", r"rm $env:TEMP\alias\x.js"] {
+    // Catches: also the `/` a word ends with taken for the drive that holds a protected directory.
+    for command in ["rm other/a", "ls other/", r"rm $env:TEMP\alias\x.js"] {
         let output = sandbox.check(&shell(command));
         assert_eq!(output.status.code(), Some(0), "{command}: {output:?}");
     }

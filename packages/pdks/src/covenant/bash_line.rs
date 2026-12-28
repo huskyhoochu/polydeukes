@@ -11,6 +11,8 @@
 pub struct Word {
     pub text: String,
     pub opaque: bool,
+    /// Whether an unquoted `*` or `?` makes the shell expand the word to file names.
+    pub glob: bool,
 }
 
 pub struct Redirect {
@@ -185,7 +187,11 @@ struct Scanned {
 /// is opaque, and the raw span is reported.
 fn unread_from(line: &str, open: usize, text: String) -> Scanned {
     Scanned {
-        word: Word { text, opaque: true },
+        word: Word {
+            text,
+            opaque: true,
+            glob: false,
+        },
         next: line.len(),
         unread: Some(slice(line, open, line.len()).to_string()),
     }
@@ -194,6 +200,7 @@ fn unread_from(line: &str, open: usize, text: String) -> Scanned {
 fn scan_word(line: &str, start: usize) -> Scanned {
     let mut text = String::new();
     let mut opaque = false;
+    let mut glob = false;
     let mut i = start;
     while let Some(ch) = char_at(line, i) {
         match ch {
@@ -254,14 +261,15 @@ fn scan_word(line: &str, start: usize) -> Scanned {
                 i = close + 1;
             }
             _ => {
-                opaque |= matches!(ch, '$' | '*' | '?');
+                glob |= matches!(ch, '*' | '?');
+                opaque |= glob || ch == '$';
                 text.push(ch);
                 i += ch.len_utf8();
             }
         }
     }
     Scanned {
-        word: Word { text, opaque },
+        word: Word { text, opaque, glob },
         next: i,
         unread: None,
     }
@@ -405,6 +413,7 @@ pub fn tokenize_command_line(line: &str) -> Tokenized {
             current.words.push(Word {
                 text: slice(line, i, end).to_string(),
                 opaque: true,
+                glob: false,
             });
             if !closed {
                 unread.push(slice(line, i, line.len()).to_string());
@@ -419,6 +428,7 @@ pub fn tokenize_command_line(line: &str) -> Tokenized {
                     target: Word {
                         text: slice(line, j, end).to_string(),
                         opaque: true,
+                        glob: false,
                     },
                 });
                 if !closed {

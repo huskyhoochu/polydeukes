@@ -1,10 +1,11 @@
 //! The shell judgment shared by the shell-mod and transcript-mod covenants: a shell command
 //! that mentions the compared target breaks, and so does one whose words lead to it through
-//! links. The ladder below only picks which sentence explains a mention.
+//! links or whose globs can expand to it. The ladder below only picks which sentence explains a
+//! mention.
 
 use std::path::{Path, PathBuf};
 
-use super::bash_line::{SimpleCommand, Tokenized};
+use super::bash_line::{SimpleCommand, Tokenized, Word};
 use super::dispatch::{Judge, Registration, ShellCall};
 use super::mention::{path_candidates, untokenizable_line_candidates};
 use super::mutation_rules::detect;
@@ -52,6 +53,16 @@ impl Target<'_> {
             Target::Protected(protected) => protected.reached_by(text, base),
             Target::Transcript(transcript) => transcript
                 .is_reached_by(text, base)
+                .then_some(transcript.path.as_str()),
+        }
+    }
+
+    /// The target the glob `pattern`, read from `base`, can expand to.
+    fn globbed_by(&self, pattern: &str, base: &Base) -> Option<&str> {
+        match self {
+            Target::Protected(protected) => protected.globbed_by(pattern, base),
+            Target::Transcript(transcript) => transcript
+                .is_globbed_by(pattern, base)
                 .then_some(transcript.path.as_str()),
         }
     }
@@ -157,7 +168,7 @@ fn judge_command<'a>(
     }
 
     // (e) Backstop: a mention breaks.
-    let first = command.words.first().map_or("", |word| word.text.as_str());
+    let first = first_word(command);
     Some(Hit {
         entry: mentioned,
         reason: target.reason(&Clause::Backstop(first), mentioned),
@@ -203,16 +214,25 @@ const LEADING_WORDS: &[&str] = &[
     "{", "!", "if", "then", "elif", "else", "do", "while", "until", "time", "builtin", "command",
 ];
 
-/// The directory a `cd` or `pushd` names, or `None` when only the shell knows it.
-fn changed_directory(command: &SimpleCommand, home: Option<&Home>) -> Option<PathBuf> {
+/// Where a command leaves the shell.
+enum Move {
+    Stays,
+    To(PathBuf),
+    /// A directory only the shell knows.
+    Unknown,
+}
+
+fn changed_directory(command: &SimpleCommand, home: Option<&Home>) -> Move {
     // A subshell is read as part of its first word.
     let bare = |text: &str| text.trim_start_matches(['$', '(', '`']).to_string();
     let mut words = command
         .words
         .iter()
         .skip_while(|word| word.text.contains('=') || LEADING_WORDS.contains(&&*word.text));
-    if !matches!(&*bare(&words.next()?.text), "cd" | "pushd") {
-        return None;
+    match words.next().map(|word| bare(&word.text)).as_deref() {
+        Some("cd" | "pushd") => {}
+        Some("popd") => return Move::Unknown,
+        _ => return Move::Stays,
     }
     let mut to =
         words.find(|word| !word.text.starts_with('-') || matches!(&*word.text, "-" | "--"));
@@ -220,7 +240,7 @@ fn changed_directory(command: &SimpleCommand, home: Option<&Home>) -> Option<Pat
         to = words.next();
     }
     let Some(mut to) = to else {
-        return home.map(|home| on_disk(&home.path));
+        return home.map_or(Move::Unknown, |home| Move::To(on_disk(&home.path)));
     };
     // The option with which `cmd.exe` also changes the drive.
     if cfg!(windows) && to.text.eq_ignore_ascii_case("/d") {
@@ -228,8 +248,10 @@ fn changed_directory(command: &SimpleCommand, home: Option<&Home>) -> Option<Pat
     }
     let text = slashed(&to.text);
     let text = home.map_or_else(|| text.clone(), |home| home.expand(&text));
-    let is_known = !(to.opaque && text.contains(['$', '`', '*', '?']));
-    is_known.then(|| on_disk(&text))
+    if to.opaque && text.contains(['$', '`', '*', '?']) {
+        return Move::Unknown;
+    }
+    Move::To(on_disk(&text))
 }
 
 /// The target one of the texts leads to from one of the directories, and the part that does.
@@ -281,12 +303,30 @@ fn runs_a_command(text: &str) -> bool {
         .any(|opening| text.contains(opening))
 }
 
+/// The words of a command and its redirect targets that can name a file it opens.
+fn file_words(command: &SimpleCommand) -> impl Iterator<Item = &Word> {
+    command
+        .words
+        .iter()
+        .enumerate()
+        .filter(|(index, word)| {
+            shell_word_cwd(command, *index, Some(".")).is_some() || runs_a_command(&word.text)
+        })
+        .map(|(_, word)| word)
+        .chain(command.redirects.iter().map(|redirect| &redirect.target))
+}
+
+fn first_word(command: &SimpleCommand) -> &str {
+    command.words.first().map_or("", |word| &word.text)
+}
+
 /// How many directories one line is read from.
 const DIRECTORY_LIMIT: usize = 8;
 
-/// The first hit of a word that leads to the target through links, for lines `judge_shell` finds
-/// no mention in. A word is read from the directory of the call and from the last ones a `cd`
-/// before it may have led to, because only the run shows which of them took effect.
+/// The first hit of a word that leads to the target through links, else of a glob that can expand
+/// to it, for lines `judge_shell` finds no mention in. A word is read from the directory of the
+/// call and from the last ones a `cd` before it may have led to, because only the run shows which
+/// of them took effect.
 pub fn follow_shell<'a>(
     lines: &[Tokenized],
     target: &'a Target,
@@ -300,17 +340,7 @@ pub fn follow_shell<'a>(
     for line in lines {
         let mut bases = vec![Base::new(start)];
         for command in &line.commands {
-            let words = command
-                .words
-                .iter()
-                .enumerate()
-                .filter(|(index, word)| {
-                    shell_word_cwd(command, *index, Some(".")).is_some()
-                        || runs_a_command(&word.text)
-                })
-                .map(|(_, word)| word)
-                .chain(command.redirects.iter().map(|redirect| &redirect.target))
-                .map(|word| word.text.as_str());
+            let words = file_words(command).map(|word| word.text.as_str());
             let (commands, words): (Vec<&str>, Vec<&str>) =
                 words.partition(|text| runs_a_command(text));
             let commands: Vec<String> = commands.into_iter().map(unquoted).collect();
@@ -318,10 +348,9 @@ pub fn follow_shell<'a>(
                 .iter()
                 .flat_map(|text| untokenizable_line_candidates(text));
             if let Some(found) = follow(words.into_iter().chain(inner), target, &bases, home) {
-                let first = command.words.first().map_or("", |word| word.text.as_str());
-                return Some(hit(first, found));
+                return Some(hit(first_word(command), found));
             }
-            if let Some(to) = changed_directory(command, home) {
+            if let Move::To(to) = changed_directory(command, home) {
                 // The `cd` before this one may have failed or been undone. The last base stays the
                 // directory every `cd` so far led to.
                 let next = [bases.first(), bases.last()].map(|base| base?.join(&to));
@@ -342,6 +371,57 @@ pub fn follow_shell<'a>(
             if let Some(found) = follow(candidates.into_iter(), target, &bases, home) {
                 return Some(hit("untokenizable command line", found));
             }
+        }
+    }
+    expand_shell(lines, target, start, home)
+}
+
+/// The first hit of a glob that can expand to the target. The shell expands a whole word in the
+/// directory it is in, so a relative one is read from there alone, and not at all while only the
+/// shell knows that directory.
+fn expand_shell<'a>(
+    lines: &[Tokenized],
+    target: &'a Target,
+    start: &Path,
+    home: Option<&Home>,
+) -> Option<Hit<'a>> {
+    let start = Base::new(start);
+    for line in lines {
+        // Where the line is now, `None` while only the shell knows it.
+        let mut here = Some(start.clone());
+        for command in &line.commands {
+            // An absolute path is the same one from every directory.
+            let base = |is_absolute: bool| here.as_ref().or(is_absolute.then_some(&start));
+            for word in file_words(command).filter(|word| word.glob) {
+                // `**` matches what `*` does, so a run of them can make any glob long.
+                let mut text = word.text.clone();
+                while text.contains("**") {
+                    text = text.replace("**", "*");
+                }
+                if text.len() > PATH_LIMIT {
+                    continue;
+                }
+                let text = slashed(&text);
+                let text = home.map_or_else(|| text.clone(), |home| home.expand(&text));
+                let entry =
+                    base(text.starts_with('/')).and_then(|base| target.globbed_by(&text, base));
+                if let Some(entry) = entry {
+                    return Some(Hit {
+                        entry,
+                        reason: format!(
+                            "{} may expand {} to {}",
+                            first_word(command),
+                            word.text,
+                            target.noun(entry)
+                        ),
+                    });
+                }
+            }
+            here = match changed_directory(command, home) {
+                Move::Stays => here,
+                Move::To(to) => base(to.has_root()).and_then(|base| base.join(&to)),
+                Move::Unknown => None,
+            };
         }
     }
     None
