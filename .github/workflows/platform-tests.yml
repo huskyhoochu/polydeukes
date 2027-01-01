@@ -1,0 +1,47 @@
+# The executable crates' tests on macOS and Windows, for every commit that reaches `main`.
+#
+# The Forgejo CI runs on Linux only, and publish.yml tests the other platforms after the tag
+# exists. A failure that only macOS or Windows shows surfaces here first; the release PR is merged
+# once the newest `main` commit has passed.
+name: platform-tests
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: platform-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-latest
+            target: aarch64-apple-darwin
+          - runner: windows-latest
+            target: x86_64-pc-windows-msvc
+    runs-on: ${{ matrix.runner }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS: -C target-feature=+crt-static
+    steps:
+      - uses: actions/checkout@v7
+
+      # The crates' fixture tests run the conformance scripts with node.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+
+      - run: rustup target add ${{ matrix.target }}
+
+      - run: cargo test --release --locked --target ${{ matrix.target }} -p pdks -p pdks-antigravity -p pdks-claude-code -p pdks-codex -p pdks-memory
