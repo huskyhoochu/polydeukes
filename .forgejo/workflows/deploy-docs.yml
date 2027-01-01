@@ -57,3 +57,21 @@ jobs:
           pnpm dlx wrangler pages deploy dist
           --project-name polydeukes
           --branch main
+
+      # Bing, Naver, and the other IndexNow engines learn about the deployed pages here. The key
+      # is public by design: the engines verify it against the file of the same name at the root.
+      - name: Submit the sitemap URLs to IndexNow
+        working-directory: packages/documentation
+        env:
+          INDEXNOW_KEY: 6f2ba72c952c9facf210bf547b802106
+        run: |
+          set -euo pipefail
+          node -e '
+            const xml = require("fs").readFileSync("dist/sitemap-0.xml", "utf8");
+            const urlList = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+            if (urlList.length === 0) throw new Error("dist/sitemap-0.xml lists no URL");
+            console.log(JSON.stringify({ host: "polydeukes.dev", key: process.env.INDEXNOW_KEY, urlList }));
+          ' > "$RUNNER_TEMP/indexnow.json"
+          curl --fail-with-body --silent --show-error --retry 3 -w 'IndexNow HTTP %{http_code}\n' \
+            -H 'Content-Type: application/json; charset=utf-8' \
+            --data-binary "@$RUNNER_TEMP/indexnow.json" https://api.indexnow.org/indexnow
