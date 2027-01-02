@@ -213,3 +213,81 @@ fn a_camel_case_identifier_is_not_stemmed() {
 
     assert_eq!(ids(&project, "parseEntries"), ["notes/plural#topic"]);
 }
+
+// Every query here falls outside the count of matched words, so only the score can separate the two.
+// Counting each "cat" inside "concatenate" or "category" would put the other section first.
+#[test]
+fn a_word_outranks_repeated_substrings_when_coverage_does_not_decide() {
+    for (query, prefix) in [("the cat", ""), ("cat?", ""), ("cat dog", "Dog ")] {
+        let mut pages = vec![
+            (
+                "exact".to_owned(),
+                topic("The cat sleeps quietly here today."),
+            ),
+            (
+                "inner".to_owned(),
+                topic(&format!("{prefix}concatenate category truncate.")),
+            ),
+        ];
+        for at in 0..8 {
+            pages.push((
+                format!("other-{at}"),
+                topic(&format!("{prefix}plain text {at}.")),
+            ));
+        }
+        let pages: Vec<(&str, String)> = pages
+            .iter()
+            .map(|(name, text)| (name.as_str(), text.clone()))
+            .collect();
+        let project = Project::corpus(&pages);
+
+        assert_eq!(
+            ids(&project, query).first().map(String::as_str),
+            Some("notes/exact#topic"),
+            "{query}"
+        );
+    }
+}
+
+// Both `Topic` sections are equal, so only the rest of their documents tells them apart.
+#[test]
+fn a_document_with_the_word_outranks_one_with_only_substrings() {
+    let document = |one: &str, two: &str| {
+        let sections = [("Topic", "Session expiry."), ("One", one), ("Two", two)];
+        page("Same doc", &sections)
+    };
+    let mut pages = vec![
+        (
+            "z-real",
+            document("The cat sleeps all day long.", "Another quiet sentence."),
+        ),
+        (
+            "a-sub",
+            document("Concatenate values.", "Category mapping."),
+        ),
+    ];
+    let others = ["b", "c", "d", "e", "f", "g"];
+    pages.extend(others.map(|name| (name, topic("Token rotation."))));
+    let project = Project::corpus(&pages);
+
+    let topics: Vec<String> = ids(&project, "session cat")
+        .into_iter()
+        .filter(|id| id.ends_with("#topic"))
+        .collect();
+    assert_eq!(topics, ["notes/z-real#topic", "notes/a-sub#topic"]);
+}
+
+// The joined word is the only evidence that `carpet` answers the two-word query.
+#[test]
+fn a_compound_of_the_whole_query_counts_as_its_words() {
+    let project = Project::corpus(&[
+        ("apart", topic("Carpenter petition.")),
+        ("joined", topic("Carpet cleaning now.")),
+        ("other", topic("Token rotation.")),
+    ]);
+
+    assert_eq!(
+        ids(&project, "car pet").first().map(String::as_str),
+        Some("notes/joined#topic")
+    );
+}

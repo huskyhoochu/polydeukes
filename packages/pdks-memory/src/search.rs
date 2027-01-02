@@ -327,15 +327,25 @@ fn term_match(entries: &[Entry], total: f64, avglen: f64, term: &str) -> TermMat
                 .map(|chunk| {
                     let found = titles + count(&chunk.text);
                     let words = stem_count(chunk.stems.as_ref(), stem.as_ref());
-                    let tf = if stem.is_some() && chunk.stems.is_some() {
+                    let english = stem.is_some() && chunk.stems.is_some();
+                    let tf = if english {
                         english::tf(words + file, found)
                     } else {
                         as_f64(found)
                     };
-                    Frequency {
-                        tf,
-                        literal: found,
-                        most: words.max(found),
+                    // Inside longer words only: weak evidence for the passage, none for its document.
+                    if english && words == 0 {
+                        Frequency {
+                            tf,
+                            literal: found.min(1),
+                            most: 0,
+                        }
+                    } else {
+                        Frequency {
+                            tf,
+                            literal: found,
+                            most: words.max(found),
+                        }
                     }
                 })
                 .collect()

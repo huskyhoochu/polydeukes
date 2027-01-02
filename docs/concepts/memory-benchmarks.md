@@ -8,8 +8,8 @@ maximum is 100.
 
 | Benchmark (nDCG@10) |    Memory |  BM25 |
 | ------------------- | --------: | ----: |
-| NanoBEIR-en mean    | **57.47** | 57.34 |
-| NanoMIRACL English  | **69.25** | 67.74 |
+| NanoBEIR-en mean    | **57.78** | 57.34 |
+| NanoMIRACL English  | **69.11** | 67.74 |
 | Korean mean         | **71.73** | 67.43 |
 
 Each task contributes equally to its suite mean. The datasets supply BM25 rankings and use BM25
@@ -25,26 +25,26 @@ file name and adds a small contribution from the whole document to each sectionâ
 
 We ran 200 English queries on NanoMIRACL and 649 across the 13 NanoBEIR-en tasks listed below it.
 
-Memory scored higher than BM25 on NanoMIRACL and on 7 of the 13 NanoBEIR-en tasks. It led by 1.51
+Memory scored higher than BM25 on NanoMIRACL and on 6 of the 13 NanoBEIR-en tasks. It led by 1.37
 points on NanoMIRACL, and the NanoBEIR-en means are close.
 
 | Task             |    Memory |      BM25 |
 | ---------------- | --------: | --------: |
-| NanoMIRACL       | **69.25** |     67.74 |
-| ArguAna          |     42.91 | **46.50** |
-| ClimateFEVER     |     29.61 | **32.66** |
-| DBPedia          |     62.94 | **63.74** |
-| FEVER            |     80.51 | **81.43** |
-| FiQA2018         | **44.11** |     42.11 |
-| HotpotQA         | **83.62** |     82.70 |
-| MSMARCO          | **54.92** |     52.17 |
-| NFCorpus         | **33.11** |     33.03 |
-| NQ               | **56.46** |     51.40 |
-| QuoraRetrieval   |     84.10 | **87.45** |
-| SCIDOCS          |     32.10 | **32.94** |
-| SciFact          | **74.27** |     72.82 |
-| Touche2020       | **68.41** |     66.48 |
-| NanoBEIR-en mean | **57.47** |     57.34 |
+| NanoMIRACL       | **69.11** |     67.74 |
+| ArguAna          |     42.69 | **46.50** |
+| ClimateFEVER     |     31.70 | **32.66** |
+| DBPedia          |     62.84 | **63.74** |
+| FEVER            |     81.15 | **81.43** |
+| FiQA2018         | **43.94** |     42.11 |
+| HotpotQA         | **84.26** |     82.70 |
+| MSMARCO          | **55.05** |     52.17 |
+| NFCorpus         |     32.98 | **33.03** |
+| NQ               | **57.22** |     51.40 |
+| QuoraRetrieval   |     84.19 | **87.45** |
+| SCIDOCS          |     32.01 | **32.94** |
+| SciFact          | **74.38** |     72.82 |
+| Touche2020       | **68.78** |     66.48 |
+| NanoBEIR-en mean | **57.78** |     57.34 |
 
 <a id="korean"></a>
 ## Korean documents and Korean queries
@@ -71,16 +71,16 @@ per language. Both columns show Memory scores.
 
 | Queries | Single language, 10k | Mixed, 20k |
 | ------- | -------------------: | ---------: |
-| English |            **69.25** |      65.25 |
+| English |            **69.11** |      65.65 |
 | Korean  |                61.16 |  **61.22** |
 
-Adding Korean documents lowered the English score by 4.00 points and left the Korean score almost
+Adding Korean documents lowered the English score by 3.46 points and left the Korean score almost
 unchanged.
 
 <a id="cross-language"></a>
 ### English queries against Korean documents
 
-On XPQA, Memory scored 16.95 nDCG@10 for 614 English queries against 889 Korean documents. The share
+On XPQA, Memory scored 16.97 nDCG@10 for 614 English queries against 889 Korean documents. The share
 of queries with a relevant document in the top ten was 25.41%. Try searching with the Korean wording
 from the source too.
 
@@ -116,10 +116,10 @@ found in the first 20 results.
 
 | Question set                                       |  Questions | Top-5 hits | MRR@20 | Recall@20 |
 | -------------------------------------------------- | ---------: | ---------: | -----: | --------: |
-| Backstage and Rust RFCs                            | 28 English |         25 |  0.721 |     80.1% |
-| Same projects, second set                          | 32 English |         24 |  0.476 |     74.5% |
-| Electron docs and Kubernetes enhancement proposals | 40 English |         38 |  0.811 |     96.2% |
-| Polydeukes (mostly Korean documents)               | 11 English |          3 |  0.135 |     29.2% |
+| Backstage and Rust RFCs                            | 28 English |         25 |  0.732 |     80.6% |
+| Same projects, second set                          | 32 English |         24 |  0.479 |     74.5% |
+| Electron docs and Kubernetes enhancement proposals | 40 English |         38 |  0.810 |     96.2% |
+| Polydeukes (mostly Korean documents)               | 11 English |          3 |  0.148 |     27.4% |
 | Polydeukes                                         |  29 Korean |         24 |  0.501 |     56.3% |
 
 In the Electron and Kubernetes documents, 38 of 40 questions had a relevant section in the top five.
@@ -131,8 +131,7 @@ The collections are
 [Rust RFCs](https://github.com/rust-lang/rfcs/tree/51783df9a76c355de7ceebeae101cba47f8ca463/text),
 [Electron](https://github.com/electron/electron/tree/54b8578b4db6f629df14f2ee884235863ef710c8/docs),
 [Kubernetes enhancement proposals](https://github.com/kubernetes/enhancements/tree/f14d7a29aef265cbe175e3fc7108366015163004/keps)
-and Polydeukes' internal documents. We first ran the Electron and Kubernetes questions after
-settling the search method, and used the others while refining it.
+and Polydeukes' internal documents. We also used these questions while refining the search method.
 
 <a id="roadmap"></a>
 ## Search roadmap
