@@ -1,5 +1,5 @@
 {
-  "description": "A multibyte character inside a command substitution does not leave the command unread, so an unprotected redirect passes with no skipped row.",
+  "description": "A multibyte character inside a command substitution does not leave the command unread, so the redirect after it is the reason that blocks.",
   "args": ["--enforce", "block"],
   "tree": {
     "polydeukes.config.yaml": {
@@ -11,7 +11,7 @@
       {
         "name": "Bash",
         "args": {
-          "command": "echo $(echo \u00e9) > out.txt"
+          "command": "echo $(echo é) > dist/a.js"
         }
       }
     ],
@@ -24,8 +24,11 @@
     }
   },
   "expect": {
-    "exit": 0,
-    "stderr": [],
-    "rows": [["passed", "covenant-check", "-"]]
+    "exit": 2,
+    "stderr": ["redirect-write targets protected path dist"],
+    "rows": [
+      ["blocked", "shell-mod", "dist"],
+      ["skipped", "shell-unjudgeable", "-", "no-observation"]
+    ]
   }
 }

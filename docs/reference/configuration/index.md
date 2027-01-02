@@ -86,11 +86,16 @@ The judge does not expand sequences such as `{1..3}` or brace lists inside `$(..
 `bash -c '...'` string. If expanding a list would exceed 1,024 words or 64 KiB, the judge leaves it
 unsplit and treats the word as a value only the shell knows.
 
-For commands with values only the shell knows, the judge records `skipped shell-unjudgeable` unless
-the command has another known write target. It cannot follow a path whose beginning only the shell
-knows, as in `"$DIR"/item` or `$(cat list)/item`. It still checks paths written out inside `$(...)`,
-so it blocks both `rm $(echo alias/item)` and `echo $(rm "alias/item")`. A `cd` inside `$(...)` does
-not change the directory the judge uses to resolve those paths.
+The judge records `skipped shell-unjudgeable` when a possible file name contains a value only the
+shell knows. A known write target for a redirect, `tee`, or `sed -i` does not prevent this row. For
+example, `rm "$DIR/a" 2> log` leaves the row. With a known write target, the judge treats arguments
+to `echo` and `printf` as output text. They leave no such row unless they run a command with `$(…)`,
+`` `…` ``, `<(…)`, or `>(…)`.
+
+The judge cannot follow a path whose beginning only the shell knows, as in `"$DIR"/item` or
+`$(cat list)/item`. It still checks paths written out inside `$(...)`, so it blocks both
+`rm $(echo alias/item)` and `echo $(rm "alias/item")`. A `cd` inside `$(...)` does not change the
+directory the judge uses to resolve those paths.
 
 The judge cannot see links created during the command, writes inside scripts it runs, or directory
 changes made by options such as `git -C dir` or `make -C dir`.

@@ -26,6 +26,9 @@
   "expect": {
     "exit": 2,
     "stderr": ["dist"],
-    "rows": [["blocked", "shell-mod", "dist"]]
+    "rows": [
+      ["blocked", "shell-mod", "dist"],
+      ["skipped", "shell-unjudgeable", "-", "no-observation"]
+    ]
   }
 }

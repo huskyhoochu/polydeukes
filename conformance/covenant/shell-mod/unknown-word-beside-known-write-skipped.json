@@ -1,0 +1,68 @@
+{
+  "description": "A command that writes one known path and names another only the shell knows is recorded as skipped, for a redirect, tee, an in-place sed, a subshell and a command name.",
+  "args": ["--enforce", "block"],
+  "tree": {
+    "polydeukes.config.yaml": {
+      "protectedPaths": ["dist"]
+    }
+  },
+  "stdin": {
+    "toolCalls": [
+      {
+        "name": "Bash",
+        "args": {
+          "command": "rm \"$D/c\" 2> log"
+        }
+      },
+      {
+        "name": "Bash",
+        "args": {
+          "command": "tee o \"$D/c\""
+        }
+      },
+      {
+        "name": "Bash",
+        "args": {
+          "command": "sed -i s/a/b/ o \"$D/c\""
+        }
+      },
+      {
+        "name": "Bash",
+        "args": {
+          "command": "(rm \"$D/c\" 2> log)"
+        }
+      },
+      {
+        "name": "Bash",
+        "args": {
+          "command": "$TOOL c > o"
+        }
+      },
+      {
+        "name": "Bash",
+        "args": {
+          "command": "\"$D/echo\" c > o"
+        }
+      }
+    ],
+    "subagentSpawns": [],
+    "userMessages": [],
+    "tools": {
+      "mutating": [],
+      "shell": ["Bash"],
+      "commandArgs": ["command"]
+    }
+  },
+  "expect": {
+    "exit": 0,
+    "stderr": [],
+    "rows": [
+      ["skipped", "shell-unjudgeable", "-", "no-observation"],
+      ["skipped", "shell-unjudgeable", "-", "no-observation"],
+      ["skipped", "shell-unjudgeable", "-", "no-observation"],
+      ["skipped", "shell-unjudgeable", "-", "no-observation"],
+      ["skipped", "shell-unjudgeable", "-", "no-observation"],
+      ["skipped", "shell-unjudgeable", "-", "no-observation"]
+    ]
+  }
+}

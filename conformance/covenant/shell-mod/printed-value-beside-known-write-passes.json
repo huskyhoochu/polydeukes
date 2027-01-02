@@ -1,0 +1,54 @@
+{
+  "description": "An argument of echo or printf is content, so a value only the shell knows leaves no skipped row when the output goes to a known path.",
+  "args": ["--enforce", "block"],
+  "tree": {
+    "polydeukes.config.yaml": {
+      "protectedPaths": ["dist"]
+    }
+  },
+  "stdin": {
+    "toolCalls": [
+      {
+        "name": "Bash",
+        "args": {
+          "command": "echo \"$X\" > o"
+        }
+      },
+      {
+        "name": "Bash",
+        "args": {
+          "command": "printf %s \"$X\" >> o"
+        }
+      },
+      {
+        "name": "Bash",
+        "args": {
+          "command": "(echo \"$X\" > o)"
+        }
+      },
+      {
+        "name": "Bash",
+        "args": {
+          "command": "A=1 echo \"$X\" > o"
+        }
+      }
+    ],
+    "subagentSpawns": [],
+    "userMessages": [],
+    "tools": {
+      "mutating": [],
+      "shell": ["Bash"],
+      "commandArgs": ["command"]
+    }
+  },
+  "expect": {
+    "exit": 0,
+    "stderr": [],
+    "rows": [
+      ["passed", "covenant-check", "-"],
+      ["passed", "covenant-check", "-"],
+      ["passed", "covenant-check", "-"],
+      ["passed", "covenant-check", "-"]
+    ]
+  }
+}

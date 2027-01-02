@@ -1,0 +1,40 @@
+{
+  "description": "An argument of echo that runs a command can write anywhere, so it is recorded as skipped even when the output goes to a known path.",
+  "args": ["--enforce", "block"],
+  "tree": {
+    "polydeukes.config.yaml": {
+      "protectedPaths": ["dist"]
+    }
+  },
+  "stdin": {
+    "toolCalls": [
+      {
+        "name": "Bash",
+        "args": {
+          "command": "echo \"$(rm $D/c)\" > o"
+        }
+      },
+      {
+        "name": "Bash",
+        "args": {
+          "command": "echo `rm $D/c` > o"
+        }
+      }
+    ],
+    "subagentSpawns": [],
+    "userMessages": [],
+    "tools": {
+      "mutating": [],
+      "shell": ["Bash"],
+      "commandArgs": ["command"]
+    }
+  },
+  "expect": {
+    "exit": 0,
+    "stderr": [],
+    "rows": [
+      ["skipped", "shell-unjudgeable", "-", "no-observation"],
+      ["skipped", "shell-unjudgeable", "-", "no-observation"]
+    ]
+  }
+}

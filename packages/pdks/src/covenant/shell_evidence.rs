@@ -5,6 +5,7 @@ use super::bash_line::{SimpleCommand, Tokenized, command_name_word, is_nested_sh
 use super::mutation_rules::{
     command_basename, detect, detect_without_redirects, is_write_redirect,
 };
+use super::shell_mod::runs_a_command;
 use crate::core::path_text::slashed;
 
 /// Whether a write target text names a path: not opaque, not home-relative, and not a
@@ -20,6 +21,22 @@ fn has_subshell_marker(command: &SimpleCommand) -> bool {
         .words
         .iter()
         .any(|word| word.text.starts_with('(') || word.text.ends_with(')'))
+}
+
+/// Whether a word whose value only the shell knows may name a file. What `echo` and `printf` print
+/// does not, unless printing it runs a command.
+fn has_unknown_word(command: &SimpleCommand) -> bool {
+    let prints = command_name_word(command).is_some_and(|name| {
+        !name.opaque
+            && matches!(
+                command_basename(name).trim_start_matches('('),
+                "echo" | "printf"
+            )
+    });
+    command
+        .words
+        .iter()
+        .any(|word| word.opaque && (!prints || runs_a_command(&word.text)))
 }
 
 fn command_has_pathless_signal(command: &SimpleCommand, moves_directory: bool) -> bool {
@@ -40,12 +57,13 @@ fn command_has_pathless_signal(command: &SimpleCommand, moves_directory: bool) -
             moves_directory,
         )
     });
+    let unknown = unknown_write || has_unknown_word(command);
     if has_subshell_marker(command) {
-        return writes.peek().is_none() || unknown_write;
+        return writes.peek().is_none() || unknown;
     }
     let detected = detect_without_redirects(command);
     if writes.peek().is_some() || !detected.is_empty() {
-        return unknown_write
+        return unknown
             || detected
                 .iter()
                 .any(|found| !target_is_known(found.path, false, moves_directory));

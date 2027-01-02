@@ -297,7 +297,7 @@ fn follow<'a, 't>(
 
 /// Whether a word holds a command of its own, which `echo` or an assignment does not keep from
 /// running.
-fn runs_a_command(text: &str) -> bool {
+pub(super) fn runs_a_command(text: &str) -> bool {
     ["$(", "`", "<(", ">("]
         .iter()
         .any(|opening| text.contains(opening))
