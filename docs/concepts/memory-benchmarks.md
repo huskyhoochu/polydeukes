@@ -2,57 +2,53 @@
 
 **English** · [한국어](./memory-benchmarks.ko.md)
 
-<a id="quality"></a> We measured how well `pdks-memory` 0.32.6 ranks relevant documents in the first
+<a id="quality"></a> We measured how well `pdks-memory` 0.33.0 ranks relevant documents in the first
 ten results. **Bold cells mark the highest score in each row.** Higher nDCG@10 is better, up to 100.
 
-Memory reads Markdown on each query. It needs no document embeddings or persistent vector index.
-**BM25** is the lexical baseline. **Dense** is a reference for retrieval using embeddings. The
-scores compare ranking quality alone. They do not account for model size, indexing time or memory
-use.
+Memory reads Markdown on each query. We compare it with **BM25**, another lexical search method.
+Scores measure ranking quality alone.
 
 <a id="english"></a>
 ## English documents and English queries
 
-We tested 200 NanoMIRACL queries and 649 queries across 13 NanoBEIR-en tasks. Memory trailed both
-BM25 and dense retrieval on both suites. The 13 rows after NanoMIRACL make up NanoBEIR-en.
+We tested 200 NanoMIRACL queries and 649 queries across 13 NanoBEIR-en tasks. Memory trailed BM25 on
+both suites. The 13 rows after NanoMIRACL make up NanoBEIR-en.
 
-| Task             |    Memory |      BM25 |     Dense |
-| ---------------- | --------: | --------: | --------: |
-| NanoMIRACL       |     65.85 |     67.74 | **77.21** |
-| ArguAna          |     41.81 |     46.50 | **57.87** |
-| ClimateFEVER     |     28.23 | **32.66** |     28.11 |
-| DBPedia          |     58.87 | **63.74** |     62.43 |
-| FEVER            |     80.52 |     81.43 | **88.16** |
-| FiQA2018         |     36.42 |     42.11 | **50.11** |
-| HotpotQA         |     81.62 | **82.70** |     80.43 |
-| MSMARCO          |     48.92 |     52.17 | **61.88** |
-| NFCorpus         |     31.43 |     33.03 | **33.81** |
-| NQ               |     52.02 |     51.40 | **67.26** |
-| QuoraRetrieval   |     80.29 |     87.45 | **88.88** |
-| SCIDOCS          |     32.76 |     32.94 | **43.92** |
-| SciFact          |     70.68 |     72.82 | **76.79** |
-| Touche2020       | **68.15** |     66.48 |     54.07 |
-| NanoBEIR-en mean |     54.75 |     57.34 | **61.05** |
+| Task             |    Memory |      BM25 |
+| ---------------- | --------: | --------: |
+| NanoMIRACL       |     65.85 | **67.74** |
+| ArguAna          |     41.81 | **46.50** |
+| ClimateFEVER     |     28.23 | **32.66** |
+| DBPedia          |     58.87 | **63.74** |
+| FEVER            |     80.52 | **81.43** |
+| FiQA2018         |     36.42 | **42.11** |
+| HotpotQA         |     81.62 | **82.70** |
+| MSMARCO          |     48.92 | **52.17** |
+| NFCorpus         |     31.43 | **33.03** |
+| NQ               | **52.02** |     51.40 |
+| QuoraRetrieval   |     80.29 | **87.45** |
+| SCIDOCS          |     32.76 | **32.94** |
+| SciFact          |     70.68 | **72.82** |
+| Touche2020       | **68.15** |     66.48 |
+| NanoBEIR-en mean |     54.75 | **57.34** |
 
 <a id="korean"></a>
 ## Korean documents and Korean queries
 
-Across 914 queries in five NanoMTEB-Korean tasks, Memory averaged above BM25 and below dense
-retrieval. Results vary between legal retrieval and general question answering.
+Across 914 queries on five NanoMTEB-Korean tasks, Memory beat BM25 on three tasks and scored 4.30
+points higher on average.
 
-| Task           |    Memory |      BM25 |     Dense |
-| -------------- | --------: | --------: | --------: |
-| autorag        | **93.65** |     90.53 |     77.45 |
-| ko_strategy_qa |     58.56 |     47.40 | **70.84** |
-| lawir_ko       |     49.23 |     52.32 | **65.34** |
-| miracl_ko      |     61.16 |     50.69 | **69.97** |
-| squad_kor_v1   |     96.02 | **96.18** |     91.58 |
-| Korean mean    |     71.73 |     67.43 | **75.04** |
+| Task           |    Memory |      BM25 |
+| -------------- | --------: | --------: |
+| autorag        | **93.65** |     90.53 |
+| ko_strategy_qa | **58.56** |     47.40 |
+| lawir_ko       |     49.23 | **52.32** |
+| miracl_ko      | **61.16** |     50.69 |
+| squad_kor_v1   |     96.02 | **96.18** |
+| Korean mean    | **71.73** |     67.43 |
 
-Each task has equal weight in its suite mean. The datasets supply the BM25 and dense
-([Harrier OSS v1 270M](https://huggingface.co/microsoft/harrier-oss-v1-270m)) rankings. Compare
-scores within a row. These collections restrict document pools and relevance judgments using BM25
-candidates.
+Each task has equal weight in its suite mean. The datasets supply BM25 rankings and use BM25
+candidates to restrict document pools and relevance judgments. Compare scores within a row.
 
 <a id="mixed"></a>
 ## English and Korean documents in one collection
@@ -99,13 +95,18 @@ documents or cold caches can change the timings.
 while keeping `parse_entry` distinct from `parse_entries`. We will test word boundaries and stemming
 on English, Korean and mixed collections and publish regressions alongside gains.
 
-**After 1.0 we plan to evaluate optional hybrid search.** A query such as “Why do I keep getting
-logged out?” might need a decision titled “Shorter session expiry.” We will combine lexical and
-vector rankings and compare the result with each method on its own.
+**After 1.0 we will support optional hybrid search that combines lexical and vector rankings.** The
+goal is to rank relevant documents higher even when the wording differs. For example, “Why do I keep
+getting logged out?” should surface a decision titled “Shorter session expiry.”
 
-The default installation will continue to work without document embeddings. Before adopting an
-optional vector index, we will report initial indexing time, the cost of updating one document, disk
-and memory use, and query latency alongside retrieval quality. Vector search is not available today.
+On 13 of the 19 English and Korean tasks above, the supplied vector rankings from
+[Harrier OSS v1 270M](https://huggingface.co/microsoft/harrier-oss-v1-270m) scored higher on nDCG@10
+than both Memory and BM25. Memory does not yet support vector search.
+
+The default installation will continue to work without embeddings. To improve benchmark scores, we
+will compare hybrid search with lexical and vector search individually on the same queries. We will
+also report initial indexing time, single-document update time, disk and memory use, and query
+latency.
 
 <a id="reproduce"></a>
 ## Reproduce the measurements

@@ -15,7 +15,7 @@ corpus document becomes one markdown file in a temporary project, titled "-" so 
 not take part in title matching, and every query runs as
 `pdks-memory search <query> --json --limit 100`. Relevance is binary: every qrels row in these
 datasets has no score or a score of 1. The hakari-bench datasets ship their BM25 and dense candidate
-rankings; the same metric code scores them, so those columns reproduce each dataset README. The
+rankings; the same metric code scores them, with dense wins reported separately. The
 hakari-bench document pools were built from BM25 hard negatives, so the numbers compare systems on
 the same pool, not with full MTEB.
 
@@ -167,7 +167,7 @@ def measure(binary, task, pool_tasks=None):
 COLUMNS = [
     ("task", "task"), ("queries", "queries"), ("docs", "docs"), ("nDCG@10", "ndcg"),
     ("R@100", "recall"), ("MRR@10", "mrr"), ("hit@10", "hit"), ("BM25 nDCG@10", "bm25"),
-    ("Dense nDCG@10", "dense"), ("BM25 R@100", "bm25_recall"),
+    ("BM25 R@100", "bm25_recall"),
 ]
 
 
@@ -205,11 +205,15 @@ def main():
             print(line(r))
         if len(members) > 1:
             avg: dict = {"task": f"mean ({dataset[0].split('/')[1]})"}
-            for key in ["ndcg", "recall", "mrr", "hit", "bm25", "dense", "bm25_recall"]:
+            for key in ["ndcg", "recall", "mrr", "hit", "bm25", "bm25_recall"]:
                 values = [r[key] for r in members if key in r]
                 if len(values) == len(members):
                     avg[key] = sum(values) / len(values)
             print(line(avg))
+    comparable = [r for r in rows if "dense" in r]
+    if comparable:
+        wins = sum(r["dense"] > max(r["ndcg"], r["bm25"]) for r in comparable)
+        print(f"\nSupplied dense rankings beat both pdks-memory and BM25 on {wins}/{len(comparable)} tasks (nDCG@10).")
     sys.stderr.write(f"elapsed {time.monotonic() - started:.0f}s\n")
 
 
