@@ -1,0 +1,68 @@
+{
+  "description": "Option letters are not a path: a run of them passes even when its last letter is the name of a protected directory, as do the name of a long option and a value that only starts like a protected name.",
+  "args": ["--enforce", "block"],
+  "tree": {
+    "polydeukes.config.yaml": {
+      "protectedPaths": ["gate/inner", "a/b", "n/d", "é/b"]
+    }
+  },
+  "stdin": {
+    "toolCalls": [
+      {
+        "name": "Bash",
+        "args": {
+          "command": "ls -la"
+        }
+      },
+      {
+        "name": "Bash",
+        "args": {
+          "command": "grep -rn foo src"
+        }
+      },
+      {
+        "name": "Bash",
+        "args": {
+          "command": "find . -name inner"
+        }
+      },
+      {
+        "name": "Bash",
+        "args": {
+          "command": "du --gate/inner"
+        }
+      },
+      {
+        "name": "Bash",
+        "args": {
+          "command": "tar -Cgates/inner -xf x"
+        }
+      },
+      {
+        "name": "Bash",
+        "args": {
+          "command": "ls -lé"
+        }
+      }
+    ],
+    "subagentSpawns": [],
+    "userMessages": [],
+    "tools": {
+      "mutating": [],
+      "shell": ["Bash"],
+      "commandArgs": ["command"]
+    }
+  },
+  "expect": {
+    "exit": 0,
+    "stderr": [],
+    "rows": [
+      ["passed", "covenant-check", "-"],
+      ["passed", "covenant-check", "-"],
+      ["passed", "covenant-check", "-"],
+      ["passed", "covenant-check", "-"],
+      ["passed", "covenant-check", "-"],
+      ["passed", "covenant-check", "-"]
+    ]
+  }
+}

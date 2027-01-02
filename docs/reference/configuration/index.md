@@ -63,6 +63,10 @@ The judge checks names and follows links if no name matches. With `protectedPath
 `rm reaches protected path gate/inner through alias/item`. Reads such as `cat alias/item` also
 break. The same checks apply to the root configuration and the session transcript (full path only).
 
+The judge also checks paths of two or more characters attached to short options. With `gate/inner`
+protected, both `tar -xf x -Cgate/inner` and `tar -xf x -C gate/inner` break. An option value that
+merely shares a protected name also breaks, as in `gcc -Ireal x.c` with `real` protected.
+
 For link checks, the judge resolves relative paths from the call's working directory and up to seven
 possible destinations of earlier `cd` or `pushd` commands in the same shell command, most recent
 first. `~`, `$HOME`, and `cd` without a target refer to the home directory.

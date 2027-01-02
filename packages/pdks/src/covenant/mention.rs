@@ -7,7 +7,7 @@
 
 use serde_json::Value;
 
-use crate::core::path_text::{same_segment, slashed};
+use crate::core::path_text::{PATH_LIMIT, same_segment, slashed};
 use crate::core::protocol::ToolCall;
 use crate::core::validation::is_js_space;
 
@@ -191,6 +191,36 @@ pub fn path_candidates(token: &str) -> impl Iterator<Item = &str> {
     token
         .split(|c: char| is_js_space(c) || matches!(c, '=' | ',' | '(' | ')' | '`'))
         .filter(|fragment| !fragment.is_empty())
+}
+
+/// The path candidates of a shell word: those of any text and the values glued to option letters.
+pub fn shell_candidates(word: &str) -> impl Iterator<Item = &str> {
+    path_candidates(word)
+        .flat_map(|fragment| std::iter::once(fragment).chain(option_values(fragment)))
+}
+
+/// The longest name a file system stores for one path segment.
+const NAME_LIMIT: usize = 255;
+
+/// What may be the value in `-Cdir` or `-xzCdir`. Which letter takes one differs by command, so
+/// every place in the first segment is read as its start, except those too far from its end to
+/// leave a name.
+pub fn option_values(word: &str) -> impl Iterator<Item = &str> {
+    // `--name` takes its value after `=` or a space.
+    let letters = word
+        .strip_prefix('-')
+        .filter(|letters| !letters.starts_with('-'))
+        .unwrap_or_default();
+    let segment = letters.split('/').next().unwrap_or_default();
+    segment
+        .char_indices()
+        .skip(1)
+        .map(|(at, _)| at)
+        .chain((!segment.is_empty()).then_some(segment.len()))
+        .skip(segment.chars().count().saturating_sub(NAME_LIMIT + 1))
+        .filter_map(|at| letters.get(at..))
+        // One last character is an option letter: `ls -la` does not name a directory `a`.
+        .filter(|value| value.len() <= PATH_LIMIT && value.chars().nth(1).is_some())
 }
 
 /// A command line the tokenizer could not read, as path candidates: the line itself plus its

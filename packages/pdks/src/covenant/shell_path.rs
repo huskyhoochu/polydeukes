@@ -4,7 +4,7 @@
 use std::borrow::Cow;
 
 use super::bash_line::SimpleCommand;
-use super::mention::{path_candidates, path_matches_protected, path_segments};
+use super::mention::{path_matches_protected, path_segments, shell_candidates};
 use super::mutation_rules::command_basename;
 use crate::core::path_text::{same_segment, slashed};
 
@@ -87,7 +87,7 @@ pub fn shell_word_cwd<'a>(
 
 /// True when a shell token names the protected path as written or once joined onto `cwd`.
 pub fn mentions_shell_path(value: &str, path: &str, cwd: Option<&str>) -> bool {
-    path_candidates(value).any(|candidate| {
+    shell_candidates(value).any(|candidate| {
         path_matches_protected(candidate, path)
             || path_matches_protected(&shell_path(candidate, cwd), path)
     })

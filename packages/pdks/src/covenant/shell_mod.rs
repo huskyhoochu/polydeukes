@@ -7,7 +7,9 @@ use std::path::{Path, PathBuf};
 
 use super::bash_line::{SimpleCommand, Tokenized, Word};
 use super::dispatch::{Judge, Registration, ShellCall};
-use super::mention::{path_candidates, untokenizable_line_candidates};
+use super::mention::{
+    option_values, path_candidates, shell_candidates, untokenizable_line_candidates,
+};
 use super::mutation_rules::detect;
 use super::run_covenant::Judgment;
 use super::self_mod::{Protected, directory};
@@ -278,8 +280,10 @@ fn follow<'a, 't>(
         // A quoted word is one word to the shell, so it can hold a space.
         let whole = path_candidates(text)
             .all(|candidate| candidate != text)
-            .then_some(text);
-        path_candidates(text)
+            .then_some(text)
+            .into_iter()
+            .flat_map(|text| std::iter::once(text).chain(option_values(text)));
+        shell_candidates(text)
             .chain(whole)
             .flat_map(path_forms)
             .filter(|form| form.len() <= PATH_LIMIT)

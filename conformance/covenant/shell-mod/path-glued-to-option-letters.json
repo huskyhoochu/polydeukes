@@ -1,0 +1,68 @@
+{
+  "description": "A protected path written directly after an option letter, or after several letters joined into one word, is blocked like the same path after a space.",
+  "args": ["--enforce", "block"],
+  "tree": {
+    "polydeukes.config.yaml": {
+      "protectedPaths": ["gate/inner"]
+    }
+  },
+  "stdin": {
+    "toolCalls": [
+      {
+        "name": "Bash",
+        "args": {
+          "command": "tar -xf x -Cgate/inner"
+        }
+      },
+      {
+        "name": "Bash",
+        "args": {
+          "command": "tar -xzCgate/inner"
+        }
+      },
+      {
+        "name": "Bash",
+        "args": {
+          "command": "sort -ogate/inner/a x"
+        }
+      },
+      {
+        "name": "Bash",
+        "args": {
+          "command": "tar -Cgate -xf x"
+        }
+      },
+      {
+        "name": "Bash",
+        "args": {
+          "command": "curl -#ogate/inner/a url"
+        }
+      },
+      {
+        "name": "Bash",
+        "args": {
+          "command": "tar -vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvCgate/inner -xf x"
+        }
+      }
+    ],
+    "subagentSpawns": [],
+    "userMessages": [],
+    "tools": {
+      "mutating": [],
+      "shell": ["Bash"],
+      "commandArgs": ["command"]
+    }
+  },
+  "expect": {
+    "exit": 2,
+    "stderr": ["tar mentions protected path gate/inner without read-only proof"],
+    "rows": [
+      ["blocked", "shell-mod", "gate/inner"],
+      ["blocked", "shell-mod", "gate/inner"],
+      ["blocked", "shell-mod", "gate/inner"],
+      ["blocked", "shell-mod", "gate/inner"],
+      ["blocked", "shell-mod", "gate/inner"],
+      ["blocked", "shell-mod", "gate/inner"]
+    ]
+  }
+}

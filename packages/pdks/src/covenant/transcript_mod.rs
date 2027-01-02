@@ -10,8 +10,8 @@ use std::path::Path;
 
 use super::dispatch::{Judge, Registration, ShellCall};
 use super::mention::{
-    join_under, path_candidates, path_segments, proven_change_path, resolve_dot_segments,
-    rooted_segments, starts_with_segments, string_values,
+    join_under, path_segments, proven_change_path, resolve_dot_segments, rooted_segments,
+    shell_candidates, starts_with_segments, string_values,
 };
 use super::run_covenant::Judgment;
 use super::self_mod::{directory, targets};
@@ -106,7 +106,7 @@ impl Transcript {
     /// transcript. A quoted word is one word to the shell, so it can hold a space.
     pub fn names_token(&self, token: &str, cwd: Option<&str>) -> bool {
         let token = &*slashed(token);
-        path_candidates(token)
+        shell_candidates(token)
             .chain(std::iter::once(token))
             .flat_map(path_forms)
             .any(|candidate| self.names(candidate, cwd))

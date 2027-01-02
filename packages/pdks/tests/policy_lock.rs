@@ -1042,6 +1042,8 @@ fn a_command_that_reaches_a_protected_path_through_a_link_is_blocked() {
         ("rm -r stored", "real", real),
         ("sed -i s/a/b/ conf.yaml", CONFIG, &*config),
         ("cp x --target-directory=alias", "gate/inner", gate),
+        ("tar -xf x -Calias", "gate/inner", gate),
+        ("tar -xf x -C'two words'", "gate/inner", gate),
         (&glued, "gate/inner", gate),
         ("rm 'two words'", "gate/inner", gate),
         ("rm ~/alias/item", "gate/inner", gate),
