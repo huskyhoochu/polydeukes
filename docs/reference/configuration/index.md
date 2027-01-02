@@ -31,9 +31,12 @@ protectedPaths:
 ```
 
 Repository-relative entries match names at any depth, including ancestors and descendants. With
-`biome.json` protected, a Write to `<root>/sub/biome.json` breaks. The same name alone outside the
-repository (for example, `/tmp/x/biome.json`) does not match. Use an entry starting with `/` or `..`
-to protect an external file, such as a host settings file in your home directory.
+`biome.json` protected, a Write to `<root>/sub/biome.json` breaks. For file tools, the same name
+alone outside the repository (for example, `/tmp/x/biome.json`) does not match. Shell commands
+compare names even outside the repository, so `rm /tmp/x/biome.json` breaks. When the path that
+matches is outside the project, the reason says so and suggests using a file tool to change it. Use
+an entry starting with `/` or `..` to protect an external file, such as a host settings file in your
+home directory.
 
 For file tools (Edit, Write, apply_patch), the judge follows symbolic links in both the tool path
 and the protected entry. It checks both the destination a write changes and the link itself, which a

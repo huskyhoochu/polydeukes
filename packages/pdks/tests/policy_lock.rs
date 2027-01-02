@@ -1066,6 +1066,54 @@ fn a_command_that_reaches_a_protected_path_through_a_link_is_blocked() {
 
 #[cfg(unix)]
 #[test]
+fn a_block_names_the_path_outside_the_project_that_only_shares_a_protected_name() {
+    // Catches: a reason that reads as if a file of this project changed; and the addition made
+    // where it is not certain: beside a path inside, for a value or a directory only the shell
+    // knows, for an entry that is outside itself or through a link, and for a place outside that
+    // the text cannot settle.
+    let sandbox = Sandbox::new("protectedPaths: [gate, away, /srv/shared]\n");
+    sandbox.write(BASELINE, r#"{"entries":{}}"#);
+    std::os::unix::fs::symlink("/srv/away", sandbox.0.join("away")).expect("creatable");
+    let inside = format!("rm {}/gate", sandbox.0.to_string_lossy());
+    let config = format!("echo a > /srv/x/{CONFIG}");
+    let config_path = format!("/srv/x/{CONFIG}");
+    for (cwd, command, named) in [
+        (".", "echo a > /srv/x/gate", Some("/srv/x/gate")),
+        (".", &*config, Some(&*config_path)),
+        (".", "rm /srv/x/gate/a /srv/y/gate", Some("/srv/x/gate/a")),
+        (".", "cd /opt && rm /srv/x/gate", Some("/srv/x/gate")),
+        ("../elsewhere", "rm gate", Some("../elsewhere/gate")),
+        (".", "rm gate", None),
+        (".", &*inside, None),
+        (".", "cp /srv/x/gate gate", None),
+        (".", "cp gate /srv/x/gate", None),
+        (".", "rm /srv/$X/gate", None),
+        (".", "rm /srv/x/../gate", None),
+        (".", "cd /srv/x && rm gate", None),
+        ("../elsewhere", "cd ../project; rm gate", None),
+        ("../elsewhere", "rm ~/x/gate", None),
+        ("../elsewhere", "echo gate", None),
+        ("../elsewhere", "rm C:x/gate", None),
+        (".", "rm /srv/away/a", None),
+        (".", "rm /srv/shared/a", None),
+        (".", "rm /srv/x/gate `", None),
+    ] {
+        let input = calls(&[made_from(cwd, shell(command))]);
+        let (code, _, stderr) = sandbox.check(BLOCK, &input);
+        assert_eq!(code, Some(2), "{cwd} {command}\n{stderr}");
+        let added = stderr.split_once(" (matched by name: ").map(|(_, rest)| {
+            rest.split_once(" is outside the project; use a file tool to change it)")
+        });
+        assert_eq!(
+            added.map(|rest| rest.map(|(path, _)| path)),
+            named.map(Some),
+            "{cwd} {command}\n{stderr}"
+        );
+    }
+}
+
+#[cfg(unix)]
+#[test]
 fn a_command_is_read_from_every_directory_it_may_run_in() {
     // Catches: a relative word read from the root instead of the call's directory or the one a
     // `cd` or `pushd` named, a `cd` that

@@ -8,12 +8,13 @@ use std::path::{Path, PathBuf};
 use super::bash_line::{SimpleCommand, Tokenized, Word};
 use super::dispatch::{Judge, Registration, ShellCall};
 use super::mention::{
-    option_values, path_candidates, shell_candidates, untokenizable_line_candidates,
+    Location, locate, option_values, path_candidates, shell_candidates,
+    untokenizable_line_candidates,
 };
 use super::mutation_rules::detect;
 use super::run_covenant::Judgment;
 use super::self_mod::{Protected, directory};
-use super::shell_path::{Home, mentions_shell_path, shell_word_cwd};
+use super::shell_path::{Home, mentions_shell_path, shell_path, shell_word_cwd};
 use super::transcript_mod::{Transcript, path_forms};
 use crate::core::path_text::{Base, PATH_LIMIT, on_disk, slashed};
 
@@ -456,7 +457,63 @@ pub fn judge(
         let start = directory(cwd, protected.root());
         follow_shell(&shell.lines, &target, &start, home)
     })?;
-    Some((hit.entry.to_string(), Judgment::Broken(hit.reason)))
+    let reason = match outside_namesake(&shell.lines, hit.entry, protected, cwd) {
+        Some(path) => format!(
+            "{} (matched by name: {path} is outside the project; use a file tool to change it)",
+            hit.reason
+        ),
+        None => hit.reason,
+    };
+    Some((hit.entry.to_string(), Judgment::Broken(reason)))
+}
+
+/// The first path that mentions `entry`, when every one that does is known to lie outside the
+/// project and leads to no protected entry. The command still breaks: a path outside does not show
+/// that the command changes nothing inside, as `cp /tmp/x/biome.json .` does.
+fn outside_namesake(
+    lines: &[Tokenized],
+    entry: &str,
+    protected: &Protected,
+    cwd: Option<&str>,
+) -> Option<String> {
+    if lines.iter().any(|line| !line.unread.is_empty()) {
+        return None;
+    }
+    let root = protected.root().to_string_lossy();
+    let base = Base::new(&directory(cwd, protected.root()));
+    let commands = || lines.iter().flat_map(|line| &line.commands);
+    let moves = commands().any(|command| !matches!(changed_directory(command, None), Move::Stays));
+    let mut first = None;
+    for (word, word_cwd) in commands().flat_map(|command| {
+        let words = command.words.iter().enumerate();
+        let targets = command.redirects.iter().map(|redirect| &redirect.target);
+        words
+            .map(move |(index, word)| (word, shell_word_cwd(command, index, cwd)))
+            .chain(targets.map(move |target| (target, cwd)))
+    }) {
+        for candidate in path_candidates(&word.text)
+            .filter(|candidate| mentions_shell_path(candidate, entry, word_cwd))
+        {
+            let is_absolute = slashed(candidate).starts_with('/');
+            // Only the shell knows the home directory, and only Windows where `C:name` is.
+            let is_placed =
+                is_absolute || !(moves || candidate.starts_with('~') || candidate.contains(':'));
+            let path = shell_path(candidate, word_cwd);
+            let is_outside = is_placed
+                && !word.opaque
+                && locate(&path, &root) == Location::Outside
+                && protected.reached_by(candidate, &base).is_none();
+            if !is_outside {
+                return None;
+            }
+            first.get_or_insert(if is_absolute {
+                (*candidate).to_string()
+            } else {
+                path
+            });
+        }
+    }
+    first
 }
 
 pub fn registration(protected: Protected, config: Protected, home: Option<Home>) -> Registration {
