@@ -52,6 +52,11 @@ renaming a heading to preserve links.
    weight. If normalization leaves the words unchanged or removes every word, the number of matching
    terms takes priority over the score. Deprecated and superseded records always come last.
 
+BM25 uses `k1 = 1.2` for term frequency saturation and `b = 0.75` for length normalization. Passage
+length sums the counts of overlapping three-character sequences in the document title, section
+heading and passage body. Changing the collection can change the ranking of an unchanged section
+because both average length and the share of passages containing a term can change.
+
 <a id="limits"></a>
 ## Search scope and cost
 
@@ -63,18 +68,9 @@ Record team terms and their abbreviations together when you introduce them.
 <a id="share"></a>
 ## What travels with Git
 
-After [writing the decision](../how-to/use-memory.md#write), run these commands in the example
-directory. Then add the word `offline` to the paragraph under **Local files** and run the last
-command again.
-
-```sh
-pdks-memory search Markdown
-pdks-memory show notes/storage#local-files
-```
-
-The second read shows your edit. To share it, commit the notes and the configuration that selects
-them from your terminal. Once a teammate pulls that commit, they can run the same commands at the
-project root with the memory extension installed. There is no search index to copy.
+Add `offline` to the **Local files** section and repeat the `show` command above to see the edit.
+Commit the notes and the configuration that selects them together. Teammates with Memory installed
+can pull the commit and run the same commands at the project root. There is no index to copy.
 
 The questions you asked stay local. Search and show append to `.polydeukes/memory-log.jsonl`.
 [Usage](../reference/cli/memory.md#usage) reads that history, so two checkouts with identical notes

@@ -16,7 +16,7 @@ pdks-memory search "project decisions" --json --limit 5
 pdks-memory show notes/storage#local-files
 ```
 
-`search`는 관련 있는 절을 골라 식별자와 일치 방식를 돌려줍니다. 예제의 **Local files** 절에는 두
+`search`는 관련 있는 절을 골라 식별자와 일치 방식을 돌려줍니다. 예제의 **Local files** 절에는 두
 단어가 모두 있어 `matchPath`가 `and`입니다. `show`로 같은 절을 열면 결정을 기록한 원문을 읽을 수
 있습니다.
 
@@ -51,6 +51,10 @@ pdks-memory show notes/storage#local-files
    단어가 같거나 정규화 결과가 비면 일치한 검색어 수를 점수보다 먼저 비교합니다. 폐기되거나 다른
    문서로 대체된 기록은 항상 뒤로 보냅니다.
 
+BM25의 단어 빈도 포화 계수 `k1`은 1.2, 길이 보정 계수 `b`는 0.75입니다. 길이는 문서 제목, 절 제목과
+본문 조각에서 각각 연속된 세 글자 묶음의 수를 세어 합합니다. 같은 절이라도 검색 범위가 바뀌면 단어가
+나타나는 조각의 비율과 평균 길이가 달라져 순위가 바뀔 수 있습니다.
+
 <a id="limits"></a>
 ## 검색 범위와 비용
 
@@ -62,17 +66,9 @@ pdks-memory show notes/storage#local-files
 <a id="share"></a>
 ## Git으로 공유하는 내용
 
-[결정을 기록](../how-to/use-memory.ko.md#write)한 뒤 예제 디렉터리에서 아래 명령을 실행하세요.
-이어서 **Local files** 아래 문단에 `offline`을 추가하고 마지막 명령을 다시 실행하세요.
-
-```sh
-pdks-memory search Markdown
-pdks-memory show notes/storage#local-files
-```
-
-두 번째로 열면 편집한 내용이 보입니다. 팀과 공유하려면 본인 터미널에서 문서와 그 문서를 선택하는
-설정을 함께 커밋하세요. 기억 확장을 설치한 팀원은 그 커밋을 받아 프로젝트 루트에서 같은 명령을
-실행하면 됩니다. 따로 복사할 검색 색인은 없습니다.
+예제의 **Local files** 절에 `offline`을 추가하고 위의 `show` 명령을 다시 실행하면 수정한 문장이
+보입니다. 팀과 공유할 때는 문서와 검색 범위를 정하는 설정을 함께 커밋하세요. 같은 커밋을 받은 팀원은
+프로젝트 루트에서 같은 명령을 실행하면 됩니다. 따로 복사할 색인은 없습니다.
 
 질의 이력은 로컬에 남습니다. 검색과 열람은 `.polydeukes/memory-log.jsonl`에 기록됩니다.
 [사용 통계](../reference/cli/memory.ko.md#usage)는 이 이력을 읽으므로 문서가 같은 두 작업 사본에서도
