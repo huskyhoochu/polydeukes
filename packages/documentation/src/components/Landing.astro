@@ -177,7 +177,7 @@ const structuredData = {
                   </div>
                   <div class="note">
                     <p>{t.caseText[c.recipe].reason}</p>
-                    <a class="more" href={doc(`recipes/${c.recipe}/`)}>{t.caseRecipeLink}</a>
+                    <a class="doc-link" href={doc(`recipes/${c.recipe}/`)}>{t.caseRecipeLink}</a>
                   </div>
                   </div>
                   <figure class="entry">
@@ -197,7 +197,7 @@ const structuredData = {
               ))
             }
             </div>
-            <a class="more" href={doc('recipes/')}>{t.navRecipes}</a>
+            <a class="doc-link" href={doc('recipes/')}>{t.navRecipes}</a>
           </section>
           <section id="witness" aria-labelledby="witness-title" class="wrap">
             <div class="witness-flow" data-tabs="witness-flow">
@@ -206,7 +206,7 @@ const structuredData = {
                   <h2 id="witness-title">{t.witnessHeading}</h2>
                   <p>{t.witnessLede}</p>
                 </div>
-                <a class="more" href={doc('how-to/connect-surfaces/#witness-and-recovery')}>{t.witnessDocLink}</a>
+                <a class="doc-link" href={doc('how-to/connect-surfaces/#witness-and-recovery')}>{t.witnessDocLink}</a>
               </div>
               <div class="tablist witness-tabs" role="tablist" aria-label={t.witnessTablistLabel}>
                 {
@@ -257,7 +257,7 @@ const structuredData = {
             <div class="wrap"><h2 id="name-title">{t.nameHeading}</h2></div>
             <TwinsFigure detail />
             <div class="notes wrap">
-              <p>{t.nameTwins} <a class="more" href={doc('story/')}>{t.storyLink}</a></p>
+              <p>{t.nameTwins} <a class="doc-link" href={doc('story/')}>{t.storyLink}</a></p>
               <p>{t.nameDiscipline}</p>
               <p>{t.nameRecord}</p>
             </div>
@@ -298,7 +298,7 @@ const structuredData = {
                       <span class="copy-state" aria-hidden="true"></span>
                       <span class="sr">{t.copyLabel}: {host.label}</span>
                     </button>
-                    <a class="primary" href={doc('')}>{t.heroDocsLink}</a>
+                    <a class="doc-link" href={doc('')}>{t.heroDocsLink}</a>
                   </div>
                 ))
               }
@@ -323,7 +323,7 @@ const structuredData = {
                   ))
                 }
               </dl>
-              <a class="more" href={doc('how-to/install/')}>{t.installGuideLink}</a>
+              <a class="doc-link" href={doc('how-to/install/')}>{t.installGuideLink}</a>
             </section>
 
             <section id="choose" aria-labelledby="choose-title">
@@ -333,7 +333,7 @@ const structuredData = {
                   <div><dt>{question}</dt><dd>{answer}</dd></div>
                 ))}
               </dl>
-              <a class="more" href={doc('when-to-use-polydeukes/')}>{t.chooseLink}</a>
+              <a class="doc-link" href={doc('when-to-use-polydeukes/')}>{t.chooseLink}</a>
             </section>
           </div>
         </div>
@@ -344,8 +344,8 @@ const structuredData = {
               <h2 id="further-title">{t.furtherHeading}</h2>
               <p>{t.furtherNaming}</p>
               <ul class="links">
-                <li><a href={doc('why-polydeukes/')}>{t.furtherWhy}</a></li>
-                <li><a href={doc('tutorials/first-judgment/')}>{t.furtherDocs}</a></li>
+                <li><a class="doc-link" href={doc('why-polydeukes/')}>{t.furtherWhy}</a></li>
+                <li><a class="doc-link" href={doc('tutorials/first-judgment/')}>{t.furtherDocs}</a></li>
               </ul>
               <a class="install" href="#install">{t.navInstall}</a>
             </div>
@@ -543,7 +543,7 @@ const structuredData = {
   }
 
   .host-picker {
-    margin: 1.75rem 0 0;
+    margin-block: clamp(1.5rem, 2.5vw, 2.5rem);
   }
 
   .tablist {
@@ -589,6 +589,7 @@ const structuredData = {
 
   .actions {
     display: flex;
+    align-items: center;
     flex-wrap: wrap;
     gap: 0.85rem;
     margin: 2rem 0 0;
@@ -614,30 +615,18 @@ const structuredData = {
     color: var(--sky);
   }
 
-  .primary {
-    display: inline-flex;
+  :global(a.doc-link) {
+    display: flex;
     align-items: center;
-    padding: 0.85rem 1.3rem;
-    background: var(--ink);
-    color: var(--sky);
+    width: fit-content;
+    min-height: 2.75rem;
+    font-family: var(--font-text), var(--font-text-ko), ui-sans-serif, system-ui, sans-serif;
+    font-size: clamp(1rem, 0.9rem + 0.2vw, 1.125rem);
     font-weight: 600;
-    text-decoration: none;
-    border: 1px solid var(--ink);
-    transition:
-      background 0.2s,
-      color 0.2s;
-  }
-
-  .primary:hover {
-    background: var(--sky);
-    color: var(--ink);
-  }
-
-  .more {
-    display: inline-block;
-    padding-block: 0.65rem;
-    font-size: 0.9375rem;
-    font-weight: 600;
+    line-height: 1.5;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.22em;
   }
 
   .rest {
@@ -913,8 +902,8 @@ const structuredData = {
     list-style: none;
   }
 
-  #install .more {
-    margin-top: 1.4rem;
+  #install > .doc-link {
+    margin-top: 0.75rem;
   }
 
   /* One complete discipline entry, copyable, so the page shows what a reader pastes. */
@@ -1071,17 +1060,6 @@ const structuredData = {
     flex-wrap: wrap;
     gap: 0 2rem;
     margin: 0.6rem 0 1.4rem;
-  }
-
-  .links a {
-    font-size: 1.125rem;
-    font-weight: 600;
-    text-decoration: none;
-  }
-
-  .links a:hover {
-    text-decoration: underline;
-    text-decoration-thickness: 1px;
   }
 
   :global(a.install) {

@@ -600,6 +600,11 @@ describe('rebuilt landing pages', () => {
     const example = (recipe) => `packages/documentation/src/data/examples/${recipe}.json`;
     const conformance = (recipe, name) => `conformance/covenant/recipes/${recipe}/${name}.json`;
     const examples = [
+      [
+        'migrations-are-generated',
+        conformance('migrations-are-generated', 'snapshot-edit-blocked'),
+        'ηγ',
+      ],
       ['gsap-docs-before-parallax', conformance('gsap-docs-before-parallax', 'missing'), 'τδ'],
       [
         'comments-stay-short',
@@ -607,13 +612,8 @@ describe('rebuilt landing pages', () => {
         'εζ',
       ],
       ['packages-meet-at-the-entry-point', example('packages-meet-at-the-entry-point'), 'νξ'],
-      [
-        'migrations-are-generated',
-        conformance('migrations-are-generated', 'snapshot-edit-blocked'),
-        'ηγ',
-      ],
     ];
-    const initial = 'packages-meet-at-the-entry-point';
+    const initial = examples[0][0];
     const expectOf = (fixture) => JSON.parse(readFileSync(join(root, fixture), 'utf8')).expect;
     const recipeLink = (html, recipe) =>
       tags(html, 'a').some((t) => attr(t, 'href') === `${prefix}/docs/recipes/${recipe}/`);
@@ -671,7 +671,7 @@ describe('rebuilt landing pages', () => {
       assert.equal(tags(charts[0], 'g').filter((t) => pairs.includes(t)).length, examples.length);
     });
 
-    it(`[${lang}] gives each recipe a star button and a text button, with the entry-point case pressed`, () => {
+    it(`[${lang}] gives each recipe a star button and a text button, with the first case pressed`, () => {
       // Catches a case that only one control can select, or a page that opens on another case.
       const buttons = tags(sectionHtml(page(file), 'hero'), 'button').filter(
         (t) => attr(t, 'data-recipe') !== undefined,
@@ -697,6 +697,20 @@ describe('rebuilt landing pages', () => {
       }
     });
 
+    it(`[${lang}] connects the discipline button to one preview without duplicating YAML`, () => {
+      const hero = sectionHtml(page(file), 'hero');
+      const previews = tags(hero, 'div').filter((t) => attr(t, 'popover') === 'auto');
+      assert.equal(previews.length, 1);
+      const target = attr(previews[0], 'id');
+      assert.ok(
+        target &&
+          tags(hero, 'button').some(
+            (t) => attr(t, 'popovertarget') === target && !attr(t, 'popovertargetaction'),
+          ),
+      );
+      assert.equal(tags(hero, 'pre').length, 0, 'YAML is published once in the matching article');
+    });
+
     it(`[${lang}] writes the hero title and explanation in the page language`, () => {
       // Catches an untranslated hero. The wording itself is free to change.
       const hero = sectionHtml(page(file), 'hero');
@@ -705,8 +719,6 @@ describe('rebuilt landing pages', () => {
       assert.equal(tags(page(file), 'h1').length, 1);
       assert.match(title, /Polydeukes/);
       assert.equal(tags(page(file), 'main').length, 1);
-      assert.equal(tags(hero, 'details').length, 1);
-      assert.equal(tags(hero, 'pre').length, 0, 'YAML is published once in the matching article');
       assert.ok(paragraphs.some(Boolean), 'hero has an explanation');
       if (lang === 'ko') {
         assert.match(title, /[가-힣]/);

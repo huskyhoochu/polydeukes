@@ -12,6 +12,11 @@ const exampleFile = (recipe: string) => `packages/documentation/src/data/example
 
 // Each fixture binds a call on Castor to its verdict on Pollux. The pairs leave space for labels.
 const registry = {
+  'migrations-are-generated': {
+    file: recipeFile('migrations-are-generated', 'snapshot-edit-blocked'),
+    code: 'η',
+    record: 'γ',
+  },
   'gsap-docs-before-parallax': {
     file: recipeFile('gsap-docs-before-parallax', 'missing'),
     code: 'τ',
@@ -27,18 +32,10 @@ const registry = {
     code: 'ν',
     record: 'ξ',
   },
-  'migrations-are-generated': {
-    file: recipeFile('migrations-are-generated', 'snapshot-edit-blocked'),
-    code: 'η',
-    record: 'γ',
-  },
 };
 
 /** A recipe the landing page shows, named by its directory. */
 export type Recipe = keyof typeof registry;
-
-/** The recipe whose case the landing page selects first. */
-export const defaultRecipe: Recipe = 'packages-meet-at-the-entry-point';
 
 /** One judged call from a verified fixture, as the landing page shows it. */
 interface LandingCase {
@@ -96,6 +93,9 @@ export const cases: LandingCase[] = (Object.keys(registry) as Recipe[]).map((rec
     stderr: fixture.expect.stderr,
   };
 });
+
+/** Open the first numbered case unless a link selects another recipe. */
+export const defaultRecipe = cases[0].recipe;
 
 /** One install route and the first command the install guide gives for it. */
 interface InstallRoute {

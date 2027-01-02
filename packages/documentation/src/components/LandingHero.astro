@@ -85,12 +85,17 @@ const initial = cases.find(c => c.recipe === defaultRecipe)!;
           </Fragment>
         ))}
       </div>
-      <div class="reserve more">
-        <details>
-          <summary>{t.showConfig}</summary>
-          <a href="#evidence">polydeukes.config.yaml</a>
-        </details>
-        <a href={docs+'recipes/'+defaultRecipe+'/'}>{t.viewRecipe}</a>
+      <div class="more">
+        <button type="button" popovertarget="discipline">{t.showConfig}</button>
+        <div id="discipline" popover="auto" role="dialog" aria-label={t.showConfig}>
+          <div class="bar">
+            <code>polydeukes.config.yaml</code>
+            <button type="button" popovertarget="discipline" popovertargetaction="hide"
+              aria-label={lang === 'ko' ? '닫기' : 'Close'}>×</button>
+          </div>
+          <a href="#evidence">{t.casesHeading}</a>
+        </div>
+        <a class="doc-link" href={docs+'recipes/'+defaultRecipe+'/'}>{t.viewRecipe}</a>
       </div>
     </div>
   </div>
@@ -100,12 +105,12 @@ const initial = cases.find(c => c.recipe === defaultRecipe)!;
   const hero = document.querySelector<HTMLElement>('#hero')!;
   const locale = hero.querySelector<HTMLAnchorElement>('#locale')!;
   const buttons = document.querySelectorAll<HTMLButtonElement>('button[data-recipe]');
-  const details = hero.querySelector('details')!;
+  const preview = hero.querySelector<HTMLElement>('#discipline')!;
   const activeCase = () => document.querySelector<HTMLElement>('#evidence article:not([aria-hidden])')!;
-  details.addEventListener('toggle', () => {
-    if (details.open) {
+  preview.addEventListener('beforetoggle', (event) => {
+    if (event.newState === 'open') {
       const yaml = activeCase().querySelector('.entry pre')!;
-      details.lastElementChild!.replaceWith(yaml.cloneNode(true));
+      preview.lastElementChild!.replaceWith(yaml.cloneNode(true));
     }
   });
   const status = hero.querySelector<HTMLElement>('.status')!;
@@ -134,7 +139,7 @@ const initial = cases.find(c => c.recipe === defaultRecipe)!;
     hero.querySelector('.question')!.textContent = article.querySelector('h3')!.textContent;
     hero.querySelector('.reason p')!.textContent = article.querySelector('.note p')!.textContent;
     hero.querySelector<HTMLAnchorElement>('.more > a')!.href = article.querySelector<HTMLAnchorElement>('.note a')!.href;
-    details.open = false;
+    if (preview.matches(':popover-open')) preview.hidePopover();
     locale.hash = recipe;
   }
   for (const button of buttons) {
@@ -152,7 +157,7 @@ const initial = cases.find(c => c.recipe === defaultRecipe)!;
   font:
     1rem / 1.6 var(--font-text-ko),
     sans-serif;
-  --unit: clamp(0.22rem, 0.16rem + 0.14vw, 0.31rem);
+  --unit: clamp(0.16rem, 1.6svh - 0.62rem, 0.31rem);
   --xs: calc(2 * var(--unit));
   --s: calc(3 * var(--unit));
   --m: calc(4 * var(--unit));
@@ -160,7 +165,7 @@ const initial = cases.find(c => c.recipe === defaultRecipe)!;
   --xl: calc(9 * var(--unit));
   color: var(--ink);
   background: var(--sky);
-  padding: var(--m) var(--edge) var(--l);
+  padding: 1rem var(--edge) var(--l);
   word-break: keep-all;
   overflow-wrap: anywhere;
   min-height: 100dvh;
@@ -190,7 +195,7 @@ header .brand {
   align-items: center;
   gap: 0.38em;
   font:
-    600 clamp(0.83rem, 0.69rem + 0.58vw, 1.24rem) var(--font-display),
+    600 clamp(0.83rem, 0.63rem + 0.88vw, 1.55rem) var(--font-display),
     sans-serif;
   letter-spacing: -0.04em;
 }
@@ -206,7 +211,7 @@ nav {
   gap: clamp(0.25rem, -0.1rem + 1.8vw, 1.6rem);
   white-space: nowrap;
 }
-:is(button, a, summary) {
+:is(button, a) {
   cursor: pointer;
   color: inherit;
   font: inherit;
@@ -223,16 +228,15 @@ button {
 a {
   text-decoration: none;
 }
-nav,
-.more {
-  font-size: clamp(0.76rem, 0.7rem + 0.24vw, 0.9375rem);
+nav {
+  font-size: clamp(0.76rem, 0.68rem + 0.4vw, 1.0625rem);
   color: var(--ink-2);
 }
-:is(a:not(.install), summary, nav button):hover {
+:is(a:not(.install), .more > button, nav button):hover {
   text-decoration: underline;
   text-underline-offset: 0.28em;
 }
-:is(button, a, summary):focus-visible {
+:is(button, a):focus-visible {
   outline: 0.125rem solid var(--ink);
   outline-offset: 0.16rem;
 }
@@ -279,7 +283,7 @@ nav .install {
   flex: 1;
   align-content: center;
   gap: var(--xl) clamp(1.6rem, 5.4vw, 6rem);
-  margin-top: clamp(1.5rem, 3dvh, 4rem);
+  margin-top: clamp(4rem, 11svh, 9rem);
   align-items: start;
 }
 .intro {
@@ -379,7 +383,7 @@ p {
   grid-column: 2;
   grid-row: 1 / 3;
   min-width: 0;
-  width: min(100%, max(26rem, 100dvh - 16rem));
+  width: min(100%, max(26rem, 100dvh - 20rem));
   justify-self: center;
   align-self: center;
 }
@@ -450,23 +454,48 @@ small {
   font-size: 0.84rem;
   color: var(--muted);
 }
+.more, .bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s);
+}
 .more {
   margin-top: var(--xs);
+  flex-wrap: wrap;
 }
-.more > a {
-  justify-self: end;
-  position: relative;
+.more > button::before {
+  content: "+";
+  margin-right: 0.45em;
 }
-summary {
-  display: list-item;
-  width: fit-content;
-  line-height: 2.75rem;
+#discipline {
+  margin: auto;
+  width: min(48rem, 100% - 2rem);
+  max-height: 80dvh;
+  padding: 0;
+  border: 1px solid var(--rule);
+  border-radius: 0.6rem;
+  background: var(--sky);
+  color: var(--ink);
+  overscroll-behavior: contain;
+}
+#discipline::backdrop {
+  background: rgb(0 0 0 / 35%);
+}
+.bar {
+  padding: 0 var(--xs) 0 var(--m);
+  border-bottom: 1px solid var(--rule);
+  font-size: 0.85rem;
+}
+.bar button {
+  min-width: 2.75rem;
+  font-size: 1.4rem;
 }
 .sample {
   margin-top: var(--s);
 }
 .sample :is(code, span[data-size]),
-details :global(pre) {
+#discipline :global(pre) {
   display: block;
   font:
     400 clamp(0.8rem, 0.74rem + 0.21vw, 0.94rem) / 1.55 var(--font-mono),
@@ -480,15 +509,12 @@ details :global(pre) {
   border-left: 0.125rem solid var(--rule);
   padding-left: var(--s);
 }
-details :global(pre) {
+#discipline :global(pre) {
   margin: 0;
   padding: var(--m);
-  border: 1px solid var(--rule);
-  border-radius: 0.6rem;
-  background: var(--sky);
   tab-size: 2;
 }
-details :global(code) {
+#discipline :global(code) {
   font: inherit;
 }
 @container landing (max-width: 58rem) {
@@ -504,6 +530,7 @@ details :global(code) {
     font-size: clamp(2rem, 10vw, 3.75rem);
   }
   .layout {
+    margin-top: clamp(3rem, 7svh, 5rem);
     display: flex;
     flex-direction: column;
     align-items: stretch;
@@ -519,7 +546,6 @@ details :global(code) {
     border: 0;
   }
   .lead > * {
-  font-weight: 400;
     max-width: none;
   }
   nav {
@@ -550,10 +576,7 @@ details :global(code) {
     gap: 0.1em;
     white-space: normal;
   }
-  .more > a {
-    grid-row: 2;
-    justify-self: start;
-  }
+
   .choices button span {
     display: none;
   }
