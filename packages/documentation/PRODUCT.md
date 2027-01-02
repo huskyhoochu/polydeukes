@@ -104,9 +104,9 @@ Keep the large Gemini star chart in the first viewport on desktop and mobile. Th
 star positions and a shared projection for the Milky Way and surrounding catalogue stars. Lead with
 a concrete mistake and let visitors select cases directly on the chart. Keep the 32 × 32 plate grid
 faint and on by default. Reserve the single blue accent for installation. Distinguish verdicts with
-text and exit codes. Shared tokens live in `src/styles/tokens.css`. Headings use Libre Franklin,
-body text Atkinson Hyperlegible Next, code Atkinson Hyperlegible Mono, and Korean Wanted Sans. Twin
-profiles appear only in headers and the favicon.
+text and exit codes. Shared tokens live in `src/styles/tokens.css`. Latin headings and the wordmark
+use STIX Two Text 600, body text Atkinson Hyperlegible Next, code Atkinson Hyperlegible Mono, and
+Korean Wanted Sans. Twin profiles appear only in headers and the favicon.
 
 ## Evidence on Hand
 

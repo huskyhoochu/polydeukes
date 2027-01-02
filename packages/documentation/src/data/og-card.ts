@@ -35,23 +35,20 @@ const face = (key: string, load: () => Promise<Buffer>) => {
   return font;
 };
 
-/**
- * Libre Franklin 800, the site's heading face. The file is found through Astro's Fonts API, so
- * the hashed file name is never written here; the URL it returns is served while the build or
- * the dev server runs.
- */
-const libreFranklin = (requestUrl: string) =>
-  face('libre-franklin-800', async () => {
+/** Resolve the site's heading face through Astro so the build supplies its hashed URL. */
+const displayFont = (requestUrl: string) =>
+  face('display-600', async () => {
     const heading = fontData['--font-display'].find(
-      (f) => f.weight === '800' && f.style === 'normal',
+      (f) => f.weight === '600' && f.style === 'normal',
     );
-    if (!heading) throw new Error('Libre Franklin 800 is not among the configured fonts');
+    if (!heading) throw new Error('Display font at weight 600 is not among the configured fonts');
     const response = await fetch(getFontFileURL(heading.src[0].url, new URL(requestUrl)));
-    if (!response.ok) throw new Error(`Libre Franklin 800 fetch returned ${response.status}`);
+    if (!response.ok)
+      throw new Error(`Display font at weight 600 fetch returned ${response.status}`);
     return Buffer.from(await response.arrayBuffer());
   });
 
-/** Wanted Sans ExtraBold from the npm package, the Korean face (Libre Franklin has no Hangul). */
+/** Wanted Sans ExtraBold from the npm package, the Korean face (STIX Two Text has no Hangul). */
 const wantedSans = () =>
   face('wanted-sans-800', () => {
     const root = createRequire(import.meta.url).resolve('wanted-sans/package.json');
@@ -113,7 +110,7 @@ function sky() {
  * @returns The 1200x630 PNG.
  */
 export async function renderCard(lang: 'en' | 'ko', requestUrl: string): Promise<Buffer> {
-  const brand = await libreFranklin(requestUrl);
+  const brand = await displayFont(requestUrl);
   const headline = lang === 'ko' ? await wantedSans() : brand;
   const left = 64;
   const lines = copy[lang].ogHeadline;

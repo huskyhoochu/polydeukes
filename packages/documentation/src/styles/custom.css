@@ -1,9 +1,14 @@
-/* Documentation pages set every heading, the site name, navigation and body in the sans.
+/* Documentation navigation and body text use the same sans as the landing page.
    Mono: commands, code, judge output, paths, discipline ids and exit codes.
    Links and the current item use ink. Fonts load through astro.config.mjs. */
 :root {
   --sl-font: var(--font-text), var(--font-text-ko);
   --sl-font-mono: var(--font-mono);
+}
+
+main :is(h1, h2, h3, h4, h5, h6):lang(en) {
+  font-family: var(--font-display), serif;
+  font-weight: 600;
 }
 
 @media screen and (min-width: 72rem) {

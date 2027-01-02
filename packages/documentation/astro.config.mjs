@@ -18,9 +18,9 @@ export default defineConfig({
   fonts: [
     {
       provider: fontProviders.fontsource(),
-      name: 'Libre Franklin',
+      name: 'STIX Two Text',
       cssVariable: '--font-display',
-      weights: [400, 600, 800],
+      weights: [400, 600],
       styles: ['normal', 'italic'],
       subsets: ['latin'],
       // Hangul has no glyphs in the Latin faces; naming the Korean sans before the system

@@ -46,6 +46,7 @@ const ld = {
 <Default><slot /></Default>
 <SiteIcons />
 <SocialImage lang={lang === 'ko' ? 'ko' : 'en'} />
+<Font cssVariable="--font-display" preload />
 <Font cssVariable="--font-text" preload />
 <Font cssVariable="--font-mono" />
 <script type="application/ld+json" set:html={JSON.stringify(ld).replaceAll('<', '\\u003c')} is:inline />
