@@ -961,6 +961,15 @@ describe('raw Markdown and llms.txt', () => {
   const pages = documents.flatMap((doc) =>
     ['en', 'ko'].map((lang) => ({ doc, lang, route: routeOf(doc, lang) })),
   );
+  for (const prefix of ['', 'ko/']) {
+    it(`serves the documented Homebrew command in /${prefix}index.md`, () => {
+      const guide = read(`${prefix}docs/how-to/install.md`);
+      const command = guide.match(/^brew install .+$/m)?.[0];
+      assert.ok(command);
+      assert.equal(read(`${prefix}index.md`).match(/^```bash\n(.+)\n```$/m)?.[1], command);
+    });
+  }
+
   it('the catalog lists documents in both languages', () => {
     // Without this the loops below would define no test and the suite would pass over nothing.
     assert.ok(documents.length > 0);

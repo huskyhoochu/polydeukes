@@ -50,7 +50,7 @@ export function renderLandingMarkdown(lang: 'en' | 'ko', site: URL): string {
     `## ${t.installHeading}`,
     '',
     '```bash',
-    install.homebrew,
+    install[0].command,
     '```',
     '',
     `- ${t.installGuideLink}: ${installUrl}`,
