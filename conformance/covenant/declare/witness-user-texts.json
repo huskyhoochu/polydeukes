@@ -3,7 +3,7 @@
   "args": ["--enforce", "block"],
   "tree": {
     "polydeukes.config.yaml": {
-      "sessionDisciplines": [
+      "disciplines": [
         {
           "id": "no-todo",
           "enforce": "block",

@@ -1,5 +1,5 @@
 {
-  "description": "A declaration that reads changes in sessionDisciplines is refused with the list it belongs in.",
+  "description": "The retired sessionDisciplines key is refused even with a valid entry.",
   "args": [],
   "tree": {
     "polydeukes.config.yaml": {
@@ -70,9 +70,7 @@
   },
   "expect": {
     "exit": 2,
-    "stderr": [
-      "sessionDisciplines[0] ('needs-the-whole-change-set') reads changes: it belongs in disciplines"
-    ],
+    "stderr": ["unknown key 'sessionDisciplines' in config"],
     "rows": [["blocked", "covenant-check", "-"]]
   }
 }

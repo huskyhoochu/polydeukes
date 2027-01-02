@@ -1,5 +1,5 @@
 {
-  "description": "The change-set surface judges a disciplines entry that reads changes and leaves sessionDisciplines entries unjudged.",
+  "description": "The change-set surface judges a disciplines entry that reads changes and leaves session-only entries unjudged.",
   "args": ["--diff"],
   "tree": {
     "polydeukes.config.yaml": {
@@ -44,9 +44,7 @@
               }
             ]
           }
-        }
-      ],
-      "sessionDisciplines": [
+        },
         {
           "id": "lib-needs-a-probe",
           "why": "a lib edit follows a successful probe",

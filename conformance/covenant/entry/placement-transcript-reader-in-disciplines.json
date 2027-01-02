@@ -1,5 +1,5 @@
 {
-  "description": "A declaration that reads the transcript in disciplines is judged on the session surface as a sessionDisciplines entry.",
+  "description": "A declaration that reads the transcript in disciplines is judged only on the session surface.",
   "args": [],
   "tree": {
     "polydeukes.config.yaml": {

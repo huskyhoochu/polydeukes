@@ -144,7 +144,6 @@ pub enum Step {
     Matches(Regex),
     ToolUses {
         names: Option<Vec<Value>>,
-        subagent_type: Option<String>,
         actions: Option<Vec<String>>,
     },
     UserTexts(Regex),
@@ -909,7 +908,7 @@ fn parse_step(location: &str, step: &Value) -> Check<Step> {
         "field" => &["name"],
         "filter" | "afterLast" => &["when"],
         "keyByPattern" | "allMatches" | "matches" | "userTexts" => &["re", "i"],
-        "toolUses" => &["names", "subagentType", "actions"],
+        "toolUses" => &["names", "actions"],
         "agentType" => &["is"],
         "drop" => &["n"],
         "json" | "items" | "flattenKeys" | "sort" | "lines" | "first" | "ageMs" => &[],
@@ -973,11 +972,6 @@ fn build_step(op: &str, args: &Map<String, Value>, location: &str) -> Check<Step
                     );
                 }
             };
-            let subagent_type = match args.get("subagentType") {
-                None => None,
-                Some(Value::String(kind)) => Some(kind.clone()),
-                Some(_) => return fail(location, "'toolUses' takes 'subagentType' as a string"),
-            };
             let actions = match args.get("actions") {
                 None => None,
                 Some(value) => {
@@ -1007,11 +1001,7 @@ fn build_step(op: &str, args: &Map<String, Value>, location: &str) -> Check<Step
                     Some(actions)
                 }
             };
-            Step::ToolUses {
-                names,
-                subagent_type,
-                actions,
-            }
+            Step::ToolUses { names, actions }
         }
         _ => {
             let count = args.get("n").and_then(whole);

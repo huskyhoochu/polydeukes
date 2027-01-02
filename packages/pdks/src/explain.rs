@@ -13,7 +13,7 @@ use crate::core::review;
 use crate::covenant::discipline::unobserved_on;
 use crate::covenant::dispatch::{Judge, Registration};
 use crate::host_support::format_hosts_line;
-use crate::load_config::{discover_config_path, parse_config_source, parse_text};
+use crate::load_config::{discover_config_path, parse_config_source};
 
 /// Names the session evidence path; the assembly needs a present value to build the
 /// conditional registration, and nothing prints it.
@@ -177,9 +177,6 @@ const LOCK_HINT: &str =
   from then on only a person can change, unlock or remove that item. A `protectedPaths` list takes
   its lock as `{ locked: true, paths: [...] }`.";
 
-const SESSION_LIST_NOTE: &str = "note: entries under `sessionDisciplines:` can move to `disciplines:` as they are; what an entry
-  reads decides the surface that judges it.";
-
 /// Whether each policy block and discipline is locked, and how to lock the open ones.
 pub fn render_locks(config: &Config) -> String {
     let items = review::items(config);
@@ -221,16 +218,6 @@ pub fn explain(root: &Path, hosts: &[String]) -> Result<String, String> {
     let source = fs::read(root.join(&config_path)).map_err(|error| error.to_string())?;
     let source = String::from_utf8_lossy(&source);
     let config = parse_config_source(&source, &config_path)?;
-    // The compiled config fills this list with routed entries, so only the text tells who wrote it.
-    let session_list_note = if parse_text(&source, &config_path)?
-        .get("sessionDisciplines")
-        .is_some()
-    {
-        format!("\n\n{SESSION_LIST_NOTE}")
-    } else {
-        String::new()
-    };
-
     let session = assemble(
         root,
         &config,
@@ -250,10 +237,11 @@ pub fn explain(root: &Path, hosts: &[String]) -> Result<String, String> {
         None,
     );
 
-    let shared = config.shared_count;
-    let session_only = config.entries(Surface::Session).len() - shared;
+    let shared = config.entries(Surface::ChangeSet).len();
+    let total = config.entries(Surface::Session).len();
+    let session_only = total - shared;
     let session_header = format!(
-        "input: call IR (one call, stdin) · disciplines {shared} · sessionDisciplines \
+        "input: call IR (one call, stdin) · disciplines {total} · session-only \
          {session_only} · disciplines: advise unless enforce: block · meta: block"
     );
     let change_set_header = format!(
@@ -261,7 +249,7 @@ pub fn explain(root: &Path, hosts: &[String]) -> Result<String, String> {
          enforce: block and the run passes --enforce block"
     );
     Ok(format!(
-        "pdks explain — {config_path}\n\n{}\n\n{}\n\n{}{session_list_note}\n",
+        "pdks explain — {config_path}\n\n{}\n\n{}\n\n{}\n",
         render_surface(
             &session_header,
             Surface::Session,

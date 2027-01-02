@@ -5,7 +5,7 @@
       "entries": {}
     },
     "polydeukes.config.yaml": {
-      "sessionDisciplines": [
+      "disciplines": [
         {
           "id": "history",
           "declare": {

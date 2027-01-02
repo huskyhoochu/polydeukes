@@ -1,6 +1,6 @@
 pdks explain — polydeukes.config.yml
 
-input: call IR (one call, stdin) · disciplines 0 · sessionDisciplines 0 · disciplines: advise unless enforce: block · meta: block
+input: call IR (one call, stdin) · disciplines 0 · session-only 0 · disciplines: advise unless enforce: block · meta: block
   registrations 3 · declare 0 · skip 1 · meta 2 · draft 0
   meta     self-mod          paths 2
   meta     transcript-mod    content predicate · conditional: session.evidencePath

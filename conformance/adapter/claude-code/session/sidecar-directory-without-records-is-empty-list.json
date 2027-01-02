@@ -2,7 +2,7 @@
   "description": "A subagents directory holding no record is the channel observing no spawn: the list is [], not absent.",
   "tree": {
     "polydeukes.config.yaml": {
-      "sessionDisciplines": [
+      "disciplines": [
         {
           "id": "spawns",
           "declare": {

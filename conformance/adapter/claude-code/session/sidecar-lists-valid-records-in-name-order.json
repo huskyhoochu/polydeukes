@@ -2,7 +2,7 @@
   "description": "The sidecar channel is the JSON array of subagents/agent-*.meta.json records in name order; a half-written record, a directory with a matching name and other files are left out.",
   "tree": {
     "polydeukes.config.yaml": {
-      "sessionDisciplines": [
+      "disciplines": [
         {
           "id": "spawns",
           "declare": {

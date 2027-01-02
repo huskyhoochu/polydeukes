@@ -13,7 +13,7 @@ static SEQ: AtomicU64 = AtomicU64::new(0);
 const PRECEDENT_CONFIG: &str = r"protectedPaths:
   - '.agents/hooks.json'
   - '.polydeukes/antigravity-sessions'
-sessionDisciplines:
+disciplines:
   - id: 'document-read-before-edit'
     why: 'read README.md before editing src/'
     declare:

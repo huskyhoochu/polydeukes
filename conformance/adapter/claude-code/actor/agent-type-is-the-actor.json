@@ -2,7 +2,7 @@
   "description": "The top-level agent_type of the payload is the actor a discipline reads.",
   "tree": {
     "polydeukes.config.yaml": {
-      "sessionDisciplines": [
+      "disciplines": [
         {
           "id": "implementer-boundary",
           "declare": {

@@ -2,7 +2,7 @@
   "description": "A payload without transcript_path carries no session at all, so a sidecar declaration under supply: pass is skipped.",
   "tree": {
     "polydeukes.config.yaml": {
-      "sessionDisciplines": [
+      "disciplines": [
         {
           "id": "spawns",
           "declare": {

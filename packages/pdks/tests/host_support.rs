@@ -22,7 +22,7 @@ fn temp_root(name: &str) -> PathBuf {
     fs::canonicalize(&dir).expect("canonicalize temp dir")
 }
 
-const HOST_MATRIX_CONFIG: &str = r"sessionDisciplines:
+const HOST_MATRIX_CONFIG: &str = r"disciplines:
   - id: 'need-success-only'
     why: 'checks call success evidence'
     declare:
@@ -52,7 +52,8 @@ const HOST_MATRIX_CONFIG: &str = r"sessionDisciplines:
           - { op: 'toolUses', actions: ['read'] }
         spawns:
           - { op: 'source', of: 'session' }
-          - { op: 'toolUses', actions: ['spawn'] }
+          - { op: 'toolUses' }
+          - { op: 'filter', when: [{ field: 'role', eq: 'writer' }] }
         both:
           - { op: 'union', of: ['reads', 'spawns'] }
       relate:
@@ -174,7 +175,7 @@ fn explain_detects_keyby_succeeded_tool_names_and_read_shell_fallback() {
     let root = temp_root("edge-cases");
     fs::write(
         root.join("polydeukes.config.yaml"),
-        r"sessionDisciplines:
+        r"disciplines:
   - id: 'keyby-succeeded'
     why: 'keys by succeeded field'
     declare:

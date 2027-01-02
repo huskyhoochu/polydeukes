@@ -180,11 +180,12 @@ fn both_surfaces_append_the_layer_after_the_root() {
 }
 
 #[test]
-fn a_layer_may_not_repeat_an_id_of_the_other_list() {
-    // Validating each file by itself misses a duplicate split across the two lists.
+fn a_layer_may_not_repeat_an_id_of_the_root() {
+    // Validating each file by itself misses a duplicate split across the two files, here between
+    // an entry for both surfaces and one for the session alone.
     let repo = Sandbox::new();
     let external = |id: &str| {
-        json!({"sessionDisciplines":[{
+        json!({"disciplines":[{
             "id":id,"declare":{"mechanism":"forbidden-command","scope":{"source":"command"},
             "extract":{"hits":[{"op":"source","of":"command"}]},
             "relate":[{"id":"hit","relation":{"op":"empty","of":"hits"},"message":"command"}]}}]})
@@ -200,6 +201,22 @@ fn a_layer_may_not_repeat_an_id_of_the_other_list() {
         repo.check(&["--config-layer", EXTERNAL], &shell, 0),
         [["advised", "unique", "-"]]
     );
+}
+
+#[test]
+fn a_layer_with_the_removed_session_list_does_not_load() {
+    // Catches: a layer whose entries under the removed key silently stop being judged.
+    let repo = Sandbox::new();
+    repo.write(ROOT, "{}");
+    let entry = json!({"id":"moved","forbid":{"command":{"pattern":"x","message":"m"}}});
+    repo.write(EXTERNAL, &json!({ "disciplines": [entry] }).to_string());
+    repo.check(&["--config-layer", EXTERNAL], &session(&[]), 0);
+    repo.write(
+        EXTERNAL,
+        &json!({ "sessionDisciplines": [entry] }).to_string(),
+    );
+    repo.load_fault(&["--config-layer", EXTERNAL], &session(&[]));
+    repo.load_fault(&["--diff", "--config-layer", EXTERNAL], DIFF);
 }
 
 #[test]

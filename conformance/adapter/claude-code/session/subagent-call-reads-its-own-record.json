@@ -2,7 +2,7 @@
   "description": "A call carrying agent_id sees the tool calls of subagents/agent-<id>.jsonl and none of the parent transcript.",
   "tree": {
     "polydeukes.config.yaml": {
-      "sessionDisciplines": [
+      "disciplines": [
         {
           "id": "history",
           "declare": {

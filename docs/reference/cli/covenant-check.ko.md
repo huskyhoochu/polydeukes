@@ -180,7 +180,7 @@ exit `3`은 이 명령이 입력을 읽지 못해 판정이 일어나지 않았�
   건드렸든 디렉터리 이름으로 기록됩니다.
 - **규율 위반**은 라벨이 규율 id인 `blocked` 또는 `advised` 행입니다. 다섯째 필드가 있으면 판정이
   찾아낸 것을 나열합니다.
-- **`witnessed`**는 사람이 증인 밸브로 연 차단 판정입니다.
+- `witnessed`는 사람이 증인 밸브로 연 차단 판정입니다.
 
 **증언을 받은 세션을 변경 집합으로 다시 판정할 때.** 이 표면에는 증인 밸브가 없습니다. 사람이 세션
 표면에서 연 보호 경로 편집은 그 세션의 telemetry에 `witnessed⇥self-mod⇥<entry>`를 남기고, 같은
@@ -354,11 +354,11 @@ pdks covenant compare --worktree
   초안 전환과 활성화는 `draft`와 `activated`, 강제 수준 상향과 하향은 `raised`와 `lowered`입니다.
   강제 수준을 생략하면 `advise`입니다. 초안도 설명이 바뀌면 `why`로 표시하며 본문은 출력하지
   않습니다.
-- 목록(`list`)이나 컴파일된 선언의 `scope`, `extract` 같은 필드가 바뀌면 영향
-  미확정(`unknown-impact`)입니다. `forbid.added.pattern`을 바꾸면 `extract`로 표시합니다. 정규식
-  변경만으로 어떤 수정이 통과할지 알 수 없습니다. 선택 인자 `--cases <id> <cases.json>`은 입력한
-  사례에 한해 순서대로 이름(`name`), 기대(`expected`), 전후 판정 결과(`before`, `after`)를 보여
-  줍니다. 한쪽에 활성 일반 규율이 없으면 그쪽은 `null`입니다.
+- 컴파일된 선언의 `scope`, `extract` 같은 필드가 바뀌면 영향 미확정(`unknown-impact`)입니다.
+  `forbid.added.pattern`을 바꾸면 `extract`로 표시합니다. 정규식 변경만으로 어떤 수정이 통과할지 알
+  수 없습니다. 선택 인자 `--cases <id> <cases.json>`은 입력한 사례에 한해 순서대로 이름(`name`),
+  기대(`expected`), 전후 판정 결과(`before`, `after`)를 보여 줍니다. 한쪽에 활성 일반 규율이 없으면
+  그쪽은 `null`입니다.
 
 한쪽에 루트 설정이 없으면 빈 목록으로 봅니다. 기대와 달라도 비교가 끝나면 종료 코드는 `0`입니다.
 잘못된 입력, Git 오류, 양쪽 모두 설정이 없는 경우, `--cases`의 ID가 양쪽 모두 비활성 또는 부재인

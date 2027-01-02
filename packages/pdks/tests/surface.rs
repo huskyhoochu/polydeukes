@@ -192,11 +192,7 @@ fn relate_names(config: &str) -> Vec<Names> {
     let sandbox = Sandbox::new();
     sandbox.write(CONFIG, config);
     let ir = sandbox.ir();
-    let entries: Vec<&Value> = ["disciplines", "sessionDisciplines"]
-        .iter()
-        .filter_map(|list| ir.get(*list)?.as_array())
-        .flatten()
-        .collect();
+    let entries = array(at(&ir, "/disciplines"));
     assert_eq!(entries.len(), 1, "{config}");
     let entry = entries.first().expect("one entry");
     array(at(entry, "/declare/relate"))
@@ -231,7 +227,7 @@ fn renamed(detail: &str, names: &[(Names, Names)]) -> String {
 }
 
 #[test]
-fn nineteen_recipes_in_surface_form_pass_every_recipe_case() {
+fn recipes_in_surface_form_pass_every_recipe_case() {
     // Catches: any lowering whose verdict, exit code, message, routing or witnesses differ from
     // the published declaration. Only relate ids and extraction names, which a surface entry has
     // no place for, are rewritten in the expected rows.
@@ -248,7 +244,7 @@ fn nineteen_recipes_in_surface_form_pass_every_recipe_case() {
         .map(|entry| entry.expect("a directory entry reads").file_name())
         .map(|name| name.to_string_lossy().into_owned())
         .collect();
-    assert_eq!(entries.len(), 19);
+    assert_eq!(entries.len() + DECLARED_RECIPES.len(), published.len());
     assert_eq!(written, published);
 
     let cases = Sandbox::new();
@@ -304,10 +300,10 @@ fn nineteen_recipes_in_surface_form_pass_every_recipe_case() {
 }
 
 #[test]
-fn each_surface_form_lowers_to_its_mechanism_and_list() {
-    // Catches: a keyword compiled to another mechanism, or an entry judged from the wrong list.
-    let (shared, session) = ("disciplines", "sessionDisciplines");
-    for (entry, mechanism, list) in [
+fn each_surface_form_lowers_to_its_mechanism_and_surface() {
+    // Catches: a keyword compiled to another mechanism, or an entry judged on the wrong surface.
+    let (shared, session) = (0, 1);
+    for (entry, mechanism, session_only) in [
         (
             "forbid: { command: { pattern: x, message: m } }",
             "forbidden-command",
@@ -369,12 +365,15 @@ fn each_surface_form_lowers_to_its_mechanism_and_list() {
             shared,
         ),
     ] {
-        let ir = Sandbox::with(entry).ir();
+        let sandbox = Sandbox::with(entry);
         assert_eq!(
-            ir.pointer(&format!("/{list}/0/declare/mechanism")),
-            Some(&json!(mechanism)),
+            at(&sandbox.ir(), "/disciplines/0/declare/mechanism"),
+            mechanism,
             "{entry}"
         );
+        let report = out(&sandbox.pdks(&["explain"]));
+        let counts = format!(" · disciplines 1 · session-only {session_only} · ");
+        assert!(report.contains(&counts), "{entry}\n{report}");
     }
 }
 
@@ -582,7 +581,7 @@ fn a_message_on_every_item_stands_in_for_the_shared_one() {
     };
     let every = require("  require: [{ command: a, message: m1 }, { tool: b, message: m2 }]");
     assert_eq!(every.status.code(), Some(0), "{}", err(&every));
-    let relate = at(&yaml(&out(&every)), "/sessionDisciplines/0/declare/relate").clone();
+    let relate = at(&yaml(&out(&every)), "/disciplines/0/declare/relate").clone();
     assert_eq!(at(&relate, "/0/message"), "m1");
     assert_eq!(at(&relate, "/1/message"), "m2");
     for entry in [
@@ -657,7 +656,7 @@ fn malformed_surface_entries_are_refused_with_their_place() {
 
 #[test]
 fn a_declaration_over_changes_and_each_session_channel_is_refused() {
-    // Catches: a mixed declaration routed to a list whose surface cannot read half of it.
+    // Catches: a mixed declaration routed to a surface that cannot read half of it.
     for (sources, of, channel) in [
         ("{ s: { transcript: true } }", "s", "transcript"),
         ("{ s: { sidecar: true } }", "s", "channel"),
@@ -700,7 +699,7 @@ fn compiling_the_compiled_config_changes_nothing() {
         &format!(
             "$schema: x\nprotectedPaths: ['1.0', 'null', '~']\ntelemetry: {{ logPath: rows.log }}\n\
              {}{recipes}  - {{ id: later, why: '{long}', locked: false, draft: true }}\n\
-             sessionDisciplines:\n  - id: listed\n    forbid: {{ command: {{ pattern: x, message: m }} }}\n",
+             \x20 - id: last\n    forbid: {{ command: {{ pattern: x, message: m }} }}\n",
             config_of(first_entry),
         ),
     );
@@ -711,15 +710,19 @@ fn compiling_the_compiled_config_changes_nothing() {
 
     let ir = yaml(&first);
     assert_eq!(at(&ir, "/protectedPaths"), &json!(["1.0", "null", "~"]));
-    let session = array(at(&ir, "/sessionDisciplines"));
-    let probe = session.first().expect("the first session entry");
+    let entries = array(at(&ir, "/disciplines"));
+    let ids = |config: &Value| -> Vec<Value> {
+        let entries = array(at(config, "/disciplines")).iter();
+        entries.map(|entry| at(entry, "/id").clone()).collect()
+    };
+    // Entries for both surfaces, session-only ones and the draft keep their places.
+    assert_eq!(ids(&ir), ids(&yaml(&sandbox.read(CONFIG))));
+    let probe = entries.first().expect("the first entry");
     assert_eq!(at(probe, "/id"), "probe");
     assert_eq!(at(probe, "/why"), "on\n  two \t# lines: \u{e9} ");
     assert_eq!(at(probe, "/locked"), &json!(true));
     assert_eq!(at(probe, "/declare/relate/0/message"), "yes");
-    // An entry listed as a session one follows the routed ones.
-    assert_eq!(at(session.last().expect("the last entry"), "/id"), "listed");
-    let draft = array(at(&ir, "/disciplines")).last().expect("the draft");
+    let draft = entries.iter().rev().nth(1).expect("the draft");
     assert_eq!(
         draft,
         &json!({ "id": "later", "why": long, "locked": false, "draft": true })

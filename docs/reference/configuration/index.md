@@ -271,7 +271,7 @@ memory:
 Configuration changes take effect on the next memory query, which reads the current Markdown.
 
 <a id="discipline-lists"></a>
-## The discipline lists
+## The discipline list
 
 Write entries in one `disciplines:` list. Evidence determines where each entry runs. File text and
 paths work on both surfaces. Commands, transcripts, actors and the spawn sidecar require a session.
@@ -286,8 +286,8 @@ to the session surface.
 <a id="placement-rule"></a>
 ### Placement constraints
 
-Keep drafts in `disciplines`. No surface supplies both `changes` and session evidence. Split such
-checks. IDs must be unique across lists. These seven IDs are reserved.
+No surface supplies both `changes` and session evidence. Split such checks. Each ID must be unique.
+These seven IDs are reserved.
 
 `self-mod`, `shell-mod`, `transcript-mod`, `covenant-check`, `shell-unjudgeable`, `baseline`,
 `policy-lock`
@@ -321,9 +321,6 @@ disciplines:
       command: { pattern: '\bnpm install\b', message: "{value}" }
 ```
 
-For [0.x compatibility](../compatibility.md#versioning), move entries from the legacy
-`sessionDisciplines:` list into `disciplines:` with their IDs and bodies intact. Remove the old key.
-
 <a id="delegation"></a>
 ### Policy locks
 
@@ -342,8 +339,8 @@ change-set surface has no witness valve.
 
 A program that judges many repositories can keep disciplines of its own in a file outside every
 judged tree and pass it with `pdks covenant check --config-layer <path>` (the SDK's `configLayer`
-field). The layer is a yaml or json file with at most `disciplines`, `sessionDisciplines`, and
-`$schema`; any other key refuses the layer with the key named.
+field). The layer is a yaml or json file with at most `disciplines` and `$schema`; any other key
+refuses the layer with the key named.
 
 ```yaml
 disciplines:
@@ -353,12 +350,12 @@ disciplines:
       command: { pattern: '\bFLUSHALL\b', message: "{value}" }
 ```
 
-Each layer list is appended after the config's list of the same name, and the merged config is
-validated as one: the placement constraints apply to layer entries, and an id may not appear in both
-files. Everything else — `protectedPaths`, `witness`, `telemetry`, where the world is read — still
-comes from the judged project's config and tree. The layer is not added to `protectedPaths`: keeping
-it where the judged agents cannot write is the caller's arrangement. A layer that cannot be read or
-loaded fails the run closed.
+Layer entries follow the project's disciplines, and the merged config is validated as one: the
+placement constraints apply to layer entries, and an id may not appear in both files. Everything
+else — `protectedPaths`, `witness`, `telemetry`, where the world is read — still comes from the
+judged project's config and tree. The layer is not added to `protectedPaths`: keeping it where the
+judged agents cannot write is the caller's arrangement. A layer that cannot be read or loaded fails
+the run closed.
 
 <a id="disciplines"></a>
 ## `disciplines`

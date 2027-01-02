@@ -1,5 +1,5 @@
 {
-  "description": "A sessionDisciplines entry is not compiled for a diff, so it neither blocks nor leaves a row there.",
+  "description": "An entry requiring session evidence neither blocks a diff nor leaves a row there.",
   "args": ["--diff"],
   "tree": {
     "polydeukes.config.yaml": {
@@ -35,9 +35,7 @@
               }
             ]
           }
-        }
-      ],
-      "sessionDisciplines": [
+        },
         {
           "id": "implementer-boundary",
           "declare": {

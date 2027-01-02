@@ -20,19 +20,12 @@ A guaranteed item is marked deprecated in at least one minor release before the 
 removes it. It keeps working until that major release.
 
 <a id="before-1-0"></a>
-### Before 1.0, migrate two configuration keys
+### Settings removed in 0.33.0
 
-We plan to remove two 0.x spellings before 1.0. Migrate while the current release still reads them.
-
-- Append the entries from `sessionDisciplines` to `disciplines`, keeping IDs and bodies intact, then
-  remove the old key. The judge routes session-only entries by the evidence they read.
-- The `subagentType` argument of `toolUses` reads the original call arguments. Check
-  [host support](./host-support.md#normalized-actions) and test whether `actions: ['spawn']`
-  followed by a `role` filter selects the same calls. Simply dropping the filter can match other
-  roles.
-
-Run `pdks explain` and test one violation and one valid case for each migrated entry. The
-session-only count does not indicate whether the old key is present.
+- Replace `sessionDisciplines` by putting all entries in `disciplines`. The judge identifies
+  session-only entries from the evidence they read.
+- Replace `subagentType` in `toolUses` with `actions: ['spawn']` followed by a filter on `role`.
+  Check [which hosts supply a role](./host-support.md#normalized-actions).
 
 <a id="guaranteed"></a>
 ## Guaranteed surfaces
@@ -55,9 +48,9 @@ top-level keys and reserved discipline IDs listed below.
 `disciplines` list. At load time, `pdks` compiles each entry and routes it deterministically by the
 evidence channels its compiled declaration binds: entries binding a session channel (`transcript`,
 `channel`, `command`, or `actor`) route to the session surface, while entries binding no session
-channel route to `disciplines` (judged on both surfaces; entries reading `changes` are judged on the
-change-set surface and recorded as `skipped` on the session surface). A single entry cannot bind
-both `changes` and a session channel.
+channel run on both surfaces (entries reading `changes` are judged on the change-set surface and
+recorded as `skipped` on the session surface). A single entry cannot bind both `changes` and a
+session channel.
 
 **Authoring keywords and derived IR.** Each judged discipline uses either one of the five authoring
 keywords (`forbid` with exactly one target key — `command`, `added`, `path`, `actor`, or `edit` —

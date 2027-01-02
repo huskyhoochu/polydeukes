@@ -1,6 +1,6 @@
 pdks explain — polydeukes.config.yml
 
-input: call IR (one call, stdin) · disciplines 12 · sessionDisciplines 16 · disciplines: advise unless enforce: block · meta: block
+input: call IR (one call, stdin) · disciplines 28 · session-only 16 · disciplines: advise unless enforce: block · meta: block
   registrations 31 · declare 27 · skip 2 · meta 2 · draft 1
   meta     self-mod                           paths 16
   meta     transcript-mod                     content predicate · conditional: session.evidencePath
@@ -34,7 +34,7 @@ input: call IR (one call, stdin) · disciplines 12 · sessionDisciplines 16 · d
   declare  workflow-read-before-dispatch      precedent · history · nonEmpty read-first · scope command · include 1 · exclude 0 · sources 1 (transcript 1) · valve — · why ✓ · unattended: judge
     hosts: claude-code@2.1.325: supported · codex@0.172.0: unsupported (tool names not supplied: Read; call-success: apply_patch only, Bash omits succeeded) · antigravity@1.6.2: unsupported (tool names not supplied: Bash; tool names not supplied: Read)
   declare  tests-before-implementation        phase-order · history · ordered writer-first · scope every world · include 0 · exclude 0 · sources 1 (transcript 1) · valve — · why ✓ · unattended: judge
-    hosts: claude-code@2.1.325: supported · codex@0.172.0: unsupported (action:spawn not supplied; tool names not supplied: Agent, Task; call-success: apply_patch only, Bash omits succeeded) · antigravity@1.6.2: unsupported (tool names not supplied: Agent, Task)
+    hosts: claude-code@2.1.325: supported · codex@0.172.0: unsupported (action:spawn not supplied; call-success: apply_patch only, Bash omits succeeded) · antigravity@1.6.2: supported
   declare  merge-is-the-users-call            turn-locality · history · nonEmpty fresh-instruction · scope command · include 1 · exclude 0 · sources 1 (transcript 1) · valve — · why ✓ · unattended: skip
     hosts: claude-code@2.1.325: supported · codex@0.172.0: unsupported (human-evidence not supplied) · antigravity@1.6.2: supported
   declare  branches-come-from-a-ticket        stated-ground · history · nonEmpty ticket-named · scope command · include 1 · exclude 0 · sources 1 (transcript 1) · valve — · why ✓ · unattended: skip
@@ -100,6 +100,3 @@ locks: 0 of 32 locked · unlocked unless `locked: true`
   next: once an item judges as you intend, set `locked: true` on it. An agent can add a lock;
   from then on only a person can change, unlock or remove that item. A `protectedPaths` list takes
   its lock as `{ locked: true, paths: [...] }`.
-
-note: entries under `sessionDisciplines:` can move to `disciplines:` as they are; what an entry
-  reads decides the surface that judges it.

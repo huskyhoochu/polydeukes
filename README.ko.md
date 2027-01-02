@@ -100,10 +100,10 @@ check_write example.txt
 ## 자동 생성된 SQL 파일 보호하기
 
 [AGENTS.md](./docs/how-to/claude-md.ko.md)에 “스키마를 수정하고 마이그레이션을 다시 생성하세요”라고
-적었다고 해 보겠습니다. 이렇게 개발자가 AI에게 지키도록 한 작업 관행을 **규율(discipline)**이라고
+적었다고 해 보겠습니다. 이렇게 개발자가 AI에게 지키도록 한 작업 관행을 **규율**(discipline)이라고
 합니다.
 
-규율에서 끌어내 판정기가 확인할 수 있도록 정한 조건이 **약속(covenant)**입니다. 여기서는
+규율에서 끌어내 판정기가 확인할 수 있도록 정한 조건이 **약속**(covenant)입니다. 여기서는
 “`migrations/` 아래의 SQL 파일을 직접 편집하지 않는다”입니다.
 [규율과 약속의 관계](./docs/concepts/judgment.ko.md#terms)를 살펴보거나 바로 시험해 보세요.
 편집기에서 방금 만든 `polydeukes.config.yaml`을 열고 기존 보호 설정은 그대로 둔 채 아래 내용을

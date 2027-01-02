@@ -20,9 +20,9 @@ host adds: `tools`, its tool roster, and `session`, the evidence a live agent se
 `--diff`, stdin is a unified diff and the command translates it into that IR first. `--enforce` is
 the observer's posture for the run and defaults to `advise`: judged breaks normally land as rows and
 exit 0. `--enforce block` makes a protected path or an entry set to `enforce: block` exit 2.
-`--config-layer` names a [config layer](../configuration/index.md#config-layer) whose discipline
-lists are judged alongside the project's config; a relative path resolves against the working
-directory. `--telemetry-path` names the file this run's rows are appended to, ahead of
+`--config-layer` names a [config layer](../configuration/index.md#config-layer) whose entries are
+judged alongside the project's config; a relative path resolves against the working directory.
+`--telemetry-path` names the file this run's rows are appended to, ahead of
 `POLYDEUKES_TELEMETRY_PATH` and the config's `telemetry.logPath`. Each flag at most once, in any
 order, and a flag's value may not be empty or start with `--`; any other argument is a usage error.
 stdin is read to EOF.
@@ -368,11 +368,11 @@ block name (`block`) and its change types (`kinds`).
   and `activated` mark transitions into and out of draft status. `raised` and `lowered` describe
   enforcement changes. Omitted enforcement means `advise`. A changed explanation, including a
   draft's, produces `why` without printing the text.
-- A list change (`list`) or a changed field of the compiled declaration, such as `scope` or
-  `extract`, carries `unknown-impact`. Changing `forbid.added.pattern` reports `extract`. A changed
-  regular expression alone tells you nothing about which edits will pass. Optional
-  `--cases <id> <cases.json>` shows only the supplied edits, in order. Each row gives `name`,
-  `expected`, `before` and `after`. A missing active shared entry on one side gives `null`.
+- A changed field of the compiled declaration, such as `scope` or `extract`, carries
+  `unknown-impact`. Changing `forbid.added.pattern` reports `extract`. A changed regular expression
+  alone tells you nothing about which edits will pass. Optional `--cases <id> <cases.json>` shows
+  only the supplied edits, in order. Each row gives `name`, `expected`, `before` and `after`. A
+  missing active shared entry on one side gives `null`.
 
 A missing root on one side counts as an empty list. Exit `0` means the comparison succeeded, even if
 expectations differ. Exit `2` leaves stdout empty and reports an error on stderr for invalid input,

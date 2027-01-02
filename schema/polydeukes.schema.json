@@ -40,20 +40,6 @@
       "uniqueItems": true,
       "items": { "$ref": "#/$defs/discipline" }
     },
-    "sessionDisciplines": {
-      "description": "Older place for the entries only the session surface observes — every entry whose declaration binds a transcript, channel, command, or actor evidence channel. They can be written in disciplines as they are. Drafts and the keywords that read no session evidence are not accepted here (by-id uniqueness and the placement of a declare entry are checked by the runtime validator).",
-      "type": "array",
-      "uniqueItems": true,
-      "items": {
-        "$ref": "#/$defs/judgedDiscipline",
-        "properties": {
-          "forbid": { "properties": { "added": false, "path": false } },
-          "keepLines": false,
-          "requireCompanion": false,
-          "matchJson": false
-        }
-      }
-    },
     "witness": { "$ref": "#/$defs/witness" }
   },
   "$defs": {

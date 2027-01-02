@@ -3,7 +3,7 @@
   "args": ["--enforce", "block", "--unattended"],
   "tree": {
     "polydeukes.config.yaml": {
-      "sessionDisciplines": [
+      "disciplines": [
         {
           "id": "reads-user-texts",
           "declare": {

@@ -2,7 +2,7 @@
   "description": "A subagent whose record file is missing sees no tool calls and never falls back to the parent transcript.",
   "tree": {
     "polydeukes.config.yaml": {
-      "sessionDisciplines": [
+      "disciplines": [
         {
           "id": "history",
           "declare": {

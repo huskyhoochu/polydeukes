@@ -2,7 +2,7 @@
   "description": "An agent_id with path separators never reaches a file name, so a traversal that would land on a real transcript sees no calls.",
   "tree": {
     "polydeukes.config.yaml": {
-      "sessionDisciplines": [
+      "disciplines": [
         {
           "id": "history",
           "declare": {

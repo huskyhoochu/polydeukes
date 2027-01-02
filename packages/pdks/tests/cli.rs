@@ -227,13 +227,47 @@ fn explain_reports_a_lock_without_a_witness() {
 }
 
 #[test]
-fn explain_notes_the_session_list_only_when_the_config_writes_it() {
-    // Catches: the note printed for an entry that the compiler itself routes to the session list.
-    let entry = "  - { id: probe, forbid: { command: { pattern: x, message: m } } }\n";
-    let note = "note: entries under `sessionDisciplines:` can move to `disciplines:`";
+fn explain_counts_session_only_entries_and_judges_them_after_the_shared_ones() {
+    // Catches: a total that leaves out either kind, a session-only entry counted on the change-set
+    // surface, entries judged in config order, or locks listed in judging order.
+    let sandbox = Sandbox::new();
+    sandbox.write(
+        CONFIG_YML,
+        "disciplines:
+  - id: session-first
+    locked: true
+    forbid: { command: { pattern: x, message: m } }
+  - { id: idea, why: w, draft: true }
+  - id: shared-last
+    keepLines: { files: a, pattern: x, message: m }
+",
+    );
+    let output = sandbox.pdks(&["explain"]);
+    assert_eq!(code(&output), Some(0), "stderr: {}", err(&output));
+    let text = out(&output);
 
-    assert!(explained_locks(&format!("sessionDisciplines:\n{entry}")).contains(note));
-    assert!(!explained_locks(&format!("disciplines:\n{entry}")).contains("sessionDisciplines"));
+    assert!(
+        text.contains("(one call, stdin) · disciplines 2 · session-only 1 · "),
+        "{text}"
+    );
+    assert!(
+        text.contains("(change set, stdin) · disciplines 1 · "),
+        "{text}"
+    );
+    let (session, rest) = text.split_once("input: --diff").expect("two surfaces");
+    let (change_set, locks) = rest.split_once("locks: ").expect("a lock part");
+    let place = |part: &str, id: &str| part.find(&format!(" {id} ")).expect("the entry is judged");
+    assert!(place(session, "shared-last") < place(session, "session-first"));
+    assert!(!change_set.contains("session-first"), "{change_set}");
+    assert!(
+        locks.contains(
+            "  [locked]   discipline session-first
+  [unlocked] draft      idea
+  [unlocked] discipline shared-last
+"
+        ),
+        "{locks}"
+    );
 }
 
 #[test]

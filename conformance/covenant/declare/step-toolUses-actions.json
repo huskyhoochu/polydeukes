@@ -3,7 +3,7 @@
   "args": [],
   "tree": {
     "polydeukes.config.yaml": {
-      "sessionDisciplines": [
+      "disciplines": [
         {
           "id": "actions-edit-only",
           "declare": {
@@ -403,72 +403,6 @@
               ]
             }
           }
-        },
-        {
-          "id": "actions-spawn-subagent",
-          "declare": {
-            "mechanism": "scoped-valve",
-            "sources": {
-              "session": {
-                "transcript": true
-              }
-            },
-            "scope": {
-              "source": "target.path",
-              "include": ["^spawn-subagent/"]
-            },
-            "extract": {
-              "found": [
-                {
-                  "op": "source",
-                  "of": "session"
-                },
-                {
-                  "op": "toolUses",
-                  "actions": ["spawn"],
-                  "subagentType": "legacy-writer"
-                },
-                {
-                  "op": "select",
-                  "path": "name"
-                }
-              ]
-            },
-            "relate": [
-              {
-                "id": "matched",
-                "relation": {
-                  "op": "empty",
-                  "of": "found"
-                },
-                "message": "matched {value}"
-              }
-            ],
-            "witness": {
-              "extract": {
-                "never": [
-                  {
-                    "op": "source",
-                    "of": "post"
-                  },
-                  {
-                    "op": "matches",
-                    "re": "(?!)"
-                  }
-                ]
-              },
-              "relate": [
-                {
-                  "id": "never",
-                  "relation": {
-                    "op": "nonEmpty",
-                    "of": "never"
-                  },
-                  "message": "never held"
-                }
-              ]
-            }
-          }
         }
       ]
     },
@@ -524,14 +458,6 @@
           "kind": "create",
           "path": "read-only/f.txt",
           "post": "f"
-        }
-      },
-      {
-        "name": "Write",
-        "fileChange": {
-          "kind": "create",
-          "path": "spawn-subagent/g.txt",
-          "post": "g"
         }
       }
     ],
@@ -629,8 +555,7 @@
       "discipline 'actions-spawn-writer' broken on spawn-writer/d.txt: matched writer",
       "discipline 'malformed-omitted' broken on malformed/e.txt: matched 8 (+1)",
       "discipline 'actions-read' broken on read-only/f.txt: matched README.md",
-      "discipline 'actions-spawn-subagent' broken on spawn-subagent/g.txt: matched Agent",
-      "covenant advisory: 7 verdict(s) recorded as advised, not blocked"
+      "covenant advisory: 6 verdict(s) recorded as advised, not blocked"
     ],
     "rows": [
       [
@@ -661,19 +586,13 @@
         "advised",
         "malformed-omitted",
         "malformed/e.txt",
-        "[{\"id\":\"matched\",\"witnesses\":[{\"key\":\"8\",\"value\":{\"index\":8,\"name\":\"Malformed\",\"args\":{}}},{\"key\":\"9\",\"value\":{\"index\":9,\"name\":\"MalformedPathsScalar\",\"args\":{}}}],\"total\":2}]"
+        "[{\"id\":\"matched\",\"witnesses\":[{\"key\":\"8\",\"value\":{\"index\":8,\"name\":\"Malformed\",\"args\":{}}},{\"key\":\"9\",\"value\":{\"index\":9,\"name\":\"MalformedPathsScalar\",\"args\":{},\"action\":\"edit\"}}],\"total\":2}]"
       ],
       [
         "advised",
         "actions-read",
         "read-only/f.txt",
         "[{\"id\":\"matched\",\"witnesses\":[{\"key\":\"0\",\"value\":\"README.md\"}],\"total\":1}]"
-      ],
-      [
-        "advised",
-        "actions-spawn-subagent",
-        "spawn-subagent/g.txt",
-        "[{\"id\":\"matched\",\"witnesses\":[{\"key\":\"3\",\"value\":\"Agent\"}],\"total\":1}]"
       ]
     ]
   }

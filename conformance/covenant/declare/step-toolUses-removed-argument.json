@@ -1,0 +1,72 @@
+{
+  "description": "A toolUses step carrying the unregistered argument subagentType makes the config invalid and blocks with exit 2.",
+  "args": [],
+  "tree": {
+    "polydeukes.config.yaml": {
+      "disciplines": [
+        {
+          "id": "removed-argument",
+          "declare": {
+            "mechanism": "stated-ground",
+            "scope": {
+              "source": "target.path",
+              "include": ["^lib/"]
+            },
+            "extract": {
+              "hit": [
+                {
+                  "op": "source",
+                  "of": "session"
+                },
+                {
+                  "op": "toolUses",
+                  "subagentType": "writer"
+                }
+              ]
+            },
+            "relate": [
+              {
+                "id": "clean",
+                "relation": {
+                  "op": "empty",
+                  "of": "hit"
+                },
+                "message": "has TODO"
+              }
+            ],
+            "sources": {
+              "session": {
+                "transcript": true
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  "stdin": {
+    "toolCalls": [
+      {
+        "name": "edit-tool",
+        "args": {
+          "file_path": "lib/a.txt"
+        },
+        "fileChange": {
+          "kind": "create",
+          "path": "lib/a.txt",
+          "post": "x"
+        }
+      }
+    ],
+    "subagentSpawns": [],
+    "userMessages": []
+  },
+  "expect": {
+    "exit": 2,
+    "stderr": [
+      "invalid config in polydeukes.config.yaml",
+      "'toolUses' does not take the argument 'subagentType'"
+    ],
+    "rows": [["blocked", "covenant-check", "-"]]
+  }
+}

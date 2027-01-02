@@ -6,7 +6,7 @@
 //
 // For each document, with <entry id> read from the `- id:` line of its YAML block, the checks are:
 //   - the first fenced block whose info string starts with `yaml` is identical in en and ko and
-//     starts with its list key, `disciplines:` or `sessionDisciplines:`, so it is a whole
+//     starts with `disciplines:` with no root `sessionDisciplines:`, so it is a whole
 //     configuration file as written
 //   - the first fenced block of the section anchored `agent-prompt` contains the YAML block
 //   - conformance/covenant/recipes/<entry id>/*.json exist, and in each the config file
@@ -142,8 +142,11 @@ for (const doc of recipes) {
   if (pages.en && pages.ko && pages.en.yaml.body !== pages.ko.yaml.body)
     fail(`${doc.id}: the yaml block differs between en and ko`);
 
-  if (yaml && !/^(sessionDisciplines|disciplines):\n/.test(yaml))
-    fail(`${doc.id}: the yaml block does not start with disciplines: or sessionDisciplines:`);
+  if (
+    yaml &&
+    (!yaml.startsWith('disciplines:\n') || /^["']?sessionDisciplines["']?[ \t]*:/m.test(yaml))
+  )
+    fail(`${doc.id}: the yaml block must start with disciplines: and have no sessionDisciplines:`);
 
   for (const [lang, page] of Object.entries(pages)) {
     const prompt = section(page.lines, 'agent-prompt');

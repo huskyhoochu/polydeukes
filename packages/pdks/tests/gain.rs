@@ -213,7 +213,7 @@ fn build_config(
         cfg.push_str(log_path);
         cfg.push_str("\"\n");
     }
-    if !disciplines.is_empty() || !drafts.is_empty() {
+    if !disciplines.is_empty() || !drafts.is_empty() || !session_disciplines.is_empty() {
         cfg.push_str("disciplines:\n");
         for id in disciplines {
             cfg.push_str(&naming_rule(id));
@@ -221,9 +221,6 @@ fn build_config(
         for id in drafts {
             cfg.push_str(&draft_rule(id));
         }
-    }
-    if !session_disciplines.is_empty() {
-        cfg.push_str("sessionDisciplines:\n");
         for id in session_disciplines {
             cfg.push_str(&session_rule(id));
         }

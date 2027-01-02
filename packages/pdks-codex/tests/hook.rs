@@ -1191,7 +1191,7 @@ mod precedent_round_trip {
         fs::write(polydeukes.join("baseline.json"), "{\"entries\":{}}\n")
             .expect("baseline is writable");
         let config = format!(
-            "sessionDisciplines:\n\
+            "disciplines:\n\
              \x20 - id: \"{discipline_id}\"\n\
              \x20   declare:\n\
              \x20     mechanism: \"precedent\"\n\

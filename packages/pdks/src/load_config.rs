@@ -2,7 +2,7 @@
 
 use std::path::Path;
 
-use serde_json::{Map, Value};
+use serde_json::Value;
 use serde_saphyr::options::MergeKeyPolicy;
 
 use crate::core::config::{Config, define_config, define_config_layer};
@@ -66,7 +66,7 @@ pub fn parse_config_source(source: &str, config_path: &str) -> Result<Config, St
     load(source, config_path, None).map_err(|fault| fault.message)
 }
 
-/// The root config with the layer's lists appended.
+/// The root config with the layer's disciplines appended.
 pub fn load(source: &str, config_path: &str, layer: Option<&LayerSource>) -> Result<Config, Fault> {
     let external = layer.map(parse_layer_source).transpose()?;
     let root_fault = |message| Fault {
@@ -78,10 +78,20 @@ pub fn load(source: &str, config_path: &str, layer: Option<&LayerSource>) -> Res
         fields.shift_remove("$schema");
     }
     let config = validate(&input, config_path).map_err(root_fault)?;
-    let (Some(layer), Some(lists)) = (layer, external) else {
+    let (Some(layer), Some(entries)) = (layer, external) else {
         return Ok(config);
     };
-    merge(&mut input, lists);
+    if entries.is_empty() {
+        return Ok(config);
+    }
+    input
+        .as_object_mut()
+        .expect("validated config")
+        .entry("disciplines")
+        .or_insert_with(|| Value::Array(Vec::new()))
+        .as_array_mut()
+        .expect("validated discipline array")
+        .extend(entries);
     let context = format!("{config_path} with layer {}", layer.path);
     Ok(validate(&input, &context)?)
 }
@@ -91,7 +101,7 @@ fn validate(input: &Value, context: &str) -> Result<Config, String> {
 }
 
 /// A layer's text parsed and validated on its own, the layer's path on any error.
-fn parse_layer_source(layer: &LayerSource) -> Result<Map<String, Value>, String> {
+fn parse_layer_source(layer: &LayerSource) -> Result<Vec<Value>, String> {
     let parsed = parse_text(&layer.source, &layer.path)?;
     define_config_layer(&parsed)
         .map_err(|message| format!("invalid config layer in {}: {message}", layer.path))
@@ -107,25 +117,4 @@ pub(crate) fn parse_text(source: &str, path: &str) -> Result<Value, String> {
     };
     serde_saphyr::from_str_with_options(source, options)
         .map_err(|error| format!("failed to parse {path}: {error}"))
-}
-
-/// The layer's lists appended after the source's, list by list. A source list that is not an
-/// array is left for validation to refuse.
-fn merge(input: &mut Value, lists: Map<String, Value>) {
-    let fields = input
-        .as_object_mut()
-        .expect("the root was validated as an object");
-    for (list, entries) in lists {
-        match fields.get_mut(&list) {
-            None => {
-                fields.insert(list, entries);
-            }
-            Some(Value::Array(own)) => {
-                if let Value::Array(added) = entries {
-                    own.extend(added);
-                }
-            }
-            Some(_) => {}
-        }
-    }
 }

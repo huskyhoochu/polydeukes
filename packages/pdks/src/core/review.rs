@@ -2,7 +2,7 @@
 
 use serde_json::Value;
 
-use super::config::{Config, DISCIPLINE_LISTS, POLICY_BLOCKS};
+use super::config::{Config, POLICY_BLOCKS};
 
 pub const LABEL: &str = "policy-lock";
 
@@ -85,9 +85,11 @@ pub fn items(config: &Config) -> Vec<Item<'_>> {
             fields: config.ir.get(name)?,
         })
     });
-    let disciplines = DISCIPLINE_LISTS
+    let disciplines = config
+        .ir
+        .get("disciplines")
+        .and_then(Value::as_array)
         .into_iter()
-        .filter_map(|list| config.ir.get(list)?.as_array())
         .flatten()
         .filter_map(|fields| {
             Some(Item {

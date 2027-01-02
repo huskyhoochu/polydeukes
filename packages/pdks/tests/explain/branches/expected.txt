@@ -1,6 +1,6 @@
 pdks explain — polydeukes.config.yml
 
-input: call IR (one call, stdin) · disciplines 4 · sessionDisciplines 5 · disciplines: advise unless enforce: block · meta: block
+input: call IR (one call, stdin) · disciplines 9 · session-only 5 · disciplines: advise unless enforce: block · meta: block
   registrations 12 · declare 8 · skip 2 · meta 2 · draft 1
   meta     self-mod            paths 1
   meta     transcript-mod      content predicate · conditional: session.evidencePath
@@ -45,6 +45,3 @@ locks: 0 of 12 locked · unlocked unless `locked: true`
   next: once an item judges as you intend, set `locked: true` on it. An agent can add a lock;
   from then on only a person can change, unlock or remove that item. A `protectedPaths` list takes
   its lock as `{ locked: true, paths: [...] }`.
-
-note: entries under `sessionDisciplines:` can move to `disciplines:` as they are; what an entry
-  reads decides the surface that judges it.

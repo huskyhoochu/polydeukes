@@ -2,7 +2,7 @@
   "description": "An agent_type inside tool_input is the agent's own argument and never names the actor.",
   "tree": {
     "polydeukes.config.yaml": {
-      "sessionDisciplines": [
+      "disciplines": [
         {
           "id": "implementer-boundary",
           "declare": {

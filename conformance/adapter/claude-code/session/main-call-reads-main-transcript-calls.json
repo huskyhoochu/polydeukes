@@ -2,7 +2,7 @@
   "description": "A call from the main session sees the tool calls of its own transcript, not those of a subagent record beside it.",
   "tree": {
     "polydeukes.config.yaml": {
-      "sessionDisciplines": [
+      "disciplines": [
         {
           "id": "history",
           "declare": {

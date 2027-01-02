@@ -8,9 +8,7 @@ use super::validation::{is_non_empty_string, js_trim, reject_unknown_keys};
 
 pub const DEFAULT_TELEMETRY_LOG_PATH: &str = ".polydeukes/roi.log";
 
-pub const DISCIPLINE_LISTS: [&str; 2] = ["disciplines", "sessionDisciplines"];
-
-const LAYER_LISTS: &str = "a config layer carries only disciplines, sessionDisciplines";
+const LAYER_LISTS: &str = "a config layer carries only disciplines";
 
 /// The top-level blocks that a `locked: true` of their own keeps as they are.
 pub const POLICY_BLOCKS: [&str; 5] = [
@@ -21,14 +19,13 @@ pub const POLICY_BLOCKS: [&str; 5] = [
     "memory",
 ];
 
-const TOP_LEVEL_KEYS: [&str; 8] = [
+const TOP_LEVEL_KEYS: [&str; 7] = [
     "$schema",
     "protectedPaths",
     "adapters",
     "memory",
     "telemetry",
     "disciplines",
-    "sessionDisciplines",
     "witness",
 ];
 
@@ -61,24 +58,21 @@ pub enum Surface {
 }
 
 /// A validated config. `memory` and `adapters` are checked and not kept: this judge reads
-/// neither. The session's entries are the compiled `disciplines` then `sessionDisciplines`; the
-/// change-set surface's are the compiled `disciplines`.
+/// neither. Sessions judge shared entries followed by session-only entries.
 pub struct Config {
     pub protected_paths: Vec<String>,
     pub log_path: String,
     pub witness: Option<Witness>,
     /// The ids of the `draft: true` entries.
     pub drafts: Vec<String>,
-    /// How many judged entries the compiled `disciplines` list holds.
-    pub shared_count: usize,
-    /// The input with every entry as a declaration in the list that judges it.
+    /// The input with every entry as a declaration in source order.
     pub ir: Value,
     session_entries: Vec<Entry>,
     change_set_entries: Vec<Entry>,
 }
 
 impl Config {
-    /// The entries a surface judges, in config order.
+    /// The entries in judgment order for a surface.
     pub fn entries(&self, surface: Surface) -> &[Entry] {
         match surface {
             Surface::Session => &self.session_entries,
@@ -144,10 +138,8 @@ pub fn define_config(config: &Value) -> Result<Config, String> {
         validate_memory(memory)?;
     }
     let mut compiled = Compiled::default();
-    for list in DISCIPLINE_LISTS {
-        if let Some(value) = config.get(list) {
-            validate_entries(value, list, &mut compiled)?;
-        }
+    if let Some(value) = config.get("disciplines") {
+        validate_entries(value, &mut compiled)?;
     }
     let log_path = match config.get("telemetry") {
         Some(value) => validate_telemetry(value)?,
@@ -162,13 +154,8 @@ pub fn define_config(config: &Value) -> Result<Config, String> {
         return Err(list_problems(&compiled.problems));
     }
     let mut ir = config.clone();
-    for (list, entries) in DISCIPLINE_LISTS
-        .into_iter()
-        .zip([compiled.shared_ir, compiled.session_ir])
-    {
-        if !entries.is_empty() || ir.contains_key(list) {
-            ir.insert(list.to_string(), Value::Array(entries));
-        }
+    if let Some(entries) = ir.get_mut("disciplines") {
+        *entries = Value::Array(compiled.ir);
     }
     let mut session_entries = compiled.shared.clone();
     session_entries.extend(compiled.session);
@@ -177,22 +164,21 @@ pub fn define_config(config: &Value) -> Result<Config, String> {
         log_path: log_path.unwrap_or_else(|| DEFAULT_TELEMETRY_LOG_PATH.to_string()),
         witness,
         drafts: compiled.drafts,
-        shared_count: compiled.shared.len(),
         ir: Value::Object(ir),
         session_entries,
         change_set_entries: compiled.shared,
     })
 }
 
-/// A second discipline file: its two lists only, as given and only those present.
-pub fn define_config_layer(layer: &Value) -> Result<Map<String, Value>, String> {
+/// A second discipline file: only its discipline entries are merged.
+pub fn define_config_layer(layer: &Value) -> Result<Vec<Value>, String> {
     let Some(layer) = layer.as_object() else {
         return Err(format!(
             "config layer must be a plain object: {LAYER_LISTS}"
         ));
     };
     for key in layer.keys() {
-        if key != "$schema" && !DISCIPLINE_LISTS.contains(&key.as_str()) {
+        if key != "$schema" && key != "disciplines" {
             return Err(format!(
                 "unknown key '{key}' in config layer: {LAYER_LISTS}"
             ));
@@ -206,27 +192,21 @@ pub fn define_config_layer(layer: &Value) -> Result<Map<String, Value>, String> 
     }
     // The layer's own entries are checked here so a fault in one is reported against the layer
     // file, not against the merged config.
-    let mut lists = Map::new();
+    let Some(entries) = layer.get("disciplines") else {
+        return Ok(Vec::new());
+    };
     let mut compiled = Compiled::default();
-    for list in DISCIPLINE_LISTS {
-        if let Some(entries) = layer.get(list) {
-            validate_entries(entries, list, &mut compiled)?;
-            lists.insert(list.to_string(), entries.clone());
-        }
-    }
+    validate_entries(entries, &mut compiled)?;
     if !compiled.problems.is_empty() {
         return Err(list_problems(&compiled.problems));
     }
-    Ok(lists)
-}
-
-fn validate_array<'a>(entries: &'a Value, list: &str) -> Result<&'a Vec<Value>, String> {
-    entries
+    Ok(entries
         .as_array()
-        .ok_or_else(|| format!("{list} must be an array"))
+        .expect("validated discipline array")
+        .clone())
 }
 
-/// What both discipline lists compile into, in config order.
+/// One declaration list, routed according to the evidence each entry reads.
 #[derive(Default)]
 struct Compiled {
     seen_ids: Vec<String>,
@@ -234,26 +214,28 @@ struct Compiled {
     drafts: Vec<String>,
     shared: Vec<Entry>,
     session: Vec<Entry>,
-    shared_ir: Vec<Value>,
-    session_ir: Vec<Value>,
+    ir: Vec<Value>,
 }
 
 /// Validate one discipline list and compile its judged entries. An entry that does not lower or
 /// compile is a problem collected for the one invalid-config message; a malformed entry head
 /// stops the load.
-fn validate_entries(value: &Value, list: &str, compiled: &mut Compiled) -> Result<(), String> {
-    for (index, entry) in validate_array(value, list)?.iter().enumerate() {
+fn validate_entries(value: &Value, compiled: &mut Compiled) -> Result<(), String> {
+    let entries = value.as_array().ok_or("disciplines must be an array")?;
+    for (index, entry) in entries.iter().enumerate() {
         let Some(entry) = entry.as_object() else {
-            return Err(format!("{list}[{index}] must be an object"));
+            return Err(format!("disciplines[{index}] must be an object"));
         };
         let Some(id) = entry
             .get("id")
             .and_then(Value::as_str)
             .filter(|id| !id.is_empty())
         else {
-            return Err(format!("{list}[{index}].id must be a non-empty string"));
+            return Err(format!(
+                "disciplines[{index}].id must be a non-empty string"
+            ));
         };
-        let location = format!("{list}[{index}] ('{id}')");
+        let location = format!("disciplines[{index}] ('{id}')");
         if compiled.seen_ids.iter().any(|seen| seen == id) {
             return Err(format!("{location} duplicates the id of an earlier entry"));
         }
@@ -263,9 +245,9 @@ fn validate_entries(value: &Value, list: &str, compiled: &mut Compiled) -> Resul
         compiled.seen_ids.push(id.to_string());
         validate_locked(entry, &location)?;
         if entry.contains_key("draft") {
-            validate_draft(entry, list, &location)?;
+            validate_draft(entry, &location)?;
             compiled.drafts.push(id.to_string());
-            compiled.shared_ir.push(Value::Object(entry.clone()));
+            compiled.ir.push(Value::Object(entry.clone()));
             continue;
         }
         let known = [&["id", "why", "enforce", "locked"], &surface::KEYWORDS[..]].concat();
@@ -295,16 +277,13 @@ fn validate_entries(value: &Value, list: &str, compiled: &mut Compiled) -> Resul
                 continue;
             }
         };
-        let destination = match check_placement(&declaration, list, &location) {
-            Ok(destination) => destination,
-            Err(problem) => {
-                compiled.problems.push(problem);
+        let judged = match classify_surface(&declaration) {
+            Ok(Scope::Shared) => &mut compiled.shared,
+            Ok(Scope::SessionOnly) => &mut compiled.session,
+            Err(reason) => {
+                compiled.problems.push(format!("{location} {reason}"));
                 continue;
             }
-        };
-        let (judged, ir) = match destination {
-            SurfaceList::Disciplines => (&mut compiled.shared, &mut compiled.shared_ir),
-            SurfaceList::SessionDisciplines => (&mut compiled.session, &mut compiled.session_ir),
         };
         judged.push(Entry {
             id: id.to_string(),
@@ -312,7 +291,7 @@ fn validate_entries(value: &Value, list: &str, compiled: &mut Compiled) -> Resul
             level,
             declaration,
         });
-        ir.push(Value::Object(lowered));
+        compiled.ir.push(Value::Object(lowered));
     }
     Ok(())
 }
@@ -326,10 +305,7 @@ fn validate_locked(fields: &Map<String, Value>, location: &str) -> Result<(), St
     }
 }
 
-fn validate_draft(entry: &Map<String, Value>, list: &str, location: &str) -> Result<(), String> {
-    if list != "disciplines" {
-        return Err(format!("{location} a draft belongs in disciplines"));
-    }
+fn validate_draft(entry: &Map<String, Value>, location: &str) -> Result<(), String> {
     if let Some(key) = entry
         .keys()
         .find(|key| !["id", "why", "locked", "draft"].contains(&key.as_str()))
@@ -349,17 +325,17 @@ fn validate_draft(entry: &Map<String, Value>, list: &str, location: &str) -> Res
     Ok(())
 }
 
-/// The compiled list an entry is judged from.
+/// The surfaces on which an entry is judged.
 #[derive(Clone, Copy, PartialEq, Eq)]
-pub enum SurfaceList {
+pub enum Scope {
     /// Judged on both surfaces.
-    Disciplines,
+    Shared,
     /// Judged on the session surface alone.
-    SessionDisciplines,
+    SessionOnly,
 }
 
-/// The list a declaration belongs in follows from the channels it binds.
-pub fn classify_surface(declaration: &Declaration) -> Result<SurfaceList, String> {
+/// The scope of a declaration follows from the channels it binds.
+pub fn classify_surface(declaration: &Declaration) -> Result<Scope, String> {
     let channels = declaration.channels();
     let reads_changes = channels.contains(&"changes");
     let reads_session = channels.iter().any(|channel| *channel != "changes");
@@ -368,32 +344,9 @@ pub fn classify_surface(declaration: &Declaration) -> Result<SurfaceList, String
             "reads {}: no surface observes both changes and a session channel",
             channels.join(", ")
         )),
-        (_, true) => Ok(SurfaceList::SessionDisciplines),
-        (_, false) => Ok(SurfaceList::Disciplines),
+        (_, true) => Ok(Scope::SessionOnly),
+        (_, false) => Ok(Scope::Shared),
     }
-}
-
-/// `disciplines` takes every declaration and routes it; `sessionDisciplines` takes only the
-/// session's own.
-fn check_placement(
-    declaration: &Declaration,
-    list: &str,
-    location: &str,
-) -> Result<SurfaceList, String> {
-    let destination =
-        classify_surface(declaration).map_err(|reason| format!("{location} {reason}"))?;
-    if destination == SurfaceList::Disciplines && list == "sessionDisciplines" {
-        let channels = declaration.channels();
-        let reads = if channels.is_empty() {
-            "no evidence channel".to_string()
-        } else {
-            channels.join(", ")
-        };
-        return Err(format!(
-            "{location} reads {reads}: it belongs in disciplines"
-        ));
-    }
-    Ok(destination)
 }
 
 /// A list, or `{ locked, paths }` when the list carries a lock.

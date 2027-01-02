@@ -1,9 +1,9 @@
 {
-  "description": "The toolUses step narrows a session's tool calls by name and subagent type together, so a call matching only one of them is not counted.",
+  "description": "The toolUses step narrows a session's tool calls by name, spawn action and a role filter together, so a call matching only one of them is not counted.",
   "args": [],
   "tree": {
     "polydeukes.config.yaml": {
-      "sessionDisciplines": [
+      "disciplines": [
         {
           "id": "step-toolUses",
           "declare": {
@@ -26,7 +26,11 @@
                 {
                   "op": "toolUses",
                   "names": ["Agent", "Task"],
-                  "subagentType": "writer"
+                  "actions": ["spawn"]
+                },
+                {
+                  "op": "filter",
+                  "when": [{ "field": "role", "eq": "writer" }]
                 }
               ]
             },
@@ -64,7 +68,11 @@
                 {
                   "op": "toolUses",
                   "names": ["Agent"],
-                  "subagentType": "reviewer"
+                  "actions": ["spawn"]
+                },
+                {
+                  "op": "filter",
+                  "when": [{ "field": "role", "eq": "reviewer" }]
                 }
               ]
             },
@@ -118,12 +126,16 @@
         },
         {
           "name": "Agent",
+          "action": "spawn",
+          "role": "writer",
           "args": {
             "subagent_type": "writer"
           }
         },
         {
           "name": "Task",
+          "action": "spawn",
+          "role": "reviewer",
           "args": {
             "subagent_type": "reviewer"
           }

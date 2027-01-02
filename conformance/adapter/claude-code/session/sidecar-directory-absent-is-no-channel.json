@@ -2,7 +2,7 @@
   "description": "With no subagents directory beside the transcript the channel is absent, which a supply: pass declaration records as skipped.",
   "tree": {
     "polydeukes.config.yaml": {
-      "sessionDisciplines": [
+      "disciplines": [
         {
           "id": "spawns",
           "declare": {

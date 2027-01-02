@@ -1,5 +1,5 @@
 {
-  "description": "A config layer carrying a changeSetDisciplines key is refused, and the allowed keys read disciplines and sessionDisciplines.",
+  "description": "A config layer carrying a changeSetDisciplines key is refused, only disciplines are allowed.",
   "args": ["--config-layer", "@@ROOT@@/layer.json"],
   "tree": {
     "polydeukes.config.yaml": {},
@@ -15,7 +15,7 @@
   "expect": {
     "exit": 2,
     "stderr": [
-      "unknown key 'changeSetDisciplines' in config layer: a config layer carries only disciplines, sessionDisciplines"
+      "unknown key 'changeSetDisciplines' in config layer: a config layer carries only disciplines"
     ],
     "stderrExcludes": [", changeSetDisciplines"],
     "rows": [["blocked", "covenant-check", "-"]]

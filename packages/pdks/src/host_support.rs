@@ -112,6 +112,14 @@ impl Requirements {
         !self.kinds.is_empty() || !self.tool_name_groups.is_empty()
     }
 
+    fn require_field(&mut self, field: &str, tool_calls: bool) {
+        match field {
+            "succeeded" => self.require(EvidenceKind::CallSuccess),
+            "role" if tool_calls => self.require(EvidenceKind::SpawnAction),
+            _ => {}
+        }
+    }
+
     fn require(&mut self, kind: EvidenceKind) {
         if !self.kinds.contains(&kind) {
             self.kinds.push(kind);
@@ -129,23 +137,19 @@ pub fn requirements_of(declaration: &Declaration) -> Requirements {
         req.require(EvidenceKind::HumanEvidence);
     }
     for pipeline in &declaration.pipelines {
+        let mut tool_calls = false;
         for step in &pipeline.steps {
             match step {
                 Step::Filter(predicates) | Step::AfterLast(predicates) => {
-                    if predicates.iter().any(|p| p.field == "succeeded") {
-                        req.require(EvidenceKind::CallSuccess);
+                    for predicate in predicates {
+                        req.require_field(&predicate.field, tool_calls);
                     }
                 }
                 Step::KeyBy(field) | Step::Field(field) | Step::Select(field) => {
-                    if field == "succeeded" {
-                        req.require(EvidenceKind::CallSuccess);
-                    }
+                    req.require_field(field, tool_calls);
                 }
-                Step::ToolUses {
-                    names,
-                    subagent_type,
-                    actions,
-                } => {
+                Step::ToolUses { names, actions } => {
+                    tool_calls = true;
                     if let Some(names) = names {
                         let group: Vec<String> = names
                             .iter()
@@ -154,9 +158,6 @@ pub fn requirements_of(declaration: &Declaration) -> Requirements {
                         if !group.is_empty() && !req.tool_name_groups.contains(&group) {
                             req.tool_name_groups.push(group);
                         }
-                    }
-                    if subagent_type.is_some() {
-                        req.require(EvidenceKind::SpawnAction);
                     }
                     if let Some(actions) = actions {
                         let has_read = actions.iter().any(|a| a == "read");

@@ -6,19 +6,14 @@ use std::path::Path;
 
 use serde_json::{Value, json};
 
-use crate::core::config::{Config, DISCIPLINE_LISTS, define_config};
+use crate::core::config::{Config, define_config};
 use crate::core::review::{self, Kind};
 use crate::load_config::{CONFIG_FILENAMES, parse_config_source};
 use crate::{cases, staged};
 
-struct Discipline {
-    list: &'static str,
-    fields: Value,
-}
-
 struct Side {
     config: Config,
-    entries: BTreeMap<String, Discipline>,
+    entries: BTreeMap<String, Value>,
 }
 
 impl Side {
@@ -41,16 +36,13 @@ impl Side {
     // fields in declaration form, so rewriting an entry in another surface form is not a change.
     fn new(config: Config) -> Self {
         let mut entries = BTreeMap::new();
-        for list in DISCIPLINE_LISTS {
-            let items = config.ir.get(list).and_then(Value::as_array);
-            for item in items.into_iter().flatten() {
-                let id = item
-                    .get("id")
-                    .and_then(Value::as_str)
-                    .expect("validated id");
-                let fields = item.clone();
-                entries.insert(id.to_owned(), Discipline { list, fields });
-            }
+        let items = config.ir.get("disciplines").and_then(Value::as_array);
+        for item in items.into_iter().flatten() {
+            let id = item
+                .get("id")
+                .and_then(Value::as_str)
+                .expect("validated id");
+            entries.insert(id.to_owned(), item.clone());
         }
         Self { config, entries }
     }
@@ -79,13 +71,7 @@ fn changes(before: &Side, after: &Side) -> Vec<Value> {
             })
             .map(|change| change.kind.as_str())
             .collect();
-        if let (Some(a), Some(b)) = (old, new) {
-            let mut unknown = a.list != b.list;
-            if unknown {
-                kinds.push("list");
-            }
-            let left = &a.fields;
-            let right = &b.fields;
+        if let (Some(left), Some(right)) = (old, new) {
             if left.get("draft").is_some() && right.get("draft").is_none() {
                 kinds.push("activated");
             }
@@ -95,7 +81,6 @@ fn changes(before: &Side, after: &Side) -> Vec<Value> {
                 {
                     kinds.push("raised");
                 }
-                unknown |= first != second;
                 let fields: BTreeSet<_> = keys(first).chain(keys(second)).collect();
                 kinds.extend(
                     fields
@@ -103,9 +88,9 @@ fn changes(before: &Side, after: &Side) -> Vec<Value> {
                         .filter(|key| first.get(*key) != second.get(*key))
                         .map(String::as_str),
                 );
-            }
-            if unknown {
-                kinds.push("unknown-impact");
+                if first != second {
+                    kinds.push("unknown-impact");
+                }
             }
             if left.get("why") != right.get("why") {
                 kinds.push("why");

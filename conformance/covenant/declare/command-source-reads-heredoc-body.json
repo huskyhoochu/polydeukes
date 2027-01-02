@@ -4,7 +4,7 @@
   "tree": {
     "polydeukes.config.yaml": {
       "protectedPaths": ["gate"],
-      "sessionDisciplines": [
+      "disciplines": [
         {
           "id": "no-frob",
           "declare": {

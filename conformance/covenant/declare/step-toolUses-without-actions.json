@@ -1,11 +1,11 @@
 {
-  "description": "Without actions, the toolUses step yields each call with its name, args and outcome only, so a declaration written before the normalized fields existed reads the same values.",
+  "description": "A name filter preserves both the raw argument and the normalized command, even without an action filter.",
   "args": [],
   "tree": {
     "polydeukes.config.yaml": {
-      "sessionDisciplines": [
+      "disciplines": [
         {
-          "id": "legacy-args",
+          "id": "raw-args",
           "declare": {
             "mechanism": "stated-ground",
             "sources": {
@@ -46,7 +46,7 @@
           }
         },
         {
-          "id": "legacy-shape",
+          "id": "normalized-command",
           "declare": {
             "mechanism": "stated-ground",
             "sources": {
@@ -56,7 +56,7 @@
             },
             "scope": {
               "source": "target.path",
-              "include": ["^broken/"]
+              "include": ["^held-normalized/"]
             },
             "extract": {
               "found": [
@@ -106,7 +106,7 @@
         "name": "Write",
         "fileChange": {
           "kind": "create",
-          "path": "broken/y.txt",
+          "path": "held-normalized/y.txt",
           "post": "y"
         }
       }
@@ -129,18 +129,10 @@
   },
   "expect": {
     "exit": 0,
-    "stderr": [
-      "discipline 'legacy-shape' broken on broken/y.txt: no matching evidence on record",
-      "covenant advisory: 1 verdict(s) recorded as advised, not blocked"
-    ],
+    "stderr": [],
     "rows": [
-      ["passed", "legacy-args", "held/x.txt"],
-      [
-        "advised",
-        "legacy-shape",
-        "broken/y.txt",
-        "[{\"id\":\"has-evidence\",\"witnesses\":[{\"key\":\"found\",\"value\":null}],\"total\":1}]"
-      ]
+      ["passed", "raw-args", "held/x.txt"],
+      ["passed", "normalized-command", "held-normalized/y.txt"]
     ]
   }
 }

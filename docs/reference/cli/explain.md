@@ -43,8 +43,7 @@ it would under a normal hook payload.
 After both surfaces, `locks:` counts held locks and marks each discipline, draft and policy block
 `[locked]` or `[unlocked]`. A lock elsewhere can protect `witness` implicitly (`implied`). If
 missing, `witness · absent` warns that only a person can add it while a lock exists. An unlocked
-non-draft prompts a suggestion to set `locked: true`. An explicit `sessionDisciplines:` key prompts
-a note that its entries can move unchanged to `disciplines:`.
+non-draft prompts a suggestion to set `locked: true`.
 
 <a id="explain-failure-conditions"></a>
 ## Failure conditions
@@ -73,7 +72,7 @@ commands whose write target cannot be determined:
 ```text
 pdks explain — polydeukes.config.yaml
 
-input: call IR (one call, stdin) · disciplines 0 · sessionDisciplines 0 · disciplines: advise unless enforce: block · meta: block
+input: call IR (one call, stdin) · disciplines 0 · session-only 0 · disciplines: advise unless enforce: block · meta: block
   registrations 3 · declare 0 · skip 1 · meta 2 · draft 0
   meta     self-mod          paths N
   meta     transcript-mod    content predicate · conditional: session.evidencePath
@@ -89,12 +88,8 @@ locks: 0 of 2 locked · unlocked unless `locked: true`
   [unlocked] block      protectedPaths
 ```
 
-**The surface headers name the lists and their counts before assembly.** The session header is
-`input: call IR (one call, stdin) · disciplines <n> · sessionDisciplines <m> · disciplines: advise unless enforce: block · meta: block`.
-The change-set header is
-`input: --diff (change set, stdin) · disciplines <n> · disciplines: advise unless enforce: block`.
-These counts reflect routing by evidence channel. A positive session-only count does not mean the
-old key is present. A separate note flags the old key.
+In the session header, `disciplines` counts all entries except drafts. The `session-only` count is a
+subset of that total. The change-set header excludes session-only entries.
 
 A `declare` row uses the entry `id` as its label and a catalogue coordinate as its description. In
 the session section, a `changes` reader appears at its config position as a `skip` row reading

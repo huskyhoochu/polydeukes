@@ -77,7 +77,6 @@ disciplines:
             relation: { op: implies, of: ko, requires: enChanged },
             message: "{value} changed without {key}.md",
           }
-sessionDisciplines:
   - id: asks-before-deploy
     declare:
       mechanism: stated-ground

@@ -1137,3 +1137,14 @@ it('keeps documentation titles whole and unique across languages', () => {
     );
   }
 });
+
+it('renders strong emphasis in both languages without leaking Markdown delimiters', () => {
+  const leaks = [];
+  for (const file of globSync('**/index.html', { cwd: dist })) {
+    const prose = read(file)
+      .replace(/<(pre|code|script|style|svg|textarea)\b[^>]*>[\s\S]*?<\/\1>/g, '')
+      .replace(/<(?:[^>"]|"[^"]*")*>/g, '');
+    if (prose.includes('**')) leaks.push(file);
+  }
+  assert.deepEqual(leaks, []);
+});

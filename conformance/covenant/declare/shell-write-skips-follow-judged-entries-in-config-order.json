@@ -36,9 +36,7 @@
               }
             ]
           }
-        }
-      ],
-      "sessionDisciplines": [
+        },
         {
           "id": "no-frob",
           "declare": {

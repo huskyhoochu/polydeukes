@@ -33,7 +33,6 @@ fn top_level_samples() -> Value {
         "memory": { "include": ["notes/*.md"] },
         "telemetry": { "logPath": "rows.log" },
         "disciplines": [draft("ordinary")],
-        "sessionDisciplines": [session_entry("ordinary")],
         "witness": { "token": "open", "ttlMinutes": 1 },
     })
 }
@@ -42,7 +41,7 @@ fn draft(id: &str) -> Value {
     json!({ "id": id, "why": "fixture", "draft": true })
 }
 
-/// A judged entry: the session list takes no drafts and needs an evidence channel such as `actor`.
+/// A judged entry that reads the `actor` channel, which only the session surface supplies.
 fn session_entry(id: &str) -> Value {
     json!({
         "id": id,
@@ -164,18 +163,15 @@ fn schema_reserves_exactly_the_runtime_discipline_ids() {
 }
 
 #[test]
-fn pdks_refuses_every_reserved_discipline_id_in_both_lists() {
-    // Catches: a label dropped from the reserved set, or one list skipping the check. The
+fn pdks_refuses_every_reserved_discipline_id_on_drafts_and_judged_entries() {
+    // Catches: a label dropped from the reserved set, or one kind of entry skipping the check. The
     // ordinary id proves that the entry's shape is not what the runtime refuses.
     let sandbox = Sandbox::new();
-    let lists = [
-        ("disciplines", draft as fn(&str) -> Value),
-        ("sessionDisciplines", session_entry),
-    ];
-    for (list, entry) in lists {
-        assert_accepted(&sandbox.load(list, &json!([entry("ordinary")])), list);
+    for entry in [draft as fn(&str) -> Value, session_entry] {
+        let ordinary = json!([entry("ordinary")]);
+        assert_accepted(&sandbox.load("disciplines", &ordinary), "ordinary");
         for id in RESERVED_IDS {
-            assert_refused(&sandbox.load(list, &json!([entry(id)])), id);
+            assert_refused(&sandbox.load("disciplines", &json!([entry(id)])), id);
         }
     }
 }
@@ -304,7 +300,6 @@ fn the_schema_and_pdks_accept_every_surface_recipe() {
         .get("disciplines")
         .and_then(Value::as_array)
         .expect("the recipes are a discipline list");
-    assert_eq!(entries.len(), 19);
     for recipe in entries {
         assert_both(&sandbox, &schema, &json!({ "disciplines": [recipe] }), true);
     }
@@ -337,6 +332,8 @@ fn the_schema_and_pdks_accept_the_optional_forms_of_each_keyword() {
         json!({ "requireCompanion": { "files": "a", "message": "m",
             "pair": { "left": "(a)", "right": "(b)" } } }),
         json!({ "matchJson": { "files": ["a"], "message": "m",
+            "left": { "file": "a", "path": "x" }, "right": { "file": "b", "path": "y" } } }),
+        json!({ "matchJson": { "message": "m",
             "left": { "file": "a", "path": "x" }, "right": { "file": "b", "path": "y" } } }),
         json!({ "declare": declared.get("declare"), "locked": true }),
         json!({ "why": "w", "draft": true, "locked": true }),
@@ -404,67 +401,6 @@ fn the_schema_and_pdks_refuse_a_malformed_surface_entry() {
 }
 
 #[test]
-fn the_schema_and_pdks_take_only_session_entries_in_the_session_list() {
-    // Catches: a keyword without session evidence that an editor lets through in the session
-    // list, or one that reads session evidence and is underlined there. Each refused entry loads
-    // from `disciplines`, so its list is what is refused.
-    let (sandbox, schema) = (Sandbox::new(), schema());
-    let command = json!({ "pattern": "x", "message": "m" });
-    let lines = json!({ "files": "a", "pattern": "x", "message": "m" });
-    let require = json!([{ "tool": "x" }]);
-    let cases = [
-        (
-            json!({ "declare": session_entry("probe").get("declare") }),
-            true,
-        ),
-        (json!({ "forbid": { "command": command } }), true),
-        (
-            json!({ "forbid": { "actor": { "files": "a", "actor": "*", "message": "m" } } }),
-            true,
-        ),
-        (
-            json!({ "forbid": { "actor": { "onCommand": "a", "actor": "x", "message": "m" } } }),
-            true,
-        ),
-        (
-            json!({ "forbid": { "edit": { "files": "a", "message": "m" } } }),
-            true,
-        ),
-        (
-            json!({ "forbid": { "edit": { "files": "a", "allowActor": "x", "message": "m" } } }),
-            true,
-        ),
-        (
-            json!({ "requireBefore": { "files": "a", "require": require, "message": "m" } }),
-            true,
-        ),
-        (
-            json!({ "requireBefore": { "onCommand": "a", "require": require, "message": "m" } }),
-            true,
-        ),
-        (json!({ "forbid": { "added": lines } }), false),
-        (json!({ "forbid": { "path": lines } }), false),
-        (json!({ "keepLines": lines }), false),
-        (
-            json!({ "requireCompanion": { "files": "a", "pair": { "left": "(a)", "right": "(b)" } } }),
-            false,
-        ),
-        (
-            json!({ "matchJson": { "message": "m",
-            "left": { "file": "a", "path": "x" }, "right": { "file": "b", "path": "y" } } }),
-            false,
-        ),
-        (json!({ "why": "w", "draft": true }), false),
-    ];
-    for (keys, accepted) in cases {
-        let config = entry(&keys);
-        assert_both(&sandbox, &schema, &config, true);
-        let moved = json!({ "sessionDisciplines": config.get("disciplines") });
-        assert_both(&sandbox, &schema, &moved, accepted);
-    }
-}
-
-#[test]
 fn the_schema_and_pdks_take_a_boolean_lock_on_each_item() {
     // Catches: a block or entry kind that lacks the lock on one side, or a lock of another type
     // that an editor lets through.
@@ -503,6 +439,7 @@ fn the_schema_and_pdks_take_a_boolean_lock_on_each_item() {
         json!({ "protectedPaths": { "paths": [""] } }),
         json!({ "adapters": { "team": true } }),
         json!({ "delegation": { "path": "disciplines.yaml" } }),
+        json!({ "sessionDisciplines": [session_entry("probe")] }),
     ] {
         assert_both(&sandbox, &schema, &config, false);
     }

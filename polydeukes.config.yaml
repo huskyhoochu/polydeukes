@@ -267,13 +267,15 @@ disciplines:
       extract:
         writers:
           - { op: "source", of: "session" }
-          - { op: "toolUses", names: ["Agent", "Task"], subagentType: "tdd-test-writer" }
+          - { op: "toolUses", actions: ["spawn"] }
+          - { op: "filter", when: [{ field: "role", eq: "tdd-test-writer" }] }
           - { op: "filter", when: [{ field: "succeeded", eq: true }] }
           - { op: "field", name: "index" }
           - { op: "first" }
         implementers:
           - { op: "source", of: "session" }
-          - { op: "toolUses", names: ["Agent", "Task"], subagentType: "tdd-implementer" }
+          - { op: "toolUses", actions: ["spawn"] }
+          - { op: "filter", when: [{ field: "role", eq: "tdd-implementer" }] }
           - { op: "filter", when: [{ field: "succeeded", eq: true }] }
           - { op: "field", name: "index" }
           - { op: "first" }

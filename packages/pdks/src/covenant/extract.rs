@@ -477,20 +477,9 @@ fn run_step(step: &Step, items: Items) -> Result<Items, String> {
             .into_iter()
             .filter(|entry| regex.find(&js_string(entry.value.as_ref())).is_some())
             .collect(),
-        Step::ToolUses {
-            names,
-            subagent_type,
-            actions,
-        } => items
+        Step::ToolUses { names, actions } => items
             .iter()
-            .flat_map(|entry| {
-                tool_uses(
-                    entry,
-                    names.as_deref(),
-                    subagent_type.as_deref(),
-                    actions.as_deref(),
-                )
-            })
+            .flat_map(|entry| tool_uses(entry, names.as_deref(), actions.as_deref()))
             .collect(),
         Step::UserTexts(regex) => items
             .iter()
@@ -516,12 +505,7 @@ fn snapshot_lists(entry: &Item) -> Option<SnapshotLists<'_>> {
     Some((snapshot, messages, calls))
 }
 
-fn tool_uses(
-    entry: &Item,
-    names: Option<&[Value]>,
-    subagent_type: Option<&str>,
-    actions: Option<&[String]>,
-) -> Items {
+fn tool_uses(entry: &Item, names: Option<&[Value]>, actions: Option<&[String]>) -> Items {
     let Some((_, _, calls)) = snapshot_lists(entry) else {
         return Vec::new();
     };
@@ -529,14 +513,6 @@ fn tool_uses(
         .iter()
         .filter(|call| {
             names.is_none_or(|names| call.get("name").is_some_and(|name| names.contains(name)))
-        })
-        .filter(|call| {
-            subagent_type.is_none_or(|kind| {
-                call.get("args")
-                    .and_then(|args| args.get("subagent_type"))
-                    .and_then(Value::as_str)
-                    == Some(kind)
-            })
         })
         .filter(|call| {
             actions.is_none_or(|actions| {
@@ -547,18 +523,10 @@ fn tool_uses(
         })
         .map(|call| {
             let mut call = call.clone();
-            // Without `actions` the step yields the call shape it had before the fields existed,
-            // so a declaration written against that shape keeps its verdict.
-            if let Some(fields) = call.as_object_mut() {
-                if actions.is_none() {
-                    for key in ["action", "command", "paths", "role"] {
-                        fields.remove(key);
-                    }
-                } else if let Some(Value::Array(paths)) = fields.get_mut("paths") {
-                    for path in paths {
-                        if let Value::String(path) = path {
-                            *path = slashed(path).into_owned();
-                        }
+            if let Some(Value::Array(paths)) = call.get_mut("paths") {
+                for path in paths {
+                    if let Value::String(path) = path {
+                        *path = slashed(path).into_owned();
                     }
                 }
             }

@@ -1,4 +1,4 @@
-# Nineteen of the published recipes in surface form. The recipes with the ids
+# Published recipes in surface form. The recipes with the ids
 # few-test-runs-per-edit and new-imports-follow-a-docs-lookup stay in `declare` form.
 disciplines:
   - id: "deletes-name-their-target"
@@ -162,3 +162,11 @@ disciplines:
       left: { file: "schemas/request.json", path: "properties.status.enum" }
       right: { file: "schemas/response.json", path: "properties.status.enum" }
       message: "schema enum differs: {value}"
+
+  - id: gsap-docs-before-parallax
+    enforce: block
+    requireBefore:
+      files: '^src/Parallax\.ts$'
+      require:
+        - command: "^ctx7 docs /greensock/gsap "
+      message: "Look up the GSAP docs before editing Parallax.ts."

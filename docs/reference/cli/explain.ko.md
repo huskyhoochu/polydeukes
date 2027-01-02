@@ -40,8 +40,7 @@ pdks explain [--ir | --host <host>@<version>]
 두 표면 다음에 나오는 `locks:`는 잠긴 항목 수와 규율·초안·정책 블록별 `[locked]` 또는 `[unlocked]`
 상태를 표시합니다. 다른 잠금으로 `witness`가 보호되면 `implied`가 붙습니다. 블록이 없으면
 `witness · absent`로 잠금이 있는 동안 사람만 추가할 수 있다고 알립니다. 초안 외에 잠기지 않은 항목이
-있으면 `locked: true`를 제안합니다. 원본에 `sessionDisciplines:`가 있으면 항목을 그대로
-`disciplines:`로 옮길 수 있다고 안내합니다.
+있으면 `locked: true`를 제안합니다.
 
 <a id="explain-failure-conditions"></a>
 ## 실패 조건
@@ -69,7 +68,7 @@ pdks explain
 ```text
 pdks explain — polydeukes.config.yaml
 
-input: call IR (one call, stdin) · disciplines 0 · sessionDisciplines 0 · disciplines: advise unless enforce: block · meta: block
+input: call IR (one call, stdin) · disciplines 0 · session-only 0 · disciplines: advise unless enforce: block · meta: block
   registrations 3 · declare 0 · skip 1 · meta 2 · draft 0
   meta     self-mod          paths N
   meta     transcript-mod    content predicate · conditional: session.evidencePath
@@ -85,12 +84,8 @@ locks: 0 of 2 locked · unlocked unless `locked: true`
   [unlocked] block      protectedPaths
 ```
 
-**표면 머리줄은 목록 이름과 조립 전 항목 수를 적습니다.** 세션 머리줄은 다음과 같습니다.
-`input: call IR (one call, stdin) · disciplines <n> · sessionDisciplines <m> · disciplines: advise unless enforce: block · meta: block`.
-변경 집합 머리줄은 다음과 같습니다.
-`input: --diff (change set, stdin) · disciplines <n> · disciplines: advise unless enforce: block`.
-이 수치는 근거의 종류로 자동 분류한 결과입니다. 세션 전용 항목 수가 0보다 커도 설정에 예전 키가
-남았다는 뜻은 아닙니다. 이전이 필요하면 별도 안내가 표시됩니다.
+세션 머리줄의 `disciplines`는 초안을 제외한 전체 항목 수이며, 그중 세션에서만 판정하는 수가
+`session-only`입니다. 변경 집합 머리줄에는 세션 전용 항목을 뺀 수가 표시됩니다.
 
 `declare` 행의 라벨은 항목 `id`이고 설명은 카탈로그 좌표입니다. 세션 절에서 `changes`를 읽는 항목은
 설정에 적힌 위치에 `skip` 행으로 나타나며 설명은

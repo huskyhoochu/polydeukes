@@ -20,18 +20,12 @@
 표시합니다. 항목은 제거하는 major 릴리스 전까지 계속 작동합니다.
 
 <a id="before-1-0"></a>
-### 1.0 전 설정 이전 안내
+### 0.33.0에서 제거된 설정
 
-0.x 설정의 두 표기는 1.0 전에 제거할 예정입니다. 현재 버전에서 먼저 이전하세요.
-
-- `sessionDisciplines`의 항목을 ID와 본문 그대로 `disciplines` 목록 뒤에 옮기고 옛 키를 삭제하세요.
-  세션 전용 규율은 읽는 근거에 따라 자동으로 분류됩니다.
-- `toolUses`의 `subagentType`은 원래 호출의 인자를 읽습니다. 호스트가 역할을 제공하는지
-  [확인](./host-support.ko.md#normalized-actions)하고 `actions: ['spawn']`과 `role` 필터로 같은
-  호출을 고르는지 시험하세요. 필터를 빼기만 하면 다른 역할도 일치할 수 있습니다.
-
-`pdks explain`으로 등록을 확인하고 변경한 규율마다 위반과 정상 사례를 하나씩 실행하세요. 출력의 세션
-전용 항목 수는 원본에 옛 키가 있는지와 무관합니다.
+- `sessionDisciplines`는 삭제하고 모든 규율을 `disciplines`에 작성하세요. 판정기가 규율에 필요한
+  근거를 보고 세션 전용 여부를 결정합니다.
+- `toolUses`의 `subagentType` 대신 `actions: ['spawn']`으로 호출을 고른 뒤 `role`로 필터링하세요.
+  [호스트별 역할 지원](./host-support.ko.md#normalized-actions)을 확인하세요.
 
 <a id="guaranteed"></a>
 ## 보장 대상
@@ -53,9 +47,9 @@
 **통합 규율 목록과 자동 분류.** 모든 규율은 루트 설정 파일의 단일 `disciplines` 목록에 작성할 수
 있습니다. `pdks`는 로드 시 각 항목을 컴파일한 뒤 선언이 바인딩하는 증거 채널에 따라 결정론적으로
 분류합니다. 세션 채널(`transcript`, `channel`, `command`, `actor`)을 바인딩하는 항목은 세션 표면으로
-분류되고, 세션 채널을 바인딩하지 않는 항목은 `disciplines`로 분류되어 양쪽 표면에서 판정합니다(단,
-`changes`를 읽는 항목은 변경 집합 표면에서 판정하고 세션 표면에서는 `skipped`로 기록합니다). 단일
-항목은 `changes`와 세션 채널을 함께 바인딩할 수 없습니다.
+분류되고, 세션 채널을 바인딩하지 않는 항목은 양쪽 표면에서 판정합니다(단, `changes`를 읽는 항목은
+변경 집합 표면에서 판정하고 세션 표면에서는 `skipped`로 기록합니다). 단일 항목은 `changes`와 세션
+채널을 함께 바인딩할 수 없습니다.
 
 **규율 작성 키워드와 파생 IR 스냅샷.** 판정 대상 규율은 규율 작성 키워드 5개(`forbid`와 상호 배타
 대상 키 `command`·`added`·`path`·`actor`·`edit` 중 하나, `requireBefore`, `keepLines`,

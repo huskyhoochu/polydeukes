@@ -279,8 +279,8 @@ memory:
 <a id="placement-rule"></a>
 ### 배치 조건
 
-초안은 `disciplines`에 적으세요. `changes`와 세션 증거를 함께 제공하는 표면이 없으므로 두 검사를
-분리하세요. 목록 전체에서 ID가 고유해야 합니다. 다음 일곱 ID는 예약되어 있습니다.
+`changes`와 세션 증거를 함께 제공하는 표면이 없으므로 두 검사를 분리하세요. 목록 전체에서 ID가
+고유해야 합니다. 다음 일곱 ID는 예약되어 있습니다.
 
 `self-mod`, `shell-mod`, `transcript-mod`, `covenant-check`, `shell-unjudgeable`, `baseline`,
 `policy-lock`
@@ -314,9 +314,6 @@ disciplines:
       command: { pattern: '\bnpm install\b', message: "{value}" }
 ```
 
-[0.x 설정을 이전할 때](../compatibility.ko.md#versioning)는 예전 `sessionDisciplines:`의 항목을 ID와
-본문 그대로 `disciplines:`로 옮기고 옛 키를 삭제하세요.
-
 <a id="delegation"></a>
 ### 정책 잠금
 
@@ -334,8 +331,8 @@ disciplines:
 
 여러 저장소를 판정하는 프로그램은 자기 규율을 판정받는 모든 트리 밖의 파일에 두고
 `pdks covenant check --config-layer <path>`(SDK의 `configLayer` 필드)로 넘길 수 있습니다. 층은
-`disciplines`, `sessionDisciplines`, `$schema`만 담는 yaml 또는 json 파일이며, 그 밖의 키가 있으면
-그 키를 대며 층을 거부합니다.
+`disciplines`, `$schema`만 담는 yaml 또는 json 파일이며, 그 밖의 키가 있으면 그 키를 대며 층을
+거부합니다.
 
 ```yaml
 disciplines:
@@ -345,8 +342,8 @@ disciplines:
       command: { pattern: '\bFLUSHALL\b', message: "{value}" }
 ```
 
-층의 각 목록은 설정의 같은 이름 목록 뒤에 이어 붙고, 합친 설정을 하나로 검증합니다. 배치 조건은 층
-항목에도 적용되고, 같은 id가 두 파일에 함께 있을 수 없습니다. 그 밖의 모든 것, 곧 `protectedPaths` ·
+층의 항목은 프로젝트 규율 뒤에 이어 붙고, 합친 설정을 하나로 검증합니다. 배치 조건은 층 항목에도
+적용되고, 같은 id가 두 파일에 함께 있을 수 없습니다. 그 밖의 모든 것, 곧 `protectedPaths` ·
 `witness` · `telemetry`와 세계를 읽는 위치는 판정받는 프로젝트의 설정과 트리에서 그대로 옵니다. 층은
 `protectedPaths`에 더해지지 않습니다. 판정받는 에이전트가 쓸 수 없는 곳에 층을 두는 것은 호출자의
 배치입니다. 읽거나 로드할 수 없는 층은 실행을 fail-closed로 막습니다.

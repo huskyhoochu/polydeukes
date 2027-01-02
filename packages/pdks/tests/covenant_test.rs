@@ -508,10 +508,8 @@ fn names_the_changed_fields_of_an_entry() {
             json!(["extract", "unknown-impact"]),
         ),
         (
-            SET_CONFIG
-                .replace("disciplines:", "sessionDisciplines:")
-                .replace("target.path", "command"),
-            json!(["list", "scope", "unknown-impact"]),
+            SET_CONFIG.replace("target.path", "command"),
+            json!(["scope", "unknown-impact"]),
         ),
     ] {
         repo.write(CONFIG, &updated);
