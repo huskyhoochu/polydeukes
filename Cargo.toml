@@ -6,3 +6,4 @@ members = ["packages/pdks", "packages/pdks-antigravity", "packages/pdks-claude-c
 authors = ["huskyhoochu <dfg1499@gmail.com>"]
 license = "MIT"
 repository = "https://github.com/huskyhoochu/polydeukes"
+homepage = "https://polydeukes.dev"

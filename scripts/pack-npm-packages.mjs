@@ -127,6 +127,7 @@ try {
       description: field(manifest, 'description'),
       license: field(manifest, 'license') ?? field(rootManifest, 'license'),
       author,
+      homepage: 'https://polydeukes.dev',
       repository: {
         type: 'git',
         url: 'git+https://github.com/huskyhoochu/polydeukes.git',

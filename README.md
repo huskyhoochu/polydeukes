@@ -1,6 +1,6 @@
 # Polydeukes
 
-**English** · [한국어](./README.ko.md)
+**English** · [한국어](./README.ko.md) · [polydeukes.dev](https://polydeukes.dev)
 
 [![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/huskyhoochu/polydeukes)
 
