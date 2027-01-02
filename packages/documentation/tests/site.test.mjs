@@ -867,6 +867,22 @@ describe('rebuilt landing pages', () => {
       assert.ok(tags(html, 'a').some((t) => attr(t, 'href') === `${prefix}/docs/recipes/`));
     });
 
+    it(`[${lang}] gives both selectors the same labels and their own result region`, () => {
+      const labels = (section, target) => {
+        const html = sectionHtml(page(file), section);
+        const group = html.match(/<div[^>]+role="group"[^>]*>[\s\S]*?<\/div>/)?.[0] ?? '';
+        const options = (group.match(/<button\b[^>]*>[\s\S]*?<\/button>/g) ?? []).filter(
+          (button) => attr(button, 'aria-controls') === target && attr(button, 'data-recipe'),
+        );
+        assert.ok(html.includes(`id="${target}"`));
+        return options.map((button) => [attr(button, 'data-recipe'), text(button)]);
+      };
+      const hero = labels('hero', 'result');
+      assert.equal(hero.length, examples.length);
+      assert.deepEqual(labels('cases', 'evidence'), hero);
+      assert.ok(hero.every(([, label]) => label.length > 0));
+    });
+
     it(`[${lang}] links installation from the header, hero and closing section`, () => {
       for (const [id, count] of [
         ['hero', 2],

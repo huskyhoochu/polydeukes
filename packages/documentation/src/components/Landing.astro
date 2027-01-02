@@ -1,4 +1,6 @@
 ---
+import '../styles/glass.css';
+import CasePicker from './CasePicker.astro';
 import { highlight } from '../data/highlight';
 import { Font } from 'astro:assets';
 import SiteIcons from './SiteIcons.astro';
@@ -23,6 +25,14 @@ const prefix = lang === 'ko' ? '/ko' : '';
 const site = Astro.site as URL;
 const canonical = new URL(lang === 'ko' ? '/ko/' : '/', site).href;
 const repository = 'https://github.com/huskyhoochu/polydeukes';
+// Green displaces the background vertically at the two rims. Mid-gray leaves the centre fixed.
+const rim = `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100">
+  <linearGradient id="rim" x2="0" y2="1">
+    <stop stop-color="#80ff80"/><stop offset=".14" stop-color="#808080"/>
+    <stop offset=".86" stop-color="#808080"/><stop offset="1" stop-color="#800080"/>
+  </linearGradient>
+  <rect width="100" height="100" fill="url(#rim)"/>
+</svg>`;
 const ogImage = new URL(`${prefix}/og.png?v=gemini`, site).href;
 const doc = (path: string) => `${prefix}/docs/${path}`;
 
@@ -115,6 +125,12 @@ const structuredData = {
     </script>
   </head>
   <body>
+    <svg width="0" height="0" aria-hidden="true" style="position:absolute">
+      <filter id="glass-rim" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+        <feImage href={'data:image/svg+xml,' + encodeURIComponent(rim)} width="100%" height="100%" preserveAspectRatio="none" result="map" />
+        <feDisplacementMap in="SourceGraphic" in2="map" scale="10" xChannelSelector="R" yChannelSelector="G" />
+      </filter>
+    </svg>
     <div class="sky">
       <main>
         <LandingHero lang={lang} />
@@ -129,13 +145,7 @@ const structuredData = {
               <h2 id="cases-title">{t.casesHeading}</h2>
               <p>{t.casesLegend}</p>
             </div>
-            <div class="case-options" role="group" aria-label={t.selectCase} id="recipes">
-              {cases.map(({ recipe }, i) => (
-                <button type="button" data-recipe={recipe} aria-pressed={String(recipe === defaultRecipe)} aria-controls="evidence">
-                  <span>{i + 1}</span> {t.caseText[recipe].label}
-                </button>
-              ))}
-            </div>
+            <CasePicker lang={lang} controls="evidence" />
             <div id="evidence">
             {
               cases.map((c) => (
@@ -756,37 +766,6 @@ const structuredData = {
     font-size: 1em;
   }
 
-  .case-options {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 0.25rem;
-    padding-bottom: 1rem;
-    border-bottom: 1px solid var(--rule);
-  }
-
-  .case-options button {
-    min-height: 2.75rem;
-    color: var(--ink-2);
-    background: transparent;
-    border: 0;
-    border-radius: 0.6rem;
-  }
-
-  .case-options button span {
-    font: 0.8em var(--font-mono), monospace;
-    margin-right: 0.4em;
-  }
-
-  .case-options button[aria-pressed="true"] {
-    background: var(--surface);
-    color: var(--ink);
-  }
-
-  .case-options button:hover {
-    text-decoration: underline;
-    text-underline-offset: 0.3em;
-  }
-
   #evidence {
     display: grid;
     margin-top: 1.5rem;
@@ -1174,11 +1153,6 @@ const structuredData = {
     .routes > div {
       grid-template-columns: minmax(0, 1fr);
       gap: 0.4rem;
-    }
-
-    .case-options {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      font-size: 0.9rem;
     }
 
     .copy:not(.mini) {
