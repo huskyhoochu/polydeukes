@@ -4,6 +4,8 @@
 
 [← 레시피 카탈로그](./index.ko.md)
 
+한 파일과 라이브러리만 지정하려면 [`requireBefore`](./gsap-docs-before-parallax.ko.md)를 사용하세요.
+
 이 규율(discipline)은 JavaScript나 TypeScript 파일에 없던 패키지의 import를 추가할 때, 같은 세션에
 그 패키지를 context7로 조회한 성공 기록이 있는지 확인합니다. 편집 전후의 패키지 이름을 비교하며,
 조회 기록이 없으면 권고합니다. 기본 강제 수준이 권고이므로 편집은 그대로 진행됩니다.

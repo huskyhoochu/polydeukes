@@ -42,6 +42,10 @@ const inactive = (recipe: string) => recipe === defaultRecipe ? undefined : 'tru
         <p>{t.heroLede}</p>
         <span aria-hidden="true" lang={other}>{copy[other].heroLede}</span>
       </div>
+      <div class="start">
+        <a class="install" href="#install">{t.navInstall}</a>
+        <a href="#cases">{t.casesHeading} ↓</a>
+      </div>
     </div>
     <div class="explore">
       <StarChart lang={lang} />
@@ -89,13 +93,13 @@ const inactive = (recipe: string) => recipe === defaultRecipe ? undefined : 'tru
 <script>
   const hero = document.querySelector<HTMLElement>('#hero')!;
   const locale = hero.querySelector<HTMLAnchorElement>('#locale')!;
-  const buttons = hero.querySelectorAll<HTMLButtonElement>('button[data-recipe]');
+  const buttons = document.querySelectorAll<HTMLButtonElement>('button[data-recipe]');
   function select(recipe: string) {
     for (const button of buttons) button.setAttribute('aria-pressed', String(button.dataset.recipe === recipe));
     for (const pair of hero.querySelectorAll<SVGGElement>('g[data-recipe]')) {
       pair.toggleAttribute('data-active',pair.dataset.recipe === recipe);
     }
-    for (const panel of hero.querySelectorAll<HTMLElement>('[data-case]')) {
+    for (const panel of document.querySelectorAll<HTMLElement>('#hero [data-case], #cases [data-case]')) {
       if (panel.dataset.case === recipe) panel.removeAttribute('aria-hidden');
       else {
         panel.setAttribute('aria-hidden','true');
@@ -119,8 +123,6 @@ const inactive = (recipe: string) => recipe === defaultRecipe ? undefined : 'tru
   font:
     1rem / 1.6 var(--font-text-ko),
     sans-serif;
-  --edge: clamp(1rem, 5vw, 5rem);
-  --max: 74rem;
   --unit: clamp(0.22rem, 0.16rem + 0.14vw, 0.31rem);
   --xs: calc(2 * var(--unit));
   --s: calc(3 * var(--unit));
@@ -129,21 +131,18 @@ const inactive = (recipe: string) => recipe === defaultRecipe ? undefined : 'tru
   --xl: calc(9 * var(--unit));
   color: var(--ink);
   background: var(--sky);
-  padding: var(--m) var(--edge) var(--xl);
+  padding: var(--m) var(--edge) var(--l);
   word-break: keep-all;
   overflow-wrap: anywhere;
-  min-height: 100svh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
   isolation: isolate;
   container: landing / inline-size;
 }
 #hero:lang(en) {
   font-family: var(--font-text), sans-serif;
   word-break: normal;
-}
-header,
-.layout {
-  max-width: var(--max);
-  margin-inline: auto;
 }
 header,
 header .brand,
@@ -208,23 +207,20 @@ nav,
   outline: 0.125rem solid var(--ink);
   outline-offset: 0.16rem;
 }
-.install {
-  position: relative;
-  isolation: isolate;
-  color: var(--sky);
-  padding-inline: clamp(0.64em, 1.2vw, 1.2em);
+.start {
+  margin-top: var(--l);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--m);
+  font-size: clamp(0.875rem, 0.8rem + 0.32vw, 1.125rem);
+}
+.start a:last-child {
+  color: var(--ink-2);
+}
+nav .install {
+  --install-padding: clamp(0.64em, 1.2vw, 1.2em);
   font-weight: 600;
-}
-.install:before {
-  content: "";
-  position: absolute;
-  inset: 0.27rem 0;
-  border-radius: 0.58em;
-  background: var(--primary);
-  z-index: -1;
-}
-.install:hover:before {
-  filter: brightness(1.08);
 }
 #locale {
   font:
@@ -250,9 +246,11 @@ nav,
 .layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
-  grid-template-rows: max-content 1fr;
+  grid-template-rows: max-content max-content;
+  flex: 1;
+  align-content: center;
   gap: var(--xl) clamp(1.6rem, 5.4vw, 6rem);
-  margin-top: clamp(2rem, 0.35rem + 5vw, 5.5rem);
+  margin-top: clamp(1.5rem, 3dvh, 4rem);
   align-items: start;
 }
 .intro {
@@ -304,15 +302,15 @@ p {
 }
 .titles > *:lang(ko) {
   font:
-    700 clamp(1.55rem, 1.08rem + 2.1vw, 3rem) / 1.28 var(--font-text-ko),
+    600 clamp(2.35rem, 4.65vw, 7rem) / 1.12 var(--font-text-ko),
     sans-serif;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.045em;
 }
 .titles > *:lang(en) {
   font:
-    600 clamp(1.6rem, 1.12rem + 2vw, 3rem) / 1.12 var(--font-display),
+    600 clamp(2.5rem, 5vw, 7.5rem) / 1.02 var(--font-display),
     sans-serif;
-  letter-spacing: -0.033em;
+  letter-spacing: -0.04em;
 }
 .lead,
 .reason {
@@ -329,7 +327,7 @@ p {
   letter-spacing: -0.01em;
 }
 .lead > *:lang(ko) {
-  font-size: clamp(0.94rem, 0.83rem + 0.35vw, 1.15rem);
+  font-size: clamp(0.94rem, 0.82rem + 0.45vw, 1.45rem);
 }
 .reason > *:lang(ko) {
   font-size: clamp(0.9rem, 0.84rem + 0.21vw, 1.02rem);
@@ -339,7 +337,7 @@ p {
   line-height: 1.5;
 }
 .lead > *:lang(en) {
-  font-size: clamp(1rem, 0.88rem + 0.42vw, 1.28rem);
+  font-size: clamp(1rem, 0.85rem + 0.48vw, 1.5rem);
 }
 .reason > *:lang(en) {
   font-size: clamp(0.99rem, 0.92rem + 0.21vw, 1.13rem);
@@ -348,6 +346,9 @@ p {
   grid-column: 2;
   grid-row: 1 / 3;
   min-width: 0;
+  width: min(100%, max(26rem, 100dvh - 16rem));
+  justify-self: center;
+  align-self: center;
 }
 .choices {
   display: grid;
@@ -463,6 +464,12 @@ details code {
   }
 }
 @container landing (max-width: 40rem) {
+  .titles > *:lang(ko) {
+    font-size: clamp(1.95rem, 9.6vw, 3.5rem);
+  }
+  .titles > *:lang(en) {
+    font-size: clamp(2rem, 10vw, 3.75rem);
+  }
   .layout {
     display: flex;
     flex-direction: column;
@@ -471,7 +478,7 @@ details code {
   }
   .explore {
     width: 100%;
-    max-width: 28rem;
+    max-width: 34rem;
     align-self: center;
   }
   #result {
@@ -488,7 +495,7 @@ details code {
     min-width: 2.75rem;
     padding-inline-end: 0.5rem;
   }
-  .install {
+  nav .install {
     min-width: 6.1em;
   }
   #locale {

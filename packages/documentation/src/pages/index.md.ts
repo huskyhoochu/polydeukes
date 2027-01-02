@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { defaultRecipe, install } from '../data/landing';
+import { cases, defaultRecipe, install } from '../data/landing';
 import { copy } from '../data/landing-copy';
 
 /** Renders the landing page summary in Markdown for `Accept: text/markdown` clients. */
@@ -24,13 +24,18 @@ export function renderLandingMarkdown(lang: 'en' | 'ko', site: URL): string {
     '',
     t.heroLede,
     '',
-    `## ${t.installHeading}`,
+    `## ${t.casesHeading}`,
     '',
-    '```bash',
-    install.homebrew,
-    '```',
+    ...cases.map(
+      ({ recipe }) =>
+        `- [${t.caseText[recipe].label}](${url(`${prefix}/docs/recipes/${recipe}.md`)}): ${t.caseText[recipe].reason}`,
+    ),
     '',
-    `- ${t.installGuideLink}: ${installUrl}`,
+    `- ${t.navRecipes}: ${recipesUrl}`,
+    '',
+    `## ${t.witnessHeading}`,
+    '',
+    t.witnessLede,
     '',
     `## ${t.nameHeading}`,
     '',
@@ -40,12 +45,19 @@ export function renderLandingMarkdown(lang: 'en' | 'ko', site: URL): string {
     '',
     t.nameRecord,
     '',
-    `## ${t.recipesHeading}`,
+    `- ${t.storyLink}: ${url(`${prefix}/docs/story.md`)}`,
     '',
-    ...Object.values(t.recipeCards).map((c) => `- **${c.title}**: ${c.text}`),
+    `## ${t.installHeading}`,
     '',
-    `- ${t.navRecipes}: ${recipesUrl}`,
+    '```bash',
+    install.homebrew,
+    '```',
     '',
+    `- ${t.installGuideLink}: ${installUrl}`,
+    '',
+    `## ${t.chooseHeading}`,
+    '',
+    ...t.questions.flatMap(({ question, answer }) => [`### ${question}`, '', answer, '']),
     `## ${t.furtherHeading}`,
     '',
     `- ${t.heroDocsLink}: ${docsUrl}`,

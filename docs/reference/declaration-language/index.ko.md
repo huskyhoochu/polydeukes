@@ -405,25 +405,11 @@ Rust 판정기는 이 메커니즘 이름 17개를 받습니다. 메커니즘 �
 disciplines:
   - id: "no-focused-tests-in-src"
     why: "a focused test must not land in shared source."
-    declare:
-      mechanism: "added-only"
-      scope: { source: "target.path", include: ["^src/", "^test/"] }
-      supply: { pre: "empty", post: "empty" }
-      extract:
-        before:
-          - { op: "source", of: "pre" }
-          - { op: "lines" }
-          - { op: "keyByPattern", re: '(\.only\()' }
-        after:
-          - { op: "source", of: "post" }
-          - { op: "lines" }
-          - { op: "keyByPattern", re: '(\.only\()' }
-        added:
-          - { op: "onlyIn", of: "after", notIn: "before", count: true }
-      relate:
-        - id: "nothing-added"
-          relation: { op: "empty", of: "added" }
-          message: "adds {key}: {value}"
+    forbid:
+      added:
+        files: ["^src/", "^test/"]
+        pattern: '\.only\('
+        message: "adds {key}: {value}"
 ```
 
 **한 번만 생성하기.** 기존 파일을 수정하거나 삭제하면 위반입니다. 빈 파일 생성은 통과합니다.
@@ -446,53 +432,31 @@ disciplines:
         - { id: "frozen", relation: { op: "empty", of: "touched" }, message: "{value} is frozen" }
 ```
 
-**셸 명령.** `lines` 뒤에서 `^`는 각 줄의 시작에 맞습니다. 구분자를 따옴표로 감싼 here 문서 본문도
-포함합니다. 명령 텍스트만 검사하므로 프로그램이 입력을 어떻게 처리했는지는 알 수 없습니다.
+**셸 명령.** `forbid.command`에서 `^`는 각 줄의 시작에 맞습니다. 구분자를 따옴표로 감싼 here 문서
+본문도 포함합니다. 명령 텍스트만 검사하므로 프로그램이 입력을 어떻게 처리했는지는 알 수 없습니다.
 
 ```yaml
 disciplines:
   - id: "hooks-stay-armed"
     why: "a command that disarms or reroutes the git gate is a gate bypass in itself."
-    declare:
-      mechanism: "forbidden-command"
-      scope: { source: "command" }
-      extract:
-        hits:
-          - { op: "source", of: "command" }
-          - { op: "lines" }
-          - {
-              op: "matches",
-              re: 'git\b[^|;&]*\bcommit\b[^|;&]*\s(--no-verify\b|-[a-zA-Z]*n)|(?i:core\.hooksPath)',
-            }
-      relate:
-        - { id: "gates-armed", relation: { op: "empty", of: "hits" }, message: "{value}" }
+    forbid:
+      command:
+        pattern: 'git\b[^|;&]*\bcommit\b[^|;&]*\s(--no-verify\b|-[a-zA-Z]*n)|(?i:core\.hooksPath)'
+        message: "{value}"
 ```
 
-**선행 호출.** 거부되거나 실패한 호출을 제외하려면 성공 여부로 걸러내세요. 성공한 명령에서
-`npm view`를 언급만 해도 이 식과 일치할 수 있습니다. 이 경우도 따로 확인하세요.
+**선행 호출.** `requireBefore`는 거부되거나 실패한 호출을 제외합니다. 성공한 명령에서 `npm view`를
+언급만 해도 이 식과 일치할 수 있습니다. 이 경우도 따로 확인하세요.
 
 ```yaml
 disciplines:
   - id: "dependency-needs-npm-view"
     why: "a dependency version must be measured before it is written."
-    declare:
-      mechanism: "precedent"
-      scope: { source: "target.path", include: ['^(packages/[^/]+/)?package\.json$'] }
-      sources: { session: { transcript: true } }
-      supply: { session: "pass" }
-      extract:
-        npmView:
-          - { op: "source", of: "session" }
-          - { op: "toolUses", actions: ["shell"] }
-          - { op: "filter", when: [{ field: "succeeded", eq: true }] }
-          - { op: "select", path: "command" }
-          - { op: "matches", re: '\bnpm view ' }
-      relate:
-        - {
-            id: "npm-view",
-            relation: { op: "nonEmpty", of: "npmView" },
-            message: "no successful npm view precedes this manifest edit",
-          }
+    requireBefore:
+      files: '^(packages/[^/]+/)?package\.json$'
+      require:
+        - command: '\bnpm view '
+      message: "no successful npm view precedes this manifest edit"
 ```
 
 <a id="validation"></a>

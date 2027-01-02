@@ -48,7 +48,7 @@
 <a id="added-line-check"></a>
 ## 요청은 요청 래퍼를 거치게 하기
 
-이 선언은 관측 범위 안의 파일에서 `fetch(`를 포함한 줄이 변경 전보다 늘면 보고합니다.
+이 항목은 관측 범위 안의 파일에서 `fetch(`를 포함한 줄이 변경 전보다 늘면 보고합니다.
 `src/http/client.ts`를 제외한 `src/` 아래 TypeScript 파일을 검사합니다. 해당 래퍼를 거치는 요청에는
 래퍼의 타임아웃이 적용됩니다.
 
@@ -64,8 +64,8 @@ git init
 
 기존 프로젝트에서는 규율 항목만 `disciplines:` 아래에 넣습니다. 사람이 여는 최상위 증인 밸브
 설정(`witness`)을 비롯해 기존 보호 설정과 텔레메트리 설정을 유지합니다. 프로젝트의 래퍼 파일에 맞게
-`include`와 `exclude` 경로를 조정하고, `before`와 `after`의 두 `re` 값을 해당 프로젝트의 직접 호출
-문법에 맞는 동일한 패턴으로 바꿉니다. `id`와 `why`도 프로젝트의 용어로 다시 씁니다.
+`files`와 `exclude` 경로를 조정하고, `pattern`을 해당 프로젝트의 직접 호출 문법에 맞게 바꿉니다.
+`id`와 `why`도 프로젝트의 용어로 다시 씁니다.
 
 ```yaml
 telemetry:
@@ -73,47 +73,23 @@ telemetry:
 disciplines:
   - id: "requests-go-through-the-client"
     why: "a request made outside src/http/client.ts skips the timeout that file applies"
-    declare:
-      mechanism: "added-only"
-      scope:
-        source: "target.path"
-        include: ['^src/.+\.ts$']
-        exclude: ['^src/http/client\.ts$']
-      supply: { pre: "empty", post: "empty" }
-      extract:
-        before:
-          - { op: "source", of: "pre" }
-          - { op: "lines" }
-          - { op: "keyByPattern", re: '(\bfetch\()' }
-        after:
-          - { op: "source", of: "post" }
-          - { op: "lines" }
-          - { op: "keyByPattern", re: '(\bfetch\()' }
-        added:
-          - { op: "onlyIn", of: "after", notIn: "before", count: true }
-      relate:
-        - id: "no-direct-request"
-          relation: { op: "empty", of: "added" }
-          message: "adds a direct request: {value}"
+    forbid:
+      added:
+        files: '^src/.+\.ts$'
+        exclude: '^src/http/client\.ts$'
+        pattern: '\bfetch\('
+        message: "adds a direct request: {value}"
 ```
 
-`mechanism: "added-only"`는 이 선언이 수행하는 검사의 종류를 지정합니다. 로더는 해당 종류에서
-허용하는 소스와 관계만 받아들입니다
-([메커니즘](../reference/declaration-language/index.ko.md#mechanisms) 참고). 이 항목은 `enforce`를
-생략하므로 위반이 권고로 기록됩니다.
+`files`는 `src/` 아래 TypeScript 경로를 선택하고, `exclude`는 래퍼를 관측 범위에서 제외합니다.
+`pattern`은 한 줄에서 첫 번째 일치만 세어 변경 전후에 일치하는 줄 수를 비교합니다. 일치하는 줄을
+다른 일치하는 줄로 바꾸면 수는 같습니다. 파일을 만들면 일치하는 줄이 추가될 수 있고, 삭제하면
+추가되지 않습니다. `message`의 `{value}`는 일치하는 줄입니다. `enforce`를 생략하면 위반을 권고로
+기록합니다.
 
-`include`는 `src/` 아래 TypeScript 경로를 선택하고, `exclude`는 래퍼 자체를 관측 범위에서
-제외합니다. `pre`와 `post`는 변경 전후 내용을 공급하고, `lines`는 각각을 줄로 나눕니다.
-`keyByPattern`은 패턴에 맞는 줄을 남기고, 첫 번째 일치의 캡처 그룹 1을 키(`fetch(`)로 사용하며, 그
-줄을 값으로 유지합니다. 한 줄에서는 첫 번째 일치만 남깁니다. 이 예제에서 일치하는 줄은 모두
-`fetch(`를 키로 쓰므로, 한 줄을 다른 일치하는 줄로 바꿔도 등장 횟수는 같습니다.
-
-`onlyIn`은 `after` 항목의 키를 `before`와 비교해 항목을 선택합니다. `count: true`이면 같은 키의 항목
-중 초과한 수만큼 남깁니다. `before`에 일치하는 줄이 하나, `after`에 둘이면 `added`에 하나가
-남습니다. `empty` 관계는 `added`에 항목이 없어야 한다고 요구합니다. 없는 `pre`나 `post`는 `supply`에
-따라 빈 내용이 되므로, 파일을 만들면 일치하는 항목이 추가될 수 있고 파일을 삭제하면 추가되지
-않습니다. 메시지의 `{value}`는 값으로 유지한 일치하는 줄입니다. 이 연산들은
-[선언 언어 레퍼런스](../reference/declaration-language/index.ko.md)를 참고하세요.
+각 필드는 [`forbid.added` 참조](../reference/configuration/index.ko.md#forbid-added)를 참고하세요.
+`pdks explain --ir`은 컴파일된 선언을 출력하며, 문법은
+[선언 언어 참조](../reference/declaration-language/index.ko.md)에 있습니다.
 
 이 실습은 diff 입력을 사용합니다. 아래 `pdks explain` 출력의 두 블록에서 볼 수 있듯이 같은 항목이
 에이전트 세션의 편집 호출에도 적용됩니다. 변경 전후에 일치하는 줄의 수를 비교하므로, 파일을 수정한
@@ -129,19 +105,26 @@ input: call IR (one call, stdin) · disciplines 1 · sessionDisciplines 0 · dis
   registrations 4 · declare 1 · skip 1 · meta 2 · draft 0
   meta     self-mod                       paths 0
   meta     transcript-mod                 content predicate · conditional: session.evidencePath
-  declare  requests-go-through-the-client added-only · change · empty no-direct-request · scope target.path · include 1 · exclude 1 · sources 0 · valve — · why ✓ · unattended: judge
+  declare  requests-go-through-the-client added-only · change · empty nothing-added · scope target.path · include 1 · exclude 1 · sources 0 · valve — · why ✓ · unattended: judge
   skip     shell-unjudgeable              a shell command whose write target this layer cannot determine
 
-input: --diff (change set, stdin) · disciplines 1 · disciplines: advise unless enforce: block
+input: --diff (change set, stdin) · disciplines 1 · disciplines: advise unless enforce: block and the run passes --enforce block
   registrations 3 · declare 1 · skip 1 · meta 1 · draft 0
   meta     self-mod                       paths 0
-  declare  requests-go-through-the-client added-only · change · empty no-direct-request · scope target.path · include 1 · exclude 1 · sources 0 · valve — · why ✓
+  declare  requests-go-through-the-client added-only · change · empty nothing-added · scope target.path · include 1 · exclude 1 · sources 0 · valve — · why ✓
   skip     shell-unjudgeable              a shell command whose write target this layer cannot determine
+
+locks: 0 of 2 locked · unlocked unless `locked: true`
+  [unlocked] block      telemetry
+  [unlocked] discipline requests-go-through-the-client
+  next: once an item judges as you intend, set `locked: true` on it. An agent can add a lock;
+  from then on only a person can change, unlock or remove that item. A `protectedPaths` list takes
+  its lock as `{ locked: true, paths: [...] }`.
 ```
 
-첫 번째 블록은 에이전트 세션의 호출 입력에 대해 조립이 만드는 표이고, 두 번째는 diff 입력에 대해
-조립이 만드는 표입니다. 이 항목은 양쪽 모두에서 `declare`로 나타납니다. 각 필드는
-[`pdks explain` 참조](../reference/cli/explain.ko.md)를 참고하세요.
+첫 번째 입력 블록은 에이전트 세션용이고, 두 번째는 diff용입니다. 컴파일된 모든 키워드 항목은
+`declare`로 표시됩니다. 각 필드는 [`pdks explain` 참조](../reference/cli/explain.ko.md)를
+참고하세요.
 
 예제 프로젝트 루트에서 추적할 파일을 준비합니다. 아래 커밋에는 평소 사용하는 로컬 git 작성자 설정이
 필요하며, 이 커밋이 비교의 기준이 됩니다:
@@ -196,7 +179,7 @@ git restore -- src/http/client.ts
 필드 사이는 탭으로 구분합니다:
 
 ```text
-advised	requests-go-through-the-client	src/orders.ts	[{"id":"no-direct-request","witnesses":[{"key":"fetch(","value":"export const loadUsers = () => fetch('/users');"}],"total":1}]
+advised	requests-go-through-the-client	src/orders.ts	[{"id":"nothing-added","witnesses":[{"key":"fetch(","value":"export const loadUsers = () => fetch('/users');"}],"total":1}]
 passed	requests-go-through-the-client	src/orders.ts
 passed	covenant-check	src/http/client.ts
 ```
@@ -214,10 +197,9 @@ passed	covenant-check	src/http/client.ts
 있으며, 이 규율의 판정을 받고 지나갔다는 증거가 되지 않습니다.
 
 <a id="locale-key-pairing"></a>
-## 번역 키 짝 맞춤
+## 번역 파일을 함께 바꾸기
 
-이 예제는 두 JSON 번역 파일의 키를 비교해 파일 간 내용의 일관성을 유지합니다. 중첩된 키도
-비교합니다.
+이 항목은 한쪽에만 키를 추가하는 경우를 포함해 번역 파일 하나만 바꾸면 보고합니다.
 
 아래 YAML은 완전한 설정 파일입니다. 새 디렉터리에서 `git init`으로 만든 빈 예제 프로젝트에
 `polydeukes.config.yaml`로 저장합니다. 예제 프로젝트를 만드는 명령은
@@ -231,36 +213,31 @@ passed	covenant-check	src/http/client.ts
 telemetry:
   logPath: ".polydeukes/roi.log"
 disciplines:
-  - id: "locale-key-parity"
-    why: "the ko and en locales must carry the same keys"
-    declare:
-      mechanism: "pairing"
-      sources:
-        ko: { file: "locales/ko.json" }
-        en: { file: "locales/en.json" }
-      supply: { ko: "error", en: "error" }
-      scope: { source: "target.path", include: ['^locales/(ko|en)\.json$'] }
-      extract:
-        koKeys:
-          - { op: "source", of: "ko" }
-          - { op: "json" }
-          - { op: "flattenKeys" }
-        enKeys:
-          - { op: "source", of: "en" }
-          - { op: "json" }
-          - { op: "flattenKeys" }
-      relate:
-        - id: "parity"
-          relation: { op: "equal", of: ["koKeys", "enKeys"] }
-          messageBySide:
-            left: "{key} is in ko only"
-            right: "{key} is in en only"
+  - id: "locale-files-change-together"
+    why: "a key added to one locale must reach the other"
+    requireCompanion:
+      files: '^locales/(ko|en)\.json$'
+      pair:
+        left: '^(locales)/ko\.json$'
+        right: '^(locales)/en\.json$'
+      message:
+        left: "{value} changed without locales/en.json"
+        right: "{value} changed without locales/ko.json"
 ```
 
-`flattenKeys`는 번역 값이 아니라 키를 추출합니다. `equal`은 양방향으로 비교하고, `messageBySide`는
-어느 파일에 짝이 없는 키가 있는지 알려 줍니다. 기본 강제 수준은 `advise`입니다. 소스 파일 둘 다
-존재하고 올바른 JSON이어야 합니다. 변경 집합 표면은 선택한 관측 범위에서 파일을 읽고, 세션
-편집에서는 바뀌는 파일의 편집 후 내용을 사용합니다.
+`requireCompanion`은 파일 내용이 아니라 변경된 경로를 비교합니다. 양쪽 캡처 그룹 1은 같은 쌍을
+가리켜야 하며, 여기서는 둘 다 `locales`를 캡처합니다. 기본 강제 수준은 `advise`입니다. diff
+표면에서만 판정합니다. 에이전트 세션에 대해 `pdks explain`은
+`skip ... reads changes — judged on the change-set surface`로 표시합니다.
+
+한 파일의 값만 바꿔도 보고합니다. 두 파일을 모두 바꾸면 키가 달라도 통과합니다. 두 파일의 키를
+비교하는 키워드는 없습니다. `matchJson`은 선택한 값을 비교하며, 번역 값은 서로 다릅니다.
+
+키 자체가 같은지 확인하려면 두 파일을
+[`json`과 `flattenKeys`](../reference/declaration-language/index.ko.md#extract-steps)로 읽고
+[`equal`](../reference/declaration-language/index.ko.md#relations)로 비교하는 `declare`를
+작성하세요. 선택한 JSON 값이 같은지 확인하려면
+[`matchJson` 레시피](../recipes/schema-enums-agree.ko.md)를 사용하세요.
 
 예제 프로젝트 루트에서 키가 같은 파일을 만들고 git 추적 대상으로 등록합니다. 아래 커밋에는 평소
 사용하는 git 작성자 설정이 필요합니다. 이 커밋이 작업 트리 비교의 기준이 됩니다.
@@ -275,16 +252,22 @@ printf '{"home":"Home","settings":"Settings"}\n' > locales/en.json
 git diff HEAD | pdks covenant check --diff
 ```
 
-`locale-key-parity`의 `advised` 진단에 영어에만 있는 `settings` 키가 나와야 합니다. 권고이므로
-명령은 종료 코드 0으로 끝납니다. 한국어 파일에 빠진 키를 추가하고 같은 검사를 반복합니다.
+명령은 종료 코드 0으로 끝나고 표준 오류에 다음 줄을 출력합니다:
+
+```text
+discipline 'locale-files-change-together' broken on locales/en.json: locales/en.json changed without locales/ko.json — why: a key added to one locale must reach the other
+covenant advisory: 1 verdict(s) recorded as advised, not blocked
+```
+
+한국어 파일에 빠진 키를 추가하고 다시 검사합니다:
 
 ```sh
 printf '{"home":"홈","settings":"설정"}\n' > locales/ko.json
 git diff HEAD | pdks covenant check --diff
 ```
 
-이제 키 비교 진단이 없어야 합니다. 번역 값은 서로 다르지만 키는 같습니다. 확인이 끝나면 두 예제
-파일을 커밋한 기준 상태로 되돌립니다.
+명령은 아무것도 출력하지 않고 종료 코드 0으로 끝납니다. 두 파일을 모두 바꿨기 때문입니다. 확인이
+끝나면 두 예제 파일을 커밋한 기준 상태로 되돌립니다.
 
 ```sh
 git restore -- locales/en.json locales/ko.json
@@ -292,65 +275,30 @@ git restore -- locales/en.json locales/ko.json
 
 `git diff HEAD`는 마지막 커밋과의 차이를 냅니다. 아직 git이 추적하지 않는 파일은 `git add -N`을
 거쳐야 diff에 나타납니다. 이 예제는 수정 사례를 검사하고 쉽게 원상 복구하기 위해 기준 상태를
-커밋합니다. 소스 파일이 존재한다는 이유만으로 선언이 실행되지는 않습니다. 관측된 변경 중 하나 이상이
-해당 선언의 적용 범위와 일치해야 합니다.
+커밋합니다. 관측된 변경 중 하나 이상이 해당 항목의 적용 범위와 일치해야 합니다.
 
 <a id="locale-key-pairing-many"></a>
 ### 번역 파일이 셋 이상일 때
 
-이 예제는 세 개 이상 파일 사이에서 내용의 일관성을 유지합니다.
-
-`equal`은 추출 결과 두 개를 비교합니다. 파일이 셋 이상이면 모든 파일의 키를 모은 합집합을 만들고,
-파일마다 `subset` 하나로 그 합집합을 모두 가지고 있는지 확인합니다. `onlyIn`은 합집합에 아직 없는
-키만 더하므로, 여러 파일에 있는 키도 그 키가 빠진 파일마다 비교 조건을 만족하지 않는 원소 한 건으로
-나옵니다. 이 방법은 `flattenKeys`가 각 항목의 키와 값에 같은 점 경로를 싣는다는 점에 기댑니다.
-`onlyIn`은 키를 비교하고 `subset`은 값을 비교하기 때문입니다. 줄 번호를 키로 삼는 `lines`처럼 키와
-값이 다른 추출에는 이 방법을 쓸 수 없습니다.
-
-`ko`·`en`·`fr` 세 파일이라면 위 예제의 `locale-key-parity` 항목을 다음으로 바꿉니다.
-`supply: 'error'`는 없는 파일을 거부하므로, 위 절차를 실행하기 전에 같은 키를 가진
-`locales/fr.json`도 만듭니다(`printf '{"home":"Accueil"}\n' > locales/fr.json`).
+`en`을 공통 파일로 두고 쌍마다 항목 하나를 작성합니다. `en`, `ko`, `fr`의 경우
+`locale-files-change-together` 항목을 다음 두 항목으로 바꿉니다:
 
 ```yaml
-- id: "locale-key-parity"
-  why: "every locale file must carry the same keys"
-  declare:
-    mechanism: "pairing"
-    sources:
-      ko: { file: "locales/ko.json" }
-      en: { file: "locales/en.json" }
-      fr: { file: "locales/fr.json" }
-    supply: { ko: "error", en: "error", fr: "error" }
-    scope: { source: "target.path", include: ['^locales/(ko|en|fr)\.json$'] }
-    extract:
-      ko: [{ op: "source", of: "ko" }, { op: "json" }, { op: "flattenKeys" }]
-      en: [{ op: "source", of: "en" }, { op: "json" }, { op: "flattenKeys" }]
-      fr: [{ op: "source", of: "fr" }, { op: "json" }, { op: "flattenKeys" }]
-      enNew: [{ op: "onlyIn", of: "en", notIn: "ko" }]
-      koEn: [{ op: "union", of: ["ko", "enNew"] }]
-      frNew: [{ op: "onlyIn", of: "fr", notIn: "koEn" }]
-      all: [{ op: "union", of: ["koEn", "frNew"] }]
-    relate:
-      - {
-          id: "ko-full",
-          relation: { op: "subset", of: "all", in: "ko" },
-          message: "{value} is missing from ko",
-        }
-      - {
-          id: "en-full",
-          relation: { op: "subset", of: "all", in: "en" },
-          message: "{value} is missing from en",
-        }
-      - {
-          id: "fr-full",
-          relation: { op: "subset", of: "all", in: "fr" },
-          message: "{value} is missing from fr",
-        }
+- id: "locale-en-ko-change-together"
+  why: "a key added to one locale must reach the other"
+  requireCompanion:
+    files: '^locales/(en|ko)\.json$'
+    pair: { left: '^(locales)/en\.json$', right: '^(locales)/ko\.json$' }
+- id: "locale-en-fr-change-together"
+  why: "a key added to one locale must reach the other"
+  requireCompanion:
+    files: '^locales/(en|fr)\.json$'
+    pair: { left: '^(locales)/en\.json$', right: '^(locales)/fr\.json$' }
 ```
 
-기준이 되는 파일은 없습니다. `ko`에만 있는 키는 `en-full`과 `fr-full`을 위반하고, `en`과 `fr`에만
-있는 키는 `ko-full` 하나만 위반합니다. 파일이 하나 늘 때마다 추출 세 개(그 파일의 키, `onlyIn`, 다음
-`union`)와 관계 항목 하나가 늘고, 모든 관계 항목의 `of`는 그 마지막 `union`으로 옮깁니다.
+세 파일 중 하나나 둘만 바꾸면 적어도 한 항목이 권고를 기록합니다. 셋을 모두 바꾸면 통과합니다.
+`message`를 생략하면 기본 메시지는 `{value} changed without its companion`입니다. 파일이 하나 늘
+때마다 `en`과 쌍을 이루는 항목 하나를 추가합니다.
 
 <a id="which-list"></a>
 ## 규율을 판정할 표면
@@ -402,10 +350,11 @@ disciplines:
 설정을 저장한 뒤에는 실제로 해당 설정을 관측할 수 있는 판정 경로를 실행합니다.
 
 - 요청 래퍼 예제에서는 직접 요청을 추가하면 권고를 기록하고, 래퍼를 사용하면 판정을 받고 지나갑니다.
-- `git diff HEAD | pdks covenant check --diff`는 현재 작업 트리에 대해 번역 키 짝 맞춤 예제의 항목을
+- `git diff HEAD | pdks covenant check --diff`는 현재 작업 트리에 대해 번역 파일 동반 변경 항목을
   검사합니다.
 - `pdks explain`은 등록 상태와 해당 항목이 선언인지 초안인지를 보여 줍니다.
-- 짝 맞춤 예제는 `locales/en.json`이나 `locales/ko.json` 중 한쪽만 편집해 간단히 확인할 수 있습니다.
+- 간단히 확인하려면 `locales/en.json`이나 `locales/ko.json` 중 한쪽만 편집하고 위 diff 검사를
+  실행하세요.
 
 판정 결과가 나타나지 않으면 먼저 관측 조건을 확인합니다. 무시 대상이 아닌 관측 파일인지, 선택한
 비교에서 실제로 바뀌었는지, 적용 범위가 맞는지, 해당 표면이 증거를 공급할 수 있는지 차례로

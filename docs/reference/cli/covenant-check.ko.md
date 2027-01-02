@@ -243,31 +243,17 @@ IR이나 diff를 씁니다. 종료 코드가 판정 결과입니다.
 
 빈 디렉터리에 아래 두 블록을 각각 `before.yaml`과 `cases.json`으로 저장합니다. 빠른 시작의 규율을
 추가했거나 생성된 예제의 주석을 해제했다면 `polydeukes.config.yaml`을 `before.yaml`로 복사해도
-됩니다. 이때 키가 줄 전체인 `(.*TODO.*)`이고 `onlyIn`에 `count: true`가 있는지 확인합니다.
+됩니다. 이때 `forbid.added.pattern`이 줄 전체와 일치하는 `.*TODO.*`인지 확인합니다.
 
 ```yaml
 disciplines:
   - id: no-new-todo-lines
     enforce: advise
-    declare:
-      mechanism: added-only
-      scope: { source: target.path, include: ["^src/"] }
-      supply: { pre: empty, post: empty }
-      extract:
-        before:
-          - { op: source, of: pre }
-          - { op: lines }
-          - { op: keyByPattern, re: "(.*TODO.*)" }
-        after:
-          - { op: source, of: post }
-          - { op: lines }
-          - { op: keyByPattern, re: "(.*TODO.*)" }
-        added:
-          - { op: onlyIn, of: after, notIn: before, count: true }
-      relate:
-        - id: nothing-added
-          relation: { op: empty, of: added }
-          message: "Resolve this TODO: {value}"
+    forbid:
+      added:
+        files: "^src/"
+        pattern: ".*TODO.*"
+        message: "Resolve this TODO: {value}"
 ```
 
 ```json
@@ -318,9 +304,10 @@ pdks covenant test candidate.yaml "$id" cases.json
 모두 입력 순서대로 JSON 배열을 표준 출력에 씁니다. 사례명으로 행을 대조합니다.
 `{"name":"add","expected":"advised","actual":"blocked","match":false}`
 
-**개수를 세지 않는 경우.** 각 사례는 세션 편집 전후의 파일 전체를 공급합니다. `count: true`를 빼면
-`repeat`는 `pre`에 이미 같은 키가 있어 통과합니다. `check --diff`에서는 기존 줄이 문맥에만 있으면
-`pre`에 들어가지 않아 같은 줄을 추가하면 권고가 나옵니다.
+**같은 줄의 개수.** 각 사례는 세션 편집 전후의 파일 전체를 공급합니다.
+[`forbid.added`](../configuration/index.ko.md#forbid-added)는 일치한 줄이 각각 몇 번 나오는지
+비교하므로, `repeat`는 `pre`에 이미 같은 줄이 있어도 권고가 나옵니다. `check --diff`에서는 기존 줄이
+문맥에만 있으면 `pre`에 들어가지 않습니다. 이때도 같은 줄을 추가하면 권고가 나옵니다.
 
 - 배열에 사례를 하나 이상 넣고 예제의 문자열 필드 다섯 개만 사용합니다. 이름은 서로 달라야 하며
   공백만으로 지을 수 없습니다. 파일 경로는 현재 디렉터리 기준 상대 경로입니다. 파일은 없어도 됩니다.
@@ -367,10 +354,11 @@ pdks covenant compare --worktree
   초안 전환과 활성화는 `draft`와 `activated`, 강제 수준 상향과 하향은 `raised`와 `lowered`입니다.
   강제 수준을 생략하면 `advise`입니다. 초안도 설명이 바뀌면 `why`로 표시하며 본문은 출력하지
   않습니다.
-- 목록(`list`)이나 `scope`, `extract` 같은 선언 필드가 바뀌면 영향 미확정(`unknown-impact`)입니다.
-  정규식 변경만으로 어떤 수정이 통과할지 알 수 없습니다. 선택 인자 `--cases <id> <cases.json>`은
-  입력한 사례에 한해 순서대로 이름(`name`), 기대(`expected`), 전후 판정 결과(`before`, `after`)를
-  보여 줍니다. 한쪽에 활성 일반 규율이 없으면 그쪽은 `null`입니다.
+- 목록(`list`)이나 컴파일된 선언의 `scope`, `extract` 같은 필드가 바뀌면 영향
+  미확정(`unknown-impact`)입니다. `forbid.added.pattern`을 바꾸면 `extract`로 표시합니다. 정규식
+  변경만으로 어떤 수정이 통과할지 알 수 없습니다. 선택 인자 `--cases <id> <cases.json>`은 입력한
+  사례에 한해 순서대로 이름(`name`), 기대(`expected`), 전후 판정 결과(`before`, `after`)를 보여
+  줍니다. 한쪽에 활성 일반 규율이 없으면 그쪽은 `null`입니다.
 
 한쪽에 루트 설정이 없으면 빈 목록으로 봅니다. 기대와 달라도 비교가 끝나면 종료 코드는 `0`입니다.
 잘못된 입력, Git 오류, 양쪽 모두 설정이 없는 경우, `--cases`의 ID가 양쪽 모두 비활성 또는 부재인

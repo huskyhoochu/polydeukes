@@ -5,7 +5,7 @@
 레시피를 고르고 필요한 조건을 확인한 뒤 `disciplines:` 아래에 설정을 복사하세요. 각 레시피에는 직접
 실행할 수 있는 작은 정상 예제와 위반 예제가 있습니다.
 
-열아홉 개 레시피는 규율 작성 키워드(`forbid.command`, `forbid.added`, `forbid.path`, `forbid.actor`,
+스무 개 레시피는 규율 작성 키워드(`forbid.command`, `forbid.added`, `forbid.path`, `forbid.actor`,
 `forbid.edit`, `requireBefore`, `keepLines`, `requireCompanion`, `matchJson`)를 씁니다. 슬라이딩
 윈도우 이력이나 동적 집합 교집합이 필요한 두 레시피(`few-test-runs-per-edit`,
 `new-imports-follow-a-docs-lookup`)는 선언을 직접 작성하는 `declare` 블록을 씁니다.
@@ -39,6 +39,7 @@
 | [pnpm 밖에서 한 의존성 변경 감지하기](./pnpm-only.ko.md)                                          | `forbid.command` | pnpm을 사용하는 프로젝트                                                           | 세션(명령 텍스트)      | 권고           | 없음                                  |
 | [package.json을 수정하기 전에 레지스트리를 조회했는지 확인하기](./manifest-needs-evidence.ko.md)  | `requireBefore`  | npm 레지스트리의 의존성과 루트의 `package.json`                                    | 세션(이전 도구 호출)   | 권고           | 루트에 있지 않다면 매니페스트 경로    |
 | [의존성을 수정하기 전에 레지스트리와 문서 조회 확인하기](./dependency-edits-follow-lookups.ko.md) | `requireBefore`  | npm 의존성과 성공 여부가 담긴 이전 호출                                            | 세션(이전 호출)        | 권고           | 매니페스트 경로와 문서 조회 도구 패턴 |
+| [패럴랙스 파일을 편집하기 전에 GSAP 문서 조회하기](./gsap-docs-before-parallax.ko.md)             | `requireBefore`  | 명령과 성공 여부                                                                   | 세션                   | 차단           | 파일 경로와 조회 명령                 |
 | [새 패키지를 import하기 전에 문서 조회 확인하기](./new-imports-follow-a-docs-lookup.ko.md)        | `declare`        | JavaScript나 TypeScript 파일, 편집 전후 내용과 성공 여부가 담긴 이전 context7 호출 | 세션(편집과 이전 호출) | 권고           | 소스 경로와 조회 패턴                 |
 
 <a id="keep-files-consistent"></a>

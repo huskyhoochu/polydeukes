@@ -27,7 +27,6 @@ interface LandingCopy {
   nameTwins: string;
   nameDiscipline: string;
   nameRecord: string;
-  /** What the stars and dotted lines of the first-screen chart stand for; shown above the cases. */
   casesLegend: string;
   casesHeading: string;
   caseExitLabel: string;
@@ -41,17 +40,6 @@ interface LandingCopy {
     caption: string;
   }[];
   witnessDocLink: string;
-  recipesHeading: string;
-  /** Title and one line for each featured recipe, in the order they are shown. */
-  recipeCards: Record<
-    'document-read-before-edit' | 'few-test-runs-per-edit' | 'dependency-edits-follow-lookups',
-    { title: string; text: string }
-  >;
-  recipeEntryLabel: string;
-  recipeShowFull: string;
-  recipeShowCompact: string;
-  /** YAML comment standing in for the lines the collapsed entry omits. */
-  recipeSummaryComment: string;
   installHeading: string;
   installHomebrew: string;
   installCargo: string;
@@ -60,14 +48,12 @@ interface LandingCopy {
   installRecommended: string;
   installGuideLink: string;
   chooseHeading: string;
-  chooseText: string;
-  chooseAuto: string;
+  questions: { question: string; answer: string }[];
   chooseLink: string;
   furtherHeading: string;
   furtherNaming: string;
   furtherWhy: string;
   furtherDocs: string;
-  footer: string;
 }
 
 /** The landing page's strings by language; both languages must define every key. */
@@ -89,11 +75,11 @@ export const copy: { en: LandingCopy; ko: LandingCopy } = {
     viewRecipe: 'Recipe ↗',
     verdict: { blocked: 'Blocked', advised: 'Advisory' },
     caseText: {
-      'new-imports-follow-a-docs-lookup': {
+      'gsap-docs-before-parallax': {
         label: 'GSAP docs',
         title: 'What if AI skips the GSAP docs?',
         reason:
-          'Before importing GSAP for a parallax effect, the agent must look up its docs in this session.',
+          'Editing src/Parallax.ts requires a successful GSAP docs query with the Context7 CLI in this session.',
       },
       'comments-stay-short': {
         label: 'Comments',
@@ -103,7 +89,7 @@ export const copy: { en: LandingCopy; ko: LandingCopy } = {
       },
       'packages-meet-at-the-entry-point': {
         label: 'DB access',
-        title: 'What if AI connects the orders UI directly to the DB?',
+        title: 'What if AI queries the DB from the UI?',
         reason:
           'In src/screens, import orders from @/api/orders. Direct imports from @/db or its subpaths are blocked.',
       },
@@ -117,7 +103,7 @@ export const copy: { en: LandingCopy; ko: LandingCopy } = {
     heroLede:
       'AI writes the code. You set the standards. Polydeukes checks each edit and command before it runs.',
     heroHostGroupLabel: 'Choose a host to install and connect',
-    copyLabel: 'Copy installation command',
+    copyLabel: 'Copy',
     copiedLabel: 'Command copied',
     heroDocsLink: 'Open documentation',
     heroSummary:
@@ -130,9 +116,8 @@ export const copy: { en: LandingCopy; ko: LandingCopy } = {
       'Developers learn through mistakes why it matters to write tests first, verify results before a commit and record decisions. Discipline is the gift we can pass on to an AI partner.',
     nameRecord:
       'Each judgment leaves a record. Code, like Castor, is replaced; the record, like Polydeukes, remains. Carrying it into the next implementation preserves what we learned.',
-    casesLegend:
-      'In the opening chart, stars on the Castor side hold calls made by the agent; dotted lines connect them to stars on the Pollux side holding the verdicts for those calls.',
-    casesHeading: 'Calls and verdicts',
+    casesHeading: 'From an edit to a judgment',
+    casesLegend: 'Choose a case to see the edit, the judgment and the exact YAML that produced it.',
     caseExitLabel: 'Exit code',
     caseRecipeLink: 'View this recipe',
     witnessHeading: 'Opening a block with a witness',
@@ -160,25 +145,6 @@ export const copy: { en: LandingCopy; ko: LandingCopy } = {
       },
     ],
     witnessDocLink: 'Read witness and recovery',
-    recipesHeading: 'Declare a discipline',
-    recipeCards: {
-      'document-read-before-edit': {
-        title: 'Read the design document first',
-        text: 'Checks that the design document was read before source files are edited.',
-      },
-      'few-test-runs-per-edit': {
-        title: 'Few test runs per edit',
-        text: 'Detects repeated test runs without an edit between them.',
-      },
-      'dependency-edits-follow-lookups': {
-        title: 'Look up packages before dependency edits',
-        text: 'Checks that version and documentation lookups precede dependency changes.',
-      },
-    },
-    recipeEntryLabel: 'The discipline that protects uncommitted work',
-    recipeShowFull: 'Show full declaration',
-    recipeShowCompact: 'Show summary',
-    recipeSummaryComment: '# extract & relate → expand to view full declaration',
     installHeading: 'Install Polydeukes',
     installHomebrew: 'Homebrew',
     installCargo: 'crates.io',
@@ -186,18 +152,30 @@ export const copy: { en: LandingCopy; ko: LandingCopy } = {
     installPypi: 'PyPI',
     installRecommended: 'Recommended route',
     installGuideLink: 'Installation instructions',
-    chooseHeading: 'Choose your tools',
-    chooseText:
-      'Choose by the evidence a check needs and when it should run: file contents, command text, or earlier session calls. The guide compares Polydeukes with linters, commit hooks, and host permissions.',
-    chooseAuto:
-      'Host permissions determine which tools an agent may use. Polydeukes checks each observed call against your declarations. It cannot grant permission.',
+    chooseHeading: 'Before you install',
+    questions: [
+      {
+        question: 'What does Polydeukes check?',
+        answer:
+          'It checks the commands, edits and history a connected host reports against the disciplines you declare. A passing judgment covers those checks only.',
+      },
+      {
+        question: 'Can I start without blocking edits?',
+        answer:
+          'Yes. A discipline defaults to advice. To block a violation, set enforce: block and enable blocking on the connected host.',
+      },
+      {
+        question: 'Do I still need a linter?',
+        answer:
+          'Keep the linter for code style and static analysis. Polydeukes can also check whether the agent looked up documentation before editing a file.',
+      },
+    ],
     chooseLink: 'Compare tools for your checks',
-    furtherHeading: 'Understand the design',
+    furtherHeading: 'Try your first judgment',
     furtherNaming:
-      'A developer decides which practices to pass on and when a warning should become a block. The record shows how those decisions applied to each observed call.',
+      'Start with one edit in a sample project. Check which discipline fired and where the judgment was recorded.',
     furtherWhy: 'Read why Polydeukes exists',
-    furtherDocs: 'Explore the documentation',
-    footer: 'Available under the MIT license.',
+    furtherDocs: 'Follow the first judgment tutorial',
   },
   ko: {
     metaTitle: 'Polydeukes — Claude Code·Codex CLI용 개발 규율 프레임워크',
@@ -215,11 +193,11 @@ export const copy: { en: LandingCopy; ko: LandingCopy } = {
     viewRecipe: '레시피 ↗',
     verdict: { blocked: '차단', advised: '권고' },
     caseText: {
-      'new-imports-follow-a-docs-lookup': {
+      'gsap-docs-before-parallax': {
         label: 'GSAP 문서',
         title: 'AI가 문서 확인 없이 GSAP을 쓴다면?',
         reason:
-          '패럴랙스 효과를 위해 GSAP을 처음 추가합니다. 같은 세션에서 GSAP 문서를 조회한 기록이 있어야 편집할 수 있습니다.',
+          '같은 세션에서 Context7 CLI로 GSAP 문서를 조회한 기록이 있어야 src/Parallax.ts를 편집할 수 있습니다.',
       },
       'comments-stay-short': {
         label: '주석',
@@ -243,7 +221,7 @@ export const copy: { en: LandingCopy; ko: LandingCopy } = {
     heroLede:
       '코드는 AI에 맡겨도 기준은 개발자가 정합니다. 저장소에 규율을 적어 두면 Polydeukes가 편집과 명령을 실행 전에 확인합니다.',
     heroHostGroupLabel: '설치하고 연결할 호스트 선택',
-    copyLabel: '설치 명령 복사하기',
+    copyLabel: '복사',
     copiedLabel: '명령을 복사했습니다',
     heroDocsLink: '문서로 시작하기',
     heroSummary:
@@ -256,12 +234,11 @@ export const copy: { en: LandingCopy; ko: LandingCopy } = {
       '테스트를 먼저 쓰는 이유도, 커밋 전에 결과를 확인하는 습관도 수많은 시행착오에서 얻었습니다. 그렇게 익힌 규율이 우리가 AI 동료에게 건넬 선물입니다.',
     nameRecord:
       '판정마다 기록이 남습니다. 코드는 카스토르처럼 교체되어도 기록은 폴리데우케스처럼 남습니다. 기록을 다음 구현으로 가져가면 배운 것은 사라지지 않습니다.',
-    casesLegend:
-      '첫 화면의 카스토르 쪽 별에는 에이전트가 호출한 작업이, 점선으로 이어진 폴룩스 쪽 별에는 그 호출의 판정 결과가 놓입니다.',
-    casesHeading: '호출과 판정 결과',
+    casesHeading: '편집을 판정하는 규율',
+    casesLegend: '사례를 고르면 AI의 편집과 실제 판정, 그 판정을 내린 규율을 함께 볼 수 있습니다.',
     caseExitLabel: '종료 코드',
     caseRecipeLink: '이 레시피 보기',
-    witnessHeading: '증인(witness)으로 차단 열기',
+    witnessHeading: '증인으로 차단 열기',
     witnessLede:
       '의도적인 변경이 enforce: block 규율에 걸렸을 때, 규율을 끄지 않고 세션에서 사람이 밸브를 열 수 있습니다. 판정 기록은 .polydeukes/roi.log에 그대로 남습니다.',
     witnessTablistLabel: '증인 밸브 단계',
@@ -285,25 +262,6 @@ export const copy: { en: LandingCopy; ko: LandingCopy } = {
       },
     ],
     witnessDocLink: '증인과 복구 안내 보기',
-    recipesHeading: '규율 선언하기',
-    recipeCards: {
-      'document-read-before-edit': {
-        title: '편집 전에 설계 문서 읽기',
-        text: '소스 파일을 편집하기 전에 설계 문서를 읽었는지 확인합니다.',
-      },
-      'few-test-runs-per-edit': {
-        title: '편집 없는 테스트 반복 감지',
-        text: '사이에 편집 없이 테스트를 되풀이 실행하는 것을 감지합니다.',
-      },
-      'dependency-edits-follow-lookups': {
-        title: '의존성 변경 전 버전·문서 조회',
-        text: '패키지 버전이나 의존성을 바꾸기 전에 조회가 앞섰는지 확인합니다.',
-      },
-    },
-    recipeEntryLabel: '커밋 전 작업을 보호하는 규율',
-    recipeShowFull: '전체 선언 보기',
-    recipeShowCompact: '요약 보기',
-    recipeSummaryComment: '# extract·relate → 펼치면 전체 선언이 보입니다',
     installHeading: '설치하기',
     installHomebrew: 'Homebrew',
     installCargo: 'crates.io',
@@ -311,17 +269,29 @@ export const copy: { en: LandingCopy; ko: LandingCopy } = {
     installPypi: 'PyPI',
     installRecommended: '권장 설치 방법',
     installGuideLink: '설치 방법 자세히 보기',
-    chooseHeading: '도구 고르기',
-    chooseText:
-      '파일 내용, 명령 텍스트, 앞선 세션 호출 중 무엇을 언제 검사할지에 따라 도구를 고르세요. 선택 안내에서 Polydeukes를 린터, 커밋 훅, 호스트 권한 설정과 비교합니다.',
-    chooseAuto:
-      '호스트의 권한 설정은 AI가 쓸 수 있는 도구를 정합니다. Polydeukes는 관측한 호출을 규율에 따라 판정합니다. 도구를 사용할 권한을 부여하지는 않습니다.',
+    chooseHeading: '설치 전 궁금한 점',
+    questions: [
+      {
+        question: 'Polydeukes는 어디까지 확인하나요?',
+        answer:
+          '연결한 도구가 전달한 명령, 편집, 세션 이력을 선언한 규율과 대조합니다. 판정을 통과해도 코드의 정확성이나 설계 품질까지 보장하지는 않습니다.',
+      },
+      {
+        question: '처음에는 경고만 받을 수 있나요?',
+        answer:
+          '네. 규율의 기본값은 권고입니다. 위반을 차단하려면 해당 규율에 enforce: block을 지정하고 연결한 도구에서도 차단을 켜세요.',
+      },
+      {
+        question: '린터와 함께 써도 되나요?',
+        answer:
+          '네. 코드 스타일과 정적 분석은 린터에 맡기고, 편집 전에 AI가 문서를 조회했는지처럼 작업 순서가 중요한 검사는 Polydeukes로 확인할 수 있습니다.',
+      },
+    ],
     chooseLink: '검사할 대상에 맞는 도구 찾기',
-    furtherHeading: '설계 이해하기',
+    furtherHeading: '첫 판정 실행하기',
     furtherNaming:
-      '어떤 규율을 AI에게 전하고 언제 권고를 차단으로 바꿀지는 개발자가 정합니다. 판정 기록을 보면 그 선택이 각 호출에 어떻게 적용됐는지 알 수 있습니다.',
+      '예제 프로젝트에서 파일 하나를 바꿔 보세요. 어떤 규율이 적용됐고 판정이 어디에 기록됐는지 확인할 수 있습니다.',
     furtherWhy: 'Polydeukes의 설계 이유 읽기',
-    furtherDocs: '전체 문서 살펴보기',
-    footer: 'MIT 라이선스로 배포합니다.',
+    furtherDocs: '첫 판정 따라 하기',
   },
 };

@@ -136,7 +136,7 @@ Then run `npx lefthook install`.
 - Run `npx lefthook uninstall`, which removes the installed hook file.
 - [Git's own switches](#judge-the-off-switch) also apply.
 
-**Judging the off switch.** Add this pattern to the `re` of the discipline in
+**Judging the off switch.** Add this to the `pattern` of the discipline in
 [Judging a command that turns the hook off](#judge-the-off-switch), joined with `|`:
 
 ```text
@@ -173,7 +173,7 @@ git diff --cached --no-color --no-ext-diff --no-textconv --no-renames --src-pref
 - Put `HUSKY=0` in front of `git commit`.
 - [Git's own switches](#judge-the-off-switch) also apply.
 
-**Judging the off switch.** Add this pattern to the `re` of the discipline in
+**Judging the off switch.** Add this to the `pattern` of the discipline in
 [Judging a command that turns the hook off](#judge-the-off-switch), joined with `|`:
 
 ```text
@@ -218,7 +218,7 @@ adding `verbose: true` to the hook showed them.
 - Run `pre-commit uninstall`.
 - [Git's own switches](#judge-the-off-switch) also apply.
 
-**Judging the off switch.** Add this pattern to the `re` of the discipline in
+**Judging the off switch.** Add this to the `pattern` of the discipline in
 [Judging a command that turns the hook off](#judge-the-off-switch), joined with `|`:
 
 ```text
@@ -257,28 +257,20 @@ git\b[^|;&]*\bcommit\b[^|;&]*\s(--no-verify\b|-[a-zA-Z]*n)|(?i:core\.hooksPath)
 ```
 
 ```yaml
-sessionDisciplines:
+disciplines:
   - id: "hooks-stay-on"
     why: "a command that turns the commit hook off skips the change-set check."
-    declare:
-      mechanism: "forbidden-command"
-      scope: { source: "command" }
-      extract:
-        hits:
-          - { op: "source", of: "command" }
-          - { op: "lines" }
-          - {
-              op: "matches",
-              re: 'git\b[^|;&]*\bcommit\b[^|;&]*\s(--no-verify\b|-[a-zA-Z]*n)|(?i:core\.hooksPath)',
-            }
-      relate:
-        - { id: "hook-runs", relation: { op: "empty", of: "hits" }, message: "{value}" }
+    forbid:
+      command:
+        pattern: 'git\b[^|;&]*\bcommit\b[^|;&]*\s(--no-verify\b|-[a-zA-Z]*n)|(?i:core\.hooksPath)'
+        message: "{value}"
 ```
 
 This is a session discipline, so it is judged where an agent's shell command is observed (Claude
 Code or Codex), not by the change-set check. Without `enforce: block`, a match is recorded as
 `advised` and the command proceeds. See the
-[configuration reference](../reference/configuration/index.md) for the entry syntax.
+[`forbid.command` reference](../reference/configuration/index.md#forbid-command) for the entry
+syntax.
 
 Measured matches:
 
@@ -301,7 +293,7 @@ The pattern reads the command line as text, so a commit message containing one o
 can also match; the skip-option alternatives stop at `|`, `;`, or `&`, including inside a message.
 
 To cover a tool's own switch as well, join that tool's pattern from its section above to the same
-`re` with `|`.
+`pattern` with `|`.
 
 <a id="other-tools"></a>
 ## Other tools

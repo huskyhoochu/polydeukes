@@ -1,0 +1,50 @@
+{
+  "description": "A successful GSAP lookup precedes the edit.",
+  "args": ["--enforce", "block"],
+  "tree": {
+    "polydeukes.config.yaml": "disciplines:\n  - id: gsap-docs-before-parallax\n    enforce: block\n    requireBefore:\n      files: '^src/Parallax\\.ts$'\n      require:\n        - command: \"^ctx7 docs /greensock/gsap \"\n      message: \"Look up the GSAP docs before editing Parallax.ts.\"\n",
+    ".polydeukes/baseline.json": "{\"entries\":{}}\n"
+  },
+  "stdin": {
+    "toolCalls": [
+      {
+        "name": "Edit",
+        "args": {
+          "file_path": "src/Parallax.ts"
+        },
+        "fileChange": {
+          "kind": "modify",
+          "path": "src/Parallax.ts",
+          "post": "import { ScrollTrigger } from \"gsap/ScrollTrigger\";\nexport const limit = 10;\n",
+          "pre": "export const limit = 10;\n"
+        }
+      }
+    ],
+    "subagentSpawns": [],
+    "userMessages": [],
+    "tools": {
+      "mutating": ["Edit", "MultiEdit", "Write", "NotebookEdit"],
+      "shell": ["Bash"],
+      "commandArgs": ["command"]
+    },
+    "session": {
+      "userMessages": [],
+      "toolCalls": [
+        {
+          "name": "Bash",
+          "args": {
+            "command": "ctx7 docs /greensock/gsap \"ScrollTrigger pin\""
+          },
+          "action": "shell",
+          "command": "ctx7 docs /greensock/gsap \"ScrollTrigger pin\"",
+          "succeeded": true
+        }
+      ]
+    }
+  },
+  "expect": {
+    "exit": 0,
+    "stderr": [],
+    "rows": [["passed", "gsap-docs-before-parallax", "src/Parallax.ts"]]
+  }
+}

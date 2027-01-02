@@ -5,7 +5,7 @@
 Choose a recipe, check what it needs, and copy the configuration under `disciplines:`. Each recipe
 has a small passing and breaking example to run.
 
-Nineteen recipes use authoring keywords (`forbid.command`, `forbid.added`, `forbid.path`,
+Twenty recipes use authoring keywords (`forbid.command`, `forbid.added`, `forbid.path`,
 `forbid.actor`, `forbid.edit`, `requireBefore`, `keepLines`, `requireCompanion`, `matchJson`). Two
 recipes that need sliding-window history or dynamic set joins (`few-test-runs-per-edit` and
 `new-imports-follow-a-docs-lookup`) use a direct `declare` block.
@@ -39,6 +39,7 @@ Which host supplies the evidence a recipe reads is on the
 | [Detect dependency changes made outside pnpm](./pnpm-only.md)                                                    | `forbid.command` | a project that uses pnpm                                                                            | Session (command text)            | advises | none                                          |
 | [Check for a registry lookup before package.json is edited](./manifest-needs-evidence.md)                        | `requireBefore`  | dependencies from the npm registry and a root `package.json`                                        | Session (earlier tool calls)      | advises | manifest path if it is not at the root        |
 | [Check for registry and documentation lookups before editing dependencies](./dependency-edits-follow-lookups.md) | `requireBefore`  | npm dependencies and earlier calls with success status                                              | Session (earlier calls)           | advises | manifest paths and documentation-tool pattern |
+| [Look up GSAP before editing the parallax file](./gsap-docs-before-parallax.md)                                  | `requireBefore`  | commands and success status                                                                         | Session                           | blocks  | file path and query command                   |
 | [Check for a documentation lookup before adding a new package import](./new-imports-follow-a-docs-lookup.md)     | `declare`        | JavaScript or TypeScript files, before/after content and earlier context7 calls with success status | Session (edits and earlier calls) | advises | source paths and lookup patterns              |
 
 <a id="keep-files-consistent"></a>

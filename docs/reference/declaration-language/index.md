@@ -407,25 +407,11 @@ change. Capturing only the first digit makes `4.0.5` and `4.0.6` the same key.
 disciplines:
   - id: "no-focused-tests-in-src"
     why: "a focused test must not land in shared source."
-    declare:
-      mechanism: "added-only"
-      scope: { source: "target.path", include: ["^src/", "^test/"] }
-      supply: { pre: "empty", post: "empty" }
-      extract:
-        before:
-          - { op: "source", of: "pre" }
-          - { op: "lines" }
-          - { op: "keyByPattern", re: '(\.only\()' }
-        after:
-          - { op: "source", of: "post" }
-          - { op: "lines" }
-          - { op: "keyByPattern", re: '(\.only\()' }
-        added:
-          - { op: "onlyIn", of: "after", notIn: "before", count: true }
-      relate:
-        - id: "nothing-added"
-          relation: { op: "empty", of: "added" }
-          message: "adds {key}: {value}"
+    forbid:
+      added:
+        files: ["^src/", "^test/"]
+        pattern: '\.only\('
+        message: "adds {key}: {value}"
 ```
 
 **Create once.** A prior file or a missing result breaks the promise. Creating an empty file passes.
@@ -448,54 +434,32 @@ disciplines:
         - { id: "frozen", relation: { op: "empty", of: "touched" }, message: "{value} is frozen" }
 ```
 
-**Shell commands.** After `lines`, `^` matches the start of each line, including lines inside a
-heredoc with a quoted delimiter. A match says what the command text contains, regardless of how the
-receiving program handles its input.
+**Shell commands.** In `forbid.command`, `^` matches the start of each line, including lines inside
+a heredoc with a quoted delimiter. A match says what the command text contains, regardless of how
+the receiving program handles its input.
 
 ```yaml
 disciplines:
   - id: "hooks-stay-armed"
     why: "a command that disarms or reroutes the git gate is a gate bypass in itself."
-    declare:
-      mechanism: "forbidden-command"
-      scope: { source: "command" }
-      extract:
-        hits:
-          - { op: "source", of: "command" }
-          - { op: "lines" }
-          - {
-              op: "matches",
-              re: 'git\b[^|;&]*\bcommit\b[^|;&]*\s(--no-verify\b|-[a-zA-Z]*n)|(?i:core\.hooksPath)',
-            }
-      relate:
-        - { id: "gates-armed", relation: { op: "empty", of: "hits" }, message: "{value}" }
+    forbid:
+      command:
+        pattern: 'git\b[^|;&]*\bcommit\b[^|;&]*\s(--no-verify\b|-[a-zA-Z]*n)|(?i:core\.hooksPath)'
+        message: "{value}"
 ```
 
-**Earlier calls.** Filter for success to exclude refused or failed calls. Even a successful command
-that merely mentions `npm view` can match this expression. Test that case separately.
+**Earlier calls.** `requireBefore` excludes refused or failed calls. Even a successful command that
+merely mentions `npm view` can match this expression. Test that case separately.
 
 ```yaml
 disciplines:
   - id: "dependency-needs-npm-view"
     why: "a dependency version must be measured before it is written."
-    declare:
-      mechanism: "precedent"
-      scope: { source: "target.path", include: ['^(packages/[^/]+/)?package\.json$'] }
-      sources: { session: { transcript: true } }
-      supply: { session: "pass" }
-      extract:
-        npmView:
-          - { op: "source", of: "session" }
-          - { op: "toolUses", actions: ["shell"] }
-          - { op: "filter", when: [{ field: "succeeded", eq: true }] }
-          - { op: "select", path: "command" }
-          - { op: "matches", re: '\bnpm view ' }
-      relate:
-        - {
-            id: "npm-view",
-            relation: { op: "nonEmpty", of: "npmView" },
-            message: "no successful npm view precedes this manifest edit",
-          }
+    requireBefore:
+      files: '^(packages/[^/]+/)?package\.json$'
+      require:
+        - command: '\bnpm view '
+      message: "no successful npm view precedes this manifest edit"
 ```
 
 <a id="validation"></a>

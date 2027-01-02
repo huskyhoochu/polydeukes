@@ -255,32 +255,18 @@ baseline untouched.
 
 In an empty directory, save the two blocks as `before.yaml` and `cases.json`. If you already added
 the Quick Start discipline or uncommented the generated example, you can copy
-`polydeukes.config.yaml` to `before.yaml` instead. Check that the key captures the whole line with
-`(.*TODO.*)` and that `onlyIn` has `count: true`.
+`polydeukes.config.yaml` to `before.yaml` instead. Check that `forbid.added.pattern` is `.*TODO.*`,
+which matches the whole line.
 
 ```yaml
 disciplines:
   - id: no-new-todo-lines
     enforce: advise
-    declare:
-      mechanism: added-only
-      scope: { source: target.path, include: ["^src/"] }
-      supply: { pre: empty, post: empty }
-      extract:
-        before:
-          - { op: source, of: pre }
-          - { op: lines }
-          - { op: keyByPattern, re: "(.*TODO.*)" }
-        after:
-          - { op: source, of: post }
-          - { op: lines }
-          - { op: keyByPattern, re: "(.*TODO.*)" }
-        added:
-          - { op: onlyIn, of: after, notIn: before, count: true }
-      relate:
-        - id: nothing-added
-          relation: { op: empty, of: added }
-          message: "Resolve this TODO: {value}"
+    forbid:
+      added:
+        files: "^src/"
+        pattern: ".*TODO.*"
+        message: "Resolve this TODO: {value}"
 ```
 
 ```json
@@ -331,9 +317,10 @@ The first run exits `0`. The results match the expectations of `passed` for `kee
 `blocked`. Both runs print a JSON array on stdout in input order. Compare rows by name, for example
 `{"name":"add","expected":"advised","actual":"blocked","match":false}`.
 
-**Without counting.** Each case supplies the full file before and after one session edit. If you
-remove `count: true`, `repeat` passes because the key already exists in `pre`. With `check --diff`,
-an old line shown only as context is absent from `pre`. Adding its twin then triggers advice.
+**Counting copies.** Each case supplies the full file before and after one session edit.
+[`forbid.added`](../configuration/index.md#forbid-added) compares how many times each matched line
+occurs, so `repeat` triggers advice although the same line is already in `pre`. With `check --diff`,
+an old line shown only as context is absent from `pre`. Adding its twin triggers advice there too.
 
 - Supply a nonempty array with exactly the five string fields shown. Names must be unique and
   nonblank. Use a file path relative to the working directory. The target file can be imaginary.
@@ -381,10 +368,11 @@ block name (`block`) and its change types (`kinds`).
   and `activated` mark transitions into and out of draft status. `raised` and `lowered` describe
   enforcement changes. Omitted enforcement means `advise`. A changed explanation, including a
   draft's, produces `why` without printing the text.
-- A list change (`list`) or changed declaration field such as `scope` or `extract` carries
-  `unknown-impact`. A changed regular expression alone tells you nothing about which edits will
-  pass. Optional `--cases <id> <cases.json>` shows only the supplied edits, in order. Each row gives
-  `name`, `expected`, `before` and `after`. A missing active shared entry on one side gives `null`.
+- A list change (`list`) or a changed field of the compiled declaration, such as `scope` or
+  `extract`, carries `unknown-impact`. Changing `forbid.added.pattern` reports `extract`. A changed
+  regular expression alone tells you nothing about which edits will pass. Optional
+  `--cases <id> <cases.json>` shows only the supplied edits, in order. Each row gives `name`,
+  `expected`, `before` and `after`. A missing active shared entry on one side gives `null`.
 
 A missing root on one side counts as an empty list. Exit `0` means the comparison succeeded, even if
 expectations differ. Exit `2` leaves stdout empty and reports an error on stderr for invalid input,

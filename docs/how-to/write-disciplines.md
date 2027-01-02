@@ -46,7 +46,7 @@ The person responsible for the project chooses `enforce: block` and `locked: tru
 <a id="added-line-check"></a>
 ## Keep requests in the request wrapper
 
-This declaration reports when a file in scope has more lines containing `fetch(` after a change than
+This entry reports when a file in scope has more lines containing `fetch(` after a change than
 before it. It covers TypeScript files under `src/` except `src/http/client.ts`. Requests through
 that wrapper use its timeout.
 
@@ -62,9 +62,8 @@ Save the complete YAML below as `polydeukes.config.yaml` in the example project.
 
 In an existing project, copy only the discipline entry under `disciplines:`. Keep your existing
 telemetry and protection settings, including the top-level `witness` for the human witness valve.
-Adjust the `include` and `exclude` paths to that project's wrapper file, and change both `re` values
-in `before` and `after` to the same pattern for its direct-call syntax. Rewrite `id` and `why` in
-that project's terms too.
+Adjust `files` and `exclude` to the project's paths and `pattern` to its direct-call syntax. Rewrite
+`id` and `why` in that project's terms too.
 
 ```yaml
 telemetry:
@@ -72,47 +71,22 @@ telemetry:
 disciplines:
   - id: "requests-go-through-the-client"
     why: "a request made outside src/http/client.ts skips the timeout that file applies"
-    declare:
-      mechanism: "added-only"
-      scope:
-        source: "target.path"
-        include: ['^src/.+\.ts$']
-        exclude: ['^src/http/client\.ts$']
-      supply: { pre: "empty", post: "empty" }
-      extract:
-        before:
-          - { op: "source", of: "pre" }
-          - { op: "lines" }
-          - { op: "keyByPattern", re: '(\bfetch\()' }
-        after:
-          - { op: "source", of: "post" }
-          - { op: "lines" }
-          - { op: "keyByPattern", re: '(\bfetch\()' }
-        added:
-          - { op: "onlyIn", of: "after", notIn: "before", count: true }
-      relate:
-        - id: "no-direct-request"
-          relation: { op: "empty", of: "added" }
-          message: "adds a direct request: {value}"
+    forbid:
+      added:
+        files: '^src/.+\.ts$'
+        exclude: '^src/http/client\.ts$'
+        pattern: '\bfetch\('
+        message: "adds a direct request: {value}"
 ```
 
-`mechanism: "added-only"` names the kind of check this declaration performs. The loader accepts only
-sources and relations allowed for that kind (see
-[mechanisms](../reference/declaration-language/index.md#mechanisms)). This entry omits `enforce`, so
-violations are recorded as advice.
+`files` selects TypeScript paths under `src/`; `exclude` leaves the wrapper out of scope. `pattern`
+counts matching lines before and after, using only the first match per line. Replacing one matching
+line with another keeps the count. Creating a file can add matches; deleting adds none. `message`
+reports the matching line as `{value}`. With `enforce` omitted, violations are advice.
 
-`include` selects TypeScript paths under `src/`; `exclude` leaves the wrapper itself out of scope.
-`pre` and `post` supply the content before and after the change, and `lines` splits each into lines.
-`keyByPattern` keeps matching lines, uses capture group 1 of the first match as the key (`fetch(`),
-and retains the line as the value. It keeps only the first match on a line. Every matching line
-shares the `fetch(` key here, so replacing one such line with another keeps the count the same.
-
-`onlyIn` selects items from `after` by comparing their keys with `before`. With `count: true`, it
-keeps the excess number of items for a key: if `before` has one matching line and `after` has two,
-one remains in `added`. The `empty` relation requires `added` to contain no items. Missing `pre` or
-`post` becomes empty through `supply`, so creating a file can add matches and deleting one adds
-none. In the message, `{value}` is the matching line retained as the value. See the
-[declaration language reference](../reference/declaration-language/index.md) for these operations.
+See the [`forbid.added` reference](../reference/configuration/index.md#forbid-added) for its fields.
+`pdks explain --ir` prints the compiled declaration, whose syntax is in the
+[declaration language reference](../reference/declaration-language/index.md).
 
 This walkthrough uses diff input; the same entry also applies to edit calls in agent sessions, as
 the two blocks of `pdks explain` output below show. It compares the counts of matching lines before
@@ -128,19 +102,26 @@ input: call IR (one call, stdin) · disciplines 1 · sessionDisciplines 0 · dis
   registrations 4 · declare 1 · skip 1 · meta 2 · draft 0
   meta     self-mod                       paths 0
   meta     transcript-mod                 content predicate · conditional: session.evidencePath
-  declare  requests-go-through-the-client added-only · change · empty no-direct-request · scope target.path · include 1 · exclude 1 · sources 0 · valve — · why ✓ · unattended: judge
+  declare  requests-go-through-the-client added-only · change · empty nothing-added · scope target.path · include 1 · exclude 1 · sources 0 · valve — · why ✓ · unattended: judge
   skip     shell-unjudgeable              a shell command whose write target this layer cannot determine
 
-input: --diff (change set, stdin) · disciplines 1 · disciplines: advise unless enforce: block
+input: --diff (change set, stdin) · disciplines 1 · disciplines: advise unless enforce: block and the run passes --enforce block
   registrations 3 · declare 1 · skip 1 · meta 1 · draft 0
   meta     self-mod                       paths 0
-  declare  requests-go-through-the-client added-only · change · empty no-direct-request · scope target.path · include 1 · exclude 1 · sources 0 · valve — · why ✓
+  declare  requests-go-through-the-client added-only · change · empty nothing-added · scope target.path · include 1 · exclude 1 · sources 0 · valve — · why ✓
   skip     shell-unjudgeable              a shell command whose write target this layer cannot determine
+
+locks: 0 of 2 locked · unlocked unless `locked: true`
+  [unlocked] block      telemetry
+  [unlocked] discipline requests-go-through-the-client
+  next: once an item judges as you intend, set `locked: true` on it. An agent can add a lock;
+  from then on only a person can change, unlock or remove that item. A `protectedPaths` list takes
+  its lock as `{ locked: true, paths: [...] }`.
 ```
 
-The first block shows assembly for an agent session's call input; the second shows assembly for diff
-input. This entry appears as `declare` in both. See the
-[`pdks explain` reference](../reference/cli/explain.md) for the fields.
+The first input block is for an agent session; the second is for a diff. Every compiled keyword
+entry appears as `declare`. See the [`pdks explain` reference](../reference/cli/explain.md) for the
+fields.
 
 From the example project's root, prepare the tracked files. The commit requires your usual local git
 identity and establishes the baseline for the comparison:
@@ -194,7 +175,7 @@ The three checks leave these rows in `.polydeukes/roi.log`, with the timestamp f
 and tabs between fields:
 
 ```text
-advised	requests-go-through-the-client	src/orders.ts	[{"id":"no-direct-request","witnesses":[{"key":"fetch(","value":"export const loadUsers = () => fetch('/users');"}],"total":1}]
+advised	requests-go-through-the-client	src/orders.ts	[{"id":"nothing-added","witnesses":[{"key":"fetch(","value":"export const loadUsers = () => fetch('/users');"}],"total":1}]
 passed	requests-go-through-the-client	src/orders.ts
 passed	covenant-check	src/http/client.ts
 ```
@@ -213,10 +194,9 @@ The repaired change has a `passed` row for this discipline. The out-of-scope cha
 general `covenant-check` row; it does not demonstrate that this discipline passed.
 
 <a id="locale-key-pairing"></a>
-## Locale key pairing
+## Change locale files together
 
-This example keeps content consistent across files by comparing the keys of two JSON translation
-files, including nested keys.
+This entry reports a change to only one locale file, including a key added to one locale only.
 
 The YAML below is a complete configuration file. Save it as `polydeukes.config.yaml` in an empty
 example project, created by running `git init` in a new directory. The
@@ -232,36 +212,31 @@ section's entry.
 telemetry:
   logPath: ".polydeukes/roi.log"
 disciplines:
-  - id: "locale-key-parity"
-    why: "the ko and en locales must carry the same keys"
-    declare:
-      mechanism: "pairing"
-      sources:
-        ko: { file: "locales/ko.json" }
-        en: { file: "locales/en.json" }
-      supply: { ko: "error", en: "error" }
-      scope: { source: "target.path", include: ['^locales/(ko|en)\.json$'] }
-      extract:
-        koKeys:
-          - { op: "source", of: "ko" }
-          - { op: "json" }
-          - { op: "flattenKeys" }
-        enKeys:
-          - { op: "source", of: "en" }
-          - { op: "json" }
-          - { op: "flattenKeys" }
-      relate:
-        - id: "parity"
-          relation: { op: "equal", of: ["koKeys", "enKeys"] }
-          messageBySide:
-            left: "{key} is in ko only"
-            right: "{key} is in en only"
+  - id: "locale-files-change-together"
+    why: "a key added to one locale must reach the other"
+    requireCompanion:
+      files: '^locales/(ko|en)\.json$'
+      pair:
+        left: '^(locales)/ko\.json$'
+        right: '^(locales)/en\.json$'
+      message:
+        left: "{value} changed without locales/en.json"
+        right: "{value} changed without locales/ko.json"
 ```
 
-`flattenKeys` extracts keys, not translation values. `equal` compares both directions and
-`messageBySide` reports which file has an unmatched key. The default enforcement is `advise`. Both
-source files must exist and contain valid JSON. The change-set surface reads them from the chosen
-observation; a session edit uses that edit's proposed new contents for the file it changes.
+`requireCompanion` compares changed paths, not contents. Capture group 1 on both sides must name the
+same pair; here both capture `locales`. The default enforcement is `advise`. It runs only on the
+diff surface. For an agent session, `pdks explain` shows
+`skip ... reads changes — judged on the change-set surface`.
+
+A value-only edit to one file is reported. Two edited files whose keys still differ pass. No keyword
+compares the keys of two files: `matchJson` compares selected values, and translations differ by
+value.
+
+For key equality, write a `declare` that reads both files with
+[`json` and `flattenKeys`](../reference/declaration-language/index.md#extract-steps) and relates
+them with [`equal`](../reference/declaration-language/index.md#relations). For equal selected JSON
+values, use the [`matchJson` recipe](../recipes/schema-enums-agree.md).
 
 From the example project's root, prepare matching tracked files. The commit below requires your
 usual local git identity; it creates the baseline for the worktree comparison.
@@ -276,16 +251,22 @@ printf '{"home":"Home","settings":"Settings"}\n' > locales/en.json
 git diff HEAD | pdks covenant check --diff
 ```
 
-Expect an `advised` diagnostic for `locale-key-parity` naming `settings` as present only in English.
-The command still exits 0. Fix the mismatch and run the same observation again:
+The command exits 0 and writes these lines to standard error:
+
+```text
+discipline 'locale-files-change-together' broken on locales/en.json: locales/en.json changed without locales/ko.json — why: a key added to one locale must reach the other
+covenant advisory: 1 verdict(s) recorded as advised, not blocked
+```
+
+Add the missing key to the Korean file and check again:
 
 ```sh
 printf '{"home":"홈","settings":"설정"}\n' > locales/ko.json
 git diff HEAD | pdks covenant check --diff
 ```
 
-The parity diagnostic should disappear. The values differ intentionally; the keys now match. Restore
-the two example files to their committed baseline when finished:
+The command prints nothing and exits 0. Both files changed. Restore the two example files to their
+committed baseline when finished:
 
 ```sh
 git restore -- locales/en.json locales/ko.json
@@ -293,66 +274,30 @@ git restore -- locales/en.json locales/ko.json
 
 `git diff HEAD` reports changes against the last commit, so an untracked file needs `git add -N`
 before it appears in the diff. This example commits a baseline to exercise modifications and make
-cleanup predictable. A declaration does not run merely because its source exists: at least one
-observed change must match its scope.
+cleanup predictable. At least one observed change must match the entry’s scope.
 
 <a id="locale-key-pairing-many"></a>
 ### Three or more locale files
 
-This example keeps content consistent across three or more files.
-
-`equal` compares two extractions. For three or more files, build the union of every file's keys and
-require each file to contain it: one `subset` per file. `onlyIn` adds only the keys the union does
-not hold yet, so a key present in several files is still one violating element per file that lacks
-it. The recipe relies on `flattenKeys` giving each item its dot path as both key and value: `onlyIn`
-compares keys and `subset` compares values. An extraction whose keys differ from its values, such as
-`lines` (keyed by line number), cannot use it.
-
-For `ko`, `en`, and `fr`, replace the `locale-key-parity` entry above with this one, and create
-`locales/fr.json` with the same keys (`printf '{"home":"Accueil"}\n' > locales/fr.json`) before
-running the walkthrough, since `supply: 'error'` refuses a missing file:
+Use one entry per pair, with `en` as the shared file. For `en`, `ko`, and `fr`, replace the
+`locale-files-change-together` entry with these two entries:
 
 ```yaml
-- id: "locale-key-parity"
-  why: "every locale file must carry the same keys"
-  declare:
-    mechanism: "pairing"
-    sources:
-      ko: { file: "locales/ko.json" }
-      en: { file: "locales/en.json" }
-      fr: { file: "locales/fr.json" }
-    supply: { ko: "error", en: "error", fr: "error" }
-    scope: { source: "target.path", include: ['^locales/(ko|en|fr)\.json$'] }
-    extract:
-      ko: [{ op: "source", of: "ko" }, { op: "json" }, { op: "flattenKeys" }]
-      en: [{ op: "source", of: "en" }, { op: "json" }, { op: "flattenKeys" }]
-      fr: [{ op: "source", of: "fr" }, { op: "json" }, { op: "flattenKeys" }]
-      enNew: [{ op: "onlyIn", of: "en", notIn: "ko" }]
-      koEn: [{ op: "union", of: ["ko", "enNew"] }]
-      frNew: [{ op: "onlyIn", of: "fr", notIn: "koEn" }]
-      all: [{ op: "union", of: ["koEn", "frNew"] }]
-    relate:
-      - {
-          id: "ko-full",
-          relation: { op: "subset", of: "all", in: "ko" },
-          message: "{value} is missing from ko",
-        }
-      - {
-          id: "en-full",
-          relation: { op: "subset", of: "all", in: "en" },
-          message: "{value} is missing from en",
-        }
-      - {
-          id: "fr-full",
-          relation: { op: "subset", of: "all", in: "fr" },
-          message: "{value} is missing from fr",
-        }
+- id: "locale-en-ko-change-together"
+  why: "a key added to one locale must reach the other"
+  requireCompanion:
+    files: '^locales/(en|ko)\.json$'
+    pair: { left: '^(locales)/en\.json$', right: '^(locales)/ko\.json$' }
+- id: "locale-en-fr-change-together"
+  why: "a key added to one locale must reach the other"
+  requireCompanion:
+    files: '^locales/(en|fr)\.json$'
+    pair: { left: '^(locales)/en\.json$', right: '^(locales)/fr\.json$' }
 ```
 
-No file is the reference: a key only in `ko` breaks `en-full` and `fr-full`, and a key in `en` and
-`fr` but not `ko` breaks `ko-full` alone. Each further file adds three extractions (its keys, its
-`onlyIn`, the next `union`) and one relate entry, and every relate entry's `of` moves to that last
-`union`.
+Changing any one or any two of the three files produces advice from at least one entry. Changing all
+three passes. Without `message`, the default is `{value} changed without its companion`. Each
+further file adds one entry paired with `en`.
 
 <a id="which-list"></a>
 ## Where each entry runs
@@ -404,11 +349,10 @@ verdict or telemetry. It is still part of the config, so the file remains loadab
 After you save the config, run the judgment path that can actually see it.
 
 - In the request wrapper example, adding a direct request records advice; using the wrapper passes.
-- `git diff HEAD | pdks covenant check --diff` checks the locale key pairing entry against the
-  current tree.
+- `git diff HEAD | pdks covenant check --diff` checks the locale companion entry against the current
+  tree.
 - `pdks explain` shows the registration and whether it is a declare or a draft.
-- A one-sided edit to `locales/en.json` or `locales/ko.json` is a good smoke test for the pairing
-  example.
+- For a smoke test, edit only `locales/en.json` or `locales/ko.json`, then run the diff check above.
 
 If no judgment appears, first check the observation: is the file included rather than ignored, did
 it change in the selected comparison, does the scope match, and can the surface supply the evidence?

@@ -4,6 +4,8 @@
 
 [← Recipe catalog](./index.md)
 
+For one file and one library, start with [`requireBefore`](./gsap-docs-before-parallax.md).
+
 For JavaScript or TypeScript files, this discipline advises when an edit imports a package that was
 not already imported in that file, unless the session contains a successful context7 lookup for the
 same package. It compares package names in the file before and after the edit. The default is

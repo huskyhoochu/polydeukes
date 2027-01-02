@@ -299,46 +299,25 @@ memory:
 
 ```yaml
 disciplines:
-  - id: "covenant-vocabulary"
-    declare:
-      mechanism: "added-only"
-      scope: { source: "target.path", include: ["^packages/"] }
-      supply: { pre: "empty", post: "empty" }
-      extract:
-        before: [{ op: "source", of: "pre" }, { op: "lines" }]
-        after: [{ op: "source", of: "post" }, { op: "lines" }]
-        added: [{ op: "onlyIn", of: "after", notIn: "before" }]
-      relate:
-        - { id: "nothing-added", relation: { op: "empty", of: "added" }, message: "adds {value}" }
+  - id: "no-new-banned-words"
+    forbid:
+      added:
+        files: "^packages/"
+        pattern: '\b(blacklist|whitelist)\b'
+        message: "adds {key}: {value}"
 
   - id: "docs-stay-bilingual"
-    declare:
-      mechanism: "companion"
-      scope: { source: "target.path", include: ['\.md$'] }
-      extract:
-        en:
-          - { op: "source", of: "target.path" }
-          - { op: "keyByPattern", re: '^(.+?)(?<!\.ko)\.md$' }
-        koChanged:
-          - { op: "source", of: "changes" }
-          - { op: "items" }
-          - { op: "keyByPattern", re: '^(.+)\.ko\.md$' }
-      relate:
-        - id: "ko-follows"
-          relation: { op: "implies", of: "en", requires: "koChanged" }
-          message: "{value} changed without {key}.ko.md"
+    requireCompanion:
+      files: '\.md$'
+      exclude: '\.ko\.md$'
+      pair:
+        left: '^(.+)\.md$'
+        right: '^(.+)\.ko\.md$'
+      message: "{value} changed without {key}.ko.md"
 
   - id: "pnpm-only"
-    declare:
-      mechanism: "forbidden-command"
-      scope: { source: "command" }
-      extract:
-        hits:
-          - { op: "source", of: "command" }
-          - { op: "lines" }
-          - { op: "matches", re: '\bnpm install\b' }
-      relate:
-        - { id: "no-npm", relation: { op: "empty", of: "hits" }, message: "{value}" }
+    forbid:
+      command: { pattern: '\bnpm install\b', message: "{value}" }
 ```
 
 `sessionDisciplines:`의 항목은 본문을 바꾸지 않고 `disciplines:`로 옮길 수 있습니다.
@@ -364,19 +343,11 @@ disciplines:
 그 키를 대며 층을 거부합니다.
 
 ```yaml
-sessionDisciplines:
+disciplines:
   - id: "no-flushall"
     why: "tests share one Redis server"
-    declare:
-      mechanism: "forbidden-command"
-      scope: { source: "command" }
-      extract:
-        hits:
-          - { op: "source", of: "command" }
-          - { op: "lines" }
-          - { op: "matches", re: '\bFLUSHALL\b' }
-      relate:
-        - { id: "no-flush", relation: { op: "empty", of: "hits" }, message: "{value}" }
+    forbid:
+      command: { pattern: '\bFLUSHALL\b', message: "{value}" }
 ```
 
 층의 각 목록은 설정의 같은 이름 목록 뒤에 이어 붙고, 합친 설정을 하나로 검증합니다. 배치 조건은 층

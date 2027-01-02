@@ -12,8 +12,8 @@ const exampleFile = (recipe: string) => `packages/documentation/src/data/example
 
 // Each fixture binds a call on Castor to its verdict on Pollux. The pairs leave space for labels.
 const registry = {
-  'new-imports-follow-a-docs-lookup': {
-    file: exampleFile('new-imports-follow-a-docs-lookup'),
+  'gsap-docs-before-parallax': {
+    file: recipeFile('gsap-docs-before-parallax', 'missing'),
     code: 'τ',
     record: 'δ',
   },
@@ -169,21 +169,6 @@ export const installHosts: HeroHost[] = [
   { id: 'codex', label: 'Codex', command: `${brewCodex} && ${initCodex}` },
   { id: 'git-diff', label: 'Git diff', command: `${brewPdks} && ${gitDiffCheck}` },
 ];
-
-/**
- * One complete discipline entry, as a reader pastes it into `polydeukes.config.yaml`: the
- * configuration the `work-stays-recoverable` fixture was judged with.
- */
-export const entry: string = fixtureAt(
-  recipeFile('work-stays-recoverable', 'violating-blocked'),
-).tree['polydeukes.config.yaml'].trimEnd();
-
-/**
- * Compact overview of `entry` shown before expanding the full algebra declaration, with the
- * localized YAML comment standing in for the omitted lines.
- */
-export const summarizeEntry = (comment: string): string =>
-  [...entry.split('\n').slice(0, 7), `      ${comment}`, ...entry.split('\n').slice(-1)].join('\n');
 
 /**
  * Real witness valve flow read from two fixtures in `conformance/covenant/witness/`: the same

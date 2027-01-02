@@ -134,8 +134,8 @@ pre-commit:
 - `npx lefthook uninstall`을 실행하면 설치된 훅 파일을 지웁니다.
 - [git 자체 옵션](#judge-the-off-switch)도 적용됩니다.
 
-**끄는 명령 판정하기.** [훅을 끄는 명령 판정하기](#judge-the-off-switch)의 규율에 있는 `re`에 이
-패턴을 `|`로 이어 붙입니다.
+**끄는 명령 판정하기.** [훅을 끄는 명령 판정하기](#judge-the-off-switch)의 규율에 있는 `pattern`에
+이 패턴을 `|`로 이어 붙입니다.
 
 ```text
 LEFTHOOK=(0|false)\b|lefthook\s+uninstall
@@ -171,8 +171,8 @@ git diff --cached --no-color --no-ext-diff --no-textconv --no-renames --src-pref
 - `git commit` 앞에 `HUSKY=0`을 붙입니다.
 - [git 자체 옵션](#judge-the-off-switch)도 적용됩니다.
 
-**끄는 명령 판정하기.** [훅을 끄는 명령 판정하기](#judge-the-off-switch)의 규율에 있는 `re`에 이
-패턴을 `|`로 이어 붙입니다.
+**끄는 명령 판정하기.** [훅을 끄는 명령 판정하기](#judge-the-off-switch)의 규율에 있는 `pattern`에
+이 패턴을 `|`로 이어 붙입니다.
 
 ```text
 HUSKY=0\b
@@ -216,8 +216,8 @@ repos:
 - `pre-commit uninstall`을 실행합니다.
 - [git 자체 옵션](#judge-the-off-switch)도 적용됩니다.
 
-**끄는 명령 판정하기.** [훅을 끄는 명령 판정하기](#judge-the-off-switch)의 규율에 있는 `re`에 이
-패턴을 `|`로 이어 붙입니다.
+**끄는 명령 판정하기.** [훅을 끄는 명령 판정하기](#judge-the-off-switch)의 규율에 있는 `pattern`에
+이 패턴을 `|`로 이어 붙입니다.
 
 ```text
 \bSKIP=|pre-commit\s+uninstall
@@ -255,27 +255,19 @@ git\b[^|;&]*\bcommit\b[^|;&]*\s(--no-verify\b|-[a-zA-Z]*n)|(?i:core\.hooksPath)
 ```
 
 ```yaml
-sessionDisciplines:
+disciplines:
   - id: "hooks-stay-on"
     why: "a command that turns the commit hook off skips the change-set check."
-    declare:
-      mechanism: "forbidden-command"
-      scope: { source: "command" }
-      extract:
-        hits:
-          - { op: "source", of: "command" }
-          - { op: "lines" }
-          - {
-              op: "matches",
-              re: 'git\b[^|;&]*\bcommit\b[^|;&]*\s(--no-verify\b|-[a-zA-Z]*n)|(?i:core\.hooksPath)',
-            }
-      relate:
-        - { id: "hook-runs", relation: { op: "empty", of: "hits" }, message: "{value}" }
+    forbid:
+      command:
+        pattern: 'git\b[^|;&]*\bcommit\b[^|;&]*\s(--no-verify\b|-[a-zA-Z]*n)|(?i:core\.hooksPath)'
+        message: "{value}"
 ```
 
 이는 세션 규율이므로 변경 집합 판정이 아니라 에이전트의 셸 명령을 관측하는 곳(Claude Code 또는
 Codex)에서 판정합니다. `enforce: block`이 없으면 일치를 `advised`로 기록하고 명령을 계속 실행합니다.
-항목 문법은 [설정 참조](../reference/configuration/index.ko.md)를 참고하세요.
+항목 문법은 [`forbid.command` 레퍼런스](../reference/configuration/index.ko.md#forbid-command)를
+참고하세요.
 
 측정에서 일치한 명령:
 
@@ -297,7 +289,7 @@ Codex)에서 판정합니다. `enforce: block`이 없으면 일치를 `advised`�
 패턴은 명령줄을 텍스트로 읽으므로 커밋 메시지에 이런 표기가 들어 있어도 일치할 수 있지만, 건너뛰기
 옵션 대안은 메시지 안에서도 `|`, `;`, `&`에서 멈춥니다.
 
-도구 자체의 옵션도 판정하려면 위 도구 절의 패턴을 같은 `re`에 `|`로 이어 붙입니다.
+도구 자체의 옵션도 판정하려면 위 도구 절의 패턴을 같은 `pattern`에 `|`로 이어 붙입니다.
 
 <a id="other-tools"></a>
 ## 다른 도구

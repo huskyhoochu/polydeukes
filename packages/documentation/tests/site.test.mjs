@@ -376,10 +376,10 @@ describe('sidebar', () => {
     );
   });
 
-  it('still builds and indexes both languages of the 21 recipes hidden from the sidebar', () => {
+  it('still builds and indexes both languages of the recipes hidden from the sidebar', () => {
     // Catches `inSidebar: false` dropping a page or its raw Markdown entry instead of only its sidebar row.
     const hidden = catalog.documents.filter((d) => d.inSidebar === false);
-    assert.equal(hidden.length, 21);
+    assert.equal(hidden.length, 22);
     // `pdks docs` ships only bundled documents, so a hidden recipe must stay readable offline.
     assert.deepEqual(
       hidden.filter((d) => d.bundled !== true).map((d) => d.id),
@@ -521,7 +521,7 @@ describe('rebuilt landing pages', () => {
       prefix: '/ko',
     },
   ];
-  const sectionIds = ['hero', 'cases', 'name', 'recipes', 'install', 'choose', 'further'];
+  const sectionIds = ['hero', 'cases', 'witness', 'name', 'install', 'choose', 'further'];
 
   // Reads a built page, failing with a message instead of a thrown ENOENT when it is missing.
   const page = (rel) => {
@@ -600,7 +600,7 @@ describe('rebuilt landing pages', () => {
     const example = (recipe) => `packages/documentation/src/data/examples/${recipe}.json`;
     const conformance = (recipe, name) => `conformance/covenant/recipes/${recipe}/${name}.json`;
     const examples = [
-      ['new-imports-follow-a-docs-lookup', example('new-imports-follow-a-docs-lookup'), 'τδ'],
+      ['gsap-docs-before-parallax', conformance('gsap-docs-before-parallax', 'missing'), 'τδ'],
       [
         'comments-stay-short',
         conformance('comments-stay-short', 'narrating-comment-run-advised'),
@@ -786,7 +786,7 @@ describe('rebuilt landing pages', () => {
 
     it(`[${lang}] renders the three-step witness flow from the real conformance fixture`, () => {
       // Catches a witness flow that drops a step or drifts from the conformance fixture output.
-      const casesHtml = sectionHtml(page(file), 'cases');
+      const casesHtml = sectionHtml(page(file), 'witness');
       const witnessTabs = tags(casesHtml, 'button').filter((t) => attr(t, 'role') === 'tab');
       assert.equal(witnessTabs.length, 3, 'three witness steps');
       const fixture = JSON.parse(
@@ -822,48 +822,46 @@ describe('rebuilt landing pages', () => {
       assert.ok(text(stepOne).includes(`exit ${blocked.exit} `), 'shows the blocked exit status');
     });
 
-    it(`[${lang}] writes the collapsed YAML summary comment in the page language`, () => {
-      // Catches an English comment left in the Korean landing's collapsed declaration.
-      const compact = sectionHtml(page(file), 'recipes').match(
-        /<pre\b[^>]*entry-compact[\s\S]*?<\/pre>/,
-      )?.[0];
-      assert.ok(compact, 'has a collapsed YAML summary');
-      const english = 'expand to view full declaration';
-      const korean = '펼치면 전체 선언이 보입니다';
-      assert.ok(text(compact).includes(lang === 'ko' ? korean : english));
-      assert.ok(!text(page(file)).includes(lang === 'ko' ? english : korean));
+    it(`[${lang}] binds every selectable case to its complete copyable discipline`, () => {
+      const html = sectionHtml(page(file), 'cases');
+      const buttons = tags(html, 'button').filter((t) => attr(t, 'data-recipe'));
+      assert.deepEqual(
+        buttons.map((t) => attr(t, 'data-recipe')),
+        examples.map(([id]) => id),
+      );
+      for (const [recipe, fixture] of examples) {
+        const article = articles.find((t) => attr(t, 'data-recipe') === recipe);
+        assert.equal(
+          attr(tags(article, 'article')[0], 'aria-hidden'),
+          recipe === initial ? undefined : 'true',
+        );
+        const button = tags(article, 'button').find((t) => attr(t, 'data-copy'));
+        const expected = JSON.parse(readFileSync(join(root, fixture), 'utf8')).tree[
+          'polydeukes.config.yaml'
+        ].trimEnd();
+        assert.doesNotMatch(expected, /\bdeclare:/);
+        assert.equal(decodeCode(attr(button, 'data-copy')), expected);
+        const yaml = article.match(/<figure\b[\s\S]*?<pre\b[^>]*>([\s\S]*?)<\/pre>/)?.[1] ?? '';
+        assert.equal(decodeCode(yaml.replace(/<[^>]*>/g, '')), expected);
+      }
+      assert.ok(tags(html, 'a').some((t) => attr(t, 'href') === `${prefix}/docs/recipes/`));
     });
 
-    it(`[${lang}] links the three featured recipes and provides a YAML declaration toggle`, () => {
-      // Catches a recipe card linking to the English page from the Korean landing, or a missing YAML toggle.
-      const recipesHtml = sectionHtml(page(file), 'recipes');
-      const label = lang === 'ko' ? '레시피 보기' : 'Browse recipes';
-      assert.ok(text(recipesHtml).includes(label));
-      assert.ok(
-        read(lang === 'ko' ? 'ko/index.md' : 'index.md').includes(
-          `${label}: ${origin}${prefix}/docs/recipes.md`,
-        ),
-      );
-      const hrefs = tags(recipesHtml, 'a').map((t) => attr(t, 'href'));
-      for (const slug of [
-        'document-read-before-edit',
-        'few-test-runs-per-edit',
-        'dependency-edits-follow-lookups',
+    it(`[${lang}] links installation from the header, hero and closing section`, () => {
+      for (const [id, count] of [
+        ['hero', 2],
+        ['further', 1],
       ]) {
-        const target = `${prefix}/docs/recipes/${slug}/`;
-        assert.ok(hrefs.includes(target), `no link to ${target}`);
+        assert.equal(
+          tags(sectionHtml(page(file), id), 'a').filter((a) => attr(a, 'href') === '#install')
+            .length,
+          count,
+        );
       }
-      const toggle = tags(recipesHtml, 'button').find((t) => attr(t, 'aria-expanded') === 'false');
-      assert.ok(toggle, 'has collapsed YAML declaration toggle');
-      const copyBtn = tags(recipesHtml, 'button').find((t) => attr(t, 'data-copy') !== undefined);
-      assert.ok(copyBtn, 'has YAML copy button');
-      const expectedEntry = JSON.parse(
-        readFileSync(
-          join(root, 'conformance/covenant/recipes/work-stays-recoverable/violating-blocked.json'),
-          'utf8',
-        ),
-      ).tree['polydeukes.config.yaml'].trimEnd();
-      assert.equal(decodeCode(attr(copyBtn, 'data-copy') ?? ''), expectedEntry);
+      const questions = sectionHtml(page(file), 'choose').match(/<dt\b[^>]*>[\s\S]*?<\/dt>/g) ?? [];
+      assert.ok(questions.length);
+      for (const q of questions)
+        assert.ok(read(lang === 'ko' ? 'ko/index.md' : 'index.md').includes(text(q)));
     });
 
     it(`[${lang}] shows the first brew install line of the install guide as code`, () => {

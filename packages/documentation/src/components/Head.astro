@@ -9,8 +9,12 @@
  */
 import Default from '@astrojs/starlight/components/Head.astro';
 import { Font } from 'astro:assets';
+import '../styles/clipboard.css';
 ---
 
 <Default><slot /></Default>
 <Font cssVariable="--font-text" preload />
 <Font cssVariable="--font-mono" />
+<script>
+  import '../scripts/clipboard';
+</script>
