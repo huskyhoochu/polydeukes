@@ -1,0 +1,27 @@
+{
+  "description": "A binary line of GNU diff, which has no file header, exits 3 instead of turning the text change before it into a binary one.",
+  "args": ["--diff"],
+  "tree": {
+    "polydeukes.config.yaml": {
+      "disciplines": [
+        {
+          "id": "no-todo",
+          "why": "no todo",
+          "forbid": {
+            "added": {
+              "files": "\\.txt$",
+              "pattern": "TODO",
+              "message": "adds {value}"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "stdin": "diff -ru a/src/x.txt b/src/x.txt\n--- a/src/x.txt\t2027-01-02 12:34:17.697834827 +0900\n+++ b/src/x.txt\t2027-01-02 12:34:17.697858812 +0900\n@@ -1 +1,2 @@\n hi\n+TODO\nBinary files a/src/y.bin and b/src/y.bin differ\n",
+  "expect": {
+    "exit": 3,
+    "stderr": ["Binary files a/src/y.bin and b/src/y.bin differ"],
+    "rows": [["blocked", "covenant-check", "-"]]
+  }
+}

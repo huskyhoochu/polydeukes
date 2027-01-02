@@ -383,6 +383,16 @@ fn consume_hunk<'a>(
     Ok(())
 }
 
+/// Whether `line` is where GNU diff names a changed file without a header. The words cannot always
+/// be split into paths, so the change can neither be judged nor be given to the block before it.
+fn names_no_block(line: &str, current: Option<&Block>) -> bool {
+    if line.starts_with("Binary files ") {
+        current.is_none_or(|block| block.old_path.is_some() || block.binary)
+    } else {
+        line.starts_with("Only in ") && line.contains(": ")
+    }
+}
+
 /// Split the text into file blocks, reading hunk bodies by the line counts their headers
 /// declare. The counts keep a removed `-- note` line (which reads as `--- note`) from being
 /// taken for a new file header: header lines are only recognised outside a hunk.
@@ -470,6 +480,12 @@ fn parse_blocks(text: &str) -> Result<Vec<Block>, String> {
             consume_hunk(&mut lines, block, hunk.as_mut(), old.count, new.count)?;
             block.hunks.extend(hunk);
             continue;
+        }
+
+        if names_no_block(line, current.as_ref()) {
+            return Err(format!(
+                "unified diff: a changed file has no header; use `git diff`, or `git diff --no-index` for two directories: {line}"
+            ));
         }
 
         if let Some(rest) = line.strip_prefix("rename from ") {

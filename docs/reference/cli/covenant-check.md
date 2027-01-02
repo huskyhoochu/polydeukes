@@ -74,7 +74,7 @@ The command judges exactly what stdin carries. Which diff you pipe decides the o
 | `git diff <base>..<head> \| pdks covenant check --diff` | The change set between two refs (`...` for the merge-base reading) |
 | `pdks covenant check < input.json`                      | Whatever IR the caller built                                       |
 
-The diff format is VCS-neutral: git, jj, hg, and a hand-written `diff -u` all produce it.
+The judge accepts unified diffs from git, jj, hg, and `diff -u`.
 
 An IR built by a host carries what the repository's disk cannot show. `tools` names which tool names
 change a file and which carry a command line (`mutating`, `shell`, `commandArgs`) — values, never
@@ -147,6 +147,7 @@ disciplines skip on this surface.
 | A protected-path break with `--unattended --enforce block`                                                                                            | exit `2`, one `blocked` row; no witness state line                                                                                             |
 | An in-scope call for a discipline whose body reads `userTexts`, with `--unattended`                                                                   | a `skipped` row with reason `no-observation`; no row outside its scope                                                                         |
 | A combined diff (`diff --cc`), an unmatched `---`/`+++`, an unknown hunk line, or EOF before the declared hunk lines are complete                     | exit `3`, one `blocked` `covenant-check` row                                                                                                   |
+| A `Binary files … differ` line without a `diff --git` header or an `Only in …` line in GNU `diff -r` output                                           | exit `3`, one `blocked` `covenant-check` row. Use `git diff` or `git diff --no-index <a> <b>`.                                                 |
 | Any other argument                                                                                                                                    | exit `2` with the usage line on stderr, stdin unread                                                                                           |
 | Missing, ambiguous, or invalid config                                                                                                                 | exit `2`                                                                                                                                       |
 | A `--config-layer` file that is missing, does not parse, carries a key outside `disciplines` and `sessionDisciplines`, or repeats an id of the config | exit `2`, one `blocked` `covenant-check` row — the run is never judged without the layer                                                       |

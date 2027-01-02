@@ -1,0 +1,27 @@
+{
+  "description": "A binary line after the hunk of a git block belongs to no file the input names and exits 3.",
+  "args": ["--diff"],
+  "tree": {
+    "polydeukes.config.yaml": {
+      "disciplines": [
+        {
+          "id": "no-todo",
+          "why": "no todo",
+          "forbid": {
+            "added": {
+              "files": "\\.txt$",
+              "pattern": "TODO",
+              "message": "adds {value}"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "stdin": "diff --git a/src/z.txt b/src/z.txt\nindex 1111111..2222222 100644\n--- a/src/z.txt\n+++ b/src/z.txt\n@@ -1 +1,2 @@\n hi\n+TODO\nBinary files a/src/y.bin and b/src/y.bin differ\n",
+  "expect": {
+    "exit": 3,
+    "stderr": ["Binary files a/src/y.bin and b/src/y.bin differ"],
+    "rows": [["blocked", "covenant-check", "-"]]
+  }
+}

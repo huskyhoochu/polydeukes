@@ -1,0 +1,27 @@
+{
+  "description": "A file that GNU diff only names as present on one side exits 3 instead of leaving the run without a row for it.",
+  "args": ["--diff"],
+  "tree": {
+    "polydeukes.config.yaml": {
+      "disciplines": [
+        {
+          "id": "no-todo",
+          "why": "no todo",
+          "forbid": {
+            "added": {
+              "files": "\\.txt$",
+              "pattern": "TODO",
+              "message": "adds {value}"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "stdin": "Only in b/src: n.txt\ndiff -ru a/src/x.txt b/src/x.txt\n--- a/src/x.txt\t2027-01-02 12:34:17.697834827 +0900\n+++ b/src/x.txt\t2027-01-02 12:34:17.697858812 +0900\n@@ -1 +1,2 @@\n hi\n+TODO\n",
+  "expect": {
+    "exit": 3,
+    "stderr": ["Only in b/src: n.txt"],
+    "rows": [["blocked", "covenant-check", "-"]]
+  }
+}

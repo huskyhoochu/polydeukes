@@ -72,7 +72,7 @@ SDK의 IR 동사는 항상 `--unattended`를 전달합니다. 호출자는 프�
 | `git diff <base>..<head> \| pdks covenant check --diff` | 두 ref 사이의 변경 집합(`...`는 merge-base 기준) |
 | `pdks covenant check < input.json`                      | 호출자가 만든 IR 그대로                          |
 
-diff 형식은 VCS 중립입니다. git · jj · hg · 손으로 쓴 `diff -u`가 모두 같은 형식을 냅니다.
+git · jj · hg · `diff -u`로 만든 unified diff를 읽을 수 있습니다.
 
 호스트가 만든 IR은 저장소 디스크에 없는 것을 담습니다. `tools`는 어느 도구 이름이 파일을 바꾸고 어느
 것이 명령줄을 담는지(`mutating` · `shell` · `commandArgs`)를 값으로 적습니다. 어휘가 아니라 값이며,
@@ -140,6 +140,7 @@ index도 ref도 아닙니다. index와 디스크가 다르면(부분 스테이�
 | `--unattended`에서 `--enforce block`인 보호 경로 위반                                                                              | exit `2`, `blocked` 행 하나. 증인 상태 줄은 출력하지 않습니다                                                                         |
 | `--unattended`에서 본체가 `userTexts`를 읽는 규율의 범위 안 호출                                                                   | `skipped` 행, 사유 `no-observation`. 범위 밖에는 행이 없습니다                                                                        |
 | 병합 diff(`diff --cc`) · 짝이 맞지 않는 `---`/`+++` · 미지의 hunk 줄                                                               | exit `3`, `covenant-check`의 `blocked` 행 하나                                                                                        |
+| GNU `diff -r` 출력에서 `diff --git` 헤더가 없는 `Binary files … differ` 줄 또는 `Only in …` 줄                                     | exit `3`, `covenant-check`의 `blocked` 행 하나. `git diff` 또는 `git diff --no-index <a> <b>`를 사용하세요.                           |
 | 다른 인자                                                                                                                          | exit `2`, stderr에 사용법 줄. stdin은 읽지 않습니다                                                                                   |
 | 설정 부재 · 중복 · 무효                                                                                                            | exit `2`                                                                                                                              |
 | `--config-layer` 파일이 없거나, 파싱되지 않거나, `disciplines`와 `sessionDisciplines` 밖의 키를 담았거나, 설정의 id를 다시 쓴 경우 | exit `2`, `covenant-check`의 `blocked` 행 하나. 층을 빼고 판정하는 일은 없습니다                                                      |

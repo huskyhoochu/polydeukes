@@ -1,0 +1,15 @@
+{
+  "description": "A binary rename of which git quotes only the old path is judged by its rename lines.",
+  "args": ["--diff", "--enforce", "block"],
+  "tree": {
+    "polydeukes.config.yaml": {
+      "protectedPaths": ["gate/img.bin"]
+    }
+  },
+  "stdin": "diff --git \"a/\\355\\225\\234\" b/gate/img.bin\nsimilarity index 99%\nrename from \"\\355\\225\\234\"\nrename to gate/img.bin\nindex adaac6c..daf949b 100644\nBinary files \"a/\\355\\225\\234\" and b/gate/img.bin differ\n",
+  "expect": {
+    "exit": 2,
+    "stderr": ["staged-write would modify protected path gate/img.bin"],
+    "rows": [["passed", "covenant-check", "한"], ["blocked", "self-mod", "gate/img.bin"]]
+  }
+}
