@@ -492,12 +492,32 @@
       "en": {
         "path": "how-to/claude-md.md",
         "title": "Why does my AI agent ignore AGENTS.md?",
-        "summary": "Check which project instructions reached your agent and when to enforce a check beyond AGENTS.md or CLAUDE.md."
+        "summary": "Fix ignored AGENTS.md and CLAUDE.md instructions by enforcing covenants deterministically with PreToolUse hooks for Claude Code and Codex CLI.",
+        "terms": [
+          "AGENTS.md",
+          "CLAUDE.md",
+          "PreToolUse",
+          "Claude Code",
+          "Codex CLI",
+          "Antigravity",
+          "covenant",
+          "discipline"
+        ]
       },
       "ko": {
         "path": "how-to/claude-md.ko.md",
         "title": "AI가 AGENTS.md의 지시를 따르지 않으면 어떻게 하나요?",
-        "summary": "AI가 AGENTS.md나 CLAUDE.md의 지시를 반복해서 어길 때 적용 범위와 실행 전 검사를 확인하세요."
+        "summary": "AGENTS.md나 CLAUDE.md 지시가 무시될 때 Claude Code·Codex CLI의 PreToolUse 훅으로 약속을 결정적으로 강제하는 방법을 안내합니다.",
+        "terms": [
+          "AGENTS.md",
+          "CLAUDE.md",
+          "PreToolUse",
+          "Claude Code",
+          "Codex CLI",
+          "Antigravity",
+          "약속",
+          "규율"
+        ]
       }
     },
     {
@@ -562,12 +582,32 @@
       "en": {
         "path": "concepts/memory.md",
         "title": "How Memory retrieves and ranks sections",
-        "summary": "See how Memory splits Markdown, processes English and Korean queries and ranks sections with BM25."
+        "summary": "How pdks-memory provides local-first ADR and project memory search over Markdown/OKF files offline with BM25 ranking and no search server.",
+        "terms": [
+          "pdks-memory",
+          "local-first",
+          "ADR",
+          "project memory",
+          "BM25",
+          "offline",
+          "Markdown",
+          "OKF"
+        ]
       },
       "ko": {
         "path": "concepts/memory.ko.md",
         "title": "프로젝트 기억의 검색 아키텍처와 동작 원리",
-        "summary": "마크다운을 절로 나누고 한영 검색어를 처리한 뒤 BM25로 순위를 매기는 과정을 설명합니다."
+        "summary": "pdks-memory가 서버 없이 오프라인에서 로컬 마크다운·OKF 문서의 ADR과 설계 결정을 BM25로 검색·정렬하는 원리를 설명합니다.",
+        "terms": [
+          "pdks-memory",
+          "로컬 우선",
+          "ADR",
+          "프로젝트 기억",
+          "BM25",
+          "오프라인",
+          "마크다운",
+          "OKF"
+        ]
       },
       "sidebarLabel": {
         "en": "Search architecture",
@@ -912,22 +952,36 @@
       "en": {
         "path": "when-to-use-polydeukes.md",
         "title": "When should you use Polydeukes?",
-        "summary": "See four agent mistakes Polydeukes can stop, and when ESLint, tests or a Git hook is the better choice.",
+        "summary": "Enforce AGENTS.md and CLAUDE.md with PreToolUse hooks before file writes, and compare Polydeukes with linters, Git hooks, and custom scripts.",
         "terms": [
           "comparison",
           "linters",
           "hooks",
           "evidence",
           "CLAUDE.md",
+          "AGENTS.md",
           "PreToolUse",
-          "pre-commit"
+          "pre-commit",
+          "Claude Code",
+          "Codex CLI"
         ]
       },
       "ko": {
         "path": "when-to-use-polydeukes.ko.md",
         "title": "언제 Polydeukes를 쓰는가?",
-        "summary": "Polydeukes로 막을 수 있는 에이전트의 실수 네 가지와, ESLint·테스트·Git 훅이 더 맞는 경우를 확인하세요.",
-        "terms": ["비교", "린터", "훅", "증거", "CLAUDE.md", "PreToolUse", "pre-commit"]
+        "summary": "PreToolUse 훅으로 AGENTS.md·CLAUDE.md 지시를 파일 쓰기 전에 강제하는 경우와, 린터·Git 훅·직접 짠 훅 스크립트와의 차이를 비교합니다.",
+        "terms": [
+          "비교",
+          "린터",
+          "훅",
+          "증거",
+          "CLAUDE.md",
+          "AGENTS.md",
+          "PreToolUse",
+          "pre-commit",
+          "Claude Code",
+          "Codex CLI"
+        ]
       }
     },
     {
@@ -1016,12 +1070,34 @@
       "en": {
         "path": "how-to/use-memory.md",
         "title": "Install Polydeukes Memory and find a decision",
-        "summary": "Install pdks-memory on its own, search Markdown and compare it with Claude Code memory."
+        "summary": "Install pdks-memory, a local-first ADR and project memory search CLI for Markdown/OKF docs in Claude Code, Codex CLI, and Antigravity.",
+        "terms": [
+          "pdks-memory",
+          "local-first",
+          "ADR",
+          "project memory",
+          "Markdown",
+          "OKF",
+          "Claude Code",
+          "Codex CLI",
+          "Antigravity"
+        ]
       },
       "ko": {
         "path": "how-to/use-memory.ko.md",
         "title": "Polydeukes Memory 설치와 첫 검색",
-        "summary": "pdks-memory를 별도로 설치하고 마크다운에서 결정을 찾습니다. Claude Code 메모리와의 차이도 확인하세요."
+        "summary": "별도 서버 없이 로컬 마크다운·OKF 문서에서 ADR과 설계 결정을 검색하는 pdks-memory 설치 및 Claude Code·Codex CLI·Antigravity 활용 가이드입니다.",
+        "terms": [
+          "pdks-memory",
+          "로컬 우선",
+          "ADR",
+          "프로젝트 기억",
+          "마크다운",
+          "OKF",
+          "Claude Code",
+          "Codex CLI",
+          "Antigravity"
+        ]
       }
     },
     {

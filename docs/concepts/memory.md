@@ -2,9 +2,11 @@
 
 **English** · [한국어](./memory.ko.md)
 
-[Install Memory](../how-to/use-memory.md) to review decisions alongside code and retrieve their
-reasoning later. `pdks-memory` is a Rust executable that reads Markdown directly. It works offline
-without a search server or embedding API.
+`pdks-memory` is a local-first project memory and Architecture Decision Record (ADR) search tool
+built as a standalone Rust executable. It reads local Markdown and OKF documents directly—offline,
+without a search server, cloud service, or embedding API—so developers and agents in Claude Code,
+Codex CLI, and Antigravity can retrieve past design decisions and agreements with exact section
+citations. [Install Memory](../how-to/use-memory.md) to review decisions alongside code.
 
 <a id="architecture"></a>
 ## From file to search result

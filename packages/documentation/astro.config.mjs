@@ -55,7 +55,7 @@ export default defineConfig({
     starlight({
       title: 'Polydeukes',
       description:
-        'A development discipline framework for building alongside an AI coding partner.',
+        'Polydeukes (pdks): deterministic covenants and local memory for Claude Code, Codex CLI, and AI coding agents.',
       defaultLocale: 'root',
       locales: {
         root: { label: 'English', lang: 'en' },

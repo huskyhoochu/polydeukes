@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, globSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -81,14 +81,66 @@ describe('docs structured data', () => {
       assert.ok(article.headline, 'TechArticle has a headline');
       assert.equal(article.inLanguage, expectedLang);
       assert.equal(article.url, url);
+      assert.equal(article.about?.['@type'], 'SoftwareApplication');
+      assert.equal(article.about?.['@id'], `${origin}/#software`);
+      assert.equal(article.about?.alternateName, 'pdks');
     });
   }
 
   it('landing page does not have TechArticle or BreadcrumbList', () => {
-    // The landing page has its own SoftwareSourceCode JSON-LD; docs structured data must not appear there.
+    // The landing page has its own SoftwareApplication and SoftwareSourceCode JSON-LD; docs structured data must not appear there.
     const graph = ldGraph(read('index.html'));
     assert.ok(graph, 'landing has a JSON-LD @graph');
     assert.ok(!graph.some((n) => n['@type'] === 'TechArticle'), 'no TechArticle on landing');
     assert.ok(!graph.some((n) => n['@type'] === 'BreadcrumbList'), 'no BreadcrumbList on landing');
+  });
+});
+
+describe('landing disambiguation and metadata', () => {
+  for (const [file, lang] of [
+    ['index.html', 'en'],
+    ['ko/index.html', 'ko'],
+  ]) {
+    it(`${file} binds Polydeukes (pdks) with Claude Code, Codex CLI and AI coding agents`, () => {
+      const html = read(file);
+      const title = html.match(/<title>([^<]*)<\/title>/)?.[1] ?? '';
+      assert.ok(title.includes('Polydeukes (pdks)'), `title includes Polydeukes (pdks): ${title}`);
+      assert.ok(title.includes('Claude Code'), `title includes Claude Code: ${title}`);
+      assert.ok(title.includes('Codex CLI'), `title includes Codex CLI: ${title}`);
+      if (lang === 'en') {
+        assert.ok(title.includes('AI Coding Agents'), `title includes AI Coding Agents: ${title}`);
+      } else {
+        assert.ok(title.includes('AI') && /[가-힣]/.test(title), `localized title: ${title}`);
+      }
+
+      const graph = ldGraph(html);
+      assert.ok(graph, `${file} has a JSON-LD @graph`);
+      const app = graph.find((n) => n['@type'] === 'SoftwareApplication');
+      assert.ok(app, `${file} has a SoftwareApplication node`);
+      assert.equal(app['@id'], `${origin}/#software`);
+      assert.equal(app.name, 'Polydeukes (pdks)');
+      assert.equal(app.alternateName, 'pdks');
+      assert.equal(app.applicationCategory, 'DeveloperApplication');
+      assert.equal(app.operatingSystem, 'macOS, Linux, Windows');
+      assert.equal(app.inLanguage, lang);
+      assert.ok(app.description && app.description.length <= 160, 'description <= 160 chars');
+      assert.ok(app.sameAs.includes('https://github.com/huskyhoochu/polydeukes'));
+      for (const kw of ['AI coding agents', 'Claude Code', 'Codex CLI', 'Antigravity']) {
+        assert.ok(app.keywords.includes(kw), `keywords include ${kw}`);
+      }
+    });
+  }
+
+  it('keeps every built page meta description at or under 160 characters', () => {
+    const over = [];
+    for (const file of ['404.html', ...globSync('**/index.html', { cwd: dist })]) {
+      const html = read(file);
+      const desc =
+        html.match(/<meta\s+name="description"\s+content="([^"]*)"/)?.[1] ??
+        html.match(/<meta\s+content="([^"]*)"\s+name="description"/)?.[1];
+      assert.ok(desc && desc.length > 0, `${file} has a meta description`);
+      if (desc.length > 160) over.push(`${file} (${desc.length})`);
+    }
+    assert.deepEqual(over, []);
   });
 });

@@ -2,10 +2,12 @@
 
 **English** · [한국어](./when-to-use-polydeukes.ko.md)
 
-Before an AI agent edits a file, runs a command or commits, Polydeukes checks the action against
-promises you set up. It warns or blocks the agent if it breaks a promise. Use it when the agent
-keeps making a mistake despite instructions in `CLAUDE.md` or `AGENTS.md` and the finished code
-alone makes that mistake hard to spot.
+Polydeukes enforces `AGENTS.md` and `CLAUDE.md` instructions deterministically through `PreToolUse`
+hooks for Claude Code, Codex CLI, and Antigravity, as well as Git hooks. You declare each practice
+as a **discipline** and its checkable condition as a **covenant** in `polydeukes.config.yaml`;
+Polydeukes then warns or blocks AI coding agents before writing files, running commands, or
+committing. Use it when the agent keeps making a mistake despite instructions in `CLAUDE.md` or
+`AGENTS.md` and the finished code alone makes that mistake hard to spot.
 
 <a id="fits"></a>
 ## When to use Polydeukes
@@ -71,6 +73,16 @@ that skips hooks.
 <a id="q-git-hooks"></a>
 
 If a short Git hook script already does the job, keep it.
+
+<a id="comparison-axes"></a>
+## How Polydeukes compares to linters, Git hooks, and custom hook scripts
+
+| Approach                      | When it checks                                                              | Configuration                               | Multi-host support                                             | Exception handling and audit log                             |
+| ----------------------------- | --------------------------------------------------------------------------- | ------------------------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------ |
+| **Polydeukes** (`pdks`)       | Before file writes and shell commands (`PreToolUse` hooks) and on Git diffs | Declarative YAML (`polydeukes.config.yaml`) | One config across Claude Code, Codex CLI, Antigravity, and Git | Scoped **witness** approval valve and local JSONL audit log  |
+| **ESLint, Biome, Git hooks**  | After files are written or at commit time                                   | Tool-specific config or shell scripts       | Repository-level (no session tool history)                     | Inline disables or `--no-verify`; no agent-session audit log |
+| **Hand-written hook scripts** | Before or after tool calls                                                  | Custom script code per check                | Separate scripts per host hook schema                          | Custom code required for approvals and structured logs       |
+| **Single-host hook tools**    | Host hook events                                                            | Varies by tool                              | Tied to one host's hook format                                 | Varies by tool                                               |
 
 <a id="choosing-order"></a>
 

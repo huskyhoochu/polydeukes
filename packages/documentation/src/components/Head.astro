@@ -38,6 +38,12 @@ const ld = {
       inLanguage: lang,
       url: pageUrl,
       ...(lastUpdated ? { dateModified: lastUpdated.toISOString() } : {}),
+      about: {
+        '@type': 'SoftwareApplication',
+        '@id': `${origin}/#software`,
+        name: 'Polydeukes (pdks)',
+        alternateName: 'pdks',
+      },
     },
   ],
 };

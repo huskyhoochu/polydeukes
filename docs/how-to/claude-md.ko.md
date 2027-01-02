@@ -2,8 +2,11 @@
 
 [English](./claude-md.md) · **한국어**
 
-`AGENTS.md`에 “커밋 검사를 절대 건너뛰지 마세요”라고 적었는데도 AI가 `git commit --no-verify`를
-시도할 수 있습니다. 지시를 읽었는지와 실행 전에 위반을 막을 수 있는지는 별개의 문제입니다.
+`AGENTS.md`나 `CLAUDE.md`에 “커밋 검사를 절대 건너뛰지 마세요”라고 적었는데도 AI 코딩 에이전트가
+`git commit --no-verify`를 시도하거나 자동 생성된 파일을 직접 수정할 수 있습니다. 프롬프트 문서는
+모델의 행동을 안내할 뿐 실행 전에 도구 호출을 검사하지 않습니다. `AGENTS.md`와 `CLAUDE.md` 지시를
+결정적으로 강제하고 파일 쓰기나 명령 실행 전에 에이전트를 차단하려면 Claude Code, Codex CLI,
+Antigravity의 `PreToolUse` 훅 같은 실행 전 검사가 필요합니다.
 
 <a id="check-instruction"></a>
 ## 지시가 전달됐는지 확인하세요
@@ -15,15 +18,26 @@
    다르면 코드 예시와 이유가 도움이 됩니다.
 
 <a id="stop-command"></a>
-## 같은 실수가 반복된다면
+## PreToolUse 훅으로 AGENTS.md와 CLAUDE.md 강제하기
 
-“절대”를 여러 번 써도 명령 실행 직전에 검사하는 절차가 생기지는 않습니다. 도구 전체를 제한하려면
-호스트 권한 설정을, 코드에 남은 문제를 찾으려면 [린터나 테스트](../when-to-use-polydeukes.ko.md)를
-먼저 쓰세요.
+`AGENTS.md`나 `CLAUDE.md`에 “절대”를 여러 번 써도 명령 실행 직전에 검사하는 절차가 생기지는
+않습니다. 도구 전체를 제한하려면 호스트 권한 설정을, 파일이 저장된 뒤 코드에 남은 문제를 찾으려면
+[린터, 테스트, Git 훅](../when-to-use-polydeukes.ko.md)을 먼저 쓰세요.
 
-특정 커밋 명령을 실행 전에 막으려면 [어댑터를 연결](./connect-surfaces.ko.md)하고
-[커밋 훅 규율](../recipes/hooks-stay-armed.ko.md)을 적용하세요. 일반 커밋은 허용되고 검사를 건너뛰는
-요청만 차단되는지 레시피로 확인하세요. 연결되지 않은 터미널의 명령은 판정할 수 없습니다.
+특정 파일 편집이나 셸 명령을 실행 전에 막아야 한다면 해당 지시를 `polydeukes.config.yaml`의
+Polydeukes **규율**(discipline)과 **약속**(covenant)으로 옮기세요.
+
+1. [어댑터를 연결](./connect-surfaces.ko.md)해 Claude Code, Codex CLI, Antigravity의 `PreToolUse`
+   훅이 도구 호출을 실행 전에 `pdks`로 전달하게 합니다.
+2. [커밋 훅 규율](../recipes/hooks-stay-armed.ko.md)이나
+   [생성된 마이그레이션 규율](../recipes/migrations-are-generated.ko.md) 같은 레시피를 적용합니다.
+3. 일반 작업은 허용되고 금지된 요청만 차단되는지 확인하세요. 연결되지 않은 터미널의 명령은 판정할 수
+   없습니다.
+
+호스트마다 훅 스크립트를 따로 관리하는 방식과 달리, Polydeukes는 단일 선언형 YAML 파일에 약속을 두고
+여러 호스트 어댑터에서 같은 검사를 실행하며, 계획된 예외를 위한 범위 제한 **증인**(witness) 승인
+밸브와 로컬 JSONL 감사 로그를 제공합니다. 자세한 비교는
+[다른 도구와의 비교](../when-to-use-polydeukes.ko.md#comparison-axes)를 참고하세요.
 
 이미 설정했는데도 판정 기록이 없다면
 [연결 문제를 진단하세요](../troubleshooting.ko.md#diagnose-setup).

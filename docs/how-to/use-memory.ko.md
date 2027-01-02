@@ -2,9 +2,10 @@
 
 [English](./use-memory.md) · **한국어**
 
-Polydeukes Memory는 프로젝트의 마크다운 파일을 그대로 쓰는 가벼운 로컬 기억 저장소입니다. “왜 로컬
-파일을 선택했지?”라는 질문에 결정의 근거를 적어 둔 절을 찾아 팀원이나 에이전트와 공유하세요.
-판정기나 에이전트 훅을 설정하지 않고도 사용할 수 있습니다.
+Polydeukes Memory(`pdks-memory`)는 로컬 우선(local-first) 프로젝트 기억 및 아키텍처 결정(ADR) 검색
+도구입니다. 별도 검색 서버나 클라우드 없이 저장소의 로컬 마크다운·OKF 문서를 직접 검색하므로, 팀원은
+물론 Claude Code, Codex CLI, Antigravity의 AI 에이전트도 과거 설계 결정과 합의 근거를 코드와 함께
+바로 찾을 수 있습니다. 판정기나 에이전트 훅을 설정하지 않고도 단독으로 사용할 수 있습니다.
 
 <a id="install"></a>
 ## 설치하기
@@ -100,5 +101,7 @@ pdks-memory lint
 <a id="claude-code-memory"></a>
 ## Claude Code 메모리와의 차이
 
-Claude Code는 대화에서 배운 내용을 자동으로 저장할 수 있습니다. `pdks-memory`는 프로젝트에서 지정한
-파일만 읽습니다. 대화에서 결정한 사항을 팀과 공유하려면 근거를 마크다운에 적고 Git에 커밋하세요.
+Claude Code는 대화에서 배운 내용을 자동으로 저장할 수 있습니다. `pdks-memory`는 Git으로 관리하는
+지정 마크다운·OKF 파일만 읽는 로컬 우선 ADR·프로젝트 기억 CLI이므로, 같은 결정 문서를 Claude Code,
+Codex CLI, Antigravity와 터미널 어디서나 검색할 수 있습니다. 대화에서 결정한 사항을 팀과 공유하려면
+근거를 마크다운에 적고 Git에 커밋하세요.

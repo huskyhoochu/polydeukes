@@ -59,9 +59,9 @@ interface LandingCopy {
 /** The landing page's strings by language; both languages must define every key. */
 export const copy: { en: LandingCopy; ko: LandingCopy } = {
   en: {
-    metaTitle: 'Polydeukes — Check AI edits and commands before they run',
+    metaTitle: 'Polydeukes (pdks) — Check AI Coding Agents (Claude Code, Codex CLI)',
     metaDescription:
-      'Check edits and commands with Claude Code hooks, Codex CLI and Antigravity. Block violations before execution, check Git diffs and search local project memory.',
+      'Polydeukes (pdks) checks AI coding agent edits and commands before execution in Claude Code, Codex CLI, Antigravity, and Git, with local project memory.',
     ogHeadline: ['Your standards', 'for AI code.'],
     ogAlt: 'Polydeukes — Your standards for AI code. Gemini against the Milky Way.',
     navDocs: 'Docs',
@@ -178,9 +178,9 @@ export const copy: { en: LandingCopy; ko: LandingCopy } = {
     furtherDocs: 'Follow the first judgment tutorial',
   },
   ko: {
-    metaTitle: 'Polydeukes — AI의 코드 편집과 명령을 실행 전에 검사합니다',
+    metaTitle: 'Polydeukes (pdks) — Claude Code·Codex CLI 등 AI 코딩 에이전트 규율 검사',
     metaDescription:
-      'Claude Code 훅, Codex CLI, Antigravity에서 AI의 파일 편집과 명령을 실행 전에 검사하고 위반을 차단합니다. Git 변경 사항을 검사하고 로컬 기억에서 프로젝트 결정을 찾을 수 있습니다.',
+      'Polydeukes (pdks)는 Claude Code, Codex CLI, Antigravity 등 AI 코딩 에이전트의 편집과 명령을 실행 전에 검사·차단하고, Git 변경 검사와 로컬 기억 검색을 지원합니다.',
     ogHeadline: ['AI가 쓴 코드에', '개발자의 기준을.'],
     ogAlt: 'Polydeukes — AI가 쓴 코드에 개발자의 기준을. 은하수를 배경으로 그린 쌍둥이자리.',
     navDocs: '문서',

@@ -2,8 +2,11 @@
 
 **English** · [한국어](./claude-md.ko.md)
 
-Even with “Never skip commit checks” in `AGENTS.md`, an agent may try `git commit --no-verify`.
-Check whether the agent received the instruction and whether anything enforces it before execution.
+Even with “Never skip commit checks” in `AGENTS.md` or `CLAUDE.md`, an AI coding agent may still try
+`git commit --no-verify` or edit generated files directly. Prompt files guide the model, but they do
+not check tool calls before execution. To enforce `AGENTS.md` and `CLAUDE.md` instructions
+deterministically—and block AI coding agents before writing files or running commands—you need a
+pre-execution check such as `PreToolUse` hooks for Claude Code, Codex CLI, or Antigravity.
 
 <a id="check-instruction"></a>
 ## Did the instruction reach the agent?
@@ -16,15 +19,27 @@ Check whether the agent received the instruction and whether anything enforces i
    clean,” include an example and explain why.
 
 <a id="stop-command"></a>
-## What if the mistake keeps happening?
+## Enforce AGENTS.md and CLAUDE.md with PreToolUse hooks
 
-Repeating “never” cannot install a check before execution. Try host permissions for a tool-wide
-restriction or [linters and tests](../when-to-use-polydeukes.md) for problems visible in code.
+Repeating “never” in `AGENTS.md` or `CLAUDE.md` cannot install a check before execution. Try host
+permissions for a tool-wide restriction, or
+[linters, tests, and Git hooks](../when-to-use-polydeukes.md) for problems visible after files are
+written.
 
-To stop specific commit commands before execution, [connect an adapter](./connect-surfaces.md) and
-apply the [commit hook discipline](../recipes/hooks-stay-armed.md). Use the recipe to confirm that
-an ordinary commit proceeds and a request to skip checks is blocked. Commands in an unconnected
-terminal are outside its scope.
+To block specific file edits or shell commands before execution, turn the instruction into a
+Polydeukes **discipline** and **covenant** in `polydeukes.config.yaml`:
+
+1. [Connect an adapter](./connect-surfaces.md) so `PreToolUse` hooks for Claude Code, Codex CLI, or
+   Antigravity send each tool call to `pdks` before execution.
+2. Apply a recipe such as the [commit hook discipline](../recipes/hooks-stay-armed.md) or the
+   [generated migration discipline](../recipes/migrations-are-generated.md).
+3. Verify that an ordinary action proceeds and a forbidden request is blocked. Commands in an
+   unconnected terminal are outside its scope.
+
+Compared with maintaining separate hook scripts per host, Polydeukes keeps covenants in one
+declarative YAML file, runs across multiple host adapters, supports scoped **witness** approvals for
+planned exceptions, and records every verdict in a local JSONL audit log. See
+[how Polydeukes compares](../when-to-use-polydeukes.md#comparison-axes) for the full breakdown.
 
 Already connected but missing judgments?
 [Troubleshoot the installation](../troubleshooting.md#diagnose-setup).

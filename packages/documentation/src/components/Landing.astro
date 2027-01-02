@@ -34,35 +34,74 @@ const installLabels = {
   npm: t.installNpm,
   pypi: t.installPypi,
 };
+const sameAs = [
+  repository,
+  'https://crates.io/crates/pdks',
+  'https://www.npmjs.com/package/polydeukes',
+  'https://pypi.org/project/polydeukes/',
+];
+
+const keywords = [
+  'Polydeukes',
+  'pdks',
+  'AI coding agents',
+  'Claude Code',
+  'Claude Code hooks',
+  'Codex CLI',
+  'Antigravity',
+  'agentic coding',
+  'local memory',
+  'development discipline',
+  'deterministic covenants',
+];
+
+const rootUrl = new URL('/', site).href;
+
 const structuredData = {
   '@context': 'https://schema.org',
   '@graph': [
     {
-      '@type': 'SoftwareSourceCode',
-      name: 'Polydeukes',
+      '@type': 'SoftwareApplication',
+      '@id': `${rootUrl}#software`,
+      name: 'Polydeukes (pdks)',
+      alternateName: 'pdks',
+      applicationCategory: 'DeveloperApplication',
+      applicationSubCategory: 'AI Coding Agent Discipline CLI',
+      operatingSystem: 'macOS, Linux, Windows',
+      inLanguage: lang,
       description: t.metaDescription,
-      keywords: [
-        'AI coding agent',
-        'Claude Code hooks',
-        'Codex CLI',
-        'Antigravity',
-        'agentic coding',
-        'local memory',
-        'development discipline',
-        'deterministic covenants',
-      ],
+      url: canonical,
+      downloadUrl: `${repository}/releases`,
+      softwareRequirements: 'Claude Code, Codex CLI, Antigravity, or Git',
+      license: 'https://opensource.org/licenses/MIT',
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+      keywords,
+      sameAs,
+      author: { '@type': 'Person', name: 'huskyhoochu', url: 'https://github.com/huskyhoochu' },
+    },
+    {
+      '@type': 'SoftwareSourceCode',
+      name: 'Polydeukes (pdks)',
+      alternateName: 'pdks',
+      description: t.metaDescription,
+      keywords,
       codeRepository: repository,
       programmingLanguage: 'Rust',
+      runtimePlatform: 'macOS, Linux, Windows',
       license: 'https://opensource.org/licenses/MIT',
       url: canonical,
+      sameAs,
       author: { '@type': 'Person', name: 'huskyhoochu', url: 'https://github.com/huskyhoochu' },
     },
     {
       '@type': 'WebSite',
-      name: 'Polydeukes',
-      url: new URL('/', site).href,
+      '@id': `${rootUrl}#website`,
+      name: 'Polydeukes (pdks)',
+      alternateName: 'pdks',
+      url: rootUrl,
       inLanguage: ['en', 'ko'],
       description: t.metaDescription,
+      sameAs,
     },
   ],
 };
@@ -97,7 +136,11 @@ const structuredData = {
     <meta name="twitter:title" content={t.metaTitle} />
     <meta name="twitter:description" content={t.metaDescription} />
 
-    <script type="application/ld+json" set:html={JSON.stringify(structuredData)} is:inline />
+    <script
+      type="application/ld+json"
+      set:html={JSON.stringify(structuredData).replaceAll('<', '\\u003c')}
+      is:inline
+    />
     <script is:inline>
       const stored = (() => {
         try {

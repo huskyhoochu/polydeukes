@@ -2,10 +2,11 @@
 
 **English** · [한국어](./use-memory.ko.md)
 
-Polydeukes Memory is a lightweight local store for project decisions. The Markdown files in your
-repository hold the decisions. When someone asks why you chose local files, find the section that
-explains it and share it with a teammate or agent. You can use Memory without configuring the judge
-or hooks.
+Polydeukes Memory (`pdks-memory`) is a local-first project memory and Architecture Decision Record
+(ADR) search tool. It searches local Markdown and OKF documents in your repository directly—with no
+search server or cloud service—so teammates and AI agents in Claude Code, Codex CLI, and Antigravity
+can retrieve past design decisions and agreed reasoning alongside code. You can use Memory without
+configuring the judge or hooks.
 
 <a id="install"></a>
 ## Install
@@ -99,6 +100,7 @@ local query history cannot be recovered from them, so preserve it separately whe
 <a id="claude-code-memory"></a>
 ## How this differs from Claude Code memory
 
-Claude Code can save notes from conversations automatically. `pdks-memory` reads only the files you
-select. To share a decision from a conversation, record the reasoning in Markdown and commit it to
-Git.
+Claude Code can save notes from conversations automatically. `pdks-memory` is a local-first ADR and
+project memory CLI that reads only the Git-tracked Markdown and OKF files you select, so the same
+documented decisions are searchable from Claude Code, Codex CLI, Antigravity, or your terminal. To
+share a decision from a conversation, record the reasoning in Markdown and commit it to Git.

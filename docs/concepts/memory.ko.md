@@ -2,9 +2,11 @@
 
 [English](./memory.md) · **한국어**
 
-설계 결정을 코드와 함께 검토하고, 다음 작업에서 그 근거를 다시 찾으려면
-[기억 저장소를 설치하세요](../how-to/use-memory.ko.md). `pdks-memory`는 마크다운 파일을 직접 읽는
-Rust 실행 파일입니다. 검색 서버나 임베딩 API 없이 오프라인에서 동작합니다.
+`pdks-memory`는 단독 Rust 실행 파일로 만든 로컬 우선(local-first) 프로젝트 기억 및 아키텍처
+결정(ADR) 검색 도구입니다. 별도 검색 서버, 클라우드, 임베딩 API 없이 로컬 마크다운·OKF 문서를
+오프라인에서 직접 읽으므로, 개발자와 Claude Code, Codex CLI, Antigravity 에이전트가 과거 설계 결정과
+합의를 절 단위 출처와 함께 찾을 수 있습니다. 설계 결정을 코드와 함께 검토하려면
+[기억 저장소를 설치하세요](../how-to/use-memory.ko.md).
 
 <a id="architecture"></a>
 ## 파일에서 검색 결과까지

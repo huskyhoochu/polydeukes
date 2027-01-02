@@ -23,8 +23,8 @@ export const GET: APIRoute = ({ site }) => {
     return `## ${heading}\n\n${entries.join('\n')}`;
   });
   const body = [
-    '# Polydeukes',
-    '> Polydeukes checks AI edits and shell commands before they run in Claude Code, Codex CLI and Antigravity. It also checks Git diffs in commit hooks or CI.',
+    '# Polydeukes (pdks)',
+    '> Polydeukes (pdks) checks AI coding agent edits and shell commands before they run in Claude Code, Codex CLI and Antigravity. It also checks Git diffs in commit hooks or CI.',
     'Declare a discipline in polydeukes.config.yaml to advise or block. Install the judge with Homebrew, then connect your host adapter. Local project memory is optional.',
     ['```sh', install[0].command, '```'].join('\n'),
     ...sections,

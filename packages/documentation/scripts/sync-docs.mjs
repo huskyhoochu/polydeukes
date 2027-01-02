@@ -212,7 +212,9 @@ const DESC_SUFFIX = {
 };
 
 function seoDescription(summary, category, locale) {
-  if (summary.length >= 70) return summary;
+  if (summary.length >= 70) {
+    return summary.length <= 160 ? summary : `${summary.slice(0, 157)}...`;
+  }
   const table = DESC_SUFFIX[locale];
   const suffix = table[category] ?? table.default;
   const combined = `${summary}${suffix}`;
