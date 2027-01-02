@@ -54,8 +54,12 @@ With file-change evidence, the judge reads relative target paths from the reposi
 it, the judge checks names in the arguments and also follows links from the call's working
 directory.
 
-For shell commands, the judge checks names first and follows links if no name matches. With
-`protectedPaths: [gate/inner]` and `alias → gate/inner`, `rm alias/item` breaks with the reason
+For shell commands, the judge first splits unquoted brace lists such as `{a,b}` into separate words
+as the shell does. If `lefthook.yml` is protected, `rm {README.md,lefthook.yml}` breaks. So does
+`cp lefthook.yml{,.bak}`, even though it only reads the protected file.
+
+The judge checks names and follows links if no name matches. With `protectedPaths: [gate/inner]` and
+`alias → gate/inner`, `rm alias/item` breaks with the reason
 `rm reaches protected path gate/inner through alias/item`. Reads such as `cat alias/item` also
 break. The same checks apply to the root configuration and the session transcript (full path only).
 
@@ -74,16 +78,19 @@ matches the configuration. `grep x *.md` and `ls */src` pass unless a protected 
 The judge compares names without listing directories, so missing entries still match and it does not
 follow a link whose name matches `al*` in `al*/item`. Relative globs use only the current directory,
 assuming each `cd` or `pushd` succeeds. After `cd "$DIR"` or `popd`, the judge skips relative globs
-until a change to an absolute path. It does not expand `[...]`, `{a,b}`, or fully single-quoted
-patterns such as `find . -name '*.yml'` (which passes) and `git rm '*.yml'` (which Git expands). It
-does not check globs separately inside `$(...)` or when the closing `)` of a subshell is attached to
-the glob.
+until a change to an absolute path. It does not expand `[...]` or fully single-quoted patterns such
+as `find . -name '*.yml'` (which passes) and `git rm '*.yml'` (which Git expands). It does not check
+globs separately inside `$(...)` or when the closing `)` of a subshell is attached to the glob.
 
-For commands with values only the shell knows, the judge records `skipped shell-unjudgeable`. It
-cannot follow a path whose beginning only the shell knows, as in `"$DIR"/item` or
-`$(cat list)/item`. It still checks paths written out inside `$(...)`, so it blocks both
-`rm $(echo alias/item)` and `echo $(rm "alias/item")`. A `cd` inside `$(...)` does not change the
-directory the judge uses to resolve those paths.
+The judge does not expand sequences such as `{1..3}` or brace lists inside `$(...)` or a quoted
+`bash -c '...'` string. If expanding a list would exceed 1,024 words or 64 KiB, the judge leaves it
+unsplit and treats the word as a value only the shell knows.
+
+For commands with values only the shell knows, the judge records `skipped shell-unjudgeable` unless
+the command has another known write target. It cannot follow a path whose beginning only the shell
+knows, as in `"$DIR"/item` or `$(cat list)/item`. It still checks paths written out inside `$(...)`,
+so it blocks both `rm $(echo alias/item)` and `echo $(rm "alias/item")`. A `cd` inside `$(...)` does
+not change the directory the judge uses to resolve those paths.
 
 The judge cannot see links created during the command, writes inside scripts it runs, or directory
 changes made by options such as `git -C dir` or `make -C dir`.

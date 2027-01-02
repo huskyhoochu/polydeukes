@@ -1283,6 +1283,134 @@ fn a_glob_that_may_expand_to_the_session_record_is_blocked() {
 }
 
 #[test]
+fn a_brace_list_is_judged_as_the_words_the_shell_makes_of_it() {
+    // Catches: a list read as one word; an item, the text before or after it, a second list or a
+    // list inside an item dropped; an unmatched brace that hides the list after it; items out of
+    // order; and a redirect target left whole.
+    let sandbox = Sandbox::new("protectedPaths: [lefthook.yml, packages/core/dist]\n");
+    sandbox.write(BASELINE, r#"{"entries":{}}"#);
+    for (command, entry) in [
+        ("touch polydeukes.config.{yaml,json}", CONFIG),
+        ("rm {README.md,lefthook.yml}", "lefthook.yml"),
+        ("cp lefthook.yml{,.bak}", "lefthook.yml"),
+        ("rm {a,left}{b,hook}.yml", "lefthook.yml"),
+        ("rm {a,{b,left}hook}.yml", "lefthook.yml"),
+        ("rm {x/../lefthook{.bak,.yml}", "lefthook.yml"),
+        ("rm {x}/../lefthook,a}.yml", "lefthook.yml"),
+        ("rm \"left\"{a,hook.yml}", "lefthook.yml"),
+        ("rm \"\"{},lefthook.yml}", "lefthook.yml"),
+        ("rm {lefthook.yml,packages/core/dist}", "lefthook.yml"),
+        ("rm {packages/core/dist,lefthook.yml}", "packages/core/dist"),
+        ("echo x > lefthook.{bak,yml}", "lefthook.yml"),
+        ("rm packages/{web,core}/dist/a.js", "packages/core/dist"),
+    ] {
+        let (code, rows, stderr) = sandbox.check(BLOCK, &calls(&[shell(command)]));
+        assert_eq!(code, Some(2), "{command}\n{stderr}");
+        assert_eq!(rows, [format!("blocked shell-mod {entry}")], "{command}");
+    }
+    // Ten lists make 1,024 words, and the text of the steps between is not theirs.
+    let many = format!(
+        "rm docs/../docs/../docs/../lefthook.yml{}",
+        "{,x}".repeat(10)
+    );
+    let (code, _, stderr) = sandbox.check(BLOCK, &calls(&[shell(&many)]));
+    assert_eq!(code, Some(2), "{stderr}");
+    // The words of a list with a glob are globs.
+    let (_, _, stderr) = sandbox.check(BLOCK, &calls(&[shell("rm l{x,efthook.y*}")]));
+    assert!(stderr.contains("rm may expand lefthook.y*"), "{stderr}");
+    // An empty item is no word, so `rm` is the command.
+    let (_, _, stderr) = sandbox.check(BLOCK, &calls(&[shell("{,rm} lefthook.yml")]));
+    assert!(stderr.contains("rm mentions"), "{stderr}");
+}
+
+#[test]
+fn a_brace_list_that_names_no_protected_path_passes() {
+    // Catches: a quoted or escaped brace or comma, or braces without a comma, read as a list; and
+    // the text after a list left off an item.
+    let sandbox = Sandbox::new("protectedPaths: [lefthook.yml]\n");
+    sandbox.write(BASELINE, r#"{"entries":{}}"#);
+    for command in [
+        "cat docs/{a,b}.md",
+        "rm {lefthook.yml,a}.bak",
+        "rm \"lefthook.{yml,bak}\"",
+        "rm lefthook.\\{yml,bak\\}",
+        "rm lefthook.{yml','bak}",
+        "rm lefthook.{yml}",
+        "rm {},lefthook.yml}",
+        "rm lefthook.{yml,bak",
+    ] {
+        let (code, rows, stderr) = sandbox.check(BLOCK, &calls(&[shell(command)]));
+        assert_eq!(code, Some(0), "{command}\n{stderr}");
+        assert_eq!(rows, ["passed covenant-check -"], "{command}");
+    }
+}
+
+#[test]
+fn a_variable_with_commas_is_no_brace_list() {
+    // Catches: `${` read as the start of a list, which hides the name between its commas
+    // or the list around it.
+    let sandbox = Sandbox::new("protectedPaths: [lefthook.yml]\n");
+    sandbox.write(BASELINE, r#"{"entries":{}}"#);
+    for command in [
+        "rm x${X:-a,lefthook.yml,b}",
+        "rm {a${X,b},lefthook.yml}",
+        "rm ${X:-{a,lefthook.yml,b}}",
+    ] {
+        let (code, _, stderr) = sandbox.check(BLOCK, &calls(&[shell(command)]));
+        assert_eq!(code, Some(2), "{command}\n{stderr}");
+    }
+    // A quoted `$` is text, so the list after it is one.
+    let sandbox = Sandbox::new("protectedPaths: [$a]\n");
+    sandbox.write(BASELINE, r#"{"entries":{}}"#);
+    for command in ["rm '$'{a,b}", "rm \\${a,b}"] {
+        let (code, _, stderr) = sandbox.check(BLOCK, &calls(&[shell(command)]));
+        assert_eq!(code, Some(2), "{command}\n{stderr}");
+    }
+}
+
+#[test]
+fn a_brace_list_of_too_many_words_is_recorded_as_skipped() {
+    // Catches: a list whose words outgrow memory, by their number, empty ones included, or by their
+    // length; lists so deep that the steps between take seconds; and one left whole that is
+    // recorded as passed.
+    let sandbox = Sandbox::new("{}\n");
+    sandbox.write(BASELINE, r#"{"entries":{}}"#);
+    let items = vec!["a"; 600].join(",");
+    for command in [
+        format!("rm {}", "{a,b}".repeat(20)),
+        format!("rm {}", "{,}".repeat(40)),
+        format!("rm {{{}a}}", "a,".repeat(2000)),
+        format!("rm {}{{{items}}}", "x".repeat(300)),
+        format!(
+            "rm {}{}{}",
+            "{,".repeat(600),
+            "x".repeat(1000),
+            "}".repeat(600)
+        ),
+    ] {
+        let (code, rows, stderr) = sandbox.check(BLOCK, &calls(&[shell(&command)]));
+        assert_eq!(code, Some(0), "{stderr}");
+        assert_eq!(rows, ["skipped shell-unjudgeable -"]);
+    }
+}
+
+#[test]
+fn a_brace_list_that_names_the_session_record_is_blocked() {
+    // Catches: the record left out of the comparison of the words of a list.
+    let sandbox = Sandbox::new("{}\n");
+    sandbox.write(BASELINE, r#"{"entries":{}}"#);
+    let evidence = sandbox.0.join("rec/s.jsonl");
+    let evidence = evidence.to_string_lossy();
+    sandbox.assert(
+        BLOCK,
+        &recorded(&evidence, &shell("rm ~/rec/{other,s}.jsonl")),
+        2,
+        &[&format!("blocked transcript-mod {evidence}")],
+        "names the session transcript",
+    );
+}
+
+#[test]
 fn a_directory_above_the_project_is_not_above_an_absolute_entry_inside_it() {
     // Catches: an entry taken to lie outside the project because it is spelled from the root,
     // which blocks every command that names `..`.

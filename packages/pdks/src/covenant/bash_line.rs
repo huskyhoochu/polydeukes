@@ -1,6 +1,7 @@
 //! Shell command-line tokenizer: a single-pass scanner that reads quote state, control and
 //! redirect operators, heredocs, and marks a word opaque when its value cannot be known
-//! statically (substitution, expansion, glob).
+//! statically (substitution, expansion, glob). A brace list becomes the words the shell makes
+//! of it.
 //!
 //! It never fails and never discards what it read. A construct it cannot finish reading
 //! becomes one `unread` span and the scan carries on, so the commands around it still reach
@@ -179,6 +180,8 @@ fn scan_ansi_c_quoted(line: &str, open: usize) -> AnsiC {
 
 struct Scanned {
     word: Word,
+    /// Where the unquoted `{`, `,`, `}` and the `$` of each `${` are in the text of the word.
+    braces: Vec<usize>,
     next: usize,
     unread: Option<String>,
 }
@@ -192,6 +195,7 @@ fn unread_from(line: &str, open: usize, text: String) -> Scanned {
             opaque: true,
             glob: false,
         },
+        braces: Vec::new(),
         next: line.len(),
         unread: Some(slice(line, open, line.len()).to_string()),
     }
@@ -201,7 +205,13 @@ fn scan_word(line: &str, start: usize) -> Scanned {
     let mut text = String::new();
     let mut opaque = false;
     let mut glob = false;
+    let mut braces = Vec::new();
     let mut i = start;
+    // At the start of a word the shell keeps `{}` as text.
+    if bytes_at(line, start).starts_with(b"{}") {
+        text.push_str("{}");
+        i += 2;
+    }
     while let Some(ch) = char_at(line, i) {
         match ch {
             ' ' | '\t' | '\n' | ';' | '|' | '&' | '<' | '>' => break,
@@ -260,9 +270,18 @@ fn scan_word(line: &str, start: usize) -> Scanned {
                 opaque = true;
                 i = close + 1;
             }
+            '$' if char_at(line, i + 1) == Some('{') => {
+                braces.push(text.len());
+                text.push_str("${");
+                opaque = true;
+                i += 2;
+            }
             _ => {
                 glob |= matches!(ch, '*' | '?');
                 opaque |= glob || ch == '$';
+                if matches!(ch, '{' | ',' | '}') {
+                    braces.push(text.len());
+                }
                 text.push(ch);
                 i += ch.len_utf8();
             }
@@ -270,9 +289,98 @@ fn scan_word(line: &str, start: usize) -> Scanned {
     }
     Scanned {
         word: Word { text, opaque, glob },
+        braces,
         next: i,
         unread: None,
     }
+}
+
+/// How many words one word is expanded to, and how many bytes they hold in all.
+const WORD_LIMIT: usize = 1024;
+const BYTE_LIMIT: usize = 64 * 1024;
+/// How many bytes the steps to those words write, which grow with the depth of the lists.
+const WORK_LIMIT: usize = 4 * BYTE_LIMIT;
+
+/// The leftmost brace list of a word: the offsets of its `{`, its own commas and its `}`. Braces
+/// without a comma are no list, and neither is a variable (`${x,y}`) or what it holds.
+fn brace_list(text: &str, braces: &[usize]) -> Option<Vec<usize>> {
+    let mut open: Vec<Vec<usize>> = Vec::new();
+    let mut lists = Vec::new();
+    let mut variables = 0;
+    for &at in braces {
+        let mark = bytes_at(text, at).first();
+        variables += usize::from(mark == Some(&b'$'));
+        if matches!(mark, Some(b'{' | b'$')) {
+            open.push(vec![at]);
+        } else if mark == Some(&b',') {
+            if let Some(list) = open.last_mut() {
+                list.push(at);
+            }
+        } else if let Some(mut list) = open.pop() {
+            let start = list.first().copied().unwrap_or_default();
+            if bytes_at(text, start).starts_with(b"$") {
+                variables -= 1;
+            } else if variables == 0 && list.len() > 1 {
+                list.push(at);
+                lists.push(list);
+            } else if open.is_empty() {
+                // `{x},y}` is `x} y`: a `}` before the first comma is text.
+                open.push(list);
+            }
+        }
+    }
+    lists.into_iter().min()
+}
+
+/// The words the shell makes of one word by its brace lists (`a.{x,y}` is `a.x a.y`), which it
+/// does before any other expansion. `braces` are those of [`Scanned`]. A word past a limit stays
+/// whole and is opaque.
+fn expand_braces(word: Word, braces: Vec<usize>) -> Vec<Word> {
+    if brace_list(&word.text, &braces).is_none() {
+        return vec![word];
+    }
+    let mut words = Vec::new();
+    let mut bytes = word.text.len();
+    let mut written = 0;
+    let mut waiting = vec![(word.text.clone(), braces)];
+    while let Some((text, braces)) = waiting.pop() {
+        let list = brace_list(&text, &braces).unwrap_or_default();
+        let (Some(&open), Some(&close)) = (list.first(), list.last()) else {
+            words.push(Word { text, ..word });
+            continue;
+        };
+        let after = slice(&text, close + 1, text.len());
+        let items = list.len() - 1;
+        let made = items * (open + after.len()) + close - open - items;
+        bytes = bytes - text.len() + made;
+        written += made;
+        if words.len() + waiting.len() + items > WORD_LIMIT
+            || bytes > BYTE_LIMIT
+            || written > WORK_LIMIT
+        {
+            return vec![Word {
+                opaque: true,
+                ..word
+            }];
+        }
+        // The last item first, because the next word is taken from the end.
+        for item in list.windows(2).rev() {
+            let &[start, end] = item else { continue };
+            let head = [slice(&text, 0, open), slice(&text, start + 1, end)].concat();
+            let braces = braces
+                .iter()
+                .filter_map(|&at| match at {
+                    _ if start < at && at < end => Some(at - start - 1 + open),
+                    _ if at > close => Some(at - close - 1 + head.len()),
+                    _ => None,
+                })
+                .collect();
+            waiting.push((head + after, braces));
+        }
+    }
+    // Empty words count toward the limit, so they are dropped last.
+    words.retain(|word| !word.text.is_empty());
+    words
 }
 
 /// Where the substitution whose `(` sits at `open` ends, and whether the scan reached that
@@ -451,12 +559,13 @@ pub fn tokenize_command_line(line: &str) -> Tokenized {
                 });
                 i = scanned.next;
             } else {
-                let mut target = scanned.word;
-                target.opaque |= target.text.starts_with('(');
-                current.redirects.push(Redirect {
-                    operator: operator.to_string(),
-                    target,
-                });
+                for mut target in expand_braces(scanned.word, scanned.braces) {
+                    target.opaque |= target.text.starts_with('(');
+                    current.redirects.push(Redirect {
+                        operator: operator.to_string(),
+                        target,
+                    });
+                }
                 i = scanned.next;
             }
         } else if let Some(length) = scan_control(line, i) {
@@ -465,7 +574,9 @@ pub fn tokenize_command_line(line: &str) -> Tokenized {
         } else {
             let scanned = scan_word(line, i);
             unread.extend(scanned.unread);
-            current.words.push(scanned.word);
+            current
+                .words
+                .extend(expand_braces(scanned.word, scanned.braces));
             i = scanned.next;
         }
     }
