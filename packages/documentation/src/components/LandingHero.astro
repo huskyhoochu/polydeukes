@@ -6,7 +6,6 @@ import dark from 'shiki/themes/github-dark.mjs';
 import light from 'shiki/themes/github-light.mjs';
 import { cases, defaultRecipe } from '../data/landing';
 import { copy } from '../data/landing-copy';
-import { plateWindow } from '../data/gemini';
 import Logo from './Logo.astro';
 import StarChart from './StarChart.astro';
 
@@ -60,7 +59,7 @@ const inactive = (recipe: string) => recipe === defaultRecipe ? undefined : 'tru
       </div>
     </div>
     <div class="explore">
-      <StarChart window={{...plateWindow, overflow:true}} lang={lang}/>
+      <StarChart lang={lang} />
       <div class="choices" role="group" aria-label={t.selectCase}>
         {cases.map(({recipe},i)=><button type="button" data-recipe={recipe} aria-controls="result" aria-pressed={recipe===defaultRecipe?'true':'false'}>
           <span>{i+1}</span>{t.caseText[recipe].label}

@@ -84,6 +84,7 @@ export default defineConfig({
         SocialIcons: './src/components/SocialIcons.astro',
       },
       sidebar,
+      expressiveCode: { themes: ['github-dark', 'github-light'] },
       customCss: [
         'wanted-sans/fonts/webfonts/variable/split/WantedSansVariable.css',
         './src/styles/tokens.css',

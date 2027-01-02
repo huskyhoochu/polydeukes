@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, globSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -25,6 +25,17 @@ const distFileForUrl = (href) => {
   const path = new URL(href).pathname;
   return path.endsWith('/') ? `${path.slice(1)}index.html` : path.slice(1);
 };
+
+it('ships every local stylesheet referenced by the built pages', () => {
+  for (const file of globSync('**/*.html', { cwd: dist })) {
+    for (const tag of tags(read(file), 'link')) {
+      const href = attr(tag, 'href');
+      if (attr(tag, 'rel') === 'stylesheet' && href?.startsWith('/_astro/')) {
+        assert.ok(existsSync(join(dist, href)), `${file} references missing ${href}`);
+      }
+    }
+  }
+});
 
 describe('landing page', () => {
   const html = read('index.html');
@@ -606,6 +617,18 @@ describe('rebuilt landing pages', () => {
     const expectOf = (fixture) => JSON.parse(readFileSync(join(root, fixture), 'utf8')).expect;
     const recipeLink = (html, recipe) =>
       tags(html, 'a').some((t) => attr(t, 'href') === `${prefix}/docs/recipes/${recipe}/`);
+
+    it(`[${lang}] reuses the hero sky and figure below without repeating case controls`, () => {
+      const hero = sectionHtml(page(file), 'hero');
+      for (const id of ['name', 'further']) {
+        const section = sectionHtml(page(file), id);
+        for (const layer of ['gemini-sky', 'gemini-figure']) {
+          assert.ok(hero.includes(`id="${layer}"`));
+          assert.ok(section.includes(`href="#${layer}"`), id);
+        }
+        assert.ok(!section.includes('data-recipe='));
+      }
+    });
 
     it(`[${lang}] shows one article per recipe and one chart, in the hero, with a pair per recipe`, () => {
       // Catches a second chart for another screen size, a pair outside the hero, or a dropped case.

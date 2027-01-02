@@ -3,12 +3,10 @@ import { Font } from 'astro:assets';
 // The Korean sans ships as unicode-range slices, so a page fetches only the glyphs it shows.
 import 'wanted-sans/fonts/webfonts/variable/split/WantedSansVariable.css';
 import '../styles/tokens.css';
-import { plateWindow } from '../data/gemini';
 import { copy } from '../data/landing-copy';
 import LandingHero from './LandingHero.astro';
 import { cases, entry, installHosts, install, summarizeEntry, witnessFlow } from '../data/landing';
 import Logo from './Logo.astro';
-import StarChart from './StarChart.astro';
 import TwinsFigure from './TwinsFigure.astro';
 
 interface Props {
@@ -31,10 +29,6 @@ const installLabels = {
   npm: t.installNpm,
   pypi: t.installPypi,
 };
-// The closing sky is a window as wide as the hero's, shorter, with the figure on its right so the
-// closing text has the left side.
-const closeSky = { width: 2560, height: 600, raLeft: 11, raRight: 6, decTop: 40, decBottom: 11, faintest: 5.5 };
-
 const structuredData = {
   '@context': 'https://schema.org',
   '@graph': [
@@ -68,7 +62,7 @@ const structuredData = {
 };
 ---
 
-<html lang={lang} data-landing>
+<html lang={lang}>
   <head>
     <meta charset="utf-8" />
     <Font cssVariable="--font-display" preload />
@@ -219,10 +213,10 @@ const structuredData = {
             </div>
           </section>
 
-          <section id="name" class="wrap">
-            <h2>{t.nameHeading}</h2>
-            <TwinsFigure />
-            <div class="notes">
+          <section id="name">
+            <div class="wrap"><h2>{t.nameHeading}</h2></div>
+            <TwinsFigure detail />
+            <div class="notes wrap">
               <p>{t.nameTwins}</p>
               <p>{t.nameDiscipline}</p>
               <p>{t.nameRecord}</p>
@@ -346,8 +340,6 @@ const structuredData = {
         </div>
 
         <section id="further">
-          <StarChart class="wide" window={closeSky} />
-          <StarChart class="narrow" window={plateWindow} />
           <div class="wrap">
             <div class="closing">
               <h2>{t.furtherHeading}</h2>
@@ -365,6 +357,7 @@ const structuredData = {
                 <a class="primary" href={doc('')}>{t.heroDocsLink}</a>
               </p>
             </div>
+            <TwinsFigure />
           </div>
         </section>
       </main>
@@ -1178,42 +1171,31 @@ const structuredData = {
   /* The page ends on a sky of its own, drawn from the same catalogue as the first screen, with
      the closing text laid over the part of it the figure leaves free. */
   #further {
-    position: relative;
-    height: 37.5rem;
-    margin-top: 7rem;
-  }
-
-  #further::before {
-    content: '';
-    position: absolute;
-    inset: 0 0 auto;
-    z-index: 1;
-    height: 12.5rem;
-    background: linear-gradient(var(--sky), transparent);
-  }
-
-  #further :global(.chart.narrow) { display: none; }
-
-  #further :global(.chart.wide) {
-    position: absolute;
-    inset: 0;
-    height: auto;
-    min-height: 0;
+    margin-top: clamp(4rem, 9vw, 7rem);
+    padding-block: clamp(2rem, 5vw, 5rem);
+    isolation: isolate;
+    overflow: clip;
   }
 
   #further .wrap {
-    z-index: 2;
-    height: 100%;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+    gap: clamp(2rem, 5vw, 5rem);
   }
 
-  /* A feathered patch of the ground colour keeps stars from running through the letters. */
   .closing {
+    position: relative;
+    isolation: isolate;
+  }
+
+  .closing::before {
+    content: "";
     position: absolute;
-    top: 9.5rem;
-    left: 0;
-    width: min(100%, 40rem);
-    background: color-mix(in srgb, var(--sky) 78%, transparent);
-    box-shadow: 0 0 2rem 2rem color-mix(in srgb, var(--sky) 78%, transparent);
+    inset: -3rem;
+    z-index: -1;
+    background: linear-gradient(90deg, var(--sky), color-mix(in oklch, var(--sky) 85%, transparent) 78%, transparent);
+    mask-image: linear-gradient(transparent, black 15%, black 85%, transparent);
   }
 
   .closing p:not(.actions) {
@@ -1258,8 +1240,6 @@ const structuredData = {
   }
 
   @media (max-width: 62rem) {
-    #further :global(.chart.wide) { display: none; }
-
     .lead,
     .notes,
     #recipes,
@@ -1305,33 +1285,8 @@ const structuredData = {
       margin-bottom: 0.5rem;
     }
 
-    #further {
-      display: flex;
-      flex-direction: column;
-      height: auto;
-      margin-top: 4rem;
-    }
-
-    #further::before {
-      content: none;
-    }
-
     #further .wrap {
-      height: auto;
-      order: 1;
-    }
-
-    .closing {
-      position: static;
-      width: auto;
-    }
-
-    #further :global(.chart.narrow) {
-      display: block;
-      aspect-ratio: 400 / 380;
-      order: 2;
-      width: 100%;
-      margin: 2rem 0 0;
+      grid-template-columns: minmax(0, 1fr);
     }
   }
 

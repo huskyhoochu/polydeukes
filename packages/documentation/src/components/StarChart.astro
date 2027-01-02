@@ -1,25 +1,23 @@
 ---
-import {chart, type ChartWindow} from '../data/gemini';
+import {chart, plateWindow as w} from '../data/gemini';
 import {cases, defaultRecipe} from '../data/landing';
 import {copy} from '../data/landing-copy';
 
 interface Props {
-  window: ChartWindow;
-  class?: string;
-  lang?: 'ko' | 'en';
+  lang: 'ko' | 'en';
 }
 
-const {window: w, lang, class: className} = Astro.props;
-const sky = chart(w);
+const { lang } = Astro.props;
+const sky = chart({ ...w, overflow: true });
 const star = (name: string) => sky.stars.find(s => s.name === name)!;
-const pairs = lang ? cases.map(c => ({
+const pairs = cases.map(c => ({
   ...c, from:star(c.code), to:star(c.record), label:copy[lang].caseText[c.recipe].label,
-})) : [];
+}));
 const targets = new Set(pairs.map(p=>p.record));
 const alpha = star('α');
 const beta = star('β');
 // Keep the original projection. The square plate adds a margin above and below the 400×380 field.
-const height = lang ? w.width : w.height;
+const height = w.width;
 const inset = (height - w.height) / 2;
 const box = {viewBox: `0 0 ${w.width} ${height}`, preserveAspectRatio:'xMidYMid slice'};
 // A round-capped zero-length stroke draws a star. Batch by brightness and size.
@@ -31,49 +29,55 @@ for (const {x,y,r,opacity} of sky.field) {
   paths.set(key,bucket);
 }
 ---
-<div class:list={['chart', className, {plate:lang}]} aria-hidden={lang ? undefined : 'true'}>
+<div class="chart plate">
   <svg class="far" {...box} aria-hidden="true" focusable="false">
-    {lang && <defs>
+    <defs>
       {['stars','milky-way'].map((id,i) => (
         <radialGradient id={id} gradientUnits="userSpaceOnUse" cx={w.width/2} cy={w.height/2} r="310">
           <stop offset="44%" stop-color="var(--ink-2)" stop-opacity={i ? .125 : .68}/>
           <stop offset="96%" stop-color="var(--ink-2)" stop-opacity={i ? .046 : .16}/>
         </radialGradient>
       ))}
-    </defs>}
-    <g transform={`translate(0 ${inset})`}>
+    </defs>
+    <g id="gemini-sky" transform={`translate(0 ${inset})`}>
       {sky.milkyWay.map(d => <path d={d} fill-rule="evenodd" fill="url(#milky-way)"/>)}
-      <g fill="none" stroke={lang?'url(#stars)':'var(--ink-2)'} stroke-linecap="round">
+      <g fill="none" stroke="url(#stars)" stroke-linecap="round">
         {Array.from(paths.values(),p=><path stroke-width={p.width} opacity={p.opacity} d={p.d}/>)}
       </g>
     </g>
   </svg>
   <svg class="near" {...box} aria-hidden="true" focusable="false">
-    {lang && <>
-      <defs><pattern id="mesh" width="12.5" height="12.5" patternUnits="userSpaceOnUse">
-        <path d="M0 12.5V0H12.5" stroke="var(--muted)" stroke-width=".7" opacity=".17" fill="none"/>
-      </pattern></defs>
-      <g class="guides">
-        <rect width="400" height="400" fill="url(#mesh)"/>
-        <path d="M50 50H350V350H50Z M0 363h50m-49-5v10m49-10v10M350 363h50m-50-5v10m49-10v10" fill="none" stroke="var(--muted)" opacity=".26"/>
-      </g>
+    <defs><pattern id="mesh" width="12.5" height="12.5" patternUnits="userSpaceOnUse">
+      <path d="M0 12.5V0H12.5" stroke="var(--muted)" stroke-width=".7" opacity=".17" fill="none"/>
+    </pattern></defs>
+    <g class="guides" id="gemini-grid">
+      <rect width="400" height="400" fill="url(#mesh)"/>
+      <path d="M50 50H350V350H50Z M0 363h50m-49-5v10m49-10v10M350 363h50m-50-5v10m49-10v10" fill="none" stroke="var(--muted)" opacity=".26"/>
+    </g>
+    <g id="gemini-scale">
       <text x="16" y="28">GEMINI</text><text x="384" y="28" text-anchor="end">J2000.0</text>
       <text x="16" y="386">N ↑　E ←</text><text x="384" y="386" text-anchor="end">07h 00m　+23° 15′</text>
-    </>}
+    </g>
     <g transform={`translate(0 ${inset})`}>
-      {!lang && <path d={sky.grid.join('')+sky.ecliptic} fill="none" stroke="var(--grid)"/>}
-      <path d={sky.lines.join('')} stroke="var(--muted)" stroke-width="1.1" fill="none"/>
-      {sky.stars.filter(s=>!targets.has(s.name)).map(s=><circle cx={s.x} cy={s.y} r={s.r}/>)}
+      <g id="gemini-lines">
+        <path d={sky.lines.join('')} stroke="var(--muted)" stroke-width="1.1" fill="none"/>
+        {sky.stars.filter(s=>!targets.has(s.name)).map(s=><circle cx={s.x} cy={s.y} r={s.r}/>)}
+      </g>
+      <defs>
+        <g id="gemini-figure" transform={`translate(0 ${inset})`}>
+          <use href="#gemini-lines" />
+          {pairs.map(({to}) => <circle cx={to.x} cy={to.y} r={to.r} />)}
+          <use href="#gemini-names" />
+        </g>
+      </defs>
       {pairs.map(p=><g class="pair" data-recipe={p.recipe} data-code={p.code} data-record={p.record}
         data-verdict={p.verdict} data-active={p.recipe===defaultRecipe ? '' : undefined}>
         <line x1={p.from.x} y1={p.from.y} x2={p.to.x} y2={p.to.y}/>
       </g>)}
-      {!lang && <>
-        <line x1={alpha.x} y1={alpha.y} x2={beta.x} y2={beta.y}/>
-        <circle cx={beta.x} cy={beta.y} r={beta.r+7} stroke="var(--ink)" fill="none"/>
-      </>}
-      <text class="name" x={alpha.x-12} y={alpha.y-24} text-anchor="middle">CASTOR</text>
-      <text class="name" x={beta.x-(lang?31:8)} y={beta.y+(lang?26:34)} text-anchor="middle">POLLUX</text>
+      <g id="gemini-names">
+        <text class="name" x={alpha.x-12} y={alpha.y-24} text-anchor="middle">CASTOR</text>
+        <text class="name" x={beta.x-31} y={beta.y+26} text-anchor="middle">POLLUX</text>
+      </g>
     </g>
   </svg>
   {pairs.map((p,i)=><button type="button" data-recipe={p.recipe} aria-controls="result"
@@ -85,9 +89,6 @@ for (const {x,y,r,opacity} of sky.field) {
 <style>
 .chart {
   position: relative;
-  overflow: hidden;
-}
-.plate {
   aspect-ratio: 1;
   overflow: visible;
 }

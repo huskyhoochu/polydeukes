@@ -1,7 +1,6 @@
 /* Documentation pages set every heading, the site name, navigation and body in the sans.
    Mono: commands, code, judge output, paths, discipline ids and exit codes.
-   No accent hue: links and the current item take the ink colour, because ochre and clay mean
-   the advised and blocked verdicts on the landing page. Faces load through astro.config.mjs. */
+   Links and the current item use ink. Fonts load through astro.config.mjs. */
 :root {
   --sl-font: var(--font-text), var(--font-text-ko);
   --sl-font-mono: var(--font-mono);
@@ -14,27 +13,27 @@
 :root[data-theme="dark"] {
   --sl-color-black: var(--sky);
   --sl-color-gray-7: var(--sky);
-  --sl-color-gray-6: var(--grid);
+  --sl-color-gray-6: var(--surface);
   --sl-color-gray-5: var(--rule);
-  --sl-color-gray-4: var(--ink-2);
+  --sl-color-gray-4: var(--muted);
   --sl-color-gray-3: var(--ink-2);
   --sl-color-gray-2: var(--ink);
   --sl-color-gray-1: var(--ink);
   --sl-color-white: var(--ink);
-  --sl-color-accent-low: var(--grid);
+  --sl-color-accent-low: var(--surface);
   --sl-color-accent: var(--ink-2);
   --sl-color-accent-high: var(--ink);
   --sl-color-bg: var(--sky);
   --sl-color-bg-nav: var(--sky);
   --sl-color-bg-sidebar: var(--sky);
-  --sl-color-bg-inline-code: var(--grid);
+  --sl-color-bg-inline-code: var(--surface);
   --sl-color-bg-accent: var(--ink);
   --sl-color-text: var(--ink);
   --sl-color-text-accent: var(--ink);
   --sl-color-text-invert: var(--sky);
-  --sl-color-hairline: var(--grid);
+  --sl-color-hairline: var(--surface);
   --sl-color-hairline-light: var(--rule);
-  --sl-color-hairline-shade: var(--grid);
+  --sl-color-hairline-shade: var(--surface);
 }
 
 /* Links share the ink colour, so the underline is what marks them. */
@@ -49,11 +48,11 @@
 
 /* Browser surfaces the theme would otherwise leave at their defaults. */
 ::selection {
-  background: color-mix(in srgb, var(--advised) 38%, transparent);
+  background: color-mix(in srgb, var(--ink) 38%, transparent);
 }
 
 html {
-  caret-color: var(--advised);
+  caret-color: var(--ink);
 }
 
 table {
