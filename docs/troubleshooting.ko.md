@@ -6,6 +6,13 @@
 터미널에서 실행합니다. `pdks docs`는 동봉 문서가 온전하면 프로젝트 설정이나 판정 관련 패키지가
 없어도 사용할 수 있습니다.
 
+- [명령을 찾지 못함](#executable-path) · [설정 파일을 찾지 못함](#no-config)
+- [편집 후 설정을 불러오지 못함](#invalid-config)
+- [도구를 호출해도 새 기록이 생기지 않음](./how-to/connect-surfaces.ko.md#what-to-check)
+- [도구 호출 차단](#opening-a-blocked-call) · [커밋 차단](#blocked-commit)
+- [차단(`blocked`), 권고(`advised`), 건너뜀(`skipped`)의 의미](#reading-verdict)
+- [Git diff 검사를 건너뛴 이유](#skipped-rows-on-the-change-set-surface)
+
 <a id="no-config"></a>
 ## 설정 파일이 없을 때
 
@@ -18,9 +25,9 @@ pdks explain: no Polydeukes config found in <project-root> — expected one of: 
 
 프로젝트 루트 바로 아래에 `polydeukes.config.yaml`, `polydeukes.config.yml`,
 `polydeukes.config.json` 중 하나도 없으면 설정이 필요한 명령은 종료 코드 2를 반환합니다. Git에서
-원래 파일을 복원하세요. 새 프로젝트라면 `pdks init`, `pdks-claude-code init`, `pdks-codex init`로
-만들 수 있습니다. 이후 `pdks explain`을 실행합니다. 설정이 없다고 기본 정책으로 대신 실행하지는
-않습니다.
+원래 파일을 복원하세요. 새 프로젝트라면 `pdks init`, `pdks-claude-code init`, `pdks-codex init`,
+`pdks-antigravity init`로 만들 수 있습니다. 이후 `pdks explain`을 실행합니다. 설정이 없다고 기본
+정책으로 대신 실행하지는 않습니다.
 
 <a id="multiple-config"></a>
 ## 설정 파일이 여러 개일 때

@@ -6,6 +6,7 @@ Claude Code can read “always run commit hooks” in `CLAUDE.md` and still try
 `git commit --no-verify`. The file gives Claude context. It does not inspect the command before Git
 runs it.
 
+<a id="check-instruction"></a>
 ## Did Claude load the instruction?
 
 Run `/memory` in the session. Check which files loaded, whether the instruction applies to the
@@ -13,6 +14,7 @@ directory you are editing, and whether another file contradicts it. A nested `CL
 when Claude reads files in that directory. See
 [Claude Code memory](https://code.claude.com/docs/en/memory).
 
+<a id="stop-command"></a>
 ## What should stop the command?
 
 Use Claude Code permissions for a fixed restriction on a tool. For a check that needs the command

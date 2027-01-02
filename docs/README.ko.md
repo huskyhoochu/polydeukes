@@ -5,43 +5,54 @@
 Polydeukes는 Claude Code, Codex CLI, Antigravity에서 AI가 파일을 편집하거나 명령을 실행하기 전에
 검사하는 오픈소스 도구입니다.
 
-| 트랙   | 용도                             | 장                                                                                 |
-| ------ | -------------------------------- | ---------------------------------------------------------------------------------- |
-| 가이드 | 학습, 작업 수행, 동작 원리 이해  | [시작](#start-here), [가이드](#guides), [레시피](#recipes), [핵심 개념](#concepts) |
-| 참조   | 키, 플래그, 종료 코드, 계약 조회 | [참조](#reference)                                                                 |
+- **처음 사용하시나요?** [설치 방법](./how-to/install.ko.md)을 확인하거나 예제 프로젝트에서
+  [두 가지 쓰기 요청을 판정해 보세요](./tutorials/first-judgment.ko.md).
+- **작업이 막혔나요?** [증상별 해결 방법](#help)이나
+  [판정 기록 읽는 법](./troubleshooting.ko.md#reading-verdict)을 확인하세요.
+- **정확한 값이 필요한가요?** [설정 키](#reference-configuration),
+  [종료 코드](./reference/cli/covenant-check.ko.md#covenant-check-results),
+  [호스트별 지원 범위](./reference/host-support.ko.md)를 찾아보세요.
 
 <a id="choose-a-tool"></a>
 
 <a id="start-here"></a>
 ## 시작
 
-| 하고 싶은 일               | 안내                                              |
-| -------------------------- | ------------------------------------------------- |
-| 설치 경로와 확장 선택      | [설치](./how-to/install.ko.md)                    |
-| 정상·차단 결과를 직접 보기 | [첫 판정](./tutorials/first-judgment.ko.md)       |
-| 프로젝트 설정 작성         | [프로젝트 설정](./how-to/configure-project.ko.md) |
+1. [판정기를 설치](./how-to/install.ko.md)하고 `pdks --version`으로 버전이 출력되는지 확인하세요.
+2. [Claude Code](./how-to/connect-surfaces.ko.md#claude-code),
+   [Codex CLI](./how-to/connect-surfaces.ko.md#codex),
+   [Antigravity](./how-to/connect-surfaces.ko.md#antigravity) 중 사용하는 도구를 연결하세요.
+   [Git이나 CI](./how-to/git-hooks.ko.md)에는 판정기만 필요합니다.
+3. [실제 호출을 확인하세요](./how-to/connect-surfaces.ko.md#what-to-check). 기본 설정에서는 해당
+   호출의 기록이 `.polydeukes/roi.log`에 새로 생깁니다.
+4. [프로젝트를 설정](./how-to/configure-project.ko.md)하고 허용할 예와 위반할 예로
+   [규율 하나를 시험하세요](./how-to/write-disciplines.ko.md#authoring).
 
-[Polydeukes가 맞는 경우와 다른 도구가 맞는 경우](./when-to-use-polydeukes.ko.md)에서 검사에 맞는
-도구를 고르세요.
-
-<a id="help"></a>
+도입을 검토 중이라면 [지침, 훅, 린터와 어떻게 다른지](./when-to-use-polydeukes.ko.md) 비교해 보세요.
 
 <a id="guides"></a>
 ## 가이드
 
-| 하고 싶은 일                         | 안내                                                  |
-| ------------------------------------ | ----------------------------------------------------- |
-| 반복되는 실수를 규율로 표현          | [규율 작성](./how-to/write-disciplines.ko.md)         |
-| 에이전트·Git·CI에 연결               | [AI 호스트 연결하기](./how-to/connect-surfaces.ko.md) |
-| 지침을 읽고도 커밋 훅을 건너뛸 때    | [CLAUDE.md 문제 해결](./how-to/claude-md.ko.md)       |
-| 직접, CI, 훅에서 변경 집합 판정 실행 | [Git 훅과 CI 연동](./how-to/git-hooks.ko.md)          |
-| 결정과 근거를 다시 찾기              | [기억 사용](./how-to/use-memory.ko.md)                |
-| 건너뜀·차단·설치 오류 해결           | [문제 해결](./troubleshooting.ko.md)                  |
+- [위반을 알릴지 차단할지 정하기](./how-to/configure-project.ko.md#choose-advise-or-block)
+- [스테이징한 변경이나 풀 리퀘스트 검사하기](./how-to/git-hooks.ko.md)
+- [프로젝트 기억에서 이전 결정 찾기](./how-to/use-memory.ko.md)
+
+<a id="help"></a>
+### 증상별 해결 방법
+
+- [Claude Code가 CLAUDE.md 지침을 무시합니다](./how-to/claude-md.ko.md).
+- [도구 호출이 차단됐습니다](./troubleshooting.ko.md#opening-a-blocked-call).
+  [커밋이 막혔습니다](./troubleshooting.ko.md#blocked-commit).
+- [검사를 건너뛰었습니다](./troubleshooting.ko.md#reading-verdict).
+  [설정 변경 후 훅이 작동하지 않습니다](./troubleshooting.ko.md#invalid-config).
+- [문제 해결 전체 보기](./troubleshooting.ko.md)
 
 <a id="recipes"></a>
 ## 레시피
 
-[레시피 카탈로그](./recipes/index.ko.md)에서 지금 하는 작업에 맞는 규율을 고르세요.
+[자동 생성된 SQL 파일 보호하기](./recipes/migrations-are-generated.ko.md)부터 시작하거나
+[레시피 전체](./recipes/index.ko.md)를 살펴보세요. 규율을 복사하기 전에 사용 중인 호스트가 필요한
+근거를 제공하는지 확인하세요.
 
 <a id="further-reading"></a>
 
@@ -78,17 +89,12 @@ Polydeukes는 Claude Code, Codex CLI, Antigravity에서 AI가 파일을 편집�
 도구를 고를 수 있습니다.
 
 <a id="two-surfaces"></a>
-### 두 표면
+### 언제 검사하나요?
 
-| 표면          | 판정 대상                                                 | 연결 방법                                                                     | 대상                               |
-| ------------- | --------------------------------------------------------- | ----------------------------------------------------------------------------- | ---------------------------------- |
-| **세션**      | 도구 호출, 실행되기 전에                                  | `pdks-claude-code init`, `pdks-codex init`, `pdks-antigravity init`           | AI 파트너와 함께 개발하는 프로젝트 |
-| **변경 집합** | stdin의 unified diff — 스테이징 영역, 작업 트리, ref 범위 | `git diff --cached`를 파이프로 넘기는 pre-commit 훅, 또는 필요할 때 직접 실행 | 혼자 개발하는 사람, 그리고 CI      |
-
-변경 집합 표면은 필요할 때 직접 실행할 수도 있습니다. 작업 후에는
-`git diff HEAD | pdks covenant check --diff`, PR 전에는 `git diff main...HEAD | …`를 사용합니다.
-커밋할 때와 같은 판정 결과를 확인 질문 없이 종료 코드로 반환합니다. 이 코드를 받아 처리하는 도구가
-작업을 계속할지 결정합니다.
+- **세션**에서는 어댑터가 도구 실행 전에 호출 내용을 판정기에 전달합니다.
+  [에이전트 연결 방법](./how-to/connect-surfaces.ko.md)을 확인하세요.
+- **변경 집합**에서는 판정기가 Git diff를 읽습니다.
+  [로컬이나 CI에서 검사](./how-to/git-hooks.ko.md)하고 종료 코드로 다음 작업을 결정하세요.
 
 <a id="reference"></a>
 ## 참조

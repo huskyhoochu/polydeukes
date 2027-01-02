@@ -6,6 +6,12 @@ Install the `pdks` judge. Four optional extensions, `pdks-claude-code` for Claud
 for Codex, `pdks-antigravity` for Antigravity, and `pdks-memory` for project memory, each have a
 separate executable. The judge alone can judge a Git diff without an agent integration.
 
+**Choose an installer** · [Homebrew](#recommended) · [npm, pnpm, PyPI or Cargo](#routes) ·
+[Release archives](#releases)
+
+Already installed? [Verify the executable](#verify), then
+[connect your agent or Git](./connect-surfaces.md).
+
 <a id="platforms"></a>
 ## Platforms and runtimes
 
@@ -24,7 +30,8 @@ brew install huskyhoochu/polydeukes/pdks
 pdks --version
 ```
 
-For extensions and other package managers, see the route sections below.
+For agent sessions, add the [Homebrew formula for your adapter](#routes). Installing a formula does
+not register project hooks.
 
 `pdks --version` prints the judge’s version. `pdks-memory` and the adapters (`pdks-claude-code`,
 `pdks-codex`, `pdks-antigravity`) print their own versions with the same flag.

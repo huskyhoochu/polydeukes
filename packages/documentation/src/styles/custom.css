@@ -14,10 +14,6 @@ main :is(h1, h2, h3, h4, h5, h6):lang(en) {
 @media screen and (min-width: 72rem) {
   :root {
     --sl-sidebar-width: clamp(15rem, 17vw, 18.75rem);
-    --sl-content-width: 50rem;
-  }
-
-  :root:has(.sl-markdown-content table) {
     --sl-content-width: 60rem;
   }
 }
@@ -63,6 +59,24 @@ html {
 
 table {
   font-variant-numeric: tabular-nums;
+}
+
+@media screen and (max-width: 50rem) {
+  /* Starlight scrolls the table once its columns reach their minimum widths. */
+  .sl-markdown-content table {
+    max-inline-size: 100%;
+    overscroll-behavior-inline: contain;
+  }
+
+  .sl-markdown-content :is(th, td) {
+    min-inline-size: 10rem;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+
+  .sl-markdown-content :is(th, td):last-child {
+    min-inline-size: 15rem;
+  }
 }
 
 /* Reference is the last chapter; the line above it separates it from the four Guide chapters. */

@@ -5,43 +5,56 @@
 Polydeukes is an open-source tool that checks file edits and shell commands before AI agents run
 them in Claude Code, Codex CLI and Antigravity.
 
-| Track     | Purpose                                         | Chapters                                                                                  |
-| --------- | ----------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| Guide     | Learn, complete a task, understand how it works | [Get started](#start-here), [Guides](#guides), [Recipes](#recipes), [Concepts](#concepts) |
-| Reference | Look up keys, flags, exit codes, contracts      | [Reference](#reference)                                                                   |
+- **New here?** [Install Polydeukes](./how-to/install.md) or
+  [try two safe writes](./tutorials/first-judgment.md) in a sample project.
+- **Something stopped working?** [Find your symptom](#help) or
+  [read a verdict](./troubleshooting.md#reading-verdict).
+- **Looking up a value?** Check [configuration keys](#reference-configuration),
+  [exit codes](./reference/cli/covenant-check.md#covenant-check-results) or
+  [host support](./reference/host-support.md).
 
 <a id="choose-a-tool"></a>
 
 <a id="start-here"></a>
 ## Get started
 
-| Your task                                | Guide                                                |
-| ---------------------------------------- | ---------------------------------------------------- |
-| Choose packages and extensions           | [Install](./how-to/install.md)                       |
-| See an allowed and a blocked observation | [First judgment](./tutorials/first-judgment.md)      |
-| Write project configuration              | [Configure a project](./how-to/configure-project.md) |
+1. [Install the judge](./how-to/install.md). Run `pdks --version` to confirm your shell can find it.
+2. Connect [Claude Code](./how-to/connect-surfaces.md#claude-code),
+   [Codex CLI](./how-to/connect-surfaces.md#codex) or
+   [Antigravity](./how-to/connect-surfaces.md#antigravity). For [Git or CI](./how-to/git-hooks.md),
+   the judge alone is enough.
+3. [Check a real call](./how-to/connect-surfaces.md#what-to-check). Look for a new entry for that
+   call in `.polydeukes/roi.log` with the default settings.
+4. [Configure the project](./how-to/configure-project.md) and
+   [test one discipline](./how-to/write-disciplines.md#authoring) with an allowed and a violating
+   example.
 
-Read [when Polydeukes fits and when another tool does](./when-to-use-polydeukes.md) to choose a tool
-for your check.
-
-<a id="help"></a>
+Still deciding?
+[Compare Polydeukes with instructions, hooks and linters](./when-to-use-polydeukes.md).
 
 <a id="guides"></a>
 ## Guides
 
-| Your task                                               | Guide                                              |
-| ------------------------------------------------------- | -------------------------------------------------- |
-| Turn recurring mistakes into a discipline               | [Write disciplines](./how-to/write-disciplines.md) |
-| Connect an agent, Git, or CI                            | [Connect AI hosts](./how-to/connect-surfaces.md)   |
-| Diagnose a skipped instruction                          | [Troubleshoot CLAUDE.md](./how-to/claude-md.md)    |
-| Run the change-set check by hand, in CI, or from a hook | [Git hooks & CI](./how-to/git-hooks.md)            |
-| Retrieve decisions and evidence                         | [Use memory](./how-to/use-memory.md)               |
-| Diagnose skips, blocks, and installation errors         | [Troubleshooting](./troubleshooting.md)            |
+- [Choose between advice and blocking](./how-to/configure-project.md#choose-advise-or-block).
+- [Check staged changes or a pull request](./how-to/git-hooks.md).
+- [Find a previous decision in project memory](./how-to/use-memory.md).
+
+<a id="help"></a>
+### Find the cause of a problem
+
+- [Claude Code ignores CLAUDE.md](./how-to/claude-md.md).
+- [A tool call was blocked](./troubleshooting.md#opening-a-blocked-call) or
+  [a commit failed](./troubleshooting.md#blocked-commit).
+- [A check was skipped](./troubleshooting.md#reading-verdict) or
+  [a configuration change broke the hook](./troubleshooting.md#invalid-config).
+- [See all troubleshooting steps](./troubleshooting.md).
 
 <a id="recipes"></a>
 ## Recipes
 
-Choose a discipline for your task from the [Recipe catalog](./recipes/index.md).
+[Protect generated SQL](./recipes/migrations-are-generated.md) or
+[browse all recipes](./recipes/index.md). Check the required host evidence before you copy a
+discipline.
 
 <a id="further-reading"></a>
 
@@ -82,16 +95,13 @@ describes how these records informed the project.
 tool for your check.
 
 <a id="two-surfaces"></a>
-### Two surfaces
+### When does a check run?
 
-| Surface        | Judges                                                             | Wired by                                                            | For                                    |
-| -------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------- | -------------------------------------- |
-| **Session**    | A tool call, before it runs                                        | `pdks-claude-code init`, `pdks-codex init`, `pdks-antigravity init` | A project developed with an AI partner |
-| **Change-set** | A unified diff on stdin — staged, the working tree, or a ref range | A pre-commit hook piping `git diff --cached`, or run on demand      | A human developing alone, and CI       |
-
-The change-set surface also answers on demand: `git diff HEAD | pdks covenant check --diff` after a
-task, `git diff main...HEAD | …` before a PR. Same verdict a commit would receive, delivered as an
-exit code with no prompt — the gate is whatever consumes that code.
+- **Session:** an adapter sends a tool call to the judge before execution.
+  [Connect an agent](./how-to/connect-surfaces.md).
+- **Change set:** the judge reads a Git diff.
+  [Run the check locally or in CI](./how-to/git-hooks.md) and use the exit code to decide whether to
+  continue.
 
 <a id="reference"></a>
 ## Reference

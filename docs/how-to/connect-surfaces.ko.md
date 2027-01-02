@@ -1,27 +1,25 @@
-# Claude Code 훅과 Codex CLI, Git 연결하기
+# Claude Code 훅, Codex CLI, Antigravity, Git 연결하기
 
 [English](../how-to/connect-surfaces.md) · **한국어**
 
-> 작업에 맞는 표면을 고릅니다. Claude Code와 Codex는 세션 표면을 배선하고, git은 변경 집합 표면을
-> 배선합니다.
+[판정기와 어댑터를 설치](./install.ko.md)한 뒤 프로젝트 루트에서 사용하는 호스트의 명령을
+실행하세요. 도구 실행 전에 검사하려면 [Claude Code](#claude-code), [Codex CLI](#codex),
+[Antigravity](#antigravity) 중 하나를 연결하세요. 변경 사항만 검사하려면 판정기만 설치하고
+[Git](#change-set-surface)을 사용하세요. 설정이 끝나면 [실제 호출을 확인하세요](#what-to-check).
 
-두 표면은 같은 설정 어휘를 쓰지만 판정 시점이 다릅니다. AI 파트너가 편집할 때는 세션 표면을, 변경을
-이력으로 기록하기 전에는 변경 집합 표면을 사용합니다.
+Claude Code와 Codex는 기존 설정과 다른 훅을 유지하며 프로젝트와 실행 파일의 절대 경로를 등록합니다.
+위치가 바뀌면 [다시 등록하세요](../reference/cli/init.ko.md#init-results).
 
 등록한 프로젝트의 git worktree 안에서 일어나는 쓰기는 파일의 절대 경로로, 등록한 프로젝트의 설정에
 따라 판정합니다. 보호 항목은 그대로 일치하지만, 프로젝트 기준 `target.path` 정규식으로 범위를 정한
 규율은 적용되지 않습니다. 판정 행은 등록한 프로젝트의 telemetry에 남습니다.
 
 <a id="claude-code"></a>
-## Claude Code 세션 표면
+## Claude Code
 
 ```sh
 pdks-claude-code init
 ```
-
-[설치 안내](./install.ko.md)에 따라 판정기와 선택한 어댑터를 설치하고 프로젝트 루트에서 실행합니다.
-판정기·어댑터·루트의 절대 경로를 등록하며 다른 핸들러와 설정을 유지합니다. 위치가 바뀌면 다시
-실행하세요.
 
 훅은 즉시 적용될 수 있습니다. 현재 세션에서 다음 호출의 텔레메트리를 확인하세요. 기록이 없으면
 프로젝트를 다시 열고 다시 확인하세요. 증인 밸브 지원은
@@ -30,15 +28,11 @@ pdks-claude-code init
 [등록 상세](../reference/cli/init.ko.md#init-claude-code)
 
 <a id="codex"></a>
-## Codex 세션 표면
+## Codex CLI
 
 ```sh
 pdks-codex init
 ```
-
-[설치 안내](./install.ko.md)에 따라 판정기와 선택한 어댑터를 설치하고 프로젝트 루트에서 실행합니다.
-판정기·어댑터·루트의 절대 경로를 등록하며 다른 핸들러와 설정을 유지합니다. 위치가 바뀌면 다시
-실행하세요.
 
 `/hooks`에서 정의를 승인하세요. Code Mode의 중첩 호출이 훅에 닿는지는 Codex 버전에 따라 다르므로,
 실제 중첩 호출이 판정되는지 확인하세요. 대화 기록 파일은 읽지 않습니다. 증인 밸브 지원은
@@ -46,6 +40,19 @@ pdks-codex init
 터미널에서 수행하세요.
 
 [등록 상세](../reference/cli/init.ko.md#init-codex)
+
+<a id="antigravity"></a>
+## Antigravity
+
+```sh
+pdks-antigravity init
+```
+
+`.agents/hooks.json`에 `polydeukes` 항목이 생겼는지 확인하세요. Antigravity에서 프로젝트를 열고
+[도구 호출을 확인하세요](#what-to-check). 규율을 고를 때는
+[호스트별 지원 범위](../reference/host-support.ko.md)를 참고하세요.
+
+[등록 상세](../reference/cli/init.ko.md#init-antigravity)
 
 <a id="change-set-surface"></a>
 ## 변경 집합 표면
@@ -79,9 +86,20 @@ git diff --cached --no-color --no-ext-diff --no-textconv --no-renames --src-pref
 호출·telemetry를 다시 확인하세요.
 
 <a id="what-to-check"></a>
-## 배선한 뒤 확인할 것
+## 연결 확인하기
 
-- `pdks explain`은 각 표면이 어떤 등록을 조립했는지 보여 줍니다.
-- `.polydeukes/roi.log`는 표면이 남긴 행을 기록합니다.
-- `git diff HEAD | pdks covenant check --diff`는 작업 뒤에 쓰기 좋은 즉시 확인 명령입니다.
-- `git diff <base>..<head> | pdks covenant check --diff`는 PR 전에 쓰기 좋은 형태입니다.
+`pdks explain`으로 어떤 규율을 불러왔는지 확인하세요. 이어서 연결한 환경에서 직접 검사하세요.
+
+- **에이전트**를 연결한 연습용 프로젝트에서 새 텍스트 파일을 만들도록 요청하세요. 기본 설정에서는
+  `.polydeukes/roi.log`에 해당 파일 이름이 적힌 행이 생깁니다. 없다면 프로젝트의 훅 등록과 승인
+  여부, [실행 파일 경로](../troubleshooting.ko.md#executable-path)를 확인하고 새 파일로 다시
+  시도하세요.
+- **Git**에서 변경 사항을 스테이징한 뒤 [검사 명령](#change-set-surface)을 실행하세요.
+  [종료 코드와 판정 기록](../reference/cli/covenant-check.ko.md#covenant-check-results)을 함께
+  확인하세요. 종료 코드가 0이어도 권고나 건너뛴 검사가 있을 수 있습니다.
+
+특정 규율이 실행됐는지 확인하려면 [판정 기록](../troubleshooting.ko.md#reading-verdict)에서 그
+규율의 ID를 찾으세요.
+
+추적 중인 파일의 작업 내용을 확인하려면 `git diff HEAD | pdks covenant check --diff`를 실행하세요.
+풀 리퀘스트에서는 `git diff <base>..<head> | pdks covenant check --diff`로 비교할 커밋을 지정하세요.

@@ -6,6 +6,7 @@ Claude Code가 `CLAUDE.md`에서 “커밋 훅을 항상 실행한다”를 읽�
 수 있습니다. 이 파일은 Claude에 작업 맥락을 알려 줍니다. Git이 실행되기 직전에 명령을 검사하는
 기능은 없습니다.
 
+<a id="check-instruction"></a>
 ## 지침을 읽었는지 확인하기
 
 세션에서 `/memory`를 실행하세요. 어떤 파일을 읽었는지, 편집 중인 디렉터리에 해당 지침이 적용되는지,
@@ -13,6 +14,7 @@ Claude Code가 `CLAUDE.md`에서 “커밋 훅을 항상 실행한다”를 읽�
 때 불러올 수 있습니다. [Claude Code 메모리 문서](https://code.claude.com/docs/en/memory)에서 범위를
 확인하세요.
 
+<a id="stop-command"></a>
 ## 명령을 어디서 막을지 정하기
 
 도구 사용을 일괄 제한하려면 Claude Code 권한 설정을 쓰세요. 명령 내용에 따라 차단하려면

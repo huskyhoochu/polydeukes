@@ -6,6 +6,11 @@
 Antigravity용 `pdks-antigravity`, 프로젝트 기억(memory)용 `pdks-memory`는 각각 별도 실행 파일입니다.
 판정기만으로도 에이전트 연결 없이 Git diff를 판정할 수 있습니다.
 
+**설치 경로 선택** · [Homebrew](#recommended) · [npm, pnpm, PyPI, Cargo](#routes) ·
+[실행 파일 다운로드](#releases)
+
+이미 설치했다면 [버전 확인](#verify) 후 [에이전트나 Git을 연결하세요](./connect-surfaces.ko.md).
+
 <a id="platforms"></a>
 ## 플랫폼과 실행 환경
 
@@ -24,7 +29,8 @@ brew install huskyhoochu/polydeukes/pdks
 pdks --version
 ```
 
-확장 설치와 다른 패키지 관리자를 사용하는 방법은 아래 설치 경로를 참고하세요.
+에이전트와 연결하려면 [설치 경로](#routes)에서 사용 중인 어댑터의 Homebrew 명령도 실행하세요.
+설치만으로는 프로젝트에 훅이 등록되지 않습니다.
 
 `pdks --version`은 판정기 버전을 표시합니다. `pdks-memory`와 어댑터(`pdks-claude-code`,
 `pdks-codex`, `pdks-antigravity`)도 같은 플래그로 각자의 버전을 출력합니다.

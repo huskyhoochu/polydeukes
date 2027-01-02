@@ -1,13 +1,14 @@
-# Connect Claude Code hooks, Codex CLI and Git
+# Connect Claude Code hooks, Codex CLI, Antigravity and Git
 
 **English** · [한국어](../how-to/connect-surfaces.ko.md)
 
-> Pick the surface that matches the job. Claude Code and Codex wire the session surface; git wires
-> the change-set surface.
+[Install the judge and your adapter](./install.md), then run the command for your host in the
+project root. Choose [Claude Code](#claude-code), [Codex CLI](#codex) or [Antigravity](#antigravity)
+to check tool calls before execution. To check a diff, use [Git](#change-set-surface) with the judge
+alone. After setup, [verify a real call](#what-to-check).
 
-The two surfaces share the same config vocabulary, but they answer different moments. Use the
-session surface when an AI partner is making edits, and use the change-set surface when history is
-about to be written.
+Claude Code and Codex keep existing settings and handlers and register absolute paths.
+[Register again](../reference/cli/init.md#init-results) after moving the project or executables.
 
 A write in a linked git worktree of the registered project is judged with the registered project's
 config, by the file's absolute path: protected entries still match, while disciplines scoped by a
@@ -15,15 +16,11 @@ project-relative `target.path` pattern do not apply there. Its rows land in the 
 telemetry.
 
 <a id="claude-code"></a>
-## Claude Code session surface
+## Claude Code
 
 ```sh
 pdks-claude-code init
 ```
-
-Install the judge and the chosen adapter using the [installation guide](./install.md), then run from
-the project root. Registration pins the absolute judge, adapter, and project-root paths while
-preserving other handlers and settings. Rerun after moving them.
 
 Check the next call in the current session. Hooks can take effect immediately. If no telemetry
 appears, reopen the project and check again. See the
@@ -32,15 +29,11 @@ appears, reopen the project and check again. See the
 [Registration details](../reference/cli/init.md#init-claude-code)
 
 <a id="codex"></a>
-## Codex session surface
+## Codex CLI
 
 ```sh
 pdks-codex init
 ```
-
-Install the judge and the chosen adapter using the [installation guide](./install.md), then run from
-the project root. Registration pins the absolute judge, adapter, and project-root paths while
-preserving other handlers and settings. Rerun after moving them.
 
 Approve the definition through `/hooks`. Which nested Code Mode calls reach the hook depends on the
 Codex version, so verify that an actual nested call is judged. Transcript files are never read. See
@@ -48,6 +41,19 @@ the [human evidence row](../reference/host-support.md#human-evidence) for witnes
 Perform protected changes from your own terminal.
 
 [Registration details](../reference/cli/init.md#init-codex)
+
+<a id="antigravity"></a>
+## Antigravity
+
+```sh
+pdks-antigravity init
+```
+
+Check that `.agents/hooks.json` contains the `polydeukes` entry. Open the project in Antigravity and
+[verify a tool call](#what-to-check). Check [host support](../reference/host-support.md) before
+choosing a discipline.
+
+[Registration details](../reference/cli/init.md#init-antigravity)
 
 <a id="change-set-surface"></a>
 ## Change-set surface
@@ -81,9 +87,20 @@ A witness cannot repair a missing executable, unapproved trust, or a disabled ho
 or host approval and verify another real call and its telemetry.
 
 <a id="what-to-check"></a>
-## What to check after wiring
+## Verify the connection
 
-- `pdks explain` shows which registrations each surface assembled.
-- `.polydeukes/roi.log` records the rows that the surfaces wrote.
-- `git diff HEAD | pdks covenant check --diff` is a good on-demand check after a task.
-- `git diff <base>..<head> | pdks covenant check --diff` is the shape to use before a PR.
+Run `pdks explain` to check which disciplines loaded. Then check the route you connected.
+
+- **Agent:** ask it to create a new text file in a scratch project you connected. With default
+  settings, look for a new row naming that file in `.polydeukes/roi.log`. If it is missing, check
+  the project's hook registration, any required approval and the
+  [executable paths](../troubleshooting.md#executable-path). Retry with a new file.
+- **Git:** run the [staged diff check](#change-set-surface) with a staged change. Read the
+  [exit code and verdicts](../reference/cli/covenant-check.md#covenant-check-results). Exit 0 can
+  include advice or skipped checks.
+
+To confirm a specific discipline ran, look for its own ID in the
+[judgment log](../troubleshooting.md#reading-verdict).
+
+To check tracked changes, run `git diff HEAD | pdks covenant check --diff`. For a pull request,
+specify the commits with `git diff <base>..<head> | pdks covenant check --diff`.

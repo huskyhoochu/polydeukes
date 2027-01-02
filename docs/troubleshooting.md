@@ -6,6 +6,13 @@ Diagnose the failed stage before changing policy. If a session blocks the repair
 the repair from your own terminal. `pdks docs` remains usable without project configuration or the
 judging packages, provided its own installed documentation bundle is intact.
 
+- [Command not found](#executable-path) or [no configuration found](#no-config)
+- [Configuration stopped loading after an edit](#invalid-config)
+- [No new log row after a tool call](./how-to/connect-surfaces.md#what-to-check)
+- [A tool call was blocked](#opening-a-blocked-call) or [a commit was blocked](#blocked-commit)
+- [What `blocked`, `advised` and `skipped` mean](#reading-verdict)
+- [Why a Git diff check was skipped](#skipped-rows-on-the-change-set-surface)
+
 <a id="no-config"></a>
 ## No config found
 
@@ -18,8 +25,9 @@ pdks explain: no Polydeukes config found in <project-root> — expected one of: 
 
 Commands that need configuration exit 2 when none of `polydeukes.config.yaml`,
 `polydeukes.config.yml`, or `polydeukes.config.json` exists directly at the project root. Restore
-the intended file from Git, or use `pdks init` / `pdks-claude-code init` / `pdks-codex init` for a
-new project. Then run `pdks explain`. No configuration means no silent default policy.
+the intended file from Git, or use `pdks init` / `pdks-claude-code init` / `pdks-codex init` /
+`pdks-antigravity init` for a new project. Then run `pdks explain`. No configuration means no silent
+default policy.
 
 <a id="multiple-config"></a>
 ## More than one config file
