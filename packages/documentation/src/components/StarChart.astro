@@ -58,7 +58,7 @@ for (const {x,y,r,opacity} of sky.field) {
       <text x="16" y="28">GEMINI</text><text x="384" y="28" text-anchor="end">J2000.0</text>
       <text x="16" y="386">N ↑　E ←</text><text x="384" y="386" text-anchor="end">07h 00m　+23° 15′</text>
     </g>
-    <g transform={`translate(0 ${inset})`}>
+    <g id="gemini-foreground" transform={`translate(0 ${inset})`}>
       <g id="gemini-lines">
         <path d={sky.lines.join('')} stroke="var(--muted)" stroke-width="1.1" fill="none"/>
         {sky.stars.filter(s=>!targets.has(s.name)).map(s=><circle cx={s.x} cy={s.y} r={s.r}/>)}
@@ -72,12 +72,24 @@ for (const {x,y,r,opacity} of sky.field) {
       </defs>
       {pairs.map(p=><g class="pair" data-recipe={p.recipe} data-code={p.code} data-record={p.record}
         data-verdict={p.verdict} data-active={p.recipe===defaultRecipe ? '' : undefined}>
-        <line x1={p.from.x} y1={p.from.y} x2={p.to.x} y2={p.to.y}/>
+        <line pathLength="1" x1={p.from.x} y1={p.from.y} x2={p.to.x} y2={p.to.y}/>
       </g>)}
       <g id="gemini-names">
         <text class="name" x={alpha.x-12} y={alpha.y-24} text-anchor="middle">CASTOR</text>
         <text class="name" x={beta.x-31} y={beta.y+26} text-anchor="middle">POLLUX</text>
       </g>
+    </g>
+  </svg>
+  <svg class="lens" viewBox="-75 -75 150 150" aria-hidden="true" focusable="false">
+    <g class="field">
+      <use href="#gemini-sky" />
+      <use href="#gemini-grid" class="guides" />
+      <use href="#gemini-foreground" />
+    </g>
+    <g stroke="var(--ink)" fill="none">
+      <circle r="74" opacity=".55" />
+      <circle r="69" opacity=".4" pathLength="432" stroke-dasharray="1 8" stroke-width="4" />
+      <path d="M-72 0h16M72 0H56M0-72v16M0 72V56" />
     </g>
   </svg>
   {pairs.map((p,i)=><button type="button" data-recipe={p.recipe} aria-controls="result"
@@ -86,6 +98,37 @@ for (const {x,y,r,opacity} of sky.field) {
     <b>{i+1}</b>
   </button>)}
 </div>
+<script>
+  const plate = document.querySelector<HTMLElement>('.plate')!;
+  const lens = plate.querySelector<SVGSVGElement>('.lens')!;
+  const field = lens.querySelector('.field')!;
+  const chart = plate.querySelector<SVGSVGElement>('.near')!;
+  const motion = matchMedia('(prefers-reduced-motion: no-preference)');
+
+  function hideLens() {
+    lens.removeAttribute('data-visible');
+  }
+
+  plate.addEventListener('pointermove', (event) => {
+    if (event.pointerType !== 'mouse' || !motion.matches) return hideLens();
+    const bounds = chart.getBoundingClientRect();
+    const target = (event.target as Element).closest('button')?.getBoundingClientRect();
+    const x = (target ? target.left + target.width / 2 : event.clientX) - bounds.left;
+    const y = (target ? target.top + target.height / 2 : event.clientY) - bounds.top;
+    // Keep the sky coordinate under the pointer fixed as the lens magnifies it.
+    const zoom = 1.35;
+    const scale = zoom * bounds.width / chart.viewBox.baseVal.width;
+    lens.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%)`;
+    field.setAttribute('transform', `translate(${-x * zoom} ${-y * zoom}) scale(${scale})`);
+    lens.setAttribute('data-visible', '');
+  });
+  plate.addEventListener('pointerleave', hideLens);
+  plate.addEventListener('pointercancel', hideLens);
+  plate.addEventListener('keydown', hideLens);
+  motion.addEventListener('change', hideLens);
+  window.addEventListener('resize', hideLens);
+  window.addEventListener('scroll', hideLens, { passive: true });
+</script>
 <style>
 .chart {
   position: relative;
@@ -100,6 +143,18 @@ svg {
   inset: 0;
   pointer-events: none;
   fill: var(--ink);
+}
+.lens {
+  display: none;
+  width: 150px;
+  height: 150px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--sky);
+  box-shadow: 0 4px 18px rgb(0 0 0 / 14%);
+}
+.lens[data-visible] {
+  display: block;
 }
 .plate .far {
   overflow: visible;
@@ -132,6 +187,16 @@ line {
   stroke-width: 2;
   stroke-dasharray: none;
   opacity: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-active="draw"] line {
+    stroke-dasharray: 1;
+    animation: trace 280ms ease-out;
+  }
+}
+@keyframes trace {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
 }
 button {
   display: grid;
@@ -169,9 +234,14 @@ button[aria-pressed="true"] b {
   color: var(--sky);
   border-color: var(--ink);
 }
-button:hover b {
-  outline: 1px solid var(--ink);
-  outline-offset: 0.18rem;
+button:is(:hover, :focus-visible, :active)::before {
+  content: "";
+  position: absolute;
+  inset: -0.25rem;
+  background:
+    linear-gradient(var(--ink) 0 0) center / 100% 1px no-repeat,
+    linear-gradient(var(--ink) 0 0) center / 1px 100% no-repeat;
+  mask-image: radial-gradient(circle, transparent 48%, black 50%);
 }
 
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {

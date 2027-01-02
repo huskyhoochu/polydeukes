@@ -658,6 +658,16 @@ describe('rebuilt landing pages', () => {
       }
     });
 
+    it(`[${lang}] magnifies the original sky, grid and selectable figure`, () => {
+      const hero = sectionHtml(page(file), 'hero');
+      const lens = hero.match(/<svg\b[^>]*class="lens\b[^>]*>[\s\S]*?<\/svg>/)?.[0] ?? '';
+      assert.equal(attr(lens, 'aria-hidden'), 'true');
+      const layers = tags(lens, 'use').map((tag) => attr(tag, 'href'));
+      for (const id of ['gemini-sky', 'gemini-grid', 'gemini-foreground']) {
+        assert.ok(layers.includes(`#${id}`) && hero.includes(`id="${id}"`), id);
+      }
+    });
+
     it(`[${lang}] shows one article per recipe and one chart, in the hero, with a pair per recipe`, () => {
       // Catches a second chart for another screen size, a pair outside the hero, or a dropped case.
       const recipes = examples.map(([recipe]) => recipe).sort();

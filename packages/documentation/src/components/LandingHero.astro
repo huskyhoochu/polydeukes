@@ -120,10 +120,11 @@ const initial = cases.find(c => c.recipe === defaultRecipe)!;
   for (const item of sample.querySelectorAll('template')) {
     samples.set(item.dataset.case!, item.content.querySelector('code')!);
   }
-  function select(recipe: string) {
+  function select(recipe: string, initialLoad = false) {
     for (const button of buttons) button.setAttribute('aria-pressed', String(button.dataset.recipe === recipe));
     for (const pair of hero.querySelectorAll<SVGGElement>('g[data-recipe]')) {
-      pair.toggleAttribute('data-active',pair.dataset.recipe === recipe);
+      if (pair.dataset.recipe !== recipe) pair.removeAttribute('data-active');
+      else if (!pair.hasAttribute('data-active')) pair.dataset.active = initialLoad ? '' : 'draw';
     }
     for (const panel of document.querySelectorAll<HTMLElement>('#cases [data-case]')) {
       if (panel.dataset.case === recipe) panel.removeAttribute('aria-hidden');
@@ -145,7 +146,7 @@ const initial = cases.find(c => c.recipe === defaultRecipe)!;
   for (const button of buttons) {
     const recipe = button.dataset.recipe!;
     button.addEventListener('click',()=>select(recipe));
-    if (location.hash.slice(1) === recipe) select(recipe);
+    if (location.hash.slice(1) === recipe) select(recipe, true);
   }
 </script>
 
