@@ -938,7 +938,7 @@
       "en": {
         "path": "why-polydeukes.md",
         "title": "Why Polydeukes?",
-        "summary": "See why instructions in CLAUDE.md or AGENTS.md can still leave you repeating the same review comment and how Polydeukes checks edits before the agent saves them."
+        "summary": "See why CLAUDE.md and AGENTS.md still let review comments repeat, and how Polydeukes checks edits before an agent saves them."
       },
       "ko": {
         "path": "why-polydeukes.ko.md",
