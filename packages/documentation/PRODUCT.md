@@ -8,21 +8,22 @@ web
 
 ## Users
 
-The primary user is a developer working with an AI coding agent such as Claude Code or Codex. They
-have seen the agent repeat a specific mistake: bypassing a Git hook, hard-resetting the working
-tree, or editing a test file to make it pass. They arrive wanting that one thing to stop.
+The primary user delegates implementation to AI and still wants their choices reflected in the code.
+They care about details like file names and about boundaries like which package may import another
+package's internals. They want those decisions to survive the next session.
 
 Secondary audiences have lower priority:
 
 - A maintainer making a development practice checkable for contributors and CI.
-- Someone comparing Polydeukes with Biome, ast-grep, Semgrep, commitlint, hook scripts, or agent
-  permission settings.
+- Someone comparing Polydeukes with linters, commit hooks or agent permissions.
 - An existing user resolving an unexpected block or upgrading an installation.
 
 ## Product Purpose
 
-Polydeukes is a development discipline framework. The documentation helps a developer turn a
-specific recurring mistake into a checkable discipline and understand the resulting judgment.
+Polydeukes helps developers keep a quality floor for AI-written code. A developer turns a practice
+learned through experience into a check on an observable action. Show which convention or boundary
+the check preserves, how it can fail and what the agent can still do. Passing the check says nothing
+about the overall quality of the design.
 
 Success for the site is a visitor copying one discipline, pasting it into their configuration, and
 seeing its first judgment.
@@ -42,8 +43,8 @@ The documentation site is https://polydeukes.dev. Developers use it alongside th
 session, terminal, project configuration, and CI.
 
 Polydeukes ships the native Rust executable `pdks`, the judge. Optional executables are
-`pdks-claude-code`, `pdks-codex`, and `pdks-memory`. TypeScript, Rust, and Python SDKs invoke the
-judge from programs.
+`pdks-claude-code`, `pdks-codex`, `pdks-antigravity`, and `pdks-memory`. TypeScript, Rust, and
+Python SDKs invoke the judge from programs.
 
 Homebrew is the recommended installation route, as confirmed by the owner on 2026-11-10. Other
 routes are crates.io, npm/pnpm, and PyPI. Prebuilt executables support macOS arm64, Linux x64, Linux
@@ -88,6 +89,10 @@ themselves and keeping the catalog consistent.
 
 ## Brand Commitments
 
+Prefer concrete examples with tools developers recognize, such as Git and TypeScript. Describe the
+practice directly when a niche product name would need its own explanation. Keep exact names in
+supported integrations, commands, file paths and reproduced output.
+
 Every verdict, number, and command output shown must be a real value the repository can reproduce.
 Examples, testimonials, customer logos, and benchmarks must not be invented. Measurements retain
 their source, date, scope, and conditions.
@@ -95,12 +100,13 @@ their source, date, scope, and conditions.
 English and Korean are equal. Every screen must have the same structure and content in both
 languages, and Korean typography receives the same care as English typography.
 
-The landing page uses a real-star Gemini chart: Castor shows agent edits, Pollux their verdicts.
-Darker Palenight blue-gray and light ink swap in light mode; advised is yellow, blocked red. Shared
-tokens live in `src/styles/tokens.css`; docs have no accents. Headings use Libre Franklin, body text
-Atkinson Hyperlegible Next, code Atkinson Hyperlegible Mono, and Korean Wanted Sans. Dotted lines
-link Castor to Pollux in the chart and example columns; the grid continues down to the closing
-chart. Twin profiles appear only in headers and the favicon.
+Keep the large Gemini star chart in the first viewport on desktop and mobile. The chart uses real
+star positions and a shared projection for the Milky Way and surrounding catalogue stars. Lead with
+a concrete mistake and let visitors select cases directly on the chart. Keep the 32 × 32 plate grid
+faint and on by default. Reserve the single blue accent for installation. Distinguish verdicts with
+text and exit codes. Shared tokens live in `src/styles/tokens.css`. Headings use Libre Franklin,
+body text Atkinson Hyperlegible Next, code Atkinson Hyperlegible Mono, and Korean Wanted Sans. Twin
+profiles appear only in headers and the favicon.
 
 ## Evidence on Hand
 

@@ -48,3 +48,23 @@
   --term: #1f2232;
   color-scheme: light;
 }
+
+/* The plate and its surrounding sky share a hue. Only installation gets the accent. */
+:root[data-landing] {
+  --hue: 250;
+  --term: oklch(17% 0.014 var(--hue));
+  --term-ink: oklch(96% 0.006 var(--hue));
+  --term-dim: oklch(82% 0.012 var(--hue));
+  --term-rule: oklch(42% 0.012 var(--hue));
+  --term-add: oklch(31% 0.014 var(--hue));
+  --term-del: oklch(24% 0.014 var(--hue));
+  --term-add-ink: var(--term-ink);
+  --term-del-ink: var(--term-dim);
+  --sky: light-dark(oklch(98% 0.003 var(--hue)), oklch(20% 0.014 var(--hue)));
+  --ink: light-dark(oklch(20% 0.015 var(--hue)), oklch(96% 0.006 var(--hue)));
+  --ink-2: light-dark(oklch(35% 0.015 var(--hue)), oklch(82% 0.012 var(--hue)));
+  --muted: light-dark(oklch(44% 0.014 var(--hue)), oklch(73% 0.013 var(--hue)));
+  --rule: light-dark(oklch(78% 0.01 var(--hue)), oklch(42% 0.012 var(--hue)));
+  --surface: light-dark(oklch(91% 0.009 var(--hue)), oklch(30% 0.015 var(--hue)));
+  --primary: light-dark(oklch(47% 0.14 var(--hue)), oklch(78% 0.108 var(--hue)));
+}

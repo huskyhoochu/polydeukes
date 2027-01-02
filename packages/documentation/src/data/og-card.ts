@@ -4,8 +4,8 @@ import { createRequire } from 'node:module';
 import { create, type Font } from 'fontkitten';
 import sharp from 'sharp';
 import logoSource from '../assets/logo.svg?raw';
-import { chart, PAIRS } from './gemini';
-import { cases } from './landing';
+import { chart } from './gemini';
+import { cases, defaultRecipe } from './landing';
 import { copy } from './landing-copy';
 
 /**
@@ -20,11 +20,9 @@ import { copy } from './landing-copy';
 const W = 1200;
 const H = 630;
 // The site palette (`src/styles/tokens.css`, dark theme).
-const SKY = '#1f2232';
-const INK = '#eef0fa';
-const GRID = '#2c3045';
-const ADVISED = '#f5c35f';
-const BLOCKED = '#f4847f';
+const SKY = '#11161b';
+const INK = '#eff2f6';
+const GRID = '#252b32';
 
 const faces = new Map<string, Promise<Font>>();
 const face = (key: string, load: () => Promise<Uint8Array>) => {
@@ -112,12 +110,10 @@ function sky() {
   };
   const c = chart(w);
   const star = (name: string) => c.stars.find((s) => s.name === name);
-  const pairs = PAIRS.flatMap((p, i) => {
-    const code = star(p.code);
-    const record = star(p.record);
-    return code && record
-      ? [{ code, record, color: cases[i]?.verdict === 'blocked' ? BLOCKED : ADVISED }]
-      : [];
+  const pairs = cases.flatMap((c) => {
+    const code = star(c.code);
+    const record = star(c.record);
+    return code && record ? [{ code, record }] : [];
   });
   const marked = new Set(pairs.flatMap((p) => [p.code.name, p.record.name]));
   return `<g transform="translate(${W - w.width} 0)" clip-path="url(#sky)">
@@ -130,11 +126,11 @@ function sky() {
     .join('')}</g>
   ${pairs
     .map(
-      (p) => `<g color="${p.color}">
-    <line x1="${p.code.x}" y1="${p.code.y}" x2="${p.record.x}" y2="${p.record.y}" stroke="${p.color}" stroke-width="1.4" stroke-dasharray="2 5" stroke-linecap="round"/>
+      (p) => `<g>
+    <line x1="${p.code.x}" y1="${p.code.y}" x2="${p.record.x}" y2="${p.record.y}" stroke="${INK}" stroke-width="1.4" stroke-dasharray="2 5" stroke-linecap="round"/>
     <circle cx="${p.code.x}" cy="${p.code.y}" r="${p.code.r}" fill="${INK}"/>
-    <circle cx="${p.record.x}" cy="${p.record.y}" r="${p.record.r + 7}" fill="none" stroke="${p.color}" stroke-width="1.5"/>
-    <circle cx="${p.record.x}" cy="${p.record.y}" r="${p.record.r}" fill="${p.color}"/>
+    <circle cx="${p.record.x}" cy="${p.record.y}" r="${p.record.r + 7}" fill="none" stroke="${INK}" stroke-width="1.5"/>
+    <circle cx="${p.record.x}" cy="${p.record.y}" r="${p.record.r}" fill="${INK}"/>
   </g>`,
     )
     .join('')}
@@ -154,7 +150,7 @@ export async function renderCard(lang: 'en' | 'ko', requestUrl: string): Promise
   const left = 64;
   const column = 560;
 
-  const title = copy[lang].heroTitle;
+  const title = copy[lang].caseText[defaultRecipe].title;
   let size = 76;
   while (size > 40 && wrap(headline, title, size, column).length > 3) size -= 2;
   const lines = wrap(headline, title, size, column);

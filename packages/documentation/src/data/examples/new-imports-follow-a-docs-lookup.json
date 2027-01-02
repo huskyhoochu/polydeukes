@@ -1,0 +1,49 @@
+{
+  "description": "A first GSAP import with no successful documentation query in the session blocks.",
+  "args": ["--enforce", "block"],
+  "tree": {
+    "polydeukes.config.yaml": "disciplines:\n  - id: \"new-imports-follow-a-docs-lookup\"\n    why: \"A package imported into a file for the first time is read from its current documentation, not recalled from training data.\"\n    enforce: block\n    declare:\n      mechanism: \"scoped-valve\"\n      scope:\n        source: \"target.path\"\n        include: ['\\.[cm]?[jt]sx?$']\n      sources: { session: { transcript: true } }\n      supply: { pre: \"empty\", post: \"empty\", session: \"empty\" }\n      extract:\n        before:\n          - { op: \"source\", of: \"pre\" }\n          - { op: \"lines\" }\n          - { op: \"matches\", re: '^(?!//|/\\*|\\*)' }\n          - {\n              op: \"keyByPattern\",\n              re: '(?:\\bfrom\\s*|\\brequire\\s*\\(\\s*|\\bimport\\s*\\(?\\s*)[\"'']((?:@[A-Za-z0-9._-]+/)?[A-Za-z0-9][A-Za-z0-9._-]*)(?:/[^\"'']*)?[\"'']',\n            }\n        after:\n          - { op: \"source\", of: \"post\" }\n          - { op: \"lines\" }\n          - { op: \"matches\", re: '^(?!//|/\\*|\\*)' }\n          - {\n              op: \"keyByPattern\",\n              re: '(?:\\bfrom\\s*|\\brequire\\s*\\(\\s*|\\bimport\\s*\\(?\\s*)[\"'']((?:@[A-Za-z0-9._-]+/)?[A-Za-z0-9][A-Za-z0-9._-]*)(?:/[^\"'']*)?[\"'']',\n            }\n        added:\n          - { op: \"onlyIn\", of: \"after\", notIn: \"before\" }\n        queryCalls:\n          - { op: \"source\", of: \"session\" }\n          - { op: \"toolUses\" }\n          - { op: \"filter\", when: [{ field: \"succeeded\", eq: true }] }\n          - { op: \"field\", name: \"name\" }\n          - { op: \"matches\", re: \"context7.*__query-docs$\" }\n        queryIds:\n          - { op: \"source\", of: \"session\" }\n          - { op: \"toolUses\" }\n          - { op: \"filter\", when: [{ field: \"succeeded\", eq: true }] }\n          - { op: \"select\", path: \"args.libraryId\" }\n        queried:\n          - { op: \"intersect\", of: [\"queryIds\", \"queryCalls\"] }\n          - { op: \"keyByPattern\", re: \"^(?:.*/)?([^/]+)$\" }\n      relate:\n        - id: \"lookup-precedes-import\"\n          relation: { op: \"implies\", of: \"added\", requires: \"queried\" }\n          message: \"imports {key} for the first time in this file with no successful context7 lookup for it earlier in the session\"\n      witness:\n        relate:\n          - id: \"lookup-precedes-import-valve\"\n            relation: { op: \"implies\", of: \"added\", requires: \"queried\" }\n            message: \"imports {key} for the first time in this file with no successful context7 lookup for it earlier in the session\"\n",
+    ".polydeukes/baseline.json": "{\"entries\":{}}\n"
+  },
+  "stdin": {
+    "toolCalls": [
+      {
+        "name": "Edit",
+        "args": {
+          "file_path": "src/Parallax.ts"
+        },
+        "fileChange": {
+          "kind": "modify",
+          "path": "src/Parallax.ts",
+          "post": "import { ScrollTrigger } from \"gsap/ScrollTrigger\";\nexport const limit = 10;\n",
+          "pre": "export const limit = 10;\n"
+        }
+      }
+    ],
+    "subagentSpawns": [],
+    "userMessages": [],
+    "tools": {
+      "mutating": ["Edit", "MultiEdit", "Write", "NotebookEdit"],
+      "shell": ["Bash"],
+      "commandArgs": ["command"]
+    },
+    "session": {
+      "userMessages": [],
+      "toolCalls": []
+    }
+  },
+  "expect": {
+    "exit": 2,
+    "stderr": [
+      "discipline 'new-imports-follow-a-docs-lookup' broken on src/Parallax.ts: imports gsap for the first time in this file with no successful context7 lookup for it earlier in the session — why: A package imported into a file for the first time is read from its current documentation, not recalled from training data."
+    ],
+    "rows": [
+      [
+        "blocked",
+        "new-imports-follow-a-docs-lookup",
+        "src/Parallax.ts",
+        "[{\"id\":\"lookup-precedes-import\",\"witnesses\":[{\"key\":\"gsap\",\"value\":\"import { ScrollTrigger } from \\\"gsap/ScrollTrigger\\\";\"}],\"total\":1}]"
+      ]
+    ]
+  }
+}

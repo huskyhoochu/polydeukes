@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { install } from '../data/landing';
+import { defaultRecipe, install } from '../data/landing';
 import { copy } from '../data/landing-copy';
 
 /** Renders the landing page summary in Markdown for `Accept: text/markdown` clients. */
@@ -20,7 +20,7 @@ export function renderLandingMarkdown(lang: 'en' | 'ko', site: URL): string {
     '',
     otherLang,
     '',
-    `## ${t.heroTitle}`,
+    `## ${t.caseText[defaultRecipe].title}`,
     '',
     t.heroLede,
     '',
@@ -42,9 +42,9 @@ export function renderLandingMarkdown(lang: 'en' | 'ko', site: URL): string {
     '',
     `## ${t.recipesHeading}`,
     '',
-    ...t.recipeCards.map((c) => `- **${c.title}**: ${c.text}`),
+    ...Object.values(t.recipeCards).map((c) => `- **${c.title}**: ${c.text}`),
     '',
-    `- ${t.recipesListLink}: ${recipesUrl}`,
+    `- ${t.navRecipes}: ${recipesUrl}`,
     '',
     `## ${t.furtherHeading}`,
     '',

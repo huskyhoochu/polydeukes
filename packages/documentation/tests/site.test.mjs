@@ -582,32 +582,130 @@ describe('rebuilt landing pages', () => {
       assert.ok(link, `an <a href="${other}" hreflang="${otherLang}"> exists`);
     });
 
-    for (const caseFile of [
-      'conformance/covenant/recipes/new-imports-follow-a-docs-lookup/landing-no-lookup-advised.json',
-      'conformance/covenant/recipes/tests-are-the-writers/implementer-advised.json',
-      'conformance/covenant/recipes/work-stays-recoverable/violating-blocked.json',
-      'conformance/covenant/recipes/migrations-are-generated/edited-migration-blocked.json',
-    ]) {
-      it(`[${lang}] shows the real stderr of ${caseFile.split('/').at(-1)} in the cases section`, () => {
-        // Catches case output that was retyped and drifted from what the judge prints.
-        const { stderr } = JSON.parse(readFileSync(join(root, caseFile), 'utf8')).expect;
-        assert.ok(stderr.length > 0, 'the case has stderr lines');
-        const shown = text(sectionHtml(page(file), 'cases'));
-        for (const line of stderr) {
-          assert.ok(
-            shown.includes(line.replace(/\s+/g, ' ').trim()),
-            `cases section lacks: ${line}`,
-          );
-        }
+    const articles = sectionHtml(page(file), 'cases').match(/<article\b[\s\S]*?<\/article>/g) ?? [];
+    const pairs = tags(page(file), 'g').filter((t) =>
+      attr(t, 'class')?.split(/\s+/).includes('pair'),
+    );
+    const example = (recipe) => `packages/documentation/src/data/examples/${recipe}.json`;
+    const conformance = (recipe, name) => `conformance/covenant/recipes/${recipe}/${name}.json`;
+    const examples = [
+      ['new-imports-follow-a-docs-lookup', example('new-imports-follow-a-docs-lookup'), 'τδ'],
+      [
+        'comments-stay-short',
+        conformance('comments-stay-short', 'narrating-comment-run-advised'),
+        'εζ',
+      ],
+      ['packages-meet-at-the-entry-point', example('packages-meet-at-the-entry-point'), 'νξ'],
+      [
+        'migrations-are-generated',
+        conformance('migrations-are-generated', 'snapshot-edit-blocked'),
+        'ηγ',
+      ],
+    ];
+    const initial = 'packages-meet-at-the-entry-point';
+    const expectOf = (fixture) => JSON.parse(readFileSync(join(root, fixture), 'utf8')).expect;
+    const recipeLink = (html, recipe) =>
+      tags(html, 'a').some((t) => attr(t, 'href') === `${prefix}/docs/recipes/${recipe}/`);
+
+    it(`[${lang}] shows one article per recipe and one chart, in the hero, with a pair per recipe`, () => {
+      // Catches a second chart for another screen size, a pair outside the hero, or a dropped case.
+      const recipes = examples.map(([recipe]) => recipe).sort();
+      for (const list of [articles, pairs])
+        assert.deepEqual(list.map((t) => attr(t, 'data-recipe')).sort(), recipes);
+      const hero = sectionHtml(page(file), 'hero');
+      const charts = (hero.match(/<svg\b[\s\S]*?<\/svg>/g) ?? []).filter((svg) =>
+        tags(svg, 'g').some((t) => pairs.includes(t)),
+      );
+      assert.equal(charts.length, 1, 'one chart holds the pairs');
+      assert.equal(tags(charts[0], 'g').filter((t) => pairs.includes(t)).length, examples.length);
+    });
+
+    it(`[${lang}] gives each recipe a star button and a text button, with the entry-point case pressed`, () => {
+      // Catches a case that only one control can select, or a page that opens on another case.
+      const buttons = tags(sectionHtml(page(file), 'hero'), 'button').filter(
+        (t) => attr(t, 'data-recipe') !== undefined,
+      );
+      assert.equal(buttons.length, examples.length * 2);
+      const options = tags(
+        sectionHtml(page(file), 'hero').match(/<div[^>]+role="group"[^>]*>[\s\S]*?<\/div>/)?.[0] ??
+          '',
+        'button',
+      );
+      assert.deepEqual(
+        options.map((tag) => attr(tag, 'data-recipe')).sort(),
+        examples.map(([id]) => id).sort(),
+      );
+      for (const [recipe] of examples) {
+        assert.deepEqual(
+          buttons
+            .filter((t) => attr(t, 'data-recipe') === recipe)
+            .map((t) => attr(t, 'aria-pressed')),
+          Array(2).fill(String(recipe === initial)),
+          recipe,
+        );
+      }
+    });
+
+    it(`[${lang}] writes the hero title and explanation in the page language`, () => {
+      // Catches an untranslated hero. The wording itself is free to change.
+      const hero = sectionHtml(page(file), 'hero');
+      const title = text(hero.match(/<h1\b[\s\S]*?<\/h1>/)?.[0] ?? '');
+      const paragraphs = (hero.match(/<p\b[\s\S]*?<\/p>/g) ?? []).map(text);
+      assert.ok(title, 'hero has a title');
+      assert.ok(paragraphs.some(Boolean), 'hero has an explanation');
+      if (lang === 'ko') {
+        assert.match(title, /[가-힣]/);
+        assert.ok(paragraphs.some((p) => /[가-힣]/.test(p)));
+      } else {
+        assert.doesNotMatch([title, ...paragraphs].join(' '), /[가-힣]/);
+      }
+    });
+
+    it(`[${lang}] links the install section once from the header`, () => {
+      // Catches a header with no way to the install section, or with competing ones.
+      const links = tags(headerOf(page(file)), 'a').filter((t) => attr(t, 'href') === '#install');
+      assert.equal(links.length, 1);
+    });
+
+    for (const [recipe, fixture, stars] of examples) {
+      it(`[${lang}] connects ${recipe} to its own output, explanation and stars`, () => {
+        const { stderr, rows } = expectOf(fixture);
+        const byRecipe = (html) => attr(html, 'data-recipe') === recipe;
+        const pair = pairs.find(byRecipe);
+        const article = articles.find(byRecipe);
+        assert.ok(pair && article, `missing ${recipe}`);
+        assert.equal(attr(pair, 'data-code') + attr(pair, 'data-record'), stars);
+        for (const item of [pair, article]) assert.equal(attr(item, 'data-verdict'), rows[0][0]);
+
+        const greek = [...article.matchAll(/<(?:span|text)\b[^>]*\bgreek\b[^>]*>([^<]+)</g)];
+        assert.equal(greek.map((m) => m[1].trim()).join(''), stars);
+        const hero = sectionHtml(page(file), 'hero');
+        const result = tags(hero, 'div').find(
+          (tag) => attr(tag, 'data-case') === recipe && attr(tag, 'data-verdict'),
+        );
+        assert.equal(
+          attr(result ?? '', 'data-verdict'),
+          rows[0][0],
+          'selected result matches the judge',
+        );
+        assert.ok(recipeLink(hero, recipe), 'hero links the recipe');
+        assert.ok(recipeLink(article, recipe), 'article links the recipe');
+
+        const shown = text(article);
+        assert.ok(shown.includes(rows[0][0]));
+        if (lang === 'ko') assert.match(shown, /[가-힣]/);
+        assert.ok(stderr.length > 0);
+        for (const line of stderr)
+          assert.ok(shown.includes(line.replace(/\s+/g, ' ').trim()), line);
       });
     }
 
-    it(`[${lang}] renders host selector tabs in the hero with install and connect commands`, () => {
-      // Catches a hero that falls back to a bare brew command without host wiring tabs.
-      const hero = sectionHtml(page(file), 'hero');
-      const tabs = tags(hero, 'button').filter((t) => attr(t, 'role') === 'tab');
+    it(`[${lang}] renders host selector tabs in the install section with install and connect commands`, () => {
+      // Catches an install section that falls back to a bare brew command without host wiring tabs.
+      const install = sectionHtml(page(file), 'install');
+      const tabs = tags(install, 'button').filter((t) => attr(t, 'role') === 'tab');
       assert.equal(tabs.length, 3, 'three host tabs');
-      const copies = tags(hero, 'button')
+      const copies = tags(install, 'button')
         .filter((t) => attr(t, 'data-copy') !== undefined)
         .map((t) => decodeCode(attr(t, 'data-copy') ?? ''));
       assert.ok(
@@ -677,6 +775,13 @@ describe('rebuilt landing pages', () => {
     it(`[${lang}] links the three featured recipes and provides a YAML declaration toggle`, () => {
       // Catches a recipe card linking to the English page from the Korean landing, or a missing YAML toggle.
       const recipesHtml = sectionHtml(page(file), 'recipes');
+      const label = lang === 'ko' ? '레시피 보기' : 'Browse recipes';
+      assert.ok(text(recipesHtml).includes(label));
+      assert.ok(
+        read(lang === 'ko' ? 'ko/index.md' : 'index.md').includes(
+          `${label}: ${origin}${prefix}/docs/recipes.md`,
+        ),
+      );
       const hrefs = tags(recipesHtml, 'a').map((t) => attr(t, 'href'));
       for (const slug of [
         'document-read-before-edit',

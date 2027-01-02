@@ -1,0 +1,534 @@
+---
+import { cases, defaultRecipe } from '../data/landing';
+import { copy } from '../data/landing-copy';
+import { plateWindow } from '../data/gemini';
+import Logo from './Logo.astro';
+import StarChart from './StarChart.astro';
+
+interface Props { lang: 'en' | 'ko' }
+const { lang } = Astro.props;
+const t = copy[lang];
+const other = lang === 'ko' ? 'en' : 'ko';
+const docs = lang === 'ko' ? '/ko/docs/' : '/docs/';
+const inactive = (recipe: string) => recipe === defaultRecipe ? undefined : 'true';
+---
+
+<section id="hero">
+  <header>
+    <a class="brand" href={lang === 'ko' ? '/ko/' : '/'}>
+      <Logo size={22} decorative /><span translate="no">Polydeukes</span>
+    </a>
+    <nav>
+      <a href={docs}>{t.navDocs}</a>
+      <a class="install" href="#install">{t.navInstall}</a>
+      <a id="locale" href={other === 'ko' ? '/ko/' : '/'} hreflang={other} lang={other} aria-label={t.navLanguage}>{other.toUpperCase()}</a>
+      <button id="theme" type="button" aria-label={t.navTheme} title={t.navTheme}>
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g>
+          <path class="moon" d="M20.8 14A9.1 9.1 0 0 1 10 3.2 9 9 0 1 0 20.8 14Z"/>
+        </svg>
+      </button>
+    </nav>
+  </header>
+  <div class="layout">
+    <div class="intro">
+      <div class="reserve titles">
+        <h1 class="reserve">
+          {cases.map(({recipe})=><span data-case={recipe} aria-hidden={inactive(recipe)}>{t.caseText[recipe].title}</span>)}
+        </h1>
+        {cases.map(({recipe})=><span aria-hidden="true" lang={other}>{copy[other].caseText[recipe].title}</span>)}
+      </div>
+      <div class="reserve lead">
+        <p>{t.heroLede}</p>
+        <span aria-hidden="true" lang={other}>{copy[other].heroLede}</span>
+      </div>
+    </div>
+    <div class="explore">
+      <StarChart window={{...plateWindow, overflow:true}} lang={lang}/>
+      <div class="choices" role="group" aria-label={t.selectCase}>
+        {cases.map(({recipe},i)=><button type="button" data-recipe={recipe} aria-controls="result" aria-pressed={recipe===defaultRecipe?'true':'false'}>
+          <span>{i+1}</span>{t.caseText[recipe].label}
+        </button>)}
+      </div>
+      <div class="inspect"><label><input type="checkbox" checked/>{t.gridLabel}</label></div>
+    </div>
+    <div id="result" aria-live="polite" aria-atomic="true">
+      <div class="reserve">
+        {cases.map(({recipe,verdict,exit})=>
+          <div class="status" data-case={recipe} data-verdict={verdict} aria-hidden={inactive(recipe)}>
+            <strong>{t.verdict[verdict]}</strong>
+            <small>{t.caseExitLabel} {exit}</small>
+          </div>
+        )}
+      </div>
+      <div class="reserve reason">
+        {cases.map(({recipe})=><p data-case={recipe} aria-hidden={inactive(recipe)}>{t.caseText[recipe].reason}</p>)}
+        {cases.map(({recipe})=><span aria-hidden="true" lang={other}>{copy[other].caseText[recipe].reason}</span>)}
+      </div>
+      <div class="reserve">
+        {cases.map(({recipe,config})=>
+          <div class="more" data-case={recipe} aria-hidden={inactive(recipe)}>
+            <a href={docs+'recipes/'+recipe+'/'}>{t.viewRecipe}</a>
+            <details><summary>{t.showConfig}</summary><pre>{config}</pre></details>
+          </div>
+        )}
+      </div>
+      <div class="reserve sample">
+        {cases.map(({recipe,snippet})=><code data-case={recipe} aria-hidden={inactive(recipe)}>{snippet}</code>)}
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  const hero = document.querySelector<HTMLElement>('#hero')!;
+  const locale = hero.querySelector<HTMLAnchorElement>('#locale')!;
+  const buttons = hero.querySelectorAll<HTMLButtonElement>('button[data-recipe]');
+  function select(recipe: string) {
+    for (const button of buttons) button.setAttribute('aria-pressed', String(button.dataset.recipe === recipe));
+    for (const pair of hero.querySelectorAll<SVGGElement>('g[data-recipe]')) {
+      pair.toggleAttribute('data-active',pair.dataset.recipe === recipe);
+    }
+    for (const panel of hero.querySelectorAll<HTMLElement>('[data-case]')) {
+      if (panel.dataset.case === recipe) panel.removeAttribute('aria-hidden');
+      else {
+        panel.setAttribute('aria-hidden','true');
+        panel.querySelector('details')?.removeAttribute('open');
+      }
+    }
+    locale.hash = recipe;
+  }
+  for (const button of buttons) {
+    const recipe = button.dataset.recipe!;
+    button.addEventListener('click',()=>select(recipe));
+    if (location.hash.slice(1) === recipe) select(recipe);
+  }
+</script>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+#hero {
+  font:
+    1rem / 1.6 var(--font-text-ko),
+    sans-serif;
+  --edge: clamp(1rem, 5vw, 5rem);
+  --max: 74rem;
+  --unit: clamp(0.22rem, 0.16rem + 0.14vw, 0.31rem);
+  --xs: calc(2 * var(--unit));
+  --s: calc(3 * var(--unit));
+  --m: calc(4 * var(--unit));
+  --l: calc(6 * var(--unit));
+  --xl: calc(9 * var(--unit));
+  color: var(--ink);
+  background: var(--sky);
+  padding: var(--m) var(--edge) var(--xl);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  min-height: 100svh;
+  isolation: isolate;
+  overflow: clip;
+  container: landing / inline-size;
+}
+#hero:lang(en) {
+  font-family: var(--font-text), sans-serif;
+  word-break: normal;
+}
+header,
+.layout {
+  max-width: var(--max);
+  margin-inline: auto;
+}
+header,
+header .brand,
+nav,
+.status,
+.more {
+  display: flex;
+  align-items: center;
+}
+header {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem;
+}
+header .brand {
+  display: flex;
+  align-items: center;
+  gap: 0.38em;
+  font:
+    600 clamp(0.83rem, 0.69rem + 0.58vw, 1.24rem) var(--font-display),
+    sans-serif;
+  letter-spacing: -0.04em;
+}
+header .brand :global(svg) {
+  width: 1.1em;
+  height: auto;
+  flex: none;
+}
+nav {
+  margin-left: auto;
+  max-width: 100%;
+  flex-wrap: wrap;
+  gap: clamp(0.25rem, -0.1rem + 1.8vw, 1.6rem);
+  white-space: nowrap;
+}
+:is(button, a, summary) {
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+  min-height: 2.75rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+button {
+  background: none;
+  border: 0;
+  padding: 0;
+}
+a {
+  text-decoration: none;
+}
+nav,
+.more {
+  font-size: clamp(0.76rem, 0.7rem + 0.24vw, 0.9375rem);
+  color: var(--ink-2);
+}
+:is(a:not(.install), summary, nav button):hover {
+  text-decoration: underline;
+  text-underline-offset: 0.28em;
+}
+:is(button, a, summary):focus-visible {
+  outline: 0.125rem solid var(--ink);
+  outline-offset: 0.16rem;
+}
+.install {
+  position: relative;
+  isolation: isolate;
+  color: var(--sky);
+  padding-inline: clamp(0.64em, 1.2vw, 1.2em);
+  font-weight: 600;
+}
+.install:before {
+  content: "";
+  position: absolute;
+  inset: 0.27rem 0;
+  border-radius: 0.58em;
+  background: var(--primary);
+  z-index: -1;
+}
+.install:hover:before {
+  filter: brightness(1.08);
+}
+#locale {
+  font:
+    600 0.9em var(--font-display),
+    sans-serif;
+  min-width: 2em;
+}
+#theme {
+  width: 2.75rem;
+  margin-right: -0.7rem;
+}
+#theme svg {
+  width: 1.2rem;
+  height: 1.2rem;
+}
+#theme .moon,
+:global([data-theme="light"]) #theme .sun {
+  display: none;
+}
+:global([data-theme="light"]) #theme .moon {
+  display: block;
+}
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+  grid-template-rows: max-content 1fr;
+  gap: var(--xl) clamp(1.6rem, 5.4vw, 6rem);
+  margin-top: clamp(2rem, 0.35rem + 5vw, 5.5rem);
+  align-items: start;
+}
+.intro {
+  position: relative;
+  isolation: isolate;
+}
+.intro:before {
+  content: "";
+  position: absolute;
+  inset: -3em -3em -3em calc(-1 * var(--edge));
+  pointer-events: none;
+  z-index: -1;
+  background: linear-gradient(
+    90deg,
+    color-mix(in oklch, var(--sky) 88%, transparent) 0%,
+    color-mix(in oklch, var(--sky) 79%, transparent) 63%,
+    transparent
+  );
+  mask-image: linear-gradient(transparent, #000 19%, #000 81%, transparent);
+}
+h1,
+p,
+pre {
+  margin: 0;
+}
+.reserve {
+  display: grid;
+  min-width: 0;
+  align-items: start;
+}
+.reserve > * {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+/* Inactive cases and the other locale reserve their intrinsic line counts. */
+.reserve > [aria-hidden="true"] {
+  visibility: hidden;
+  pointer-events: none;
+}
+.reserve > [lang="ko"] {
+  font-family: var(--font-text-ko), sans-serif;
+  word-break: keep-all;
+}
+.reserve > [lang="en"] {
+  font-family: var(--font-text), sans-serif;
+  word-break: normal;
+}
+.titles > * {
+  text-wrap: balance;
+}
+.titles > *:lang(ko) {
+  font:
+    700 clamp(1.55rem, 1.08rem + 2.1vw, 3rem) / 1.28 var(--font-text-ko),
+    sans-serif;
+  letter-spacing: -0.025em;
+}
+.titles > *:lang(en) {
+  font:
+    600 clamp(1.6rem, 1.12rem + 2vw, 3rem) / 1.12 var(--font-display),
+    sans-serif;
+  letter-spacing: -0.033em;
+}
+.lead,
+.reason {
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+.lead > * {
+  margin-top: var(--m);
+  max-width: 32em;
+}
+.lead > *:lang(ko),
+.reason > *:lang(ko) {
+  line-height: 1.68;
+  letter-spacing: -0.01em;
+}
+.lead > *:lang(ko) {
+  font-size: clamp(0.94rem, 0.83rem + 0.35vw, 1.15rem);
+}
+.reason > *:lang(ko) {
+  font-size: clamp(0.9rem, 0.84rem + 0.21vw, 1.02rem);
+}
+.lead > *:lang(en),
+.reason > *:lang(en) {
+  line-height: 1.5;
+}
+.lead > *:lang(en) {
+  font-size: clamp(1rem, 0.88rem + 0.42vw, 1.28rem);
+}
+.reason > *:lang(en) {
+  font-size: clamp(0.99rem, 0.92rem + 0.21vw, 1.13rem);
+}
+.explore {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  min-width: 0;
+}
+.choices {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-top: var(--m);
+  gap: var(--unit);
+  background: color-mix(in oklch, var(--surface) 75%, transparent);
+  border: 1px solid var(--rule);
+  border-radius: 1rem;
+  padding: var(--unit);
+  backdrop-filter: blur(0.75rem);
+}
+.choices button {
+  gap: 0.42em;
+  color: var(--ink-2);
+  font-size: clamp(0.8125rem, 0.74rem + 0.22vw, 0.95rem);
+  border-radius: 0.75rem;
+}
+.choices button span {
+  font:
+    0.85em var(--font-mono),
+    monospace;
+}
+.choices button[aria-pressed="true"] {
+  background: color-mix(in oklch, var(--ink) 12%, transparent);
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 0.3em;
+}
+.choices button:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.3em;
+}
+.inspect {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--unit);
+}
+.inspect label {
+  display: flex;
+  align-items: center;
+  gap: 0.55em;
+  font-size: 0.78rem;
+  min-height: 2.25rem;
+  color: var(--muted);
+  cursor: pointer;
+}
+.inspect input {
+  margin: 0;
+  accent-color: var(--ink);
+}
+#result {
+  border-top: 1px solid var(--rule);
+  padding-top: var(--l);
+  min-width: 0;
+}
+.status {
+  gap: var(--s);
+  margin-bottom: var(--s);
+  min-height: 1.625rem;
+}
+strong {
+  font-size: 1rem;
+}
+small {
+  font-size: 0.84rem;
+  color: var(--muted);
+}
+.more {
+  flex-wrap: wrap;
+  gap: 0 var(--m);
+  margin-top: var(--unit);
+  align-items: flex-start;
+}
+.more a,
+summary {
+  white-space: nowrap;
+}
+summary {
+  display: list-item;
+  line-height: 2.75rem;
+  white-space: normal;
+}
+details {
+  min-width: 0;
+  max-width: 100%;
+}
+.sample {
+  margin-top: var(--s);
+}
+.sample code,
+pre {
+  display: block;
+  font:
+    400 clamp(0.8rem, 0.74rem + 0.21vw, 0.94rem) / 1.55 var(--font-mono),
+    var(--font-text-ko),
+    monospace;
+  white-space: pre-wrap;
+  word-break: normal;
+  overflow-wrap: anywhere;
+}
+.sample code {
+  border-left: 0.125rem solid var(--rule);
+  padding-left: var(--s);
+}
+pre {
+  max-height: 14rem;
+  overflow: auto;
+}
+@container landing (max-width: 58rem) {
+  .choices {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container landing (max-width: 40rem) {
+  .layout {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--l);
+  }
+  .explore {
+    width: 100%;
+    max-width: 28rem;
+    align-self: center;
+  }
+  #result {
+    padding-top: 0;
+    border: 0;
+  }
+  .lead > * {
+    max-width: none;
+  }
+}
+@container landing (max-width: 21rem) {
+  nav {
+    gap: 0.18em;
+  }
+  header .brand {
+    gap: 0.25em;
+  }
+  #locale {
+    min-width: 1.85em;
+  }
+}
+@container landing (max-width: 16rem) {
+  nav {
+    justify-content: space-between;
+    width: 100%;
+  }
+  #theme {
+    margin-right: 0;
+  }
+  .choices button {
+    flex-wrap: wrap;
+    gap: 0.1em;
+    white-space: normal;
+  }
+  .more {
+    gap: 0 0.8em;
+  }
+  .choices button span {
+    display: none;
+  }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .choices {
+    background: var(--surface);
+    backdrop-filter: none;
+  }
+  .intro:before {
+    display: none;
+  }
+}
+
+.explore:not(:has(input:checked)) :global(.guides) {
+  display: none;
+}
+@media (prefers-color-scheme: light) {
+  :global(html:not([data-theme="dark"])) #theme .sun {
+    display: none;
+  }
+  :global(html:not([data-theme="dark"])) #theme .moon {
+    display: block;
+  }
+}
+</style>

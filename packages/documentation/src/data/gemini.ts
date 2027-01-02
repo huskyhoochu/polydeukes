@@ -1,10 +1,11 @@
 import catalogue from './bright-stars.json';
+import galaxy from './milky-way.json';
 
 /**
  * The Gemini figure the landing page draws, projected from catalogue coordinates.
  *
  * Castor's chain stands for the code a session writes and Pollux's chain for the record it
- * leaves: each written call on Castor's side is paired with its row on Pollux's side.
+ * leaves.
  */
 
 /** A star of the figure: right ascension in hours, declination in degrees, visual magnitude. */
@@ -43,18 +44,6 @@ const STARS: Record<string, CatalogueStar> = {
 const CHAINS = ['ατεμη', 'εν', 'τθ', 'τιυ', 'βυδζγ', 'δλξ', 'υκ'];
 
 /**
- * Star pairs that can carry one judged call each, in the order the page fills them: `code`
- * is a star of Castor's figure and `record` one of Pollux's. The pairs are chosen so their
- * dotted links and labels fall in open sky and do not run into each other.
- */
-export const PAIRS = [
-  { code: 'τ', record: 'δ' },
-  { code: 'ε', record: 'ζ' },
-  { code: 'ν', record: 'ξ' },
-  { code: 'η', record: 'γ' },
-] as const;
-
-/**
  * The sky window a chart shows and the size it is drawn at.
  *
  * The chart is a stereographic projection centred on the window's middle (the midpoint of the
@@ -87,7 +76,24 @@ export interface ChartWindow {
    * move together, so their relative positions stay those of the projection.
    */
   bulge?: number;
+  /**
+   * Draws the sky past the window's edges, for a chart whose SVG lets it overflow: background
+   * stars across a wide aperture, fainter than `faintest` away from the centre, and the Milky Way.
+   */
+  overflow?: boolean;
 }
+
+/** The Gemini plate keeps the same centre and projection at every viewport size. */
+export const plateWindow: ChartWindow = {
+  width: 400,
+  height: 380,
+  raLeft: 8.05,
+  raRight: 5.95,
+  decTop: 37,
+  decBottom: 9.5,
+  faintest: 5.2,
+  bulge: 0.7,
+};
 
 /** A drawn star with its position, radius, and designation. */
 interface ChartStar {
@@ -107,6 +113,8 @@ interface Chart {
   named: { x: number; y: number; label: string }[];
   /** The ecliptic, as an SVG path. */
   ecliptic: string;
+  /** Milky Way contours, one SVG path per brightness level, filled even-odd; empty without `overflow`. */
+  milkyWay: string[];
   lines: string[];
   stars: ChartStar[];
 }
@@ -129,6 +137,14 @@ const OBLIQUITY = 23.4393;
 const fixed = (n: number) => Math.round(n * 10) / 10;
 
 const RAD = Math.PI / 180;
+
+// The overflow sky, in pixels of the 400x380 narrow window it is drawn for: the aperture around
+// the window's centre that stars reach, the radius past which the projection is stretched, and
+// the ring over which stars fainter than `faintest` fade in.
+const APERTURE = { x: [-1790, 1820], y: [-1470, 1490] };
+const STRETCH = 500;
+const FAINT_FROM = 252;
+const FAINT_FADE = 70;
 
 /**
  * Projects the figure, a coordinate grid, and a background star field into a window.
@@ -158,7 +174,10 @@ export function chart(w: ChartWindow): Chart {
     // the result rescaled so the middle of the window keeps roughly its size.
     const bulge = w.bulge ?? 0;
     const r2 = (dx * dx + dy * dy) / ((w.width * w.width + w.height * w.height) / 4);
-    const lens = Math.sqrt((1 + bulge * 0.12) / (1 + bulge * r2));
+    let lens = Math.sqrt((1 + bulge * 0.12) / (1 + bulge * r2));
+    // The lens levels off far out, which would crowd the overflow sky into a ring.
+    const r = Math.hypot(dx, dy);
+    if (w.overflow && r > STRETCH) lens += (r - STRETCH) ** 2 / ((r - STRETCH + 260) * r);
     return { x: w.width / 2 + dx * lens, y: w.height / 2 + dy * lens };
   };
   const project = (ra: number, dec: number) => {
@@ -256,19 +275,45 @@ export function chart(w: ChartWindow): Chart {
   // The background is the real sky: every catalogue star down to the window's limit that lands
   // in view, apart from the sixteen the figure already draws.
   const drawn = Object.values(STARS);
-  const visible = (catalogue.stars as [number, number, number][])
-    .filter(([, , mag]) => mag <= w.faintest)
+  const fromCentre = (p: { x: number; y: number }) => ({
+    x: p.x - w.width / 2,
+    y: p.y - w.height / 2,
+  });
+  const inAperture = (p: { x: number; y: number }) => {
+    const { x, y } = fromCentre(p);
+    return x >= APERTURE.x[0] && x <= APERTURE.x[1] && y >= APERTURE.y[0] && y <= APERTURE.y[1];
+  };
+  const field = (catalogue.stars as [number, number, number][])
+    .filter(([, , mag]) => w.overflow || mag <= w.faintest)
     .filter(
       ([ra, dec]) => !drawn.some((s) => Math.abs(s.ra - ra) < 0.01 && Math.abs(s.dec - dec) < 0.1),
     )
-    .map(([ra, dec, mag]) => ({ ra, dec, mag, ...project(ra, dec) }))
-    .filter(near);
-  const field = visible.map(({ x, y, mag }) => ({
-    x,
-    y,
-    r: fixed(Math.max(0.6, 4.4 - mag * 0.6)),
-    opacity: fixed(Math.min(1, Math.max(0.3, 1.15 - mag * 0.13)) * 10) / 10,
-  }));
+    .map(([ra, dec, mag]) => ({ mag, ...project(ra, dec) }))
+    .filter(w.overflow ? inAperture : near)
+    .flatMap(({ x, y, mag }) => {
+      const out = fromCentre({ x, y });
+      const fade =
+        mag <= w.faintest ? 1 : Math.min(1, (Math.hypot(out.x, out.y) - FAINT_FROM) / FAINT_FADE);
+      if (fade <= 0) return [];
+      const opacity = Math.min(1, Math.max(0.3, 1.15 - mag * 0.13)) * fade;
+      return [
+        { x, y, r: fixed(Math.max(0.6, 4.4 - mag * 0.6)), opacity: fixed(opacity * 10) / 10 },
+      ];
+    });
+  const milkyWay = w.overflow
+    ? galaxy.layers.map((rings) =>
+        rings
+          .map((ring) => {
+            let d = '';
+            for (let i = 0; i < ring.length; i += 2) {
+              const p = project(ring[i], ring[i + 1]);
+              d += `${i ? 'L' : 'M'}${p.x} ${p.y}`;
+            }
+            return `${d}Z`;
+          })
+          .join(''),
+      )
+    : [];
   const named = NEIGHBOURS.flatMap(([ra, dec, label]) => {
     const at = project(ra, dec);
     return inside(at, 40) ? [{ ...at, label }] : [];
@@ -289,6 +334,7 @@ export function chart(w: ChartWindow): Chart {
     field,
     named,
     ecliptic,
+    milkyWay,
     lines: CHAINS.map((chain) => path([...chain].map(at))),
     stars: Object.entries(STARS).map(([name, star]) => ({
       name,

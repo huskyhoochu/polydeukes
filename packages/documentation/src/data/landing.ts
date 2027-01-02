@@ -6,12 +6,50 @@ const REPO_ROOT = resolve(process.cwd(), '../..');
 
 const readRepo = (path: string) => readFileSync(join(REPO_ROOT, path), 'utf8');
 
-/** One judged call from a recipe's conformance fixture, as the landing page shows it. */
+const recipeFile = (recipe: string, name: string) =>
+  `conformance/covenant/recipes/${recipe}/${name}.json`;
+const exampleFile = (recipe: string) => `packages/documentation/src/data/examples/${recipe}.json`;
+
+// Each fixture binds a call on Castor to its verdict on Pollux. The pairs leave space for labels.
+const registry = {
+  'new-imports-follow-a-docs-lookup': {
+    file: exampleFile('new-imports-follow-a-docs-lookup'),
+    code: 'τ',
+    record: 'δ',
+  },
+  'comments-stay-short': {
+    file: recipeFile('comments-stay-short', 'narrating-comment-run-advised'),
+    code: 'ε',
+    record: 'ζ',
+  },
+  'packages-meet-at-the-entry-point': {
+    file: exampleFile('packages-meet-at-the-entry-point'),
+    code: 'ν',
+    record: 'ξ',
+  },
+  'migrations-are-generated': {
+    file: recipeFile('migrations-are-generated', 'snapshot-edit-blocked'),
+    code: 'η',
+    record: 'γ',
+  },
+};
+
+/** A recipe the landing page shows, named by its directory. */
+export type Recipe = keyof typeof registry;
+
+/** The recipe whose case the landing page selects first. */
+export const defaultRecipe: Recipe = 'packages-meet-at-the-entry-point';
+
+/** One judged call from a verified fixture, as the landing page shows it. */
 interface LandingCase {
-  /** The recipe's directory name. */
-  recipe: string;
+  recipe: Recipe;
+  /** The designations of the Castor and Pollux stars that carry this call. */
+  code: string;
+  record: string;
+  /** The `polydeukes.config.yaml` the call was judged with. */
+  config: string;
   /** The verdict word of the first telemetry row. */
-  verdict: string;
+  verdict: 'blocked' | 'advised';
   /** The exit code the judge returned. */
   exit: number;
   /** The lines the judge printed to stderr. */
@@ -19,69 +57,45 @@ interface LandingCase {
   /** The tool the agent called and the target file or shell label. */
   tool: string;
   path: string;
-  /** Optional subagent actor type when the fixture specifies one. */
-  actor?: string;
-  /** Shell command text when the call is a shell command rather than a file diff. */
-  command?: string;
-  /** Short label placed beside the Castor star on the constellation chart. */
-  starLabel: string;
+  snippet: string;
   /** The edit as changed lines: those only in the old text, then those only in the new. */
   removed: string[];
   added: string[];
 }
 
-const shorten = (name: string) =>
-  name.length > 18 ? `${name.slice(0, 4)}…${name.slice(-10)}` : name;
+const fixtureAt = (file: string) => JSON.parse(readRepo(file));
 
-const readCase = (recipe: string, file: string): LandingCase => {
-  const fixture = JSON.parse(readRepo(`conformance/covenant/recipes/${recipe}/${file}`));
+/** Each chart pair and its displayed result come from the same judged edit. */
+export const cases: LandingCase[] = (Object.keys(registry) as Recipe[]).map((recipe) => {
+  const { file, code, record } = registry[recipe];
+  const fixture = fixtureAt(file);
   const call = fixture.stdin.toolCalls[0];
-  const actor: string | undefined = fixture.stdin.actor?.agentType;
-  if (call.fileChange) {
-    const before: string[] = call.fileChange.pre.split('\n');
-    const after: string[] = call.fileChange.post.split('\n');
-    const filePath: string = call.fileChange.path;
-    return {
-      recipe,
-      verdict: fixture.expect.rows[0][0],
-      exit: fixture.expect.exit,
-      stderr: fixture.expect.stderr,
-      tool: call.name,
-      path: filePath,
-      actor,
-      starLabel: shorten(filePath.split('/').pop() ?? filePath),
-      removed: before.filter((line) => line && !after.includes(line)),
-      added: after.filter((line) => line && !before.includes(line)),
-    };
-  }
-  const command: string = call.args.command;
-  const shortCommand = command.split(/\s+/).slice(0, 3).join(' ');
+  const { path, pre, post }: { path: string; pre: string; post: string } = call.fileChange;
+  const before = pre.split('\n');
+  const after = post.split('\n');
+  const added = after.filter((line) => line && !before.includes(line));
+  const edit = added.map((line) => line.trimStart()).join('\n');
+  const snippet =
+    recipe === 'migrations-are-generated'
+      ? `…/${path.split('/').pop()}`
+      : recipe === 'packages-meet-at-the-entry-point'
+        ? `${path}\n${edit}`
+        : edit;
   return {
     recipe,
+    code,
+    record,
+    path,
+    added,
+    snippet,
+    tool: call.name,
+    removed: before.filter((line) => line && !after.includes(line)),
+    config: fixture.tree['polydeukes.config.yaml'].trimEnd(),
     verdict: fixture.expect.rows[0][0],
     exit: fixture.expect.exit,
     stderr: fixture.expect.stderr,
-    tool: call.name,
-    path: '-',
-    actor,
-    command,
-    starLabel: shorten(shortCommand),
-    removed: [],
-    added: [],
   };
-};
-
-/**
- * The four conformance fixtures the landing page shows, read from the repository at build
- * time: two the judge advises on (session history, subagent actor), then two it blocks
- * (destructive shell command, generated migration ownership).
- */
-export const cases: LandingCase[] = [
-  readCase('new-imports-follow-a-docs-lookup', 'landing-no-lookup-advised.json'),
-  readCase('tests-are-the-writers', 'implementer-advised.json'),
-  readCase('work-stays-recoverable', 'violating-blocked.json'),
-  readCase('migrations-are-generated', 'edited-migration-blocked.json'),
-];
+});
 
 /** One install route and the first command the install guide gives for it. */
 interface InstallRoute {
@@ -116,7 +130,7 @@ export const install: InstallRoute[] = [
   firstCommand('pypi', 'uv tool install '),
 ];
 
-/** One host tab in the hero quick-start snippet, derived from the install and surface guides. */
+/** One host tab in the installation quick-start snippet, derived from the install and surface guides. */
 interface HeroHost {
   id: 'claude-code' | 'codex' | 'git-diff';
   label: string;
@@ -149,8 +163,8 @@ if (!connectGuide.includes(`\`${gitDiffCheck}\``)) {
   throw new Error(`docs/how-to/connect-surfaces.md lacks "${gitDiffCheck}"`);
 }
 
-/** Hero host selector tabs with install + connect commands verified against the guides. */
-export const heroHosts: HeroHost[] = [
+/** Host selector tabs with install + connect commands verified against the guides. */
+export const installHosts: HeroHost[] = [
   { id: 'claude-code', label: 'Claude Code', command: `${brewClaude} && ${initClaude}` },
   { id: 'codex', label: 'Codex', command: `${brewCodex} && ${initCodex}` },
   { id: 'git-diff', label: 'Git diff', command: `${brewPdks} && ${gitDiffCheck}` },
@@ -158,11 +172,10 @@ export const heroHosts: HeroHost[] = [
 
 /**
  * One complete discipline entry, as a reader pastes it into `polydeukes.config.yaml`: the
- * configuration the third case (`work-stays-recoverable`) was judged with, read from its
- * conformance fixture.
+ * configuration the `work-stays-recoverable` fixture was judged with.
  */
-export const entry: string = JSON.parse(
-  readRepo('conformance/covenant/recipes/work-stays-recoverable/violating-blocked.json'),
+export const entry: string = fixtureAt(
+  recipeFile('work-stays-recoverable', 'violating-blocked'),
 ).tree['polydeukes.config.yaml'].trimEnd();
 
 /**

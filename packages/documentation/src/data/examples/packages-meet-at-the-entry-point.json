@@ -1,0 +1,45 @@
+{
+  "description": "A screen that imports the database blocks.",
+  "args": ["--enforce", "block"],
+  "tree": {
+    "polydeukes.config.yaml": "disciplines:\n  - id: \"screens-use-api\"\n    why: \"Screens request orders through the API. Only the server accesses the database.\"\n    enforce: block\n    forbid:\n      added:\n        files: '^src/screens/.+\\.tsx?$'\n        ignoreComments: true\n        pattern: '(?:\\bfrom|\\bimport|\\bimport\\s*\\()\\s*[''\"]@/db(?:/[^''\"]*)?[''\"]'\n        message: \"Use the API instead of importing the database in a screen.\"\n",
+    ".polydeukes/baseline.json": "{\"entries\":{}}\n"
+  },
+  "stdin": {
+    "toolCalls": [
+      {
+        "name": "Edit",
+        "args": {
+          "file_path": "src/screens/Orders.tsx"
+        },
+        "fileChange": {
+          "kind": "modify",
+          "path": "src/screens/Orders.tsx",
+          "pre": "export const limit = 10;\n",
+          "post": "import { db } from \"@/db\";\nexport const limit = 10;\n"
+        }
+      }
+    ],
+    "subagentSpawns": [],
+    "userMessages": [],
+    "tools": {
+      "mutating": ["Edit", "Write"],
+      "shell": ["Bash"],
+      "commandArgs": ["command"]
+    }
+  },
+  "expect": {
+    "exit": 2,
+    "stderr": [
+      "discipline 'screens-use-api' broken on src/screens/Orders.tsx: Use the API instead of importing the database in a screen. — why: Screens request orders through the API. Only the server accesses the database."
+    ],
+    "rows": [
+      [
+        "blocked",
+        "screens-use-api",
+        "src/screens/Orders.tsx",
+        "[{\"id\":\"nothing-added\",\"witnesses\":[{\"key\":\"from \\\"@/db\\\"\",\"value\":\"from \\\"@/db\\\"\"}],\"total\":1}]"
+      ]
+    ]
+  }
+}

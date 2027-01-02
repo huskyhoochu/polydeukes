@@ -2,11 +2,15 @@
 
 **English** · [한국어](./why-polydeukes.ko.md)
 
-Polydeukes is a development **discipline framework** for people working with an AI coding partner,
-or applying the same practices to their own commits. It makes selected promises explicit, judges the
-evidence a connected surface can observe, and records what happened. Its purpose is to reduce the
-supervision needed to verify work, not to claim that every action is visible or every generated
-change is correct.
+Polydeukes is a **discipline framework** for passing practices learned through hands-on development
+to an AI agent. You declare covenants. Polydeukes judges the evidence a connected surface supplies
+and records the result. The aim is to reduce repeated supervision. A judgment cannot establish what
+happened outside that surface or guarantee that the generated code is correct.
+
+Tests can pass when one package imports a private file from another. Moving that file then breaks
+the caller. A [public entry point covenant](./recipes/packages-meet-at-the-entry-point.md) can warn
+or block when an edit matches that import pattern. It preserves a boundary you chose. Whether you
+chose the right boundary remains a design question.
 
 ## The problem is unverifiable completion
 
@@ -66,15 +70,18 @@ See [the memory walkthrough](./how-to/use-memory.md).
 
 ## Principles and their limits
 
-### Shared covenants
+<a id="shared-covenants"></a>
 
-A covenant is a promise the developer accepts too, not a restriction imposed only on an AI. An agent
-can edit unlocked entries in the root `disciplines` list with a file tool. Set `locked: true` on a
-discipline to keep the agent from relaxing it after a block.
+### Covenants handed to the AI
 
-Protection applies to observed actions regardless of who initiated them. In a session, `shell-mod`
-blocks commands naming the root config unless it can prove they are read-only. To protect an entire
-file, list it in `protectedPaths`. Edits outside connected surfaces can go unobserved.
+A covenant states a practice the developer has built up, as a criterion for judging the AI's work.
+The developer decides what it says and whether it advises or blocks. An agent can edit unlocked
+entries in the root `disciplines` list with a file tool. Set `locked: true` on a discipline to keep
+the agent from relaxing it after a block.
+
+Protection applies to observed actions. In a session, `shell-mod` blocks commands naming the root
+config unless it can prove they are read-only. To protect an entire file, list it in
+`protectedPaths`. Edits outside connected surfaces can go unobserved.
 
 A human witness can allow a blocking judgment without rewriting the policy. In a supported session,
 the token must stand alone on the first line of a human message and remain within its TTL. The
