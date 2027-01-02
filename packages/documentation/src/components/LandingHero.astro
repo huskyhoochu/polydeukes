@@ -139,7 +139,7 @@ const initial = cases.find(c => c.recipe === defaultRecipe)!;
       indicator.animate([
         { transform: `translate(${from.x - to.x}px, ${from.y - to.y}px) scaleX(${from.width / to.width})` },
         { transform: 'none' },
-      ], { duration: 210, easing: 'ease-out' });
+      ], { duration: 240, easing: 'cubic-bezier(.22, .8, .24, 1)' });
     }
     for (const pair of hero.querySelectorAll<SVGGElement>('g[data-recipe]')) {
       if (pair.dataset.recipe !== recipe) pair.removeAttribute('data-active');
