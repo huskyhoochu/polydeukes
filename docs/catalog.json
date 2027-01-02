@@ -20,6 +20,12 @@
       "ko": "레시피"
     },
     {
+      "id": "memory",
+      "track": "guide",
+      "en": "Polydeukes Memory",
+      "ko": "Polydeukes Memory"
+    },
+    {
       "id": "concepts",
       "track": "guide",
       "en": "Concepts",
@@ -533,19 +539,39 @@
       }
     },
     {
+      "id": "memory-benchmarks",
+      "category": "memory",
+      "order": 2,
+      "bundled": true,
+      "en": {
+        "path": "concepts/memory-benchmarks.md",
+        "title": "Memory search benchmarks",
+        "summary": "Compare retrieval quality on 20 public tasks and measure local search latency as the file count grows."
+      },
+      "ko": {
+        "path": "concepts/memory-benchmarks.ko.md",
+        "title": "기억 검색 벤치마크",
+        "summary": "공개 과제 20개의 검색 품질과 파일 수에 따른 로컬 검색 시간을 확인합니다."
+      }
+    },
+    {
       "id": "project-memory",
-      "category": "concepts",
+      "category": "memory",
       "order": 1,
       "bundled": true,
       "en": {
         "path": "concepts/memory.md",
         "title": "How project memory works",
-        "summary": "See which edits a query reads and what teammates share through Git."
+        "summary": "Follow a query from Markdown to ranked sections and decide when local search fits."
       },
       "ko": {
         "path": "concepts/memory.ko.md",
         "title": "프로젝트 기억은 어떻게 작동하는가",
-        "summary": "질의에 반영되는 편집 내용과 Git으로 팀에 공유하는 내용을 구분합니다."
+        "summary": "마크다운에서 검색 결과까지의 처리 과정과 로컬 검색의 장점, 한계를 살펴봅니다."
+      },
+      "sidebarLabel": {
+        "en": "Architecture and trade-offs",
+        "ko": "아키텍처와 한계"
       }
     },
     {
@@ -1002,21 +1028,21 @@
     {
       "id": "use-memory",
       "sidebarLabel": {
-        "en": "Use project memory",
-        "ko": "프로젝트 기억 사용하기"
+        "en": "Install and search",
+        "ko": "설치와 첫 검색"
       },
-      "category": "guides",
-      "order": 3,
+      "category": "memory",
+      "order": 0,
       "bundled": true,
       "en": {
         "path": "how-to/use-memory.md",
-        "title": "Claude Code memory and project decisions",
-        "summary": "Learn how Claude Code memory differs from pdks-memory and search project Markdown for decisions and evidence."
+        "title": "Install Polydeukes Memory and find a decision",
+        "summary": "Install pdks-memory on its own, search Markdown and compare it with Claude Code memory."
       },
       "ko": {
         "path": "how-to/use-memory.ko.md",
-        "title": "Claude Code 메모리와 프로젝트 기억 사용하기",
-        "summary": "Claude Code의 메모리와 pdks-memory의 차이를 알아보고 프로젝트 마크다운에서 결정과 근거를 찾습니다."
+        "title": "Polydeukes Memory 설치와 첫 검색",
+        "summary": "pdks-memory를 별도로 설치하고 마크다운에서 결정을 찾습니다. Claude Code 메모리와의 차이도 확인하세요."
       }
     },
     {

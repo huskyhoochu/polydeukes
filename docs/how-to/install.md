@@ -2,7 +2,8 @@
 
 **English** · [한국어](./install.ko.md)
 
-For Git or CI, install only `pdks`. Add `pdks-memory` to search project documents.
+For Git or CI, install only `pdks`. To search project decisions,
+[install Polydeukes Memory separately](./use-memory.md#install).
 
 For Claude Code, Codex CLI or Antigravity, also install the matching adapter. Each bundles the
 [`discipline-draft` skill](./write-disciplines.md#discipline-draft) for writing disciplines. Run

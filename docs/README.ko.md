@@ -25,7 +25,6 @@
 
 - [스킬로 규율을 만들거나 직접 작성하기](./how-to/write-disciplines.ko.md#discipline-draft)
 - [위반을 알릴지 차단할지 정하기](./how-to/configure-project.ko.md#choose-advise-or-block)
-- [과거 결정 찾기](./how-to/use-memory.ko.md)
 
 <a id="help"></a>
 ### 문제 해결
@@ -41,6 +40,15 @@
 [레시피 전체](./recipes/index.ko.md)를 살펴보세요. 규율을 복사하기 전에 사용 중인 호스트가 필요한
 근거를 제공하는지 확인하세요.
 
+<a id="memory"></a>
+## Polydeukes Memory
+
+프로젝트의 결정과 근거를 마크다운에 기록하고 로컬에서 검색합니다. 기억 기능은 별도로 설치할 수
+있습니다.
+
+[설치와 첫 검색](./how-to/use-memory.ko.md) · [아키텍처와 한계](./concepts/memory.ko.md) ·
+[검색 벤치마크](./concepts/memory-benchmarks.ko.md)
+
 <a id="further-reading"></a>
 
 <a id="concepts"></a>
@@ -55,7 +63,6 @@
 ### 판정기와 실행 도구
 
 호스트 어댑터는 도구 호출을 Rust 판정기 `pdks`에 전달합니다. SDK도 같은 판정기를 호출합니다.
-[프로젝트 기억](./concepts/memory.ko.md)은 별도 실행 파일 `pdks-memory`가 담당합니다.
 
 <a id="two-surfaces"></a>
 ### 판정 시점

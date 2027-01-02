@@ -26,8 +26,8 @@ corpus. `pdks-memory` accepts the same arguments directly.
 ## Install
 
 Install the separate `pdks-memory` executable and put it on PATH. See
-[installation](../../how-to/install.md) for all four package managers. If dispatch cannot find the
-extension, install it before retrying.
+[installation](../../how-to/use-memory.md#install) for all four package managers. If dispatch cannot
+find the extension, install it before retrying.
 
 <a id="configuration"></a>
 ## Document collection

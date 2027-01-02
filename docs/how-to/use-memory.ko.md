@@ -1,17 +1,34 @@
-# Claude Code 메모리와 프로젝트 기억 사용하기
+# Polydeukes Memory 설치와 첫 검색
 
 [English](./use-memory.md) · **한국어**
 
-기억(memory)은 프로젝트의 마크다운에서 결정과 근거를 찾습니다. 문서를 수정하면 다음 질의가 그 내용을
-읽습니다. 판정 규율과 별도로 시작할 수 있으며, 먼저
-[기억 확장을
-설치](./install.ko.md)하세요.
+Polydeukes Memory는 프로젝트의 마크다운 파일을 그대로 쓰는 가벼운 로컬 기억 저장소입니다. “왜 로컬
+파일을 선택했지?”라는 질문에 결정의 근거를 적어 둔 절을 찾아 팀원이나 에이전트와 공유하세요.
+판정기나 에이전트 훅을 설정하지 않고도 사용할 수 있습니다.
+
+<a id="install"></a>
+## 설치하기
+
+`pdks-memory`는 선택 설치입니다. 다음 중 하나만 실행하세요.
+
+| 설치 경로           | 명령                                              |
+| ------------------- | ------------------------------------------------- |
+| Homebrew            | `brew install huskyhoochu/polydeukes/pdks-memory` |
+| PyPI                | `uv tool install polydeukes-memory`               |
+| Cargo               | `cargo install --locked pdks-memory`              |
+| npm (프로젝트 전용) | `npm install --save-dev @polydeukes/memory`       |
+
+`pdks-memory --version`으로 확인하세요. Homebrew는 `pdks`도 설치합니다. `pdks-memory`가 PATH에
+있으면 `pdks memory`로도 같은 명령을 실행할 수 있습니다. npm으로 설치했다면 해당 프로젝트에서 아래
+명령의 `pdks-memory`를 `npx --no-install pdks-memory`로 바꾸세요.
+[지원 환경과 실행 파일 다운로드](./install.ko.md#platforms)를 확인하세요.
 
 <a id="configure"></a>
 ## 문서 모음 설정
 
-새 예제 디렉터리에서 실행합니다. 기존 프로젝트라면 현재 설정에 `memory`만 합칩니다. 아래 셸 예제는
-자신의 터미널에서 실행하세요. 세션에서 설정 파일에 쓰는 셸 명령은 `shell-mod`가 차단합니다.
+새 예제 디렉터리에서 실행합니다. 기존 프로젝트에서는 디렉터리 생성 단계를 건너뛰고 현재 설정에
+`memory`만 합치세요. 아래 셸 예제는 자신의 터미널에서 실행하세요. 세션에서 설정 파일에 쓰는 셸
+명령은 `shell-mod`가 차단합니다.
 
 
 ```sh
@@ -51,10 +68,10 @@ MARKDOWN
 않습니다.
 
 ```sh
-pdks memory search Markdown
-pdks memory show notes/storage#local-files
-pdks memory stats
-pdks memory lint
+pdks-memory search Markdown
+pdks-memory show notes/storage#local-files
+pdks-memory stats
+pdks-memory lint
 ```
 
 <a id="maintain"></a>
@@ -73,11 +90,14 @@ pdks memory lint
 있습니다.
 
 `search`, `show`, `obligations` 사용은 `.polydeukes/memory-log.jsonl`에 남습니다.
-`pdks memory usage`로 자주 찾은 문서와 검색 실패 후보를 확인하세요. 문서는 Git으로 공유할 수 있지만
+`pdks-memory usage`로 자주 찾은 문서와 검색 실패 후보를 확인하세요. 문서는 Git으로 공유할 수 있지만
 이 로컬 사용 이력은 문서에서 복구할 수 없으므로 필요한 경우 별도로 보관합니다.
 
-명령별 JSON 형식과 종료 코드는 [CLI 참조](../reference/cli/memory.ko.md)를, 프로그램 호출은
-[SDK
-참조](../README.ko.md#reference-packages)를
-읽으세요. Claude Code의 자동 메모리는 대화에서 배운 내용을 저장합니다. `pdks-memory`는 사용자가
-지정한 프로젝트 마크다운을 검색합니다. Claude Code의 자동 메모리를 기본으로 가져오지 않습니다.
+[명령과 종료 코드](../reference/cli/memory.ko.md) · [검색 원리와 한계](../concepts/memory.ko.md) ·
+[벤치마크](../concepts/memory-benchmarks.ko.md)
+
+<a id="claude-code-memory"></a>
+## Claude Code 메모리와의 차이
+
+Claude Code는 대화에서 배운 내용을 자동으로 저장할 수 있습니다. `pdks-memory`는 프로젝트에서 지정한
+파일만 읽습니다. 대화에서 결정한 사항을 팀과 공유하려면 근거를 마크다운에 적고 Git에 커밋하세요.

@@ -26,7 +26,8 @@ pdks memory --version
 ## 설치
 
 별도 실행 파일 `pdks-memory`를 설치하고 PATH에 넣습니다. 네 패키지 관리 경로는
-[설치 안내](../../how-to/install.ko.md)에 있습니다. 확장을 찾지 못하면 설치한 뒤 다시 실행하세요.
+[설치 안내](../../how-to/use-memory.ko.md#install)에 있습니다. 확장을 찾지 못하면 설치한 뒤 다시
+실행하세요.
 
 <a id="configuration"></a>
 ## 문서 모음

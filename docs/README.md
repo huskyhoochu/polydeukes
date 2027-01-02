@@ -24,7 +24,6 @@ To try it outside your project, [compare two simulated writes](./tutorials/first
 
 - [Write a discipline with the skill or by hand](./how-to/write-disciplines.md#discipline-draft)
 - [Choose advice or blocking](./how-to/configure-project.md#choose-advise-or-block)
-- [Search past decisions](./how-to/use-memory.md)
 
 <a id="help"></a>
 ### Troubleshooting
@@ -40,6 +39,14 @@ To try it outside your project, [compare two simulated writes](./tutorials/first
 [browse all recipes](./recipes/index.md). Check the required host evidence before you copy a
 discipline.
 
+<a id="memory"></a>
+## Polydeukes Memory
+
+Record decisions in Markdown and search them locally. You can install Memory independently.
+
+[Install and search](./how-to/use-memory.md) · [Architecture and trade-offs](./concepts/memory.md) ·
+[Search benchmarks](./concepts/memory-benchmarks.md)
+
 <a id="further-reading"></a>
 
 <a id="concepts"></a>
@@ -54,7 +61,6 @@ discipline.
 ### One judge, several clients
 
 Host adapters translate tool calls for the Rust judge `pdks`. The SDKs invoke the same executable.
-[Project memory](./concepts/memory.md) runs separately in `pdks-memory`.
 
 <a id="two-surfaces"></a>
 ### When checks run

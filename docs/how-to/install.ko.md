@@ -2,7 +2,8 @@
 
 [English](./install.md) · **한국어**
 
-Git이나 CI에는 판정기 `pdks`만 필요합니다. 프로젝트 문서 검색에는 `pdks-memory`를 추가하세요.
+Git이나 CI에는 판정기 `pdks`만 필요합니다. 프로젝트의 결정을 검색하려면
+[Polydeukes Memory를 별도로 설치하세요](./use-memory.ko.md#install).
 
 Claude Code, Codex CLI, Antigravity에서는 해당 어댑터도 설치하세요. 각 어댑터에 포함된
 [규율 작성 스킬 `discipline-draft`](./write-disciplines.ko.md#discipline-draft)는 프로젝트 루트에서

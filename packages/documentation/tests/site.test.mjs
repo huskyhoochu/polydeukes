@@ -359,19 +359,19 @@ describe('sidebar', () => {
     // Catches a catalog edited wrongly, which would make the comparison above agree with itself.
     assert.deepEqual(
       categories.map((c) => c.id),
-      ['start', 'guides', 'recipes', 'concepts', 'reference'],
+      ['start', 'guides', 'recipes', 'memory', 'concepts', 'reference'],
     );
     assert.deepEqual(
       categories.map((c) => c.en),
-      ['Get started', 'Guides', 'Recipes', 'Concepts', 'Reference'],
+      ['Get started', 'Guides', 'Recipes', 'Polydeukes Memory', 'Concepts', 'Reference'],
     );
     assert.deepEqual(
       categories.map((c) => c.ko),
-      ['시작', '가이드', '레시피', '핵심 개념', '참조'],
+      ['시작', '가이드', '레시피', 'Polydeukes Memory', '핵심 개념', '참조'],
     );
     assert.deepEqual(
       categories.map((c) => c.track),
-      ['guide', 'guide', 'guide', 'guide', 'reference'],
+      ['guide', 'guide', 'guide', 'guide', 'guide', 'reference'],
     );
     assert.deepEqual(idsIn('start'), [
       'install',
@@ -383,11 +383,11 @@ describe('sidebar', () => {
       'write-disciplines',
       'connect-surfaces',
       'git-hooks',
-      'use-memory',
       'troubleshooting',
       'claude-md',
     ]);
-    assert.deepEqual(idsIn('concepts'), ['concepts', 'project-memory', 'why-polydeukes', 'story']);
+    assert.deepEqual(idsIn('memory'), ['use-memory', 'project-memory', 'memory-benchmarks']);
+    assert.deepEqual(idsIn('concepts'), ['concepts', 'why-polydeukes', 'story']);
   });
 
   it('lists only the catalog page under Recipes, with its short label', () => {
@@ -532,7 +532,7 @@ describe('sidebar', () => {
     });
   }
 
-  it('renders the five Korean category names as sidebar group labels, in order', () => {
+  it('renders the Korean category names as sidebar group labels, in order', () => {
     // Catches a rendered sidebar that kept old labels even though sidebar.json is correct.
     const html = read('ko/docs/how-to/install/index.html');
     const labels = [
@@ -541,7 +541,7 @@ describe('sidebar', () => {
       ),
     ].map((m) => m[1]);
     const expected = categories.map((c) => c.ko);
-    assert.equal(expected.length, 5);
+    assert.equal(expected.length, 6);
     assert.deepEqual(
       labels.filter((l) => expected.includes(l)),
       expected,

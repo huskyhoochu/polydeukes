@@ -2,9 +2,30 @@
 
 **English** · [한국어](./memory.ko.md)
 
-When a teammate asks why you chose local files, share the section that records the decision. A
-search finds that section by its words. Its ID lets your teammate open it even after the wording
-changes.
+[Install Memory](../how-to/use-memory.md) to review decisions alongside code and retrieve their
+reasoning later. `pdks-memory` is a Rust executable that reads Markdown directly. It works offline
+without a search server or embedding API.
+
+<a id="architecture"></a>
+## From a query to a source
+
+1. **Select documents.** Each invocation reads the selected files and builds an in-memory collection
+   of titles, H2 sections, links and metadata.
+2. **Rank sections.** A built-in analyzer normalizes Korean words. An English–Korean dictionary can
+   expand English queries. Memory splits long sections into passages and scores them with BM25.
+   Ranking uses each section’s best passage and document type weights, placing deprecated and
+   superseded documents later.
+3. **Read the source.** Pass a section ID from `search` to `show` to read the original wording.
+   Check sources and verification metadata before relying on a highly ranked decision.
+
+<a id="limits"></a>
+## When does it fit?
+
+Memory works well for versioned decisions, incident reports and work logs when you know the team’s
+vocabulary. There is no persistent index to refresh. Even `show` with a known ID rereads the
+collection. For larger projects, narrow `memory.include` and
+[measure search time and quality](./memory-benchmarks.md) with typical queries. Different wording or
+a change of language can hide relevant results.
 
 <a id="source"></a>
 ## What a query reads
@@ -25,8 +46,8 @@ directory. Then add the word `offline` to the paragraph under **Local files** an
 command again.
 
 ```sh
-pdks memory search Markdown
-pdks memory show notes/storage#local-files
+pdks-memory search Markdown
+pdks-memory show notes/storage#local-files
 ```
 
 The second read shows your edit. To share it, commit the notes and the configuration that selects

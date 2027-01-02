@@ -1,18 +1,35 @@
-# Claude Code memory and project decisions
+# Install Polydeukes Memory and find a decision
 
 **English** · [한국어](./use-memory.ko.md)
 
-Memory finds decisions and evidence in your project's Markdown. Edit a document and the next query
-reads the new text. You can start independently of judgment disciplines; first
-[install the memory
-extension](./install.md).
+Polydeukes Memory is a lightweight local store for project decisions. The Markdown files in your
+repository hold the decisions. When someone asks why you chose local files, find the section that
+explains it and share it with a teammate or agent. You can use Memory without configuring the judge
+or hooks.
+
+<a id="install"></a>
+## Install
+
+`pdks-memory` is optional. Choose one installation method.
+
+| Installer          | Command                                           |
+| ------------------ | ------------------------------------------------- |
+| Homebrew           | `brew install huskyhoochu/polydeukes/pdks-memory` |
+| PyPI               | `uv tool install polydeukes-memory`               |
+| Cargo              | `cargo install --locked pdks-memory`              |
+| npm (project only) | `npm install --save-dev @polydeukes/memory`       |
+
+Check with `pdks-memory --version`. Homebrew also installs `pdks`. With `pdks-memory` on PATH,
+`pdks memory` delegates to it. For npm, run the examples in the installed project and replace
+`pdks-memory` with `npx --no-install pdks-memory`. See
+[supported systems and downloads](./install.md#platforms).
 
 <a id="configure"></a>
 ## Configure a document collection
 
-Run in a new example directory. In an existing project, merge the `memory` key into your
-configuration instead. Run the shell example below in your own terminal. In a session, `shell-mod`
-blocks shell commands that write to the config.
+Run in a new example directory. In an existing project, skip the example directory and merge only
+the `memory` key into your configuration. Run the shell example below in your own terminal. In a
+session, `shell-mod` blocks shell commands that write to the config.
 
 
 ```sh
@@ -52,10 +69,10 @@ Look for `notes/storage#local-files` in search results, then open it with show. 
 evidence; it does not generate an answer.
 
 ```sh
-pdks memory search Markdown
-pdks memory show notes/storage#local-files
-pdks memory stats
-pdks memory lint
+pdks-memory search Markdown
+pdks-memory show notes/storage#local-files
+pdks-memory stats
+pdks-memory lint
 ```
 
 <a id="maintain"></a>
@@ -72,12 +89,16 @@ decisions with supersession and retrieve unfinished work with your project's obl
 configuration. Configure both in the
 [configuration reference](../reference/configuration/index.md#memory).
 
-Search, show, and obligations append to `.polydeukes/memory-log.jsonl`. Run `pdks memory usage` to
+Search, show, and obligations append to `.polydeukes/memory-log.jsonl`. Run `pdks-memory usage` to
 inspect frequently returned documents and candidate search misses. Share documents through Git; the
 local query history cannot be recovered from them, so preserve it separately when needed.
 
-Read the [CLI reference](../reference/cli/memory.md) for JSON shapes and exit codes, or the
-[SDK
-references](../README.md#reference-packages)
-for programmatic calls. Claude Code memory includes notes Claude saves automatically. `pdks-memory`
-searches the Markdown collection you configure. It does not import Claude’s auto memory by default.
+[Commands and exit codes](../reference/cli/memory.md) ·
+[Architecture and limits](../concepts/memory.md) · [Benchmarks](../concepts/memory-benchmarks.md)
+
+<a id="claude-code-memory"></a>
+## How this differs from Claude Code memory
+
+Claude Code can save notes from conversations automatically. `pdks-memory` reads only the files you
+select. To share a decision from a conversation, record the reasoning in Markdown and commit it to
+Git.
