@@ -1,0 +1,46 @@
+/* Keep navigation quiet at rest. Prose links remain identifiable without hover. */
+a[href] {
+  text-underline-offset: 0.22em;
+  text-decoration-thickness: 1px;
+  -webkit-tap-highlight-color: color-mix(in oklch, var(--ink) 12%, transparent);
+}
+
+:is(.doc-link, .sl-markdown-content a[href]:not(:where(.not-content *))) {
+  text-decoration-line: underline;
+  text-decoration-color: color-mix(in oklch, currentColor 55%, transparent);
+}
+
+a[href]:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+
+a[href]:not(.install):is(:hover, :focus-visible, :active) {
+  text-decoration-line: underline;
+  text-decoration-color: currentColor;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.3em;
+}
+
+a.install:is(:hover, :focus-visible) {
+  filter: brightness(1.08);
+}
+
+a[href]:active {
+  opacity: 0.76;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  a.install:active {
+    scale: 0.97;
+  }
+
+  a[href] {
+    transition:
+      text-decoration-color 160ms ease-out,
+      text-underline-offset 160ms ease-out,
+      opacity 120ms ease-out,
+      scale 140ms ease-out,
+      filter 140ms ease-out;
+  }
+}

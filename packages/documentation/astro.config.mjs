@@ -85,6 +85,7 @@ export default defineConfig({
         'wanted-sans/fonts/webfonts/variable/split/WantedSansVariable.css',
         './src/styles/tokens.css',
         './src/styles/custom.css',
+        './src/styles/links.css',
       ],
     }),
   ],

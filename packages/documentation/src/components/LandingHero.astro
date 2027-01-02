@@ -255,18 +255,18 @@ button {
   border: 0;
   padding: 0;
 }
-a {
+a:not(.doc-link) {
   text-decoration: none;
 }
 nav {
   font-size: clamp(0.76rem, 0.68rem + 0.4vw, 1.0625rem);
   color: var(--ink-2);
 }
-:is(a:not(.install), .more > button, nav button):hover {
+:is(.more > button, nav button):hover {
   text-decoration: underline;
   text-underline-offset: 0.28em;
 }
-:is(button, a):focus-visible {
+button:focus-visible {
   outline: 0.125rem solid var(--ink);
   outline-offset: 0.16rem;
 }

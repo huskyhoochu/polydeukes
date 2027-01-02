@@ -8,6 +8,7 @@ import SiteIcons from './SiteIcons.astro';
 // The Korean sans ships as unicode-range slices, so a page fetches only the glyphs it shows.
 import 'wanted-sans/fonts/webfonts/variable/split/WantedSansVariable.css';
 import '../styles/tokens.css';
+import '../styles/links.css';
 import '../styles/clipboard.css';
 import { copy } from '../data/landing-copy';
 import LandingHero from './LandingHero.astro';
@@ -470,17 +471,9 @@ const structuredData = {
 
   a {
     color: inherit;
-    text-decoration-color: var(--rule);
-    text-decoration-thickness: 1px;
-    text-underline-offset: 0.22em;
-    transition: text-decoration-color 0.2s;
   }
 
-  a:hover {
-    text-decoration-color: currentColor;
-  }
-
-  :focus-visible {
+  button:focus-visible {
     outline: 2px solid var(--ink);
     outline-offset: 3px;
   }
@@ -580,15 +573,6 @@ const structuredData = {
       background: var(--ink);
       pointer-events: none;
     }
-    :global(a.install) {
-      transition: scale 140ms ease-out, filter 140ms ease-out;
-    }
-    :global(a.install:active) { scale: 0.97; }
-    :global(a.doc-link:hover) {
-      text-decoration-thickness: 2px;
-      text-underline-offset: 0.32em;
-    }
-    :global(a.doc-link) { transition: text-underline-offset 160ms ease-out; }
     :global(::view-transition-group(root)) { animation-duration: 180ms; }
   }
 
@@ -650,9 +634,6 @@ const structuredData = {
     font-size: clamp(1rem, 0.9rem + 0.2vw, 1.125rem);
     font-weight: 600;
     line-height: 1.5;
-    text-decoration: underline;
-    text-decoration-thickness: 1px;
-    text-underline-offset: 0.22em;
   }
 
   .rest {
@@ -1098,10 +1079,6 @@ const structuredData = {
     color: var(--sky);
   }
 
-  :global(a.install:hover) {
-    filter: brightness(1.08);
-  }
-
   footer {
     display: grid;
     grid-template-columns: 2fr 1fr 1fr;
@@ -1132,10 +1109,6 @@ const structuredData = {
 
   footer a {
     text-decoration: none;
-  }
-
-  footer a:hover {
-    text-decoration: underline;
   }
 
   .foot-meta {
