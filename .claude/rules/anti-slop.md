@@ -7,10 +7,14 @@ paths:
 
 # Review complexity against real failures
 
-For every feature, review the existing path for branches, settings and state the change makes
-redundant. Remove them before adding another special case. In review, name what was removed and what
-would break without any remaining exception. Cite the location and verification. Preserve the
-fail-closed, protected-path, `policy-lock` and witness safeguards.
+State the promised inputs and outcomes before reviewing a counterexample. Record cases outside that
+scope as limits. Check public contracts and protection invariants before classifying a limit. A
+second distinct failure of the same assumption calls for revisiting the decision or removing
+redundant state. Get approval before narrowing a promised guarantee.
+
+Remove obsolete branches first. Keep behavior-preserving cleanup separately reviewable and run
+unchanged tests before changing behavior. Cite each remaining exception's failure and evidence.
+Preserve fail-closed judgment, protected paths, policy locks and witness checks.
 
 ## Follow the production path
 
@@ -37,11 +41,12 @@ fail-closed, protected-path, `policy-lock` and witness safeguards.
 
 ## Falsify the evidence
 
-- Inspect affected existing tests and `conformance/` fixtures before adding cases. Adapt them to the
-  current requirement; merge or delete obsolete cases, duplicate assertions, constructor echoes and
-  mock self-checks. Cite the retired requirement for obsolete coverage and the surviving test for
-  duplicate protection. Preserve distinct regressions, boundary cases and the safeguards above;
-  test-count quotas never justify adding or deleting a test.
-- Add a case only for a distinct failure the retained tests do not catch, and name that defect.
-  Cover judge behavior once in `conformance/covenant/`, host payload translation in
-  `conformance/adapter/<host>/`, and schema agreement in `packages/pdks/tests/schema.rs`.
+- Inspect existing cases first. Name the defect that would escape without each test. Exercise both
+  ends of each contract axis, including empty or malformed inputs. For close calls, change one
+  boundary or remove one branch and check which tests fail.
+- Retire obsolete checks with their retired requirement. For duplicates cite the surviving test. Cut
+  constructor echoes and mock self-checks. Keep distinct regressions and safety boundaries
+  regardless of test counts. Reproduce races by controlling ordering instead of sleeping.
+- Cover judgment in `conformance/covenant/`, host translation in `conformance/adapter/<host>/`, and
+  schema agreement in `packages/pdks/tests/schema.rs`. Check static assets at build time where
+  possible. Keep runtime validation at untrusted boundaries.

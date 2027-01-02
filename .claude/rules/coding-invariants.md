@@ -28,14 +28,12 @@ release registrations, query `pdks-memory` using the table in `AGENTS.md`.
 
 ## Tests & fixtures
 
-- **Test by killed mutant, not pass count.** Every test must name the concrete production bug it
-  catches. Enumerate contract axes and exercise both ends (including empty/degenerate inputs).
 - **Discrimination over realism.** A fixture copied from production can carry redundant fields that
   mask a deleted branch; craft payloads that isolate the branch under test.
 - **Async assertions:** Use `await expect(fn()).resolves` / `.rejects`, never
   `expect(fn).not.toThrow()`.
 - **Adversarial verification:** For judge/adapter changes, spawn the real built binary against real
-  payloads and pin `bash` explicitly when testing shell behavior (the ambient shell is `zsh`).
+  payloads and pin `bash` explicitly for shell behavior.
 
 ## Public source comments
 

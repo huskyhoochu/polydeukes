@@ -17,9 +17,9 @@ workers so defaults stay on the primary reasoning tier.
 
 ## Authority
 
-- **Main session decides:** skipping non-applicable loop steps (with reason), triaging review
-  findings and auditor DELETEs, branch commits/pushes, Forgejo/Plane updates, doc/chore commits to
-  `main`, and `_docs` commits/pushes.
+- **Main session** triages findings and audit deletions, manages commits, pushes and trackers, and
+  explains any inapplicable step. Respect mandatory checks and the explicit exemption in
+  [post-task](../skills/post-task/SKILL.md).
 - **Owner decides:** approving a PRD, merging a PR, launching `/code-review ultra`, changing a
   session-protected path, and opening the witness valve.
 - **Workers** execute their assigned slice only.

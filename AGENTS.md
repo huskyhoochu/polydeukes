@@ -10,16 +10,20 @@ All installations are the owner's dogfooding environments. Maintain one current 
 source configurations and fixtures with it. Exclude compatibility branches, data backfills and
 staged migrations for earlier releases from plans, implementation and review.
 
-## How to think here
+## How to work
 
-- **Intent over checklists.** Rules are pointers, not substitutes for reasoning. When a rule and the
-  real goal conflict, surface the conflict instead of complying blindly.
-- **Simplify before adding.** Prefer deleting or tightening over layering another patch. Keep one
-  source of truth; do not repeat in prose what `pdks`, schemas, or the compiler already enforce.
-- **Prove, do not assume.** Ground claims, verdicts, and completion checks in commands or tool
-  output from this session. Separate proven facts from guesses.
-- **Read additive machine-local context.** If `AGENTS.local.md` exists, read it for this machine's
-  Forgejo, release, and Plane endpoints; it never overrides shared repo instructions.
+- Start with the user's goal and latest corrections. Check relevant decisions in memory. Surface
+  conflicts and separate verified behavior, assumptions and open questions.
+- For each requirement identify its source and what fails without it. Try removing a step or
+  deriving a value before adding a branch, setting or stored state.
+- **Conceptual integrity comes first.** Give the same operation one interface and one meaning. Route
+  special cases through it. Keep distinct host contracts explicit.
+- Before adding instructions, check existing tests, disciplines and memory. Retire obsolete
+  guidance.
+- Prove the smallest complete path with a legitimate action and the failure it must prevent. Report
+  the scope actually checked and what would change your conclusion.
+- Read `AGENTS.local.md` when present for local Forgejo, release and Plane details. Shared
+  instructions take precedence.
 
 ## Core invariants
 
@@ -56,13 +60,13 @@ Load only what your task touches — do not preload everything:
 | Domain vocabulary, telemetry verdicts, Korean canon & verb table                        | `_docs/knowledge/foundation.adr.korean-canon-and-vocabulary`           |
 | Past decisions, measurements, archived PRDs                                             | `./target/release/pdks-memory search <words>`                          |
 
-## Rules & workflows
+## Load by task
 
-- **Rules (`.claude/rules/`):** `coding-invariants.md` (`packages/**`), `anti-slop.md` (removing
-  redundant paths and tests), `docs-and-process.md` (`_docs/**`, `docs/**`, `**/*.md`),
-  `model-tiers.md` (roles, authority, cross-model PR review), `polydeukes.md` (bundled docs lookup).
-- **Workflows (`.claude/skills/`):** `/ticket <ID>` (roadmap or `ISSUE-<n>` loop), `/tdd` (RED →
-  AUDIT → GREEN → REVIEW → VALIDATE), `/post-task` (pre-PR / chore closing checks),
-  `/discipline-draft` (problem → registered discipline).
-- **Trackers:** Open work and milestone Exit Criteria live in Forgejo (`b95labs/polydeukes`) and
-  Plane (`POLY`).
+Read the matching files before work or delegation. Paths below are relative to `.claude/`.
+
+- Code, fixtures and scripts: `rules/anti-slop.md` for simplification and test value. For packages
+  and conformance also read `rules/coding-invariants.md`.
+- Markdown: `rules/docs-and-process.md`. Project configuration and agent instructions:
+  `rules/polydeukes.md`. Authority, delegation and PR reviews: `rules/model-tiers.md`.
+- Use `skills/<name>/SKILL.md` for `ticket` (Forgejo and Plane), `tdd` (implementation or test
+  audit), `post-task` (closing checks) and `discipline-draft` (authoring).

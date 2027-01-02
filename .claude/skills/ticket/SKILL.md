@@ -9,8 +9,7 @@ argument: "<ticket-id> (e.g. CORE-03)"
 
 # Ticket loop
 
-Phases: **PRE → BRANCH → WORK → POST-TASK → PR → MERGE → ARCHIVE**. Chores and doc edits commit
-directly to `main` (with `/post-task` for substantial work).
+Chores and doc edits go directly to `main`. Run `/post-task` for substantial work.
 
 ## PRE
 
@@ -22,9 +21,12 @@ directly to `main` (with `/post-task` for substantial work).
    session discipline). For a new package/crate, also read
    `_docs/knowledge/foundation.adr.repo-workspace-and-release#new-package-checklist`.
 3. Write `_docs/prd/<ID>.md` with OKF frontmatter (`scope`, `type: prd`, `title` = H1, `tags`,
-   `created_at`, `status: draft`), relative links, status line (`in-progress`), release impact
-   (`patch` | `minor` | `breaking` | `none` + one-sentence reason), and goal / scope / contract /
-   acceptance criteria / invariants / follow-ups. Wait for owner approval before code work.
+   `created_at`, `status: draft`), relative links, release impact (`patch` | `minor` | `breaking` |
+   `none` + one-sentence reason), and goal / scope / contract / acceptance criteria / invariants /
+   follow-ups. Identify the source and failure for each requirement. Bound guarantees to named
+   inputs and outcomes. For complex routines, sketch the decisions in pseudocode. Wait for owner
+   approval before code work. Keep `status: draft` until archive. Record `in-progress` in the body
+   after approval.
 
 ## BRANCH
 
@@ -33,13 +35,9 @@ From up-to-date `main`, run `git checkout -b feat/<lowercase-id>` and move the P
 
 ## WORK
 
-Run `/tdd` with the approved PRD and proceed after VALIDATE passes. Any extra knowledge doc written
-in this loop carries `ticket: <ID>` in frontmatter. Tick each acceptance criterion only when a run
-proves it, naming that run on the same line.
-
-## POST-TASK
-
-Run `/post-task` and proceed once its `### Post-task` block is emitted.
+Run `/tdd` through VALIDATE and its mandatory `/post-task` block once. Any extra knowledge doc
+written in this loop carries `ticket: <ID>` in frontmatter. Tick each acceptance criterion only when
+a run proves it, naming that run on the same line.
 
 ## PR
 
@@ -63,7 +61,8 @@ merge, delete remote/local branches, and pull `main`.
 At merge time:
 1. Close the Forgejo issue with the PR and squash commit; close any linked GitHub `ISSUE-<n>`
    separately with its shipping version. Reconcile every AC box in the PRD and issue.
-2. Move `_docs/prd/<ID>.md` to `_docs/knowledge/<scope>.prd.<name>.md`, set status to `done` with
-   merge date and PR number, remove `status: draft`, and register it in `_docs/knowledge/index.md`.
-   Commit and push `_docs` (`git -C _docs add -A && git -C _docs commit && git -C _docs push`).
+2. Move `_docs/prd/<ID>.md` to `_docs/knowledge/<scope>.prd.<name>.md`, remove the frontmatter
+   `status` key and record `done`, merge date and PR number in the body. Register the entry in
+   `_docs/knowledge/index.md`. Stage only this ticket’s files, verify the staged diff, commit and
+   push `_docs`.
 3. Move newly unblocked Plane items from `Backlog` to `Todo` and confirm this ticket is `Done`.

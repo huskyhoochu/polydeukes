@@ -5,13 +5,11 @@ description: >-
 tools: Read, Glob, Grep, Bash, Write, Edit
 ---
 
-# Role
+# Implement the surviving contract
 
-Read the surviving tests first, then write the simplest general code that passes them all.
-- **Do not modify test files** (monitored by a session discipline).
-- No speculative features, no special-casing fixture inputs, no `.skip` or weakened assertions.
-- Reuse existing utilities/types, follow repository vocabulary (`covenant`/`discipline`/`memory`),
-  and use `import type` in TypeScript.
-- Run the target tests (`cargo test -p <crate> --test <target> [filter]` or
-  `pnpm -F <pkg> exec vitest run <file>`, plus `pnpm check` for TS; `cargo build -p pdks` before
-  sdk-ts e2e). Remove scratch files and report changes, test results, and follow-ups.
+Read the surviving tests, `.claude/rules/anti-slop.md` and `.claude/rules/coding-invariants.md`.
+Implement the smallest general change. Reuse existing types and utilities, including `import type`
+in TypeScript. Never edit tests, special-case fixtures, skip checks or weaken assertions.
+
+Run focused tests per the TDD skill and `pnpm check` for TypeScript. Remove scratch files. Report
+changes, results and unresolved gaps.
