@@ -23,8 +23,9 @@ words, so its `matchPath` is `and`. Pass the ID to `show` to read the original d
 ## How Memory builds the collection
 
 Each command selects files in the working directory using `memory.include` and removes matches for
-`memory.exclude`. It reads titles, links and metadata into memory and splits Markdown at level-two
-headings (H2). Save an edit and the next command sees it, even before you commit.
+`memory.exclude`. It reads titles and metadata into memory and splits Markdown at level-two headings
+(H2). Every command except `search` also reads links. Save an edit and the next command sees it,
+even before you commit.
 
 In `notes/storage#local-files`, the file path without its extension identifies the document and the
 anchor identifies the section. Moving the file changes its ID. Keep the explicit anchor when
@@ -33,11 +34,12 @@ renaming a heading to preserve links.
 <a id="query"></a>
 ## How Memory processes a query
 
-- **Korean** queries use a built-in morphological analyzer to separate particles and endings. A
-  search for `결정을` can find `결정은` through their common noun `결정` (decision).
-- **Queries without Hangul** can add up to three Korean equivalents per English word. Memory checks
-  glosses such as `약속(covenant)` in your notes before consulting the built-in dictionary. Only the
-  strongest match in each group of alternatives contributes to the passage score.
+- **Queries with Hangul** use a built-in morphological analyzer to separate particles and endings.
+  Searching for `결정을` finds `결정은` through their common noun `결정` (decision).
+- **Queries without Hangul** also match plain English words by stem, so `policies` finds `policy`.
+  Paths and identifiers such as `parse_entries` and `camelCase` keep their spelling. Memory adds up
+  to three Korean equivalents per English word, checking glosses such as `약속(covenant)` in your
+  notes before the built-in dictionary. Only the best match per group contributes to each passage.
 
 <a id="ranking"></a>
 ## How Memory ranks sections
@@ -51,6 +53,16 @@ renaming a heading to preserve links.
 3. **Order sections.** Memory uses the best passage in each section and applies the document type
    weight. If normalization leaves the words unchanged or removes every word, the number of matching
    terms takes priority over the score. Deprecated and superseded records always come last.
+
+**Only queries without Hangul** use these additional calculations.
+
+- For each plain English word, Memory takes the better BM25 score for its spelling or its stem. File
+  name words count once for stem matches only. A term found only inside longer words, such as `cat`
+  in `category`, does not count toward the number of matched words. The exception is a word spelled
+  like the whole query joined in order: `car pet` matches `carpet` on both terms.
+- When two consecutive query stems appear in the same order in adjacent words in the passage body or
+  file name, the passage's word score rises by 10%. Each section also gets 20% of the whole
+  document's BM25 score so other sections in the document contribute to its ranking.
 
 BM25 uses `k1 = 1.2` for term frequency saturation and `b = 0.75` for length normalization. Passage
 length sums the counts of overlapping three-character sequences in the document title, section

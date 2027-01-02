@@ -4,6 +4,7 @@
 mod common;
 mod config;
 mod corpus;
+mod english;
 mod errors;
 mod expand;
 mod links;

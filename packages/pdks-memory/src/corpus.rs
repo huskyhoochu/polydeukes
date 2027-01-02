@@ -9,7 +9,8 @@ use globset::{Glob, GlobBuilder, GlobSet, GlobSetBuilder};
 use serde_json::{Map, Value};
 
 use crate::config::{Direction, ObligationRule, Settings, TicketRule, TicketSource};
-use crate::parse::{parse_document, slug, split_wiki_target};
+use crate::parallel::map_runs;
+use crate::parse::{Document, parse_document, slug, split_wiki_target};
 
 pub struct Section {
     pub id: String,
@@ -323,9 +324,10 @@ impl Rows {
     }
 }
 
-pub fn build(root: &Path, settings: &Settings) -> Result<Corpus, String> {
+/// Reads every document. `Corpus::links` stays empty unless `links` is set.
+pub fn build(root: &Path, settings: &Settings, links: bool) -> Result<Corpus, String> {
     let mut docs = Vec::new();
-    let mut links: Vec<Link> = Vec::new();
+    let mut found_links: Vec<Link> = Vec::new();
     let mut rows = Rows {
         obligations: Obligations {
             rows: Vec::new(),
@@ -333,16 +335,24 @@ pub fn build(root: &Path, settings: &Settings) -> Result<Corpus, String> {
         },
         supersessions: Vec::new(),
     };
-    for (id, rel) in list_documents(root, settings)? {
-        let bytes =
-            fs::read(root.join(&rel)).map_err(|error| format!("cannot read {rel}: {error}"))?;
-        let parsed = parse_document(&id, &String::from_utf8_lossy(&bytes));
+    let listed: Vec<(String, String)> = list_documents(root, settings)?.into_iter().collect();
+    let documents = map_runs(&listed, 16, |run| -> Vec<Result<Document, String>> {
+        run.iter()
+            .map(|(id, rel)| {
+                let bytes = fs::read(root.join(rel))
+                    .map_err(|error| format!("cannot read {rel}: {error}"))?;
+                Ok(parse_document(id, &String::from_utf8_lossy(&bytes), links))
+            })
+            .collect()
+    });
+    for ((id, _), parsed) in listed.into_iter().zip(documents) {
+        let parsed = parsed?;
         let ticket = ticket_for(&id, &parsed.title, &parsed.metadata, &settings.ticket);
         let mut sections = Vec::new();
         for section in parsed.sections {
             let section_id = format!("{id}#{}", section.anchor);
             for link in &section.links {
-                links.push(Link {
+                found_links.push(Link {
                     doc: id.clone(),
                     from: section_id.clone(),
                     wiki: link.wiki,
@@ -374,7 +384,7 @@ pub fn build(root: &Path, settings: &Settings) -> Result<Corpus, String> {
         });
     }
     let index = Index::new(&docs);
-    for link in &mut links {
+    for link in &mut found_links {
         (link.dst_doc, link.dst_section) = if link.wiki {
             index.wiki_target(&link.doc, &link.raw)
         } else {
@@ -396,7 +406,7 @@ pub fn build(root: &Path, settings: &Settings) -> Result<Corpus, String> {
     }
     Ok(Corpus {
         docs,
-        links,
+        links: found_links,
         obligations: rows.obligations.rows,
         supersessions: rows.supersessions,
     })

@@ -1391,6 +1391,11 @@ fn on_the_reduced_path_a_term_matched_only_by_an_id_prefix_is_like() {
     );
 }
 
+// Every document is equally long, so only supersession and status separate them.
+fn chain_sections(notes: &str) -> [(&str, &str); 2] {
+    [("Topic", "needleword here."), ("Notes", notes)]
+}
+
 fn chain_corpus(project: &Project) {
     for (name, marker) in [
         ("z-newest", "Supersedes: doc:a-old and doc:b-older"),
@@ -1398,18 +1403,16 @@ fn chain_corpus(project: &Project) {
         ("b-older", ""),
         ("y-plain", ""),
     ] {
-        let text = if marker.is_empty() {
-            typed(SAME, &[("Topic", "needleword here.")])
-        } else {
-            typed(SAME, &[("Topic", "needleword here."), ("Notes", marker)])
-        };
-        project.write(&format!("notes/{name}.md"), &text);
+        project.write(
+            &format!("notes/{name}.md"),
+            &typed(SAME, &chain_sections(&format!("{marker:<40}."))),
+        );
     }
     project.write(
         "notes/c-deprecated.md",
         &doc(
             &[("title", SAME), ("type", "note"), ("status", "deprecated")],
-            &[("Topic", "needleword here.")],
+            &chain_sections(&format!("{:<40}.", "")),
         ),
     );
     project.write_fillers();

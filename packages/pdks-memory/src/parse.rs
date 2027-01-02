@@ -240,7 +240,14 @@ struct Heading {
     block: Block,
 }
 
-fn build_sections(preamble: &Block, headings: Vec<Heading>) -> Vec<Section> {
+fn build_sections(preamble: &Block, headings: Vec<Heading>, links: bool) -> Vec<Section> {
+    let links_of = |block: &Block| {
+        if links {
+            collect_links(&block.prose)
+        } else {
+            Vec::new()
+        }
+    };
     let mut sections = Vec::new();
     let preamble_body = preamble.lines.join("\n");
     if !preamble_body.trim().is_empty() {
@@ -249,7 +256,7 @@ fn build_sections(preamble: &Block, headings: Vec<Heading>) -> Vec<Section> {
             ord: 0,
             title: String::new(),
             body: preamble_body,
-            links: collect_links(&preamble.prose),
+            links: links_of(preamble),
         });
     }
     // The preamble's empty anchor is always taken, so an H2 with an empty slug never collides
@@ -269,14 +276,15 @@ fn build_sections(preamble: &Block, headings: Vec<Heading>) -> Vec<Section> {
             ord: sections.len(),
             title: heading.title,
             body: heading.block.lines.join("\n"),
-            links: collect_links(&heading.block.prose),
+            links: links_of(&heading.block),
         });
     }
     sections
 }
 
-/// Splits a text into a title and preamble + H2 section rows; never refuses a text.
-pub fn parse_document(id: &str, raw: &str) -> Document {
+/// Splits a text into a title and preamble + H2 section rows; never refuses a text. Sections
+/// list their links only when `links` is set.
+pub fn parse_document(id: &str, raw: &str, links: bool) -> Document {
     let stripped = raw.strip_prefix('\u{feff}').unwrap_or(raw);
     let text = stripped.replace("\r\n", "\n").replace('\r', "\n");
     let mut content = text.as_str();
@@ -338,7 +346,7 @@ pub fn parse_document(id: &str, raw: &str) -> Document {
         current(&mut headings, &mut preamble).add(line, line);
     }
 
-    let sections = build_sections(&preamble, headings);
+    let sections = build_sections(&preamble, headings, links);
 
     let metadata = metadata.unwrap_or_default();
     let title = match metadata.get("title").and_then(Value::as_str) {

@@ -28,15 +28,16 @@ function runCargoSync(args, stdio) {
   return result.stdout ?? '';
 }
 
-// Adapter integration tests invoke `cargo build -p pdks`; build the binary before spawning them
-// concurrently so each test process sees an up-to-date target without rebuilding under peers.
-runCargoSync(['build', '-p', 'pdks'], 'inherit');
-
 const crateFlags = CRATES.flatMap((crate) => ['-p', crate]);
 const stdout = runCargoSync(
   ['test', '--no-run', '--message-format=json', ...crateFlags],
   ['inherit', 'pipe', 'inherit'],
 );
+
+// Adapter integration tests invoke `cargo build -p pdks`. Building all crates together can select
+// other dependency features and leave a different `pdks` in place, so this build comes last: the
+// tests' own calls then find it current instead of replacing it under running peers.
+runCargoSync(['build', '-p', 'pdks'], 'inherit');
 
 const requested = new Set(CRATES);
 const binaries = new Map();

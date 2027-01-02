@@ -22,7 +22,7 @@ const STOPWORDS: &str = "a an the and or of to in on at by for from with without
     not no my our your their its there than then so if as while still let lets";
 
 /// Whether the character is in the Unicode Hangul script.
-fn is_hangul(c: char) -> bool {
+pub fn is_hangul(c: char) -> bool {
     matches!(c,
         '\u{1100}'..='\u{11FF}'
         | '\u{302E}'..='\u{302F}'

@@ -2,6 +2,7 @@
 
 mod config;
 mod corpus;
+mod english;
 mod expand;
 // Upstream garu-core source, changed only by a source header per file, its `crate::` paths, its
 // removed test modules, and one closure pattern edition 2024 rejects, so the workspace lints and
@@ -12,6 +13,7 @@ mod garu;
 mod log;
 mod normalize;
 mod output;
+mod parallel;
 mod parse;
 mod search;
 
@@ -115,7 +117,9 @@ fn run() -> Result<Outcome, String> {
     if matches!(command, Command::Obligations(_)) && settings.obligations.is_empty() {
         return Err(NO_OBLIGATION_RULES.to_string());
     }
-    let corpus = corpus::build(&root, &settings)?;
+    // A search reads no links, and finding them takes most of the parsing time.
+    let links = !matches!(command, Command::Search { .. });
+    let corpus = corpus::build(&root, &settings, links)?;
     let answered = |text: String| Outcome {
         text,
         violations: false,

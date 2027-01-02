@@ -16,7 +16,9 @@ serde-saphyr = "2"
 regress = "0.12"
 globset = "0.4"
 fst = "0.4"
+memchr = "2"
 brotli-decompressor = { version = "5", default-features = false, features = ["std", "disable-timer"] }
+rust-stemmers = "1"
 
 [dev-dependencies]
 tempfile = "3"

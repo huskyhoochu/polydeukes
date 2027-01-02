@@ -4,20 +4,26 @@
 use std::cmp::Ordering;
 use std::collections::HashMap;
 
+use memchr::memmem::Finder;
 use serde_json::{Value, json};
 
 use crate::config::Settings;
 use crate::corpus::{Corpus, Doc, Section};
+use crate::english;
 use crate::expand;
 use crate::log::now_millis;
 use crate::normalize::{has_hangul, is_js_space, normalize_query, query_words};
 use crate::output::pairs;
+use crate::parallel::map_runs;
 
 const MAX_CHUNK: usize = 2000;
 const K1: f64 = 1.2;
 const B: f64 = 0.75;
 const IDF_FLOOR: f64 = 1e-6;
 const PROXIMITY_ALPHA: f64 = 0.3;
+/// How much the whole document's bm25 adds to each of its sections. From 0.7 up, long documents
+/// push the best sections down.
+const DOCUMENT_WEIGHT: f64 = 0.2;
 
 pub struct Hit {
     pub id: String,
@@ -110,8 +116,10 @@ fn place(chars: &[char], start: usize, end: usize, level: usize, spans: &mut Vec
 
 /// One passage of a section body, its ASCII-lowercased text and its trigram count.
 struct Chunk {
-    text: String,
     len: usize,
+    /// Word counts by stem, titles included; `None` leaves every term matched as written.
+    stems: Option<english::Counts>,
+    text: String,
 }
 
 /// One section with the lowercased fields a term is looked up in.
@@ -122,6 +130,8 @@ struct Entry<'a> {
     concept: String,
     doc_title: String,
     title: String,
+    /// Word counts by stem of the file name, with the same condition as a chunk's.
+    file: Option<english::Counts>,
     chunks: Vec<Chunk>,
 }
 
@@ -129,48 +139,91 @@ fn trigrams(text: &str) -> usize {
     text.chars().count().saturating_sub(2)
 }
 
-fn entries(corpus: &Corpus) -> Vec<Entry<'_>> {
-    let mut found = Vec::new();
-    for doc in &corpus.docs {
-        for section in &doc.sections {
-            // The newline that ends a body's last line is a terminator, not text to measure.
-            let body = section.body.strip_suffix('\n').unwrap_or(&section.body);
-            let chars: Vec<char> = body.chars().collect();
-            let mut spans = Vec::new();
-            place(&chars, 0, chars.len(), 0, &mut spans);
-            let titles = trigrams(&doc.title) + trigrams(&section.title);
-            let chunks = spans
-                .into_iter()
-                .map(|(start, end)| {
-                    let text: String = chars.get(start..end).unwrap_or_default().iter().collect();
-                    Chunk {
-                        len: titles + trigrams(&text),
-                        text: text.to_ascii_lowercase(),
-                    }
-                })
-                .collect();
-            found.push(Entry {
-                doc,
-                section,
-                id: section.id.to_ascii_lowercase(),
-                concept: doc.id.to_ascii_lowercase(),
-                doc_title: doc.title.to_ascii_lowercase(),
-                title: section.title.to_ascii_lowercase(),
-                chunks,
-            });
+/// The sections of the corpus. `groups` are the terms to count by English stem, if any.
+fn entries<'a>(corpus: &'a Corpus, groups: Option<&[Vec<String>]>) -> Vec<Entry<'a>> {
+    map_runs(&corpus.docs, 16, |docs| {
+        let mut index = groups.and_then(english::Index::for_query);
+        let mut found = Vec::new();
+        for doc in docs {
+            for section in &doc.sections {
+                // The newline that ends a body's last line is a terminator, not text to measure.
+                let body = section.body.strip_suffix('\n').unwrap_or(&section.body);
+                let chars: Vec<char> = body.chars().collect();
+                let mut spans = Vec::new();
+                place(&chars, 0, chars.len(), 0, &mut spans);
+                let titles = trigrams(&doc.title) + trigrams(&section.title);
+                let doc_title = doc.title.to_ascii_lowercase();
+                let title = section.title.to_ascii_lowercase();
+                let file = doc
+                    .id
+                    .rsplit('/')
+                    .next()
+                    .unwrap_or_default()
+                    .to_ascii_lowercase();
+                let file = index.as_mut().map(|index| {
+                    let mut counts = english::Counts::default();
+                    index.add(&mut counts, &file, 1);
+                    counts
+                });
+                let chunks = spans
+                    .into_iter()
+                    .map(|(start, end)| {
+                        let text: String =
+                            chars.get(start..end).unwrap_or_default().iter().collect();
+                        let len = titles + trigrams(&text);
+                        let text = text.to_ascii_lowercase();
+                        Chunk {
+                            len,
+                            stems: index.as_mut().map(|index| {
+                                let mut counts = english::Counts::default();
+                                index.add(&mut counts, &doc_title, 2);
+                                index.add(&mut counts, &title, 2);
+                                index.add(&mut counts, &text, 1);
+                                counts
+                            }),
+                            text,
+                        }
+                    })
+                    .collect();
+                found.push(Entry {
+                    doc,
+                    section,
+                    id: section.id.to_ascii_lowercase(),
+                    concept: doc.id.to_ascii_lowercase(),
+                    doc_title,
+                    title,
+                    file,
+                    chunks,
+                });
+            }
         }
-    }
-    found
+        found
+    })
 }
 
 /// What one term matched: its bm25 score in each chunk it is in, and the sections whose id it
 /// starts.
 struct TermMatch {
-    scores: Vec<Vec<Option<f64>>>,
+    scores: Vec<Vec<Option<Score>>>,
+    /// Its bm25 score in each whole document, in corpus order.
+    documents: Vec<f64>,
     by_id: Vec<bool>,
 }
 
+struct Score {
+    value: f64,
+    whole: bool,
+}
+
 impl TermMatch {
+    fn covered(&self, entry: usize) -> bool {
+        self.by_id(entry)
+            || self
+                .scores
+                .get(entry)
+                .is_some_and(|chunks| chunks.iter().flatten().any(|score| score.whole))
+    }
+
     fn in_text(&self, entry: usize) -> bool {
         self.scores
             .get(entry)
@@ -182,23 +235,134 @@ impl TermMatch {
     }
 }
 
+fn coverage(matches: &[Vec<TermMatch>], index: usize) -> usize {
+    matches
+        .iter()
+        .filter(|group| group.iter().any(|term| term.covered(index)))
+        .count()
+}
+
+struct Frequency {
+    tf: f64,
+    literal: usize,
+    /// The larger of its counts as spelled and by stem, without the file name.
+    most: usize,
+}
+
+fn relative_length(len: usize, avglen: f64) -> f64 {
+    if avglen > 0.0 {
+        as_f64(len) / avglen
+    } else {
+        0.0
+    }
+}
+
+fn stem_count(counts: Option<&english::Counts>, stem: Option<&String>) -> usize {
+    counts
+        .zip(stem)
+        .and_then(|(counts, stem)| counts.words.get(stem).copied())
+        .unwrap_or_default()
+}
+
+fn idf(total: f64, frequency: usize) -> f64 {
+    let matched = as_f64(frequency);
+    let value = ((total - matched + 0.5) / (matched + 0.5)).ln();
+    if value <= 0.0 { IDF_FLOOR } else { value }
+}
+
+fn bm25(idf: f64, tf: f64, ratio: f64) -> f64 {
+    -idf * tf * (K1 + 1.0) / (tf + K1 * (1.0 - B + B * ratio))
+}
+
+/// The runs of entries that belong to one document.
+fn documents<'e, 'a>(entries: &'e [Entry<'a>]) -> impl Iterator<Item = &'e [Entry<'a>]> {
+    entries.chunk_by(|a, b| std::ptr::eq(a.doc, b.doc))
+}
+
+/// One term's bm25 score in each document, its sections read as one text.
+fn document_scores(
+    entries: &[Entry],
+    counts: &[Vec<Frequency>],
+    stem: Option<&String>,
+) -> Vec<f64> {
+    let mut counts = counts.iter();
+    let found: Vec<(usize, usize)> = documents(entries)
+        .map(|sections| {
+            let text: usize = counts
+                .by_ref()
+                .take(sections.len())
+                .flatten()
+                .map(|count| count.most)
+                .sum();
+            let file = sections.first().and_then(|entry| entry.file.as_ref());
+            let chunks = sections.iter().flat_map(|entry| &entry.chunks);
+            (
+                text + stem_count(file, stem),
+                chunks.map(|chunk| chunk.len).sum(),
+            )
+        })
+        .collect();
+    let total = as_f64(found.len());
+    let avglen = as_f64(found.iter().map(|(_, len)| len).sum()) / total;
+    let idf = idf(total, found.iter().filter(|(tf, _)| *tf > 0).count());
+    found
+        .iter()
+        .map(|(tf, len)| bm25(idf, as_f64(*tf), relative_length(*len, avglen)))
+        .collect()
+}
+
 fn term_match(entries: &[Entry], total: f64, avglen: f64, term: &str) -> TermMatch {
     let lower = term.to_ascii_lowercase();
-    let counts: Vec<Vec<usize>> = entries
+    let finder = Finder::new(&lower);
+    let count = |text: &str| finder.find_iter(text.as_bytes()).count();
+    let stem = english::stem(term);
+    let counts: Vec<Vec<Frequency>> = entries
         .iter()
         .map(|entry| {
-            let titles =
-                2 * (entry.doc_title.matches(&lower).count() + entry.title.matches(&lower).count());
+            let file = stem_count(entry.file.as_ref(), stem.as_ref());
+            let titles = 2 * (count(&entry.doc_title) + count(&entry.title));
             entry
                 .chunks
                 .iter()
-                .map(|chunk| titles + chunk.text.matches(&lower).count())
+                .map(|chunk| {
+                    let found = titles + count(&chunk.text);
+                    let words = stem_count(chunk.stems.as_ref(), stem.as_ref());
+                    let tf = if stem.is_some() && chunk.stems.is_some() {
+                        english::tf(words + file, found)
+                    } else {
+                        as_f64(found)
+                    };
+                    Frequency {
+                        tf,
+                        literal: found,
+                        most: words.max(found),
+                    }
+                })
                 .collect()
         })
         .collect();
-    let matched = as_f64(counts.iter().flatten().filter(|count| **count > 0).count());
-    let raw_idf = ((total - matched + 0.5) / (matched + 0.5)).ln();
-    let idf = if raw_idf <= 0.0 { IDF_FLOOR } else { raw_idf };
+    // Substrings are fallback evidence. They must not dilute the IDF of whole words.
+    let words = counts
+        .iter()
+        .flatten()
+        .filter(|count| count.tf >= 1.0)
+        .count();
+    let matched = if words > 0 {
+        words
+    } else {
+        counts
+            .iter()
+            .flatten()
+            .filter(|count| count.tf > 0.0)
+            .count()
+    };
+    let term_idf = idf(total, matched);
+    let literal_idf = stem.as_ref().map(|_| {
+        idf(
+            total,
+            counts.iter().flatten().filter(|c| c.literal > 0).count(),
+        )
+    });
     let scores = entries
         .iter()
         .zip(&counts)
@@ -208,16 +372,21 @@ fn term_match(entries: &[Entry], total: f64, avglen: f64, term: &str) -> TermMat
                 .iter()
                 .zip(counts)
                 .map(|(chunk, count)| {
-                    if *count == 0 {
+                    let tf = count.tf;
+                    if tf <= 0.0 {
                         return None;
                     }
-                    let tf = as_f64(*count);
-                    let ratio = if avglen > 0.0 {
-                        as_f64(chunk.len) / avglen
+                    let ratio = relative_length(chunk.len, avglen);
+                    let whole = tf >= 1.0;
+                    let tf = if !whole && words > 0 { 0.05 } else { tf };
+                    let value = bm25(term_idf, tf, ratio);
+                    let value = if let Some(exact) = literal_idf.filter(|_| count.literal > 0) {
+                        // Lower scores rank first. Count the best spelling once per term.
+                        value.min(bm25(exact, as_f64(count.literal), ratio))
                     } else {
-                        0.0
+                        value
                     };
-                    Some(-idf * tf * (K1 + 1.0) / (tf + K1 * (1.0 - B + B * ratio)))
+                    Some(Score { value, whole })
                 })
                 .collect()
         })
@@ -226,7 +395,11 @@ fn term_match(entries: &[Entry], total: f64, avglen: f64, term: &str) -> TermMat
         .iter()
         .map(|entry| entry.id.starts_with(&lower) || entry.concept.starts_with(&lower))
         .collect();
-    TermMatch { scores, by_id }
+    TermMatch {
+        scores,
+        documents: document_scores(entries, &counts, stem.as_ref()),
+        by_id,
+    }
 }
 
 fn trust_of(doc: &Doc) -> &'static str {
@@ -400,7 +573,7 @@ fn rank(a: &Ranked, b: &Ranked, entries: &[Entry]) -> Ordering {
 /// How much a chunk's score is lowered for its two different terms sitting `δ` words apart
 /// (Tao & Zhai's `MinDist`, `ln(α + e^-δ)`). `ln α` is subtracted so that a chunk whose terms are
 /// far apart is lowered by nothing.
-fn proximity(text: &str, terms: &[Vec<String>]) -> f64 {
+fn proximity(text: &str, terms: &[&[String]]) -> f64 {
     let mut last: Vec<Option<usize>> = vec![None; terms.len()];
     let mut nearest: Option<usize> = None;
     for (at, word) in text.split_whitespace().enumerate() {
@@ -447,26 +620,52 @@ fn best_chunk(
         .iter()
         .enumerate()
         .filter_map(|(chunk, body)| {
-            let scores: Vec<f64> = matches
-                .iter()
-                .filter_map(|group| {
-                    group
-                        .iter()
-                        .filter_map(|term| term.scores.get(index)?.get(chunk).copied().flatten())
-                        .reduce(f64::min)
-                })
-                .collect();
-            (!scores.is_empty()).then(|| {
-                let sum = scores.iter().sum::<f64>();
-                if scores.len() < 2 {
-                    sum
-                } else {
-                    sum - proximity(&body.text, lowered)
+            let mut sum = 0.0;
+            let mut found = false;
+            let mut whole = Vec::new();
+            for (group, terms) in matches.iter().zip(lowered) {
+                if let Some(score) = group
+                    .iter()
+                    .filter_map(|term| term.scores.get(index)?.get(chunk)?.as_ref())
+                    .min_by(|a, b| a.value.total_cmp(&b.value))
+                {
+                    sum += score.value;
+                    found = true;
+                    if score.whole {
+                        whole.push(terms.as_slice());
+                    }
                 }
-            })
+            }
+            if whole.len() >= 2 {
+                let in_order = [&body.stems, &entry.file];
+                if in_order.into_iter().flatten().any(|counts| counts.ordered) {
+                    // Scale with lexical evidence so a common phrase cannot dominate rare words.
+                    sum *= 1.1;
+                }
+                sum -= proximity(&body.text, &whole);
+            }
+            found.then_some(sum)
         })
         .reduce(f64::min)
         .unwrap_or_default()
+}
+
+/// What each entry's document adds to its score: the best term of every group, over the whole
+/// document.
+fn context(entries: &[Entry], matches: &[Vec<TermMatch>]) -> Vec<f64> {
+    documents(entries)
+        .enumerate()
+        .flat_map(|(at, sections)| {
+            let sum: f64 = matches
+                .iter()
+                .map(|group| {
+                    let scores = group.iter().filter_map(|term| term.documents.get(at));
+                    scores.copied().fold(0.0, f64::min)
+                })
+                .sum();
+            std::iter::repeat_n(DOCUMENT_WEIGHT * sum, sections.len())
+        })
+        .collect()
 }
 
 fn group_matches(
@@ -479,16 +678,38 @@ fn group_matches(
         .iter()
         .map(|group| group.iter().map(|term| term.to_ascii_lowercase()).collect())
         .collect();
-    let matches = groups
-        .iter()
-        .map(|group| {
-            group
-                .iter()
-                .map(|term| term_match(entries, total, avglen, term))
-                .collect()
-        })
-        .collect();
+    let matches = map_runs(groups, 1, |groups| {
+        groups
+            .iter()
+            .map(|group| {
+                group
+                    .iter()
+                    .map(|term| term_match(entries, total, avglen, term))
+                    .collect()
+            })
+            .collect()
+    });
     (lowered, matches)
+}
+
+fn chunk_stats(entries: &[Entry]) -> (f64, f64) {
+    let total = as_f64(entries.iter().map(|entry| entry.chunks.len()).sum());
+    let avglen = as_f64(
+        entries
+            .iter()
+            .flat_map(|entry| entry.chunks.iter().map(|chunk| chunk.len))
+            .sum(),
+    ) / total;
+    (total, avglen)
+}
+
+/// The documents that directly replace each superseded one.
+fn replacements(corpus: &Corpus) -> HashMap<String, Vec<String>> {
+    let mut found: HashMap<String, Vec<String>> = HashMap::new();
+    for (newer, older) in pairs(corpus, false) {
+        found.entry(older).or_default().push(newer);
+    }
+    found
 }
 
 /// The sections that match, best first, at most `limit` of them.
@@ -497,36 +718,24 @@ pub fn find(corpus: &Corpus, settings: &Settings, query: &str, limit: usize) -> 
     if words.is_empty() {
         return Vec::new();
     }
-    let entries = entries(corpus);
-    let total = as_f64(entries.iter().map(|entry| entry.chunks.len()).sum());
-    if entries.is_empty() {
-        return Vec::new();
-    }
-    let avglen = as_f64(
-        entries
-            .iter()
-            .flat_map(|entry| entry.chunks.iter().map(|chunk| chunk.len))
-            .sum(),
-    ) / total;
     let (terms, literal) = query_terms(&words);
-    let groups = if has_hangul(query) {
+    let korean = has_hangul(query);
+    let groups = if korean {
         terms.into_iter().map(|term| vec![term]).collect()
     } else {
         expand::groups(corpus, terms)
     };
+    let entries = entries(corpus, (!korean).then_some(&groups));
+    if entries.is_empty() {
+        return Vec::new();
+    }
+    let (total, avglen) = chunk_stats(&entries);
     let (lowered, matches) = group_matches(&entries, total, avglen, &groups);
 
-    let mut superseded_by: HashMap<&str, Vec<String>> = HashMap::new();
-    let pairs = pairs(corpus, false);
-    for (newer, older) in &pairs {
-        superseded_by
-            .entry(older.as_str())
-            .or_default()
-            .push(newer.clone());
-    }
-
-    let mut ranked: Vec<Ranked> = Vec::new();
-    for (index, entry) in entries.iter().enumerate() {
+    let superseded_by = replacements(corpus);
+    let context = context(&entries, if korean { &[] } else { &matches });
+    let score = |index: usize| -> Option<Ranked> {
+        let entry = entries.get(index)?;
         let hits = matches
             .iter()
             .filter(|group| {
@@ -536,7 +745,7 @@ pub fn find(corpus: &Corpus, settings: &Settings, query: &str, limit: usize) -> 
             })
             .count();
         if hits == 0 {
-            continue;
+            return None;
         }
         let id_only = matches.iter().any(|group| {
             group.iter().any(|term| term.by_id(index))
@@ -550,6 +759,7 @@ pub fn find(corpus: &Corpus, settings: &Settings, query: &str, limit: usize) -> 
             "and"
         };
         let best = best_chunk(entry, index, &matches, &lowered);
+        let best = best + context.get(index).copied().unwrap_or_default();
         let weight = entry
             .doc
             .metadata
@@ -560,15 +770,23 @@ pub fn find(corpus: &Corpus, settings: &Settings, query: &str, limit: usize) -> 
             .copied()
             .unwrap_or_default();
         let status = status_of(entry.doc);
-        ranked.push(Ranked {
+        Some(Ranked {
             entry: index,
             match_path,
             status,
-            retired: status == "deprecated" || superseded_by.contains_key(entry.doc.id.as_str()),
-            matched: if literal { hits } else { 0 },
+            retired: status == "deprecated" || superseded_by.contains_key(&entry.doc.id),
+            matched: if literal {
+                coverage(&matches, index)
+            } else {
+                0
+            },
             score: best - weight,
-        });
-    }
+        })
+    };
+    let indexes: Vec<usize> = (0..entries.len()).collect();
+    let mut ranked = map_runs(&indexes, 64, |run| {
+        run.iter().copied().filter_map(score).collect()
+    });
     ranked.sort_by(|a, b| rank(a, b, &entries));
     let now = now_millis();
     ranked
@@ -586,7 +804,7 @@ pub fn find(corpus: &Corpus, settings: &Settings, query: &str, limit: usize) -> 
                 stale: is_stale(entry.doc, now),
                 match_path: row.match_path,
                 superseded_by: superseded_by
-                    .get(entry.doc.id.as_str())
+                    .get(&entry.doc.id)
                     .cloned()
                     .unwrap_or_default(),
             })
