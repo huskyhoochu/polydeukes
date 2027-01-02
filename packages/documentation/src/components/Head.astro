@@ -9,6 +9,7 @@
  */
 import Default from '@astrojs/starlight/components/Head.astro';
 import { Font } from 'astro:assets';
+import SocialImage from './SocialImage.astro';
 import SiteIcons from './SiteIcons.astro';
 import '../styles/clipboard.css';
 
@@ -44,6 +45,7 @@ const ld = {
 
 <Default><slot /></Default>
 <SiteIcons />
+<SocialImage lang={lang === 'ko' ? 'ko' : 'en'} />
 <Font cssVariable="--font-text" preload />
 <Font cssVariable="--font-mono" />
 <script type="application/ld+json" set:html={JSON.stringify(ld).replaceAll('<', '\\u003c')} is:inline />

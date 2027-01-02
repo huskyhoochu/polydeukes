@@ -3,6 +3,7 @@ import '../styles/glass.css';
 import CasePicker from './CasePicker.astro';
 import { highlight } from '../data/highlight';
 import { Font } from 'astro:assets';
+import SocialImage from './SocialImage.astro';
 import SiteIcons from './SiteIcons.astro';
 // The Korean sans ships as unicode-range slices, so a page fetches only the glyphs it shows.
 import 'wanted-sans/fonts/webfonts/variable/split/WantedSansVariable.css';
@@ -33,7 +34,6 @@ const rim = `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100">
   </linearGradient>
   <rect width="100" height="100" fill="url(#rim)"/>
 </svg>`;
-const ogImage = new URL(`${prefix}/og.png?v=gemini`, site).href;
 const doc = (path: string) => `${prefix}/docs/${path}`;
 
 const installLabels = {
@@ -86,6 +86,7 @@ const structuredData = {
     <meta name="description" content={t.metaDescription} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <SiteIcons />
+    <SocialImage lang={lang} />
     <link rel="canonical" href={canonical} />
     <link rel="alternate" hreflang="en" href={new URL('/', site).href} />
     <link rel="alternate" hreflang="ko" href={new URL('/ko/', site).href} />
@@ -97,18 +98,11 @@ const structuredData = {
     <meta property="og:title" content={t.metaTitle} />
     <meta property="og:description" content={t.metaDescription} />
     <meta property="og:url" content={canonical} />
-    <meta property="og:image" content={ogImage} />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content={t.ogAlt} />
     <meta property="og:locale" content={lang} />
     <meta property="og:locale:alternate" content={other} />
 
-    <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={t.metaTitle} />
     <meta name="twitter:description" content={t.metaDescription} />
-    <meta name="twitter:image" content={ogImage} />
-    <meta name="twitter:image:alt" content={t.ogAlt} />
 
     <script type="application/ld+json" set:html={JSON.stringify(structuredData)} is:inline />
     <script is:inline>

@@ -68,21 +68,6 @@ export default defineConfig({
           href: 'https://github.com/huskyhoochu/polydeukes',
         },
       ],
-      head: [
-        { tag: 'meta', attrs: { property: 'og:image', content: `${SITE}/og.png` } },
-        { tag: 'meta', attrs: { property: 'og:image:width', content: '1200' } },
-        { tag: 'meta', attrs: { property: 'og:image:height', content: '630' } },
-        {
-          tag: 'meta',
-          attrs: {
-            property: 'og:image:alt',
-            content:
-              'A dark card with the Polydeukes logo, an English headline, and the Gemini constellation figure',
-          },
-        },
-        { tag: 'meta', attrs: { name: 'twitter:card', content: 'summary_large_image' } },
-        { tag: 'meta', attrs: { name: 'twitter:image', content: `${SITE}/og.png` } },
-      ],
       // `src/pages/404.astro` renders `/404.html`; Starlight's injected 404 route would claim
       // the same path.
       disable404Route: true,
@@ -90,6 +75,7 @@ export default defineConfig({
       editLink: { baseUrl: 'https://github.com/huskyhoochu/polydeukes/edit/main/docs/' },
       components: {
         Head: './src/components/Head.astro',
+        LanguageSelect: './src/components/LanguageSelect.astro',
         SiteTitle: './src/components/SiteTitle.astro',
         SocialIcons: './src/components/SocialIcons.astro',
       },

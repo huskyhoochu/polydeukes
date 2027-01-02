@@ -8,6 +8,9 @@
 매니페스트로 사용할 때 적용합니다. 이 규율(discipline)은 수정 전에 성공한 `npm view` 호출이 세션
 이력에 있는지 확인합니다. 기본 강제 수준은 권고이므로 조회 기록이 없어도 수정은 그대로 진행됩니다.
 
+워크스페이스의 `package.json`도 검사하거나 패키지 공식 문서까지 확인하려면
+[레지스트리와 문서 조회를 함께 확인하는 규율](./dependency-edits-follow-lookups.ko.md)을 사용하세요.
+
 세션 표면 · 성공으로 기록된 이전 도구 호출을 읽음 · 기본은 권고 · 매니페스트가 루트에 없을 때만
 매니페스트 경로를 수정. 호스트 지원: [파일 편집](../reference/host-support.ko.md#file-edits),
 [이전 호출](../reference/host-support.ko.md#earlier-calls),

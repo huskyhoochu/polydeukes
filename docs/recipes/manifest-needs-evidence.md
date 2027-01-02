@@ -9,6 +9,9 @@ root `package.json`. This discipline checks for a successful earlier `npm view` 
 history before an edit. By default it advises, so the edit still happens when that lookup is
 missing.
 
+For workspace manifests or a check that also requires package documentation, use the
+[registry and documentation lookup discipline](./dependency-edits-follow-lookups.md).
+
 Session surface · reads earlier tool calls recorded as successful · default advice · change the
 manifest path only when it is not at the root. Host support:
 [file edits](../reference/host-support.md#file-edits),

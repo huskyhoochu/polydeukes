@@ -148,17 +148,56 @@ describe('recipe pages', () => {
   }
 });
 
-describe('documentation page', () => {
-  it('keeps a self canonical and the en, ko and x-default alternates', () => {
-    // Catches a site configuration change that drops a documentation page's own canonical or alternates.
-    const html = read('docs/how-to/install/index.html');
-    const self = `${origin}/docs/how-to/install/`;
-    const canonical = tags(html, 'link').find((t) => attr(t, 'rel') === 'canonical');
-    assert.equal(attr(canonical, 'href'), self);
-    const byLang = Object.fromEntries(alternates(html).map((a) => [a.hreflang, a.href]));
-    assert.equal(byLang.en, self);
-    assert.equal(byLang.ko, `${origin}/ko/docs/how-to/install/`);
-    assert.equal(byLang['x-default'], self);
+describe('localized pages', () => {
+  const pages = globSync('**/index.html', { cwd: dist }).map((file) => {
+    const path = `/${file.slice(0, -'index.html'.length)}`;
+    const en = path.replace(/^\/ko\//, '/');
+    const ko = `/ko${en}`;
+    const lang = path === en ? 'en' : 'ko';
+    return { path, lang, en, ko, html: read(file) };
+  });
+
+  it('pairs self-canonical pages with reciprocal alternates and a crawlable language link', () => {
+    for (const { path, lang, en, ko, html } of pages) {
+      const links = tags(html, 'link').filter((t) => attr(t, 'rel') === 'canonical');
+      assert.deepEqual(
+        links.map((t) => attr(t, 'href')),
+        [origin + path],
+        path,
+      );
+      assert.deepEqual(
+        Object.fromEntries(alternates(html).map((a) => [a.hreflang, a.href])),
+        { en: origin + en, ko: origin + ko, 'x-default': origin + en },
+        path,
+      );
+      if (path.includes('/docs/')) {
+        const label = lang === 'en' ? '한국어' : 'English';
+        assert.match(html, new RegExp(`<a [^>]*hreflang="[^"]+"[^>]*>\\s*${label}\\s*</a>`), path);
+      }
+      const other = lang === 'en' ? ko : en;
+      assert.ok(existsSync(join(dist, other, 'index.html')), other);
+      assert.ok(
+        tags(html, 'a').some(
+          (t) => attr(t, 'hreflang') === (lang === 'en' ? 'ko' : 'en') && attr(t, 'href') === other,
+        ),
+        path,
+      );
+    }
+  });
+
+  it('shares a single preview image in the page language', () => {
+    for (const { path, lang, html } of pages) {
+      for (const key of ['og:image', 'twitter:image']) {
+        const images = tags(html, 'meta').filter(
+          (t) => (attr(t, 'property') ?? attr(t, 'name')) === key,
+        );
+        assert.deepEqual(
+          images.map((t) => new URL(attr(t, 'content')).pathname),
+          [lang === 'ko' ? '/ko/og.png' : '/og.png'],
+          path,
+        );
+      }
+    }
   });
 });
 
@@ -491,13 +530,25 @@ describe('Korean pages', () => {
     readFileSync(join(docsRoot, 'catalog.json'), 'utf8'),
   ).documents.filter((d) => d.ko);
 
-  it('render without a language-switch line', () => {
+  it('links directly to the Korean landing without a redirect', () => {
+    for (const file of globSync('ko/docs/**/index.html', { cwd: dist })) {
+      const links = tags(read(file), 'a').map((tag) => attr(tag, 'href'));
+      assert.ok(links.includes('/ko/'), file);
+      assert.ok(!links.includes('/ko'), file);
+    }
+  });
+
+  it('keep the Markdown language switch out of the rendered article', () => {
     // Catches a switch line in a form the converter does not strip, which leaves an English link beside the site's own picker.
     assert.ok(translated.length > 0);
     const kept = translated
       .map((d) => d.ko.path.replace(/\.ko\.md$/, '').replace(/(^|\/)(README|index)$/, ''))
       .map((slug) => (slug ? `ko/docs/${slug}/index.html` : 'ko/docs/index.html'))
-      .filter((page) => read(page).includes('>English</a>'));
+      .filter((page) => {
+        const main = read(page).match(/<main\b[\s\S]*?<\/main>/)?.[0];
+        assert.ok(main, page);
+        return main.includes('>English</a>');
+      });
     assert.deepEqual(kept, []);
   });
 });
@@ -1032,7 +1083,7 @@ it('gives every documentation page in the sitemap its last commit date', () => {
   assert.ok(new Set(dates).size > 1, 'pages carry their own dates');
 });
 
-it('keeps the whole page title in the <title> of every documentation page', () => {
+it('keeps documentation titles whole and unique across languages', () => {
   const catalog = JSON.parse(
     readFileSync(new URL('../../../docs/catalog.json', import.meta.url), 'utf8'),
   );
@@ -1041,8 +1092,12 @@ it('keeps the whole page title in the <title> of every documentation page', () =
       .replace(/&#39;/g, "'")
       .replace(/&quot;/g, '"')
       .replace(/&amp;/g, '&');
-  const titles = globSync('**/*.html', { cwd: dist }).map((file) =>
+  const titles = globSync('{docs,ko/docs}/**/index.html', { cwd: dist }).map((file) =>
     decode(read(file).match(/<title>([^<]*)<\/title>/)?.[1] ?? ''),
+  );
+  assert.deepEqual(
+    titles.filter((title, i) => titles.indexOf(title) !== i),
+    [],
   );
   for (const doc of catalog.documents) {
     const { title } = doc.en;

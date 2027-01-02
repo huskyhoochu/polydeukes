@@ -207,8 +207,8 @@ function seoDescription(summary, category, locale) {
 }
 
 /**
- * Returns a custom `<title>` only when Starlight's default `${title} | Polydeukes` would
- * exceed 60 characters. The brand is shortened, then dropped, so the page title stays whole.
+ * Distinguish translations with identical titles. Shorten or drop the brand first
+ * when the full title would exceed 60 characters.
  */
 function seoTitle(title, locale, enTitle) {
   const effective = locale === 'ko' && enTitle === title ? `${title} (한국어)` : title;

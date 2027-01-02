@@ -1,0 +1,42 @@
+---
+import { copy } from '../data/landing-copy';
+
+const { head, lang } = Astro.locals.starlightRoute;
+const current = lang === 'ko' ? 'ko' : 'en';
+const other = current === 'ko' ? 'en' : 'ko';
+const alternate = head.find(({ tag, attrs }) =>
+  tag === 'link' && attrs?.rel === 'alternate' && attrs.hreflang === other
+);
+const href = alternate?.attrs?.href;
+---
+{typeof href === 'string' && (
+  <a data-language-link href={new URL(href).pathname} hreflang={other} lang={other}>
+    {copy[current].navLanguage}
+  </a>
+)}
+
+<script>
+  // Keep the reader at the same section when the translated page has a matching anchor.
+  for (const link of document.querySelectorAll<HTMLAnchorElement>('a[data-language-link]')) {
+    link.addEventListener('click', () => {
+      link.search = location.search;
+      link.hash = location.hash;
+    });
+  }
+</script>
+
+<style>
+  a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    color: var(--sl-color-text);
+    font-size: var(--sl-text-sm);
+    white-space: nowrap;
+    text-decoration: none;
+  }
+  a:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.22em;
+  }
+</style>
