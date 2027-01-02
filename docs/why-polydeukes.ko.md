@@ -7,7 +7,7 @@
 확인할 수 없습니다. Polydeukes는 개발자가 매번 편집을 지켜보지 않아도 파일을 쓰기 전에 변경 내용을
 검사해 경고하거나 편집을 막습니다.
 
-<a id="함께-지키는-약속"></a>
+<a id="shared-covenants"></a>
 ## 같은 실수를 리뷰 때마다 지적하지 않으려면
 
 주문 화면에서 `@acme/orders/internal/query`를 직접 가져와도 지금은 테스트가 통과할 수 있습니다.
@@ -37,7 +37,7 @@
 ## 경고가 도움이 됐는지 어떻게 알 수 있나요?
 
 [기록](./concepts/judgment.ko.md#terms)에서 경고를 받은 요청과 다음 요청을 비교하면 에이전트가
-무엇을 바꿨는지 확인하세요.
+무엇을 바꿨는지 알 수 있습니다.
 
 <a id="local-memory-and-further-reading"></a>
 [언제 Polydeukes를 쓰는가?](./when-to-use-polydeukes.ko.md) · [이름에 담긴 이야기](./story.ko.md)

@@ -270,7 +270,7 @@ covenant advisory: 1 verdict(s) recorded as advised, not blocked
 
 변경 이력 위치가 다르면 `keepLines.files`의 `^CHANGELOG\.md$`를 바꾸되 시작과 끝 표시, 점의
 이스케이프를 유지하세요. 제목 형식이 다르면 `keepLines.pattern`의 `^(## \[?\d+\.\d+\.\d+)`를
-바꾸세요. 첫 캡처는 증인의 키가 되지만 판정은 그 키만이 아니라 보존된 제목 줄 전체를 비교합니다.
+바꾸세요. 첫 번째 캡처는 위반 항목의 키가 됩니다. 판정할 때는 보존된 제목 줄 전체를 비교합니다.
 제시한 경로와 제목 형식이라면 값을 바꿀 필요가 없습니다.
 
 세션에서 편집을 차단하려면 항목의 `why`와 같은 들여쓰기로 `enforce: block`을 추가하세요. 직접 실행할

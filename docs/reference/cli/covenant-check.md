@@ -90,7 +90,7 @@ judgment exactly as the session surface does.
 <a id="diff-translation"></a>
 ## How a diff becomes the IR
 
-To try the Quick Start TODO discipline on full files, see
+To try the TODO discipline in the commented example from `pdks init` on full files, see
 [local cases and candidate settings](#covenant-test).
 
 One `toolCall` per file block, in input order. The tool name is `staged-write` for a creation or
@@ -166,16 +166,15 @@ because the wiring ignored the exit code.
 <a id="reading-rows"></a>
 ## Reading the rows of one run
 
-Each judgment appends one line to the telemetry log. A line has four or five fields separated by
-tabs:
+A judgment can produce multiple telemetry rows. Each row has four or five tab-separated fields.
 
-| Field | Value                                                                                                                                                                                                                                                                                                                                                                     |
-| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1     | ISO 8601 timestamp                                                                                                                                                                                                                                                                                                                                                        |
-| 2     | One of the six verdict words: `passed` · `blocked` · `witnessed` · `advised` · `skipped` · `unattributed`                                                                                                                                                                                                                                                                 |
-| 3     | Label: a meta-covenant (`self-mod`, `shell-mod`, `transcript-mod`), a discipline id, `covenant-check` for the command itself, `baseline` for an `unattributed` row, or `shell-unjudgeable` for a shell call no discipline could read                                                                                                                                      |
-| 4     | Subject: for a meta-covenant, for self-mod, the first matching protected entry in config order; for shell-mod, the entry named by its reason, not the file under it — and when the call could not be read, the first protected entry of the config or `-`, because an unread call routes fail-closed; for a discipline or `covenant-check`, the judged path; `-` for none |
-| 5     | Optional. On `skipped`, the skip reason (`no-observation` · `config-fault` · `supply-pass`); on any other word, the witness list as a JSON array                                                                                                                                                                                                                          |
+| Field | Value                                                                                                                                                                                                                                                                                                                                                   |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1     | ISO 8601 timestamp                                                                                                                                                                                                                                                                                                                                      |
+| 2     | One of the six verdict words: `passed` · `blocked` · `witnessed` · `advised` · `skipped` · `unattributed`                                                                                                                                                                                                                                               |
+| 3     | Label: a meta-covenant (`self-mod`, `shell-mod`, `transcript-mod`, `policy-lock`), a discipline id, `covenant-check` for the command itself, `baseline` for an `unattributed` row, or `shell-unjudgeable` for a shell call no discipline could read                                                                                                     |
+| 4     | Subject: `self-mod` uses the first matching protected entry in config order. `shell-mod` uses the entry named in the reason, or the first protected entry or `-` for an unreadable call. `transcript-mod` uses the transcript path and `policy-lock` uses the config path. A discipline or `covenant-check` uses the judged path. `-` means no subject. |
+| 5     | Optional. On `skipped`, the skip reason (`no-observation` · `config-fault` · `supply-pass`); on any other word, the witness list as a JSON array                                                                                                                                                                                                        |
 
 For a change set, pass `--telemetry-path` with a new file on each call, and that file holds the rows
 of that run alone. A session input is different: its baseline comparison reads the rows the earlier
@@ -253,10 +252,10 @@ Run `pdks covenant test <config> <id> <cases.json>` to try one active entry from
 command validates the named config and judges only that entry. It leaves settings, logs and the
 baseline untouched.
 
-In an empty directory, save the two blocks as `before.yaml` and `cases.json`. If you already added
-the Quick Start discipline or uncommented the generated example, you can copy
-`polydeukes.config.yaml` to `before.yaml` instead. Check that `forbid.added.pattern` is `.*TODO.*`,
-which matches the whole line.
+In an empty directory, save the two blocks as `before.yaml` and `cases.json`. If you uncommented the
+`no-todo-in-shipped-code` example generated by `pdks init`, you can copy `polydeukes.config.yaml` to
+`before.yaml` instead. Check that `forbid.added.pattern` is `.*TODO.*`, which matches the whole
+line.
 
 ```yaml
 disciplines:

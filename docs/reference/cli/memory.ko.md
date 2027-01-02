@@ -56,8 +56,8 @@ pdks memory search release notes --json
 ```
 
 각 절의 가장 잘 맞는 구절과 설정한 종류별 가중치로 순위를 정합니다. 내장 분석기가 한국어 낱말을
-정규화하며 영어 질의는 한국어 gloss와 내장 사전으로 확장할 수 있습니다. 교체되거나 deprecated인
-문서는 뒤로 배치합니다. 순위는 내용의 정확성을 보증하지 않습니다.
+정규화하며 영어 질의는 문서에 함께 적힌 한국어 풀이와 내장 사전으로 확장할 수 있습니다. 교체되거나
+deprecated인 문서는 뒤로 배치합니다. 순위는 내용의 정확성을 보증하지 않습니다.
 
 텍스트는 탭으로 나눈 절 ID, 일치 경로, 상태, 검증 등급, 제목의 다섯 열입니다. `and`는 모든 질의
 낱말의 본문 일치, `or`는 일부 낱말 일치, `like`는 하나 이상의 낱말이 ID 접두로만 일치함을 뜻합니다.
@@ -90,7 +90,7 @@ pdks memory show notes/storage#local-files --json
 
 `pdks memory obligations TASK-12`는 `memory.obligations` 추출 설정이 추출한 항목을 반환합니다.
 텍스트는 절 ID와 첫 비어 있지 않은 줄, JSON은 `{ "obligations": [...] }`이며 각 항목에 key,
-sectionId, docTitle, sectionTitle, 전체 text가 있습니다. 일치 항목이 없으면 exit 0, 추출 추출 설정이
+sectionId, docTitle, sectionTitle, 전체 text가 있습니다. 일치 항목이 없으면 exit 0, 추출 설정이
 없으면 exit 2입니다. 구문을 추출하므로 요구 사항인지는 원문을 읽어 판단하세요.
 
 <a id="supersession"></a>

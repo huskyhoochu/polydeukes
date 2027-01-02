@@ -297,15 +297,17 @@ pdks explain
 
 컴파일된 선언을 확인하려면 `pdks explain --ir`을 실행하거나 `.polydeukes/generated.yaml`을 보세요.
 
-권고 항목이므로 `enforce: block` 이 표시되지 않습니다. 호스트의 서브에이전트 정의에서 구현 담당
-서브에이전트 이름을 가져와 이름 패턴에 쓰세요. 세션을 연결한 뒤 그 서브에이전트가 테스트 경로 아래의
-임시 파일을 수정하게 하고 `.polydeukes/roi.log` 에서 이 항목의 `advised` 행을 찾으세요. `passed`
-행은 행위자를 보여 주지 않아 잘못된 이름을 알아낼 수 없으며, 측정한 입력에서 `tdd-implementer` 는
-판정을 받고 지나갑니다.
+권고 항목이므로 `enforce: block`이 표시되지 않습니다. 세 어댑터 중
+[Claude Code](../reference/packages/adapter-claude-code.ko.md)만 실제 세션에서 이 규율을 검증하는 데
+필요한 [호출 주체 정보](../reference/host-support.ko.md#actor)를 제공합니다. Claude Code의
+서브에이전트 정의에서 구현 담당 이름을 가져와 패턴에 쓰세요.
+[어댑터를 연결](../how-to/connect-surfaces.ko.md)한 뒤 그 서브에이전트에게 테스트 경로 아래의 임시
+파일을 수정하도록 요청하고 `.polydeukes/roi.log`에서 이 항목의 `advised` 행을 찾으세요. `passed`
+행에는 호출 주체가 표시되지 않습니다. 예를 들어 `tdd-implementer`는 `^implementer$`에 일치하지 않아
+통과합니다.
 
-[Claude Code 어댑터](../reference/packages/adapter-claude-code.ko.md),
-[Codex 어댑터](../reference/packages/adapter-codex.ko.md),
-[표면 연결 안내](../how-to/connect-surfaces.ko.md)를 참고하세요.
+Codex와 Antigravity는 `actor`를 제공하지 않습니다. 검사 대상 경로를 편집하면 이 항목은 `supply-pass`
+사유로 `skipped`를 기록합니다.
 
 <a id="change-it"></a>
 ## 수정하기

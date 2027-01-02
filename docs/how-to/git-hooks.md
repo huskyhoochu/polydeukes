@@ -261,9 +261,9 @@ disciplines:
         message: "{value}"
 ```
 
-This is a session discipline, so it is judged where an agent's shell command is observed (Claude
-Code or Codex), not by the change-set check. Without `enforce: block`, a match is recorded as
-`advised` and the command proceeds. See the
+Claude Code, Codex CLI, and Antigravity report shell commands for this session discipline. Git diff
+checks do not see those commands. Without `enforce: block`, a match is recorded as `advised` and the
+command proceeds. See the
 [`forbid.command` reference](../reference/configuration/index.md#forbid-command) for the entry
 syntax.
 

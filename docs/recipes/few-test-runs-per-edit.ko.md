@@ -6,8 +6,8 @@
 
 이 규율(discipline)은 마지막으로 성공한 편집 뒤 `session.toolCalls`에 일치하는 테스트 실행이 세 번을
 넘으면 권고합니다. `PreToolUse` 시점 대화 기록에 판정 중인 호출이 이미 들어 있는 Claude Code에서는
-네 번째 실행에서, 완료된 `PostToolUse` 호출만 세션 증거로 읽는 Codex에서는 다섯 번째 실행에서
-권고합니다. 기본 강제 수준은 권고이므로 테스트 명령은 그대로 실행됩니다.
+네 번째 실행에서 권고합니다. Codex와 Antigravity에서는 `PostToolUse`가 기록한 완료된 호출만 세션
+증거로 읽으므로 다섯 번째 실행에서 권고합니다. 테스트 명령은 그대로 실행됩니다.
 
 세션 표면 · 호출 성공 여부와 세션 이력을 읽음 · 기본 강제 수준은 권고 · 명령 패턴과 횟수를 바꾸세요.
 호스트 지원:
@@ -413,9 +413,9 @@ advised	few-test-runs-per-edit	-	[{"id":"few-runs","witnesses":[{"key":"4","valu
 <a id="change-it"></a>
 ## 수정하기
 
-횟수는 `drop`의 `n`입니다. `n: 3`이면 Claude Code에서는 넷째 실행에서, Codex에서는 다섯째 실행에서
-권고합니다(Codex에서 넷째 실행을 기준으로 삼으려면 `n: 2`로 낮추세요). 횟수를 바꾸면 메시지 두 곳도
-맞추세요. 테스트 명령 패턴은 `scope.include`와 `matches`에 같은 글자로 있으므로 함께 바꾸세요.
+`drop`에 `n: 3`을 지정하면 Claude Code에서는 네 번째 실행에서, Codex와 Antigravity에서는 다섯 번째
+실행에서 권고합니다. Codex나 Antigravity에서 네 번째 실행에 권고하려면 `n: 2`로 낮추세요. 횟수를
+바꾸면 메시지 두 곳도 맞추세요. 테스트 명령 패턴은 `scope.include`와 `matches`에서 함께 바꾸세요.
 `witness` 블록은 `scoped-valve`가 요구하며 본문과 같은 `excessRuns`를 검사하므로 위반을 지나가게
 하지 않습니다.
 [추출 결과의 개수 제한하기](../reference/declaration-language/index.ko.md#bound-the-count)를
@@ -428,7 +428,8 @@ advised	few-test-runs-per-edit	-	[{"id":"few-runs","witnesses":[{"key":"4","valu
 참고하세요.
 
 차단으로 올리기 전에 [호출 성공 여부](../reference/host-support.ko.md#call-success)를 확인하세요.
-성공 여부가 공급되지 않으면 편집이 경계가 되지 않아 넷째 실행부터 계속 차단됩니다.
+호스트가 성공 여부를 제공하지 않으면 편집 후에도 횟수가 초기화되지 않습니다. 한도를 넘기면 이후
+패턴에 일치하는 실행도 계속 차단됩니다.
 
 세션에서 차단하려면 `why`와 같은 들여쓰기로 항목에 `enforce: block`을 추가하세요. 직접 실행할 때는
 `--enforce block`도 필요합니다. 위반 입력은 종료 코드 2로 끝나고 `blocked`를 기록합니다. 이 플래그

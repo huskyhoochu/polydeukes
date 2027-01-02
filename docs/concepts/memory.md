@@ -86,6 +86,6 @@ Add `offline` to the **Local files** section and repeat the `show` command above
 Commit the notes and the configuration that selects them together. Teammates with Memory installed
 can pull the commit and run the same commands at the project root. There is no index to copy.
 
-The questions you asked stay local. Search and show append to `.polydeukes/memory-log.jsonl`.
-[Usage](../reference/cli/memory.md#usage) reads that history, so two checkouts with identical notes
-can report different searches.
+Query history stays local. When `search`, `show`, or `obligations` returns an answer, Memory appends
+a record to `.polydeukes/memory-log.jsonl`. [Usage](../reference/cli/memory.md#usage) reads that
+history, so two checkouts with identical notes can report different searches.

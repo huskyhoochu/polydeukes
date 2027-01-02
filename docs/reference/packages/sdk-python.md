@@ -112,11 +112,6 @@ generator. The wheel and sdist install without runtime dependencies. Release aut
 artifact, and publishes to PyPI with OIDC after executable builds pass. Existing PyPI versions are
 skipped on retries.
 
-Before the first release, the owner must configure a PyPI pending trusted publisher for project
-`polydeukes-sdk`, owner `huskyhoochu`, repository `polydeukes`, workflow `publish.yml`, environment
-`pypi`, and confirm the matching GitHub environment. This is a first-release prerequisite;
-repository wiring alone does not establish that these external settings exist.
-
 For a Python-only publication at an existing release version, create an annotated
 `sdk-python-v<version>` tag containing the SDK and dispatch `publish.yml` from that tag with
 `python_only=true`. This path verifies that the other packages' sources and manifests match

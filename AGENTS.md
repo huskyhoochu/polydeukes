@@ -4,11 +4,11 @@ Polydeukes is a development discipline framework for building alongside an AI co
 deterministic covenants, local memory, and verification on one thin Rust core (`pdks`), distributed
 as standalone executables, npm packages, Rust crates, and a Python SDK.
 
-## Before 1.0
+## Compatibility
 
-All installations are the owner's dogfooding environments. Maintain one current contract. Update the
-source configurations and fixtures with it. Exclude compatibility branches, data backfills and
-staged migrations for earlier releases from plans, implementation and review.
+From v1.0.0, follow the [compatibility policy](docs/reference/compatibility.md). Reserve breaking
+changes to guaranteed surfaces for major releases. Mark a guaranteed item as deprecated in at least
+one minor release before removing it and keep it working until the major release that removes it.
 
 ## How to work
 

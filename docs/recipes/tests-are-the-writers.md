@@ -299,15 +299,17 @@ The line for this entry is:
 
 Run `pdks explain --ir` (or inspect `.polydeukes/generated.yaml`) to view the compiled declaration.
 
-The line omits `enforce: block` because the entry advises. Take the implementing subagent name from
-the host's own subagent definition and use it in the name pattern. After connecting the session,
-have that subagent change a scratch file under the test path and find an `advised` row for this
-entry in `.polydeukes/roi.log`. A `passed` row does not show the actor and cannot reveal a wrong
-name: `tdd-implementer` passes in the measured inputs.
+The line omits `enforce: block` because the entry advises. Of the three adapters, only
+[Claude Code](../reference/packages/adapter-claude-code.md) supplies the
+[actor](../reference/host-support.md#actor) needed to verify this discipline in a live session. Use
+the implementing subagent’s name from its Claude Code definition in the pattern.
+[Connect the adapter](../how-to/connect-surfaces.md), ask that subagent to edit a scratch file under
+the test path, and look for an `advised` row for this entry in `.polydeukes/roi.log`. A `passed` row
+does not identify the actor. For example, `tdd-implementer` passes because it does not match
+`^implementer$`.
 
-See the [Claude Code adapter](../reference/packages/adapter-claude-code.md),
-[Codex adapter](../reference/packages/adapter-codex.md), and
-[connect-surfaces guide](../how-to/connect-surfaces.md).
+Codex and Antigravity supply no `actor`. For an in-scope edit, this entry records `skipped` with the
+reason `supply-pass`.
 
 <a id="change-it"></a>
 ## Change it

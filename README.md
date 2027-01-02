@@ -126,8 +126,10 @@ destination of a file edit. It cannot tell you whether the schema is well design
 Disciplines advise by default. Here, `enforce: block` stops the edit.
 [Adapt this example to your generator](./docs/recipes/migrations-are-generated.md).
 
-This example checks Claude Code file tools. Codex and Antigravity omit the
-[actor information](./docs/reference/host-support.md#actor) this discipline needs.
+The `check_write` helper sends a Claude Code hook payload. The `generated-sql` discipline checks
+[file edits](./docs/reference/host-support.md#file-edits) from Claude Code, Codex CLI, and
+Antigravity. It checks the path even when the adapter supplies no
+[actor](./docs/reference/host-support.md#actor).
 
 <a id="documents"></a> <a id="learning-path"></a> <a id="tutorials-and-guides"></a>
 <a id="reference-layer"></a> <a id="why-and-the-journal"></a> <a id="design-blueprint"></a>

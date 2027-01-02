@@ -2,8 +2,8 @@
 
 [English](./README.md) · **한국어**
 
-Rust 실행 파일 `pdks`는 약속(covenant) 판정기(judge)이며 `covenant check`, `init`, `explain`,
-`gain`, `docs`를 제공합니다. `PATH`의 `pdks-<name>` 실행 파일도 `pdks <name>`으로 실행합니다.
+Rust 실행 파일 `pdks`는 약속(covenant)을 판정합니다. `PATH`의 `pdks-<name>` 실행 파일도
+`pdks <name>`으로 실행합니다.
 
 Homebrew·crates.io·npm·PyPI의 [설치 안내](../../docs/how-to/install.ko.md)에서 경로를 선택하세요.
 [문서
@@ -49,6 +49,10 @@ cargo build --release -p pdks
 - [`pdks covenant compare`](../../docs/reference/cli/covenant-check.ko.md#covenant-compare)는
   스테이징한 규율과 정책 블록의 변경이나 작업 트리의 변경을 비교합니다. 양쪽에 같은 로컬 사례를
   실행할 수 있습니다.
+- [`pdks covenant test <config> <id> <cases.json>`](../../docs/reference/cli/covenant-check.ko.md#covenant-test)는
+  지정한 설정에서 활성 규율 하나를 골라 로컬 사례로 검사합니다.
+- [`pdks compile`](../../docs/reference/cli/explain.ko.md)은 컴파일한 선언을 읽기 전용 스냅샷
+  `.polydeukes/generated.yaml`에 저장합니다.
 - [`pdks init`](../../docs/reference/cli/init.ko.md#init-common)은 프로젝트 설정을 만들고 텔레메트리
   디렉터리를 `.gitignore`에 추가합니다.
 - [`pdks explain`](../../docs/reference/cli/explain.ko.md)은 조립 단계의 등록 목록을 출력합니다.

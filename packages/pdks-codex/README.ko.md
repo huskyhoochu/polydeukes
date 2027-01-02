@@ -46,9 +46,8 @@ cargo build --release -p pdks-codex
 pdks-codex init
 ```
 
-- `init`은 `pdks init`을 실행하고 `.codex/hooks.json`에 `PreToolUse`, `PostToolUse`, and
-  `SessionEnd` 이벤트를 등록하며 `.codex/hooks.json`와 `.codex/config.toml`을 `protectedPaths`에
-  추가합니다.
+- `init`은 `pdks init`을 실행하고 `.codex/hooks.json`에 `PreToolUse`, `PostToolUse`, `SessionEnd`
+  이벤트를 등록하며 `.codex/hooks.json`과 `.codex/config.toml`을 `protectedPaths`에 추가합니다.
 - `hook --project-root <absolute-path> --pdks <absolute-path>`는 stdin에서 호스트 이벤트를 읽습니다.
   두 경로는 절대 경로여야 하며 플래그는 이 순서로 써야 합니다.
 

@@ -492,7 +492,7 @@
       "en": {
         "path": "how-to/claude-md.md",
         "title": "Why does my AI agent ignore AGENTS.md?",
-        "summary": "Fix ignored AGENTS.md and CLAUDE.md instructions by enforcing covenants deterministically with PreToolUse hooks for Claude Code and Codex CLI.",
+        "summary": "Turn AGENTS.md and CLAUDE.md instructions into PreToolUse checks for Claude Code, Codex CLI, and Antigravity.",
         "terms": [
           "AGENTS.md",
           "CLAUDE.md",
@@ -507,7 +507,7 @@
       "ko": {
         "path": "how-to/claude-md.ko.md",
         "title": "AI가 AGENTS.md의 지시를 따르지 않으면 어떻게 하나요?",
-        "summary": "AGENTS.md나 CLAUDE.md 지시가 무시될 때 Claude Code·Codex CLI의 PreToolUse 훅으로 약속을 결정적으로 강제하는 방법을 안내합니다.",
+        "summary": "AGENTS.md와 CLAUDE.md의 지시를 Claude Code, Codex CLI, Antigravity의 PreToolUse 훅에서 실행할 검사로 옮깁니다.",
         "terms": [
           "AGENTS.md",
           "CLAUDE.md",

@@ -136,11 +136,13 @@ exit code: whether a commit stops is the user's hook wiring, so a telemetry row 
 not the commit's fate — a `blocked` row can sit beside a commit that proceeded because the wiring
 ignored the exit code.
 
-The session surface (the editor-time hook) has no level setting either. What it blocks is the
-judging chain's own protection — `protectedPaths` mutations and mentions on the tool and shell axes,
-the session transcript, an assembly that cannot judge (missing or invalid config, unbuilt judge,
-unparseable payload, a routing that could not answer) — plus any entry configured with
-`enforce: block`. Every other discipline entry lands `advised` there.
+The Claude Code, Codex CLI, and Antigravity adapters run `pdks covenant check --enforce block`. The
+judge protects `protectedPaths`, the session transcript, and locked policies. For disciplines, it
+blocks violations of entries set to `enforce: block` and advises by default.
+
+If an adapter cannot start `pdks`, it warns that the call was not judged and lets it proceed. If
+`pdks` starts but cannot judge the input, for example because the payload is malformed, the adapter
+blocks the call.
 
 See [evidence routing](#discipline-lists).
 
@@ -168,9 +170,9 @@ telemetry:
   logPath: ".polydeukes/roi.log" # default when omitted; keep it gitignored
 ```
 
-Every judgment — passed, blocked, witnessed, advised, or skipped — appends one record. Telemetry is
-fail-open by design: a logging failure never changes a verdict. The path itself is still validated
-at load time — an empty or whitespace-only `logPath` is rejected.
+A single call can produce several log rows, for example when multiple disciplines apply. A logging
+failure never changes a verdict. At load time, the configuration loader rejects an empty or
+whitespace-only `logPath`.
 
 Choose a separate log file for `pdks covenant check`. Before writing a row, including on a load
 failure or repair, the command checks the selected path against root config names and any

@@ -56,10 +56,7 @@ pdks-claude-code init
 
 The same commands are available as `pdks claude-code init` and `pdks claude-code hook ...`. For the
 shared scaffold, see [`pdks init`](../../docs/reference/cli/init.md#init-common). The
-[session
-connection guide](../../docs/how-to/connect-surfaces.md#claude-code)
-describes host setup;
-
+[session connection guide](../../docs/how-to/connect-surfaces.md#claude-code) describes host setup.
 
 <a id="registration"></a>
 ## Registration

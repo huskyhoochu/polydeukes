@@ -94,8 +94,10 @@
 `changes`는 변경 집합에서만 제공됩니다. 세션에서 대상 경로가 `changes`를 읽는 항목의 범위에 들면
 `skipped <id> <path> no-observation`을 기록합니다.
 
-로더가 `unknown key 'changeSetDisciplines' in config`를 보고하면 각 항목을 그대로 `disciplines`
-아래에 적습니다. 두 표면 모두 로드 시점에 이 알 수 없는 키를 거부합니다.
+로더가 `unknown key 'changeSetDisciplines' in config`를 보고하면 해당 키를 삭제하세요.
+[지원하는 설정 키](./reference/configuration/index.ko.md#discipline-lists)를 사용해 하나의
+`disciplines` 목록에 검사를 작성하세요. `pdks explain`으로 항목이 로드되고 의도한 증거를 사용하는지
+확인하세요.
 
 변경 집합 항목이 읽는 소스가 없고 `supply` 정책이 `pass`이면 `supply-pass`를 기록합니다.
 `pdks explain`과 로그의 사유를 확인하세요. 미판정은 규율을 지켰다는 증거가 아닙니다.

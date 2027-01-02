@@ -245,16 +245,18 @@ The example SQL and snapshot names require exactly four digits.
 `forbid.edit.allowActor: "^drizzle-kit$"` allows an edit only when `actor.agentType` is exactly
 `drizzle-kit`. The Claude Code adapter passes the host's non-empty `agent_type` through as
 `actor.agentType`, so a subagent named `drizzle-kit` can edit these files. The Codex and Antigravity
-adapters supply no `actor`.
+adapters supply no `actor`, so the `allowActor` exception cannot apply. This discipline still blocks
+file edits that match any of the three path patterns on those hosts.
 
 No adapter identifies the generator itself. The agent name the host reports does not prove who
 generated the file. The generator can write files from the shell because this entry judges
 editing-tool calls.
 
-`locked: true` marks the entry for policy locking when `pdks init` or `pdks compile` is run.
-
-Remove `enforce: block` to advise. Delete the entry to remove it. Run `pdks explain` and check both
-inputs after changes.
+When a session edits the configuration,
+[`policy-lock`](../reference/configuration/index.md#policy-lock) compares the proposed change with
+the `locked: true` entry on disk. Unlocking the entry, removing `enforce: block` to switch to
+advice, or deleting the entry requires a human witness in the session. You can also make the change
+yourself in a terminal outside the session. Run `pdks explain` and check both inputs after changes.
 
 <a id="limits"></a>
 ## Limits

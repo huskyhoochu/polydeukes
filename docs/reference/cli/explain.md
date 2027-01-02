@@ -113,6 +113,10 @@ row comparing the requirement against measured host versions (`claude-code@2.1.3
 values and reports `unverified (no measurement for <spec>)` for any unmeasured host or version. See
 [Host support](../host-support.md) for the underlying measurements.
 
+`unsupported (actor not supplied)` describes the evidence the host provides. Without an actor,
+`forbid.edit` still checks the path and cannot grant an `allowActor` exception. `forbid.actor` skips
+the check and records `supply-pass`.
+
 <a id="explain-see-also"></a>
 ## See also
 

@@ -2,8 +2,8 @@
 
 **English** · [한국어](./README.ko.md)
 
-The Rust `pdks` executable is the covenant judge, with `covenant check`, `init`, `explain`, `gain`,
-and `docs`. It also runs `pdks-<name>` executables on `PATH` as `pdks <name>`.
+The Rust executable `pdks` judges covenants. It also runs `pdks-<name>` executables on `PATH` as
+`pdks <name>`.
 
 Choose Homebrew, crates.io, npm, or PyPI in the [installation guide](../../docs/how-to/install.md).
 The [documentation home](../../docs/README.md) connects installation with the next steps.
@@ -47,6 +47,10 @@ The built executable is `target/release/pdks`.
 - [`pdks covenant compare`](../../docs/reference/cli/covenant-check.md#covenant-compare) compares
   staged or working-tree changes to disciplines and policy blocks and can replay local cases on both
   versions.
+- [`pdks covenant test <config> <id> <cases.json>`](../../docs/reference/cli/covenant-check.md#covenant-test)
+  tests one active discipline in the specified configuration against local cases.
+- [`pdks compile`](../../docs/reference/cli/explain.md) writes the compiled declarations to the
+  read-only snapshot `.polydeukes/generated.yaml`.
 - [`pdks init`](../../docs/reference/cli/init.md#init-common) creates project configuration and adds
   the telemetry directory to `.gitignore`.
 - [`pdks explain`](../../docs/reference/cli/explain.md) prints the assembled registrations.

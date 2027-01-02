@@ -12,15 +12,19 @@ Rust `pdks`는 약속(covenant) 판정기입니다. Homebrew·crates.io·npm·Py
 <a id="polydeukes-bin"></a>
 ## 명령
 
-| Command                           | Purpose                 |
-| --------------------------------- | ----------------------- |
-| `pdks init`                       | Project configuration   |
-| `pdks explain`                    | Assembled registrations |
-| `pdks covenant check`             | Input IR on stdin       |
-| `pdks covenant check --diff`      | Unified diff on stdin   |
-| `pdks covenant validate --staged` | 스테이징한 설정 검증    |
-| `pdks docs`                       | Embedded documentation  |
-| `pdks --version`                  | Executable version      |
+| 명령                              | 용도                         |
+| --------------------------------- | ---------------------------- |
+| `pdks init`                       | 프로젝트 설정 초기화         |
+| `pdks explain`                    | 조립된 규율 확인             |
+| `pdks compile`                    | 컴파일한 설정 저장           |
+| `pdks covenant check`             | 표준 입력으로 IR 판정        |
+| `pdks covenant check --diff`      | 표준 입력으로 통합 diff 판정 |
+| `pdks covenant validate --staged` | 스테이징한 설정 검증         |
+| `pdks covenant compare`           | Git에서 규율 변경 비교       |
+| `pdks covenant test`              | 사례로 규율 하나 검증        |
+| `pdks gain`                       | 텔레메트리 요약              |
+| `pdks docs`                       | 내장 문서 조회               |
+| `pdks --version`                  | 실행 파일 버전 확인          |
 
 각 명령의 [참조](../../README.ko.md#reference-cli)에서 인자·종료 코드를 확인합니다.
 

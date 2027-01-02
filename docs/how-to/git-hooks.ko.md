@@ -263,10 +263,10 @@ disciplines:
         message: "{value}"
 ```
 
-이는 세션 규율이므로 변경 집합 판정이 아니라 에이전트의 셸 명령을 관측하는 곳(Claude Code 또는
-Codex)에서 판정합니다. `enforce: block`이 없으면 일치를 `advised`로 기록하고 명령을 계속 실행합니다.
-항목 문법은 [`forbid.command` 레퍼런스](../reference/configuration/index.ko.md#forbid-command)를
-참고하세요.
+이 세션 규율은 Claude Code, Codex CLI, Antigravity가 전달한 셸 명령을 검사합니다. Git 변경 검사에는
+셸 명령이 전달되지 않습니다. `enforce: block`이 없으면 일치를 `advised`로 기록하고 명령을 계속
+실행합니다. 항목 문법은
+[`forbid.command` 레퍼런스](../reference/configuration/index.ko.md#forbid-command)를 참고하세요.
 
 일치한 명령:
 

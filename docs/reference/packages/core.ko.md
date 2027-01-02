@@ -12,12 +12,12 @@
 <a id="schemas"></a>
 ## 스키마
 
-| File                                                                                 | Contract            |
-| ------------------------------------------------------------------------------------ | ------------------- |
-| [polydeukes.schema.json](../../../schema/polydeukes.schema.json)                     | Configuration       |
-| [algebra-declaration.schema.json](../../../schema/algebra-declaration.schema.json)   | Declaration grammar |
-| [covenant-input.schema.json](../../../schema/covenant-input.schema.json)             | Judgment input IR   |
-| [memory-search-output.schema.json](../../../schema/memory-search-output.schema.json) | Search response     |
+| 파일                                                                                 | 계약         |
+| ------------------------------------------------------------------------------------ | ------------ |
+| [polydeukes.schema.json](../../../schema/polydeukes.schema.json)                     | 설정         |
+| [algebra-declaration.schema.json](../../../schema/algebra-declaration.schema.json)   | 선언 문법    |
+| [covenant-input.schema.json](../../../schema/covenant-input.schema.json)             | 판정 입력 IR |
+| [memory-search-output.schema.json](../../../schema/memory-search-output.schema.json) | 검색 응답    |
 
 편집기에는 사용하는 릴리스와 맞는 스키마를 연결합니다. 생성 타입과 실행 시 검증은 별개이므로 CLI
 오류도 처리해야 합니다.

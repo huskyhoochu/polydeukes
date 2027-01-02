@@ -61,7 +61,8 @@ cargo build --release -p pdks-memory
 pdks memory search configuration --limit 5 --json
 ```
 
-`search`, `show`, `obligations`는 `.polydeukes/memory-log.jsonl`에 기록을 추가합니다. 읽습니다.
+`search`, `show`, `obligations`는 `.polydeukes/memory-log.jsonl`에 기록을 추가합니다. 각 명령은
+실행할 때마다 현재 마크다운 파일을 읽습니다.
 
 <a id="third-party-data"></a>
 ## 제삼자 데이터

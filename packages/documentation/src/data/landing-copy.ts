@@ -61,7 +61,7 @@ export const copy: { en: LandingCopy; ko: LandingCopy } = {
   en: {
     metaTitle: 'Polydeukes (pdks) — Check AI Coding Agents (Claude Code, Codex CLI)',
     metaDescription:
-      'Polydeukes (pdks) checks AI coding agent edits and commands before execution in Claude Code, Codex CLI, Antigravity, and Git, with local project memory.',
+      'Polydeukes (pdks) can block edits and commands before they run in Claude Code, Codex CLI, and Antigravity. It checks Git diffs and searches local memory.',
     ogHeadline: ['Your standards', 'for AI code.'],
     ogAlt: 'Polydeukes — Your standards for AI code. Gemini against the Milky Way.',
     navDocs: 'Docs',
@@ -114,7 +114,7 @@ export const copy: { en: LandingCopy; ko: LandingCopy } = {
     nameDiscipline:
       'Developers learn through mistakes why it matters to write tests first, verify results before a commit and record decisions. Discipline is the gift we can pass on to an AI partner.',
     nameRecord:
-      'Each judgment leaves a record. Code, like Castor, is replaced; the record, like Polydeukes, remains. Carrying it into the next implementation preserves what we learned.',
+      'Code, like Castor, can disappear. The judgment record, like Polydeukes, can live on. Carrying it into the next implementation preserves what we learned.',
     casesHeading: 'From an edit to a judgment',
     casesLegend:
       'Regenerating migrations from the schema is a discipline. “Never edit generated snapshots directly” is the covenant Polydeukes can check. Choose a case to see the edit, verdict and YAML.',
@@ -122,7 +122,7 @@ export const copy: { en: LandingCopy; ko: LandingCopy } = {
     caseRecipeLink: 'View this recipe',
     witnessHeading: 'Opening a block with a witness',
     witnessLede:
-      'When an intentional change hits an enforce: block discipline, the human opens the valve in the session without turning the discipline off. The record stays in .polydeukes/roi.log.',
+      'You can use a witness token only in sessions where the host supplies evidence of human messages. By default, pdks writes tab-separated records to .polydeukes/roi.log.',
     witnessTablistLabel: 'Witness flow steps',
     witnessSteps: [
       {
@@ -162,7 +162,7 @@ export const copy: { en: LandingCopy; ko: LandingCopy } = {
       {
         question: 'Can I start without blocking edits?',
         answer:
-          'Yes. A discipline defaults to advice. To block a violation, set enforce: block and enable blocking on the connected host.',
+          'Yes. Disciplines advise by default. To block violations, set enforce: block on the discipline. All three adapters pass --enforce block automatically. When running pdks covenant check directly on JSON input or a Git diff in a hook or CI, pass --enforce block yourself.',
       },
       {
         question: 'Do I still need a linter?',
@@ -233,7 +233,7 @@ export const copy: { en: LandingCopy; ko: LandingCopy } = {
     nameDiscipline:
       '테스트를 먼저 쓰는 이유도, 커밋 전에 결과를 확인하는 습관도 수많은 시행착오에서 얻었습니다. 그렇게 익힌 규율이 우리가 AI 동료에게 건넬 선물입니다.',
     nameRecord:
-      '판정마다 기록이 남습니다. 코드는 카스토르처럼 교체되어도 기록은 폴리데우케스처럼 남습니다. 기록을 다음 구현으로 가져가면 배운 것은 사라지지 않습니다.',
+      '코드는 카스토르처럼 사라져도 판정 기록은 폴리데우케스처럼 남을 수 있습니다. 기록을 다음 구현으로 가져가면 배운 것은 사라지지 않습니다.',
     casesHeading: '편집에서 판정까지',
     casesLegend:
       '스키마에서 마이그레이션을 다시 생성하는 관행이 규율(discipline)입니다. “생성된 스냅샷을 직접 편집하지 않는다”는 이 규율에서 끌어낸 약속(covenant)입니다. 사례를 골라 편집과 판정 결과, YAML을 확인하세요.',
@@ -241,7 +241,7 @@ export const copy: { en: LandingCopy; ko: LandingCopy } = {
     caseRecipeLink: '이 레시피 보기',
     witnessHeading: '증인으로 차단 열기',
     witnessLede:
-      '의도적인 변경이 enforce: block 규율에 걸렸을 때, 규율을 끄지 않고 세션에서 사람이 밸브를 열 수 있습니다. 판정 기록은 .polydeukes/roi.log에 그대로 남습니다.',
+      '사람이 보낸 메시지의 증거를 제공하는 호스트에서만 규율을 끄지 않고 증인으로 차단을 열 수 있습니다. 기본적으로 pdks는 판정 결과를 탭으로 구분해 .polydeukes/roi.log에 기록합니다.',
     witnessTablistLabel: '증인 밸브 단계',
     witnessSteps: [
       {
@@ -280,7 +280,7 @@ export const copy: { en: LandingCopy; ko: LandingCopy } = {
       {
         question: '처음에는 경고만 받을 수 있나요?',
         answer:
-          '네. 규율의 기본값은 권고입니다. 위반을 차단하려면 해당 규율에 enforce: block을 지정하고 연결한 도구에서도 차단을 켜세요.',
+          '네. 규율은 기본적으로 위반을 알려 줍니다. 위반을 차단하려면 규율에 enforce: block을 지정하세요. 세 어댑터는 --enforce block을 자동으로 전달합니다. JSON 입력을 직접 검사하거나 Git 훅이나 CI에서 변경 내용을 검사할 때는 pdks covenant check에 --enforce block을 추가하세요.',
       },
       {
         question: '린터와 함께 써도 되나요?',

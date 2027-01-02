@@ -188,7 +188,9 @@ Not supplied
 Not supplied
 </td>
 <td>
-The entry is recorded <code>skipped</code> with <code>supply-pass</code>.
+<code>forbid.actor</code> uses <code>pass</code> and records <code>skipped</code> with
+<code>supply-pass</code>. <code>forbid.edit</code> uses <code>empty</code> and still checks the
+path. A missing actor cannot match <code>allowActor</code>.
 </td>
 </tr>
 <tr>

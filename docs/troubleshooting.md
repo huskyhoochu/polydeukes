@@ -95,8 +95,10 @@ paths work on both surfaces. Commands, transcripts, actors and the spawn sidecar
 Only a change set supplies `changes`. A session records `skipped <id> <path> no-observation` for an
 in-scope `changes` reader.
 
-If the loader reports `unknown key 'changeSetDisciplines' in config`, write those entries under
-`disciplines`, keeping each entry unchanged. Both surfaces reject this unknown key at load time.
+If the loader reports `unknown key 'changeSetDisciplines' in config`, remove that key. Define the
+checks in the single `disciplines` list using
+[supported configuration keys](./reference/configuration/index.md#discipline-lists). Run
+`pdks explain` to verify that the entries load and use the intended evidence.
 
 A change-set entry can record `supply-pass` when a source it reads is absent and its `supply` policy
 is `pass`. Check `pdks explain` and the log's reason field. A skip does not establish that the

@@ -36,9 +36,9 @@ Polydeukes **discipline** and **covenant** in `polydeukes.config.yaml`:
 3. Verify that an ordinary action proceeds and a forbidden request is blocked. Commands in an
    unconnected terminal are outside its scope.
 
-Compared with maintaining separate hook scripts per host, Polydeukes keeps covenants in one
-declarative YAML file, runs across multiple host adapters, supports scoped **witness** approvals for
-planned exceptions, and records every verdict in a local JSONL audit log. See
+Polydeukes uses one declarative YAML file across host adapters. You can use a **witness** token to
+approve an exception only in sessions where the host supplies evidence of human messages. By
+default, `pdks` writes tab-separated judgment records to `.polydeukes/roi.log`. See
 [how Polydeukes compares](../when-to-use-polydeukes.md#comparison-axes) for the full breakdown.
 
 Already connected but missing judgments?

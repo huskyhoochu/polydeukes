@@ -16,9 +16,13 @@ npm package is named `polydeukes`; consumers run the `pdks` command. See
 | --------------------------------- | ----------------------------- |
 | `pdks init`                       | Project configuration         |
 | `pdks explain`                    | Assembled registrations       |
+| `pdks compile`                    | Save compiled configuration   |
 | `pdks covenant check`             | Input IR on stdin             |
 | `pdks covenant check --diff`      | Unified diff on stdin         |
 | `pdks covenant validate --staged` | Validate staged configuration |
+| `pdks covenant compare`           | Compare disciplines in Git    |
+| `pdks covenant test`              | Test a discipline with cases  |
+| `pdks gain`                       | Summarize telemetry           |
 | `pdks docs`                       | Embedded documentation        |
 | `pdks --version`                  | Executable version            |
 

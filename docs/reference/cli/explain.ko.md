@@ -13,9 +13,9 @@ pdks explain [--ir | --host <host>@<version>]
 ```
 
 플래그 없이 실행하면 작업 디렉터리의 설정을 읽고 두 표면을 조립한 뒤, 호스트 증거를 요구하는 세션
-규율의 실측 호스트 지원 범위를 함께 출력합니다. 특정 호스트 버전을 대조하려면
-`--host <host>@<version>`을 한 번 이상 지정합니다. 실측 표에 없는 호스트나 버전은 호스트 이름만으로
-추정하지 않고 `unverified`로 표시합니다. 그 밖의 인자는 허용하지 않습니다.
+규율에 대해 실제 측정한 호스트 지원 범위를 함께 출력합니다. 특정 호스트 버전을 대조하려면
+`--host <host>@<version>`을 한 번 이상 지정합니다. 실제 측정 결과 표에 없는 호스트나 버전은 호스트
+이름만으로 추정하지 않고 `unverified`로 표시합니다. 그 밖의 인자는 허용하지 않습니다.
 
 `pdks explain --ir`로 컴파일된 YAML을 확인하세요. `pdks compile`은 같은 내용을 읽기 전용 스냅샷
 `.polydeukes/generated.yaml`에 저장합니다. 판정기는 스냅샷을 읽지 않으므로 판정을 바꾸려면 루트
@@ -101,11 +101,15 @@ locks: 0 of 2 locked · unlocked unless `locked: true`
 그 규율의 증인 밸브가 열리지 않습니다.
 
 세션 규율이 호스트별 증거(`succeeded` 필터, `read`·`spawn` 액션, `actor`, `userTexts`)를 요구하면
-`declare` 행 바로 아래에 들여쓴 `hosts:` 줄을 출력해 실측 버전(`claude-code@2.1.325`,
+`declare` 행 바로 아래에 들여쓴 `hosts:` 줄을 출력해 실제 측정한 버전(`claude-code@2.1.325`,
 `codex@0.172.0`, `antigravity@1.6.2`) 기준으로 `supported` · `partial (<사유>)` ·
 `unsupported (<사유>)`를 표시합니다. `--host <spec>`을 지정하면 해당 `<host>@<version>`만 대조하며
-미측정 호스트나 버전은 `unverified (no measurement for <spec>)`로 표시합니다. 각 셀의 실측 근거는
-[호스트 지원](../host-support.ko.md)을 참고하세요.
+측정하지 않은 호스트나 버전은 `unverified (no measurement for <spec>)`로 표시합니다. 각 셀의 실제
+측정 근거는 [호스트 지원](../host-support.ko.md)을 참고하세요.
+
+`unsupported (actor not supplied)`는 호스트가 호출 주체 정보를 제공하지 않는다는 뜻입니다. 이때도
+`forbid.edit`은 경로를 검사하고 `allowActor` 예외를 적용하지 않습니다. `forbid.actor`는 검사를
+건너뛰고 사유로 `supply-pass`를 기록합니다.
 
 <a id="explain-see-also"></a>
 ## 함께 보기

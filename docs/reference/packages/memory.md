@@ -14,9 +14,10 @@ reference](../cli/memory.md).
 <a id="ownership"></a>
 ## Data and responsibility
 
-memory.include and exclude select documents. Bodies and links are read from files on every call;
-query history lives in `.polydeukes/memory-log.jsonl`. The embedded Korean analyzer and
-English–Korean dictionary work offline. The judge does not invoke memory.
+`memory.include` and `memory.exclude` select the Markdown files. Each command reads their current
+contents. All commands except `search` also resolve links. Query history stays in
+`.polydeukes/memory-log.jsonl`. The embedded Korean analyzer and English–Korean dictionary work
+offline. The judge does not invoke memory.
 
 <a id="limits"></a>
 ## Limits

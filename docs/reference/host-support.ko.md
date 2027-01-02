@@ -183,7 +183,9 @@
 제공하지 않음
 </td>
 <td>
-항목에 <code>skipped</code>와 <code>supply-pass</code>를 기록합니다.
+<code>forbid.actor</code>는 <code>pass</code>를 적용해 <code>supply-pass</code> 사유로
+<code>skipped</code>를 기록합니다. <code>forbid.edit</code>는 <code>empty</code>를 적용해 경로를
+계속 검사합니다. 호출 주체 정보가 없으면 <code>allowActor</code> 조건을 충족할 수 없습니다.
 </td>
 </tr>
 <tr>

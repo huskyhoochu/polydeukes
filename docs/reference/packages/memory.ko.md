@@ -15,8 +15,9 @@ usage입니다. [사용 안내](../../how-to/use-memory.ko.md)와
 <a id="ownership"></a>
 ## 데이터와 책임
 
-설정의 memory.include와 exclude로 문서를 선택합니다. 문서 본문과 링크는 파일에서 매번 읽고, 질의
-이력은 `.polydeukes/memory-log.jsonl`에 보관합니다. 내장 한국어 분석기와 영한 사전은 네트워크 없이
+설정의 `memory.include`와 `memory.exclude`로 마크다운 파일을 선택합니다. 각 명령은 실행할 때마다
+파일의 현재 내용을 읽습니다. `search`를 제외한 명령은 링크도 해석합니다. 질의 이력은
+`.polydeukes/memory-log.jsonl`에 보관합니다. 내장 한국어 분석기와 영한 사전은 네트워크 없이
 동작합니다. 판정기는 기억 확장을 실행하지 않습니다.
 
 <a id="limits"></a>

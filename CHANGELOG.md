@@ -5,6 +5,26 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.0](https://github.com/huskyhoochu/polydeukes/compare/v0.34.0...v1.0.0) (2027-01-02)
+
+### First stable release
+
+Polydeukes 1.0 keeps the behavior of 0.34.0 and establishes a stable public contract.
+The [compatibility policy](https://github.com/huskyhoochu/polydeukes/blob/v1.0.0/docs/reference/compatibility.md)
+covers configuration, declarations, CLI and process behavior, SDKs, and telemetry.
+
+* Define disciplines in one project configuration for coding sessions, Git hooks, and CI. The [host support table](https://github.com/huskyhoochu/polydeukes/blob/v1.0.0/docs/reference/host-support.md) lists the evidence each adapter can supply.
+* Search local Markdown records of project decisions with `pdks-memory`.
+* Call the judge and search memory from TypeScript, Rust, or Python.
+
+### Supported hosts and prebuilt binaries
+
+| System | Architectures | Host adapters |
+| --- | --- | --- |
+| macOS | arm64 | Claude Code, Codex CLI, Antigravity |
+| Linux | x64, arm64 | Claude Code, Codex CLI, Antigravity |
+| Windows | x64, arm64 | Claude Code, Codex CLI, Antigravity |
+
 ## [0.34.0](https://github.com/huskyhoochu/polydeukes/compare/v0.33.0...v0.34.0) (2027-01-02)
 
 

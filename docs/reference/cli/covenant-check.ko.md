@@ -86,7 +86,8 @@ git · jj · hg · `diff -u`로 만든 unified diff를 읽을 수 있습니다.
 <a id="diff-translation"></a>
 ## diff가 IR이 되는 방식
 
-빠른 시작의 TODO 규율을 파일 전체로 시험하려면 [로컬 사례와 후보 설정](#covenant-test)을 보세요.
+`pdks init`이 주석으로 제공하는 TODO 규율을 파일 전체로 시험하려면
+[로컬 사례와 후보 설정](#covenant-test)을 보세요.
 
 파일 블록 하나가 `toolCall` 하나가 되며 입력 순서를 지킵니다. 도구 이름은 생성·수정이
 `staged-write`, 삭제가 `staged-delete`입니다. `args.file_path`는 저장소 기준 상대 경로이며 `a/` 또는
@@ -139,7 +140,7 @@ index도 ref도 아닙니다. index와 디스크가 다르면(부분 스테이�
 | `--unattended` 없이 `session`의 토큰 메시지가 설정의 `witness` 안에서 신선한 경우                                                                               | 차단 판정이 `witnessed`로 기록되고 exit `0`. 세션 표면이 여는 것과 같은 밸브입니다                                                    |
 | `--unattended`에서 `--enforce block`인 보호 경로 위반                                                                                                           | exit `2`, `blocked` 행 하나. 증인 상태 줄은 출력하지 않습니다                                                                         |
 | `--unattended`에서 본체가 `userTexts`를 읽는 규율의 범위 안 호출                                                                                                | `skipped` 행, 사유 `no-observation`. 범위 밖에는 행이 없습니다                                                                        |
-| 병합 diff(`diff --cc`) · 짝이 맞지 않는 `---`/`+++` · 미지의 hunk 줄                                                                                            | exit `3`, `covenant-check`의 `blocked` 행 하나                                                                                        |
+| 병합 diff(`diff --cc`) · 짝이 맞지 않는 `---`/`+++` · 알 수 없는 hunk 줄 · 선언한 hunk 줄 수를 채우기 전에 입력이 끝난 경우                                     | exit `3`, `covenant-check`의 `blocked` 행 하나                                                                                        |
 | GNU `diff -r` 출력에서 `diff --git` 헤더가 없는 `Binary files … differ` 줄 또는 `Only in …` 줄                                                                  | exit `3`, `covenant-check`의 `blocked` 행 하나. `git diff` 또는 `git diff --no-index <a> <b>`를 사용하세요.                           |
 | 다른 인자                                                                                                                                                       | exit `2`, stderr에 사용법 줄. stdin은 읽지 않습니다                                                                                   |
 | 설정 부재 · 중복 · 무효                                                                                                                                         | exit `2`                                                                                                                              |
@@ -157,15 +158,16 @@ exit `3`은 이 명령이 입력을 읽지 못해 판정이 일어나지 않았�
 <a id="reading-rows"></a>
 ## 한 실행의 행 읽기
 
-판정 하나가 telemetry 로그에 한 줄을 덧붙입니다. 한 줄은 탭으로 나뉜 필드 네 개 또는 다섯 개입니다.
+한 번의 판정에서 telemetry 로그에 여러 행이 기록될 수 있습니다. 각 행에는 탭으로 구분된 필드가 네 개
+또는 다섯 개 있습니다.
 
-| 필드 | 값                                                                                                                                                                                                                                                                                                |
-| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1    | ISO 8601 시각                                                                                                                                                                                                                                                                                     |
-| 2    | 판정 결과 단어 여섯 중 하나: `passed` · `blocked` · `witnessed` · `advised` · `skipped` · `unattributed`                                                                                                                                                                                          |
-| 3    | 라벨: 메타 약속(`self-mod` · `shell-mod` · `transcript-mod`), 규율 id, 명령 자신을 뜻하는 `covenant-check`, `unattributed` 행의 `baseline`, 또는 어느 규율도 읽지 못한 셸 호출의 `shell-unjudgeable`                                                                                              |
-| 4    | 대상: 메타 약속이면 self-mod는 설정 순서상 첫 일치 보호 항목, shell-mod는 사유가 이름 붙인 보호 항목이고 그 아래의 파일이 아닙니다. 호출을 읽지 못하면 실패 시 차단으로 라우팅되므로 설정의 첫 보호 항목이나 `-`가 됩니다. 규율이나 `covenant-check`이면 판정한 경로이고, 대상이 없으면 `-`입니다 |
-| 5    | 선택. `skipped`에서는 건너뛴 사유(`no-observation` · `config-fault` · `supply-pass`), 그 밖의 단어에서는 JSON 배열로 된 증거 목록(witness list)                                                                                                                                                   |
+| 필드 | 값                                                                                                                                                                                                                                                                                                          |
+| ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1    | ISO 8601 시각                                                                                                                                                                                                                                                                                               |
+| 2    | 판정 결과 단어 여섯 중 하나: `passed` · `blocked` · `witnessed` · `advised` · `skipped` · `unattributed`                                                                                                                                                                                                    |
+| 3    | 라벨: 메타 약속(`self-mod` · `shell-mod` · `transcript-mod` · `policy-lock`), 규율 ID, 명령 자체를 뜻하는 `covenant-check`, `unattributed` 행의 `baseline`, 또는 어느 규율도 읽지 못한 셸 호출의 `shell-unjudgeable`                                                                                        |
+| 4    | 대상: `self-mod`는 설정 순서상 처음 일치한 보호 항목, `shell-mod`는 사유에 명시된 보호 항목입니다. 셸 호출을 읽지 못하면 첫 보호 항목이나 `-`를 기록합니다. `transcript-mod`는 세션 기록 경로, `policy-lock`은 설정 파일 경로, 규율과 `covenant-check`는 판정한 경로를 기록합니다. 대상이 없으면 `-`입니다. |
+| 5    | 선택. `skipped`에서는 건너뛴 사유(`no-observation` · `config-fault` · `supply-pass`), 그 밖의 단어에서는 JSON 배열로 된 증거 목록(witness list)                                                                                                                                                             |
 
 변경 집합은 호출할 때마다 `--telemetry-path`에 새 파일을 주면, 그 파일에는 그 실행의 행만 남습니다.
 세션 입력은 다릅니다. 세션 입력의 baseline 비교는 같은 세션의 앞선 호출이 같은 파일에 남긴 행을
@@ -241,9 +243,9 @@ IR이나 diff를 씁니다. 종료 코드가 판정 결과입니다.
 `pdks covenant test <config> <id> <cases.json>`으로 `disciplines`에서 활성 규율 하나를 시험합니다.
 명시한 설정을 검증하고 해당 항목만 판정합니다. 설정, 로그, 기준선은 그대로 유지합니다.
 
-빈 디렉터리에 아래 두 블록을 각각 `before.yaml`과 `cases.json`으로 저장합니다. 빠른 시작의 규율을
-추가했거나 생성된 예제의 주석을 해제했다면 `polydeukes.config.yaml`을 `before.yaml`로 복사해도
-됩니다. 이때 `forbid.added.pattern`이 줄 전체와 일치하는 `.*TODO.*`인지 확인합니다.
+빈 디렉터리에 아래 두 블록을 각각 `before.yaml`과 `cases.json`으로 저장합니다. `pdks init`이 생성한
+`no-todo-in-shipped-code` 예제의 주석을 해제했다면 `polydeukes.config.yaml`을 `before.yaml`로
+복사해도 됩니다. 이때 `forbid.added.pattern`이 줄 전체와 일치하는 `.*TODO.*`인지 확인합니다.
 
 ```yaml
 disciplines:
@@ -372,6 +374,3 @@ pdks covenant compare --worktree
 - [입력 IR과 스키마](../packages/core.ko.md)
 - [판정기(`covenant` 모듈)](../packages/polydeukes.ko.md#covenant-module)
 - [설정 레퍼런스](../configuration/index.ko.md)
-
-선언한 hunk 줄 수를 채우기 전에 입력이 끝나는 diff도 exit `3`과 `blocked covenant-check` 행을
-남깁니다.

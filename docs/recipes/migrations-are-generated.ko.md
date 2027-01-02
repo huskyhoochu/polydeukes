@@ -243,16 +243,17 @@ SQL과 스냅샷 이름은 숫자 네 자리를 요구합니다.
 `forbid.edit.allowActor: "^drizzle-kit$"`는 `actor.agentType`이 정확히 `drizzle-kit`일 때만 편집을
 허용합니다. Claude Code 어댑터는 호스트가 보낸 `agent_type` 값이 비어 있지 않으면 그 값을
 `actor.agentType`으로 전달합니다. 따라서 이름이 `drizzle-kit`인 서브에이전트는 편집할 수 있습니다.
-Codex와 Antigravity 어댑터는 `actor`를 제공하지 않습니다.
+Codex와 Antigravity 어댑터는 `actor`를 제공하지 않으므로 `allowActor` 예외를 적용할 수 없습니다. 두
+호스트에서도 이 규율은 세 경로 패턴 중 하나에 해당하는 파일 편집을 차단합니다.
 
 어느 어댑터도 생성기 자체를 식별하지 않습니다. 호스트가 보고한 에이전트 이름만으로는 누가 파일을
 생성했는지 알 수 없습니다. 이 항목은 편집 도구 호출을 판정하므로 생성기가 셸에서 파일을 쓸 수
 있습니다.
 
-`locked: true`는 `pdks init`이나 `pdks compile` 실행 시 정책 잠금 대상으로 표시합니다.
-
-권고로 바꾸려면 `enforce: block`을 지우세요. 규율을 없애려면 항목을 삭제하세요. 수정 후
-`pdks explain`과 두 입력 검사를 실행하세요.
+세션에서 설정을 편집할 때 [`policy-lock`](../reference/configuration/index.ko.md#policy-lock)은
+변경안과 디스크에 저장된 `locked: true` 항목을 비교합니다. 세션에서 잠금을 풀거나,
+`enforce: block`을 지워 권고로 바꾸거나, 항목을 삭제하려면 사람이 증인 밸브를 열어야 합니다. 세션
+밖의 터미널에서 직접 수정할 수도 있습니다. 수정 후 `pdks explain`과 두 입력 검사를 실행하세요.
 
 <a id="limits"></a>
 ## 한계

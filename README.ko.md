@@ -128,8 +128,10 @@ disciplines:
 [프로젝트의 생성 도구에 맞게 규율을 수정하는 방법](./docs/recipes/migrations-are-generated.ko.md)도
 참고하세요.
 
-이 예제는 Claude Code의 파일 편집 도구를 검사합니다. Codex와 Antigravity는 이 규율에 필요한
-[호출 주체 정보](./docs/reference/host-support.ko.md#actor)를 제공하지 않습니다.
+`check_write` 함수는 Claude Code 전용 훅 입력을 보냅니다. `generated-sql` 규율은 Claude Code, Codex
+CLI, Antigravity의 [파일 편집](./docs/reference/host-support.ko.md#file-edits)을 검사합니다.
+어댑터가 [호출 주체 정보](./docs/reference/host-support.ko.md#actor)를 제공하지 않아도 경로를
+검사합니다.
 
 <a id="documents"></a> <a id="learning-path"></a> <a id="tutorials-and-guides"></a>
 <a id="reference-layer"></a> <a id="why-and-the-journal"></a> <a id="design-blueprint"></a>

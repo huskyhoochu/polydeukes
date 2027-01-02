@@ -79,16 +79,22 @@ If a short Git hook script already does the job, keep it.
 
 | Approach                      | When it checks                                                              | Configuration                               | Multi-host support                                             | Exception handling and audit log                             |
 | ----------------------------- | --------------------------------------------------------------------------- | ------------------------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------ |
-| **Polydeukes** (`pdks`)       | Before file writes and shell commands (`PreToolUse` hooks) and on Git diffs | Declarative YAML (`polydeukes.config.yaml`) | One config across Claude Code, Codex CLI, Antigravity, and Git | Scoped **witness** approval valve and local JSONL audit log  |
+| **Polydeukes** (`pdks`)       | Before file writes and shell commands (`PreToolUse` hooks) and on Git diffs | Declarative YAML (`polydeukes.config.yaml`) | One config across Claude Code, Codex CLI, Antigravity, and Git | Session **witness** token and tab-separated judgment log     |
 | **ESLint, Biome, Git hooks**  | After files are written or at commit time                                   | Tool-specific config or shell scripts       | Repository-level (no session tool history)                     | Inline disables or `--no-verify`; no agent-session audit log |
 | **Hand-written hook scripts** | Before or after tool calls                                                  | Custom script code per check                | Separate scripts per host hook schema                          | Custom code required for approvals and structured logs       |
 | **Single-host hook tools**    | Host hook events                                                            | Varies by tool                              | Tied to one host's hook format                                 | Varies by tool                                               |
+
+A **witness** token can open a blocked call only when the host supplies
+[evidence of a human message](./reference/host-support.md#human-evidence). Git diff checks have no
+witness valve. By default, `pdks` writes tab-separated records to `.polydeukes/roi.log`.
 
 <a id="choosing-order"></a>
 
 <a id="q-agent-instructions"></a>
 ## Pick your first check
 
-Choose one mistake you've flagged twice in review and [start with a warning](./how-to/claude-md.md).
-For example, check that editing generated SQL triggers a warning and editing the source schema
-doesn't. Once that works, [turn on blocking](./how-to/configure-project.md#choose-advise-or-block).
+Choose one mistake you've flagged twice in review. To try the
+[generated migration recipe](./recipes/migrations-are-generated.md) with warnings first, set
+`enforce: advise` before adding it to your configuration. Check that editing generated SQL triggers
+a warning and editing the source schema doesn't. Once that works,
+[turn on blocking](./how-to/configure-project.md#choose-advise-or-block).

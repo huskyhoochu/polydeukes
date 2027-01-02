@@ -112,7 +112,7 @@ promise; facts; placement and YAML; Set it up with your agent; Try it; Change it
 link back to the recipe catalog. Use the section IDs `agent-prompt`, `try-it`, `change-it`, and
 `limits` in both languages.
 
-The YAML block starts with `disciplines:` and forms a complete configuration file. the block plus a
+The YAML block starts with `disciplines:` and forms a complete configuration file. The block plus a
 final newline must equal the configuration text of every case in
 `conformance/covenant/recipes/<entry id>/*.json` character for character. `pnpm check` must leave
 the block unchanged, so write it in the formatter's form. Every output shown must be a real value,

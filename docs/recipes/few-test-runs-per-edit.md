@@ -4,10 +4,10 @@
 
 [← Recipe catalog](./index.md)
 
-This discipline advises once `session.toolCalls` holds more than three matching test runs since the
-last successful edit — the fourth run on Claude Code (where the transcript already includes the call
-being judged at `PreToolUse`) and the fifth run on Codex (where session evidence holds only earlier
-completed `PostToolUse` calls). The default is advisory, so the test command still runs.
+This discipline advises when `session.toolCalls` contains more than three matching test runs since
+the last successful edit. Claude Code includes the current call at `PreToolUse`, so it advises on
+the fourth run. Codex and Antigravity include only completed calls recorded by `PostToolUse`, so
+they advise on the fifth run. The test command still runs.
 
 Session surface · reads call success and session history · advises by default · change the command
 pattern and count. Host support: [earlier calls](../reference/host-support.md#earlier-calls),
@@ -415,11 +415,11 @@ advised	few-test-runs-per-edit	-	[{"id":"few-runs","witnesses":[{"key":"4","valu
 <a id="change-it"></a>
 ## Change it
 
-The count is `n` in `drop`: `n: 3` advises on the fourth run on Claude Code and the fifth run on
-Codex (use `n: 2` to advise on the fourth run on Codex). Change both messages if you change the
-count. The test command pattern occurs identically in `scope.include` and `matches`; change both
-together. The `witness` block is required by `scoped-valve` and checks the same `excessRuns` as the
-body, so it cannot let a violation through. See
+With `n: 3` in `drop`, Claude Code advises on the fourth run, and Codex and Antigravity advise on
+the fifth. To advise on the fourth run in Codex or Antigravity, use `n: 2`. Update both messages
+when you change the count. Change the test command pattern in both `scope.include` and `matches`.
+The `witness` block is required by `scoped-valve` and checks the same `excessRuns` as the body, so
+it cannot let a violation through. See
 [Bound how many items an extraction
 holds](../reference/declaration-language/index.md#bound-the-count).
 
@@ -432,8 +432,8 @@ populates `action` and `command`. See
 Before promoting this entry to blocking, check
 [call
 success](../reference/host-support.md#call-success).
-Without supplied success, edits do not reset the count: the fourth and subsequent matching runs keep
-being blocked.
+If the host supplies no success signal, edits do not reset the count. Once the threshold is
+exceeded, subsequent matching runs stay blocked.
 
 Add `enforce: block` to the entry at the same indentation as `why` to block in a session. A manual
 run also needs `--enforce block`: the violating input then exits 2 and records `blocked`. Without
