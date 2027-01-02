@@ -2,8 +2,12 @@
 
 [English](./install.md) · **한국어**
 
-Git이나 CI에서는 판정기 `pdks`만 설치하세요. 에이전트 세션에는 해당 어댑터도 필요합니다. 프로젝트
-문서를 검색하려면 `pdks-memory`를 추가하세요.
+Git이나 CI에는 판정기 `pdks`만 필요합니다. 프로젝트 문서 검색에는 `pdks-memory`를 추가하세요.
+
+Claude Code, Codex CLI, Antigravity에서는 해당 어댑터도 설치하세요. 각 어댑터에 포함된
+[규율 작성 스킬 `discipline-draft`](./write-disciplines.ko.md#discipline-draft)는 프로젝트 루트에서
+[어댑터의 `init`](./connect-surfaces.ko.md)을 실행하면 설치됩니다. `pdks init`만 실행하면 스킬은
+설치되지 않습니다.
 
 [설치 방법 선택](#routes) · [설치 확인](#verify)
 

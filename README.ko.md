@@ -51,8 +51,13 @@ brew install huskyhoochu/polydeukes/pdks
 | Git         | `pdks init`             |
 
 Codex에서는 `/hooks`로 훅을 승인하세요.
-[호스트마다 제공하는 근거](./docs/reference/host-support.ko.md)가 다릅니다. 검사를 건너뛰었다면
-판정에 필요한 근거가 있는지 확인하세요. 건너뛴 검사는 통과로 볼 수 없습니다.
+
+세 에이전트 어댑터에는
+[규율 작성 스킬 `discipline-draft`](./docs/how-to/write-disciplines.ko.md#discipline-draft)가 들어
+있습니다. 어댑터의 `init`으로 프로젝트에 스킬을 설치한 뒤, 반복되는 실수를 말로 설명하세요. Git용
+`pdks init`은 스킬을 설치하지 않습니다.
+
+> 공통 타임아웃을 자꾸 건너뛰고 있어. `src/http/client.ts` 밖에서 `fetch()`를 직접 추가하면 알려 줘.
 
 <a id="try-it"></a>
 ## Claude Code 예제 프로젝트

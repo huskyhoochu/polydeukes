@@ -23,7 +23,7 @@
 <a id="guides"></a>
 ## 가이드
 
-- [규율 하나를 작성하고 시험하기](./how-to/write-disciplines.ko.md#authoring)
+- [스킬로 규율을 만들거나 직접 작성하기](./how-to/write-disciplines.ko.md#discipline-draft)
 - [위반을 알릴지 차단할지 정하기](./how-to/configure-project.ko.md#choose-advise-or-block)
 - [과거 결정 찾기](./how-to/use-memory.ko.md)
 

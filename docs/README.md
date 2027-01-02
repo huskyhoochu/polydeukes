@@ -22,7 +22,7 @@ To try it outside your project, [compare two simulated writes](./tutorials/first
 <a id="guides"></a>
 ## Guides
 
-- [Write and test one discipline](./how-to/write-disciplines.md#authoring)
+- [Write a discipline with the skill or by hand](./how-to/write-disciplines.md#discipline-draft)
 - [Choose advice or blocking](./how-to/configure-project.md#choose-advise-or-block)
 - [Search past decisions](./how-to/use-memory.md)
 

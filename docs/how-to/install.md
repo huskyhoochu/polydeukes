@@ -2,8 +2,12 @@
 
 **English** · [한국어](./install.ko.md)
 
-For Git or CI, install only `pdks`. For agent sessions, install the matching adapter too. Add
-`pdks-memory` to search project documents.
+For Git or CI, install only `pdks`. Add `pdks-memory` to search project documents.
+
+For Claude Code, Codex CLI or Antigravity, also install the matching adapter. Each bundles the
+[`discipline-draft` skill](./write-disciplines.md#discipline-draft) for writing disciplines. Run
+[the adapter’s `init`](./connect-surfaces.md) at the project root to install the skill. Running
+`pdks init` alone skips it.
 
 [Choose an installer](#routes) · [Check an existing installation](#verify)
 

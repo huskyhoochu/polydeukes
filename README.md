@@ -50,9 +50,15 @@ To try it in a [sample project](#try-it), skip this step.
 | Antigravity | `pdks-antigravity init` |
 | Git         | `pdks init`             |
 
-On Codex, approve hooks with `/hooks`. Each adapter supplies
-[different evidence](./docs/reference/host-support.md). A skipped check tells you the judge could
-not evaluate it. Only a completed check can pass.
+On Codex, approve hooks with `/hooks`.
+
+All three agent adapters bundle the
+[`discipline-draft` skill](./docs/how-to/write-disciplines.md#discipline-draft). Run the adapter’s
+`init` to install it in your project, then describe a recurring mistake to your agent. The Git-only
+command `pdks init` skips the skill.
+
+> We keep bypassing our shared timeout. Warn me when someone adds a direct `fetch()` call outside
+> `src/http/client.ts`.
 
 <a id="try-it"></a>
 ## Try the Claude Code adapter

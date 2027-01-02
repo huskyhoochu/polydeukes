@@ -466,12 +466,12 @@
       "en": {
         "path": "how-to/write-disciplines.md",
         "title": "Write disciplines",
-        "summary": "Write and exercise a declaration, starting with an added-line check."
+        "summary": "Describe a mistake to the discipline-draft agent skill or write the YAML yourself. Test a violation and a fix."
       },
       "ko": {
         "path": "how-to/write-disciplines.ko.md",
         "title": "규율 작성하기",
-        "summary": "추가된 줄 검사부터 선언을 작성하고 위반과 정상 사례를 검사합니다."
+        "summary": "discipline-draft 스킬에 반복되는 실수를 설명하거나 직접 YAML을 작성하고, 위반과 통과를 확인합니다."
       }
     },
     {

@@ -64,7 +64,7 @@ Write 도구로 `example.txt`를 만들도록 요청하세요.
 
 [호스트나 Git을 연결](../how-to/connect-surfaces.ko.md)하고
 [프로젝트를 설정](../how-to/configure-project.ko.md)한 뒤
-[규율 하나를 시험하세요](../how-to/write-disciplines.ko.md#authoring).
+[규율 하나를 시험하세요](../how-to/write-disciplines.ko.md#discipline-draft).
 
 설정 편집이 차단되면 직접 터미널에서 작업하거나
 [증인 절차](../troubleshooting.ko.md#opening-a-blocked-call)를 따르세요.

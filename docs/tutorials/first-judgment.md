@@ -63,7 +63,7 @@ Check for a **new** row for that file in `.polydeukes/roi.log`. If none appears,
 
 [Connect your host or Git](../how-to/connect-surfaces.md),
 [configure the project](../how-to/configure-project.md) and
-[test one discipline](../how-to/write-disciplines.md#authoring).
+[test one discipline](../how-to/write-disciplines.md#discipline-draft).
 
 If a config edit is blocked, use your own terminal or follow the
 [witness procedure](../troubleshooting.md#opening-a-blocked-call). Repair

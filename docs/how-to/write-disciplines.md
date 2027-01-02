@@ -2,10 +2,29 @@
 
 **English** · [한국어](../how-to/write-disciplines.ko.md)
 
-<a id="authoring"></a>
-## Write and test one promise
+<a id="discipline-draft"></a>
+## Describe a recurring mistake to your agent
 
-1. State one observable promise, such as “An edit must not add a TODO under `src/`.”
+Tell your agent what keeps going wrong and where an exception makes sense. You can start without
+knowing YAML or regular expressions.
+
+> Use `discipline-draft` to help us keep our shared timeout. We keep calling `fetch()` directly in
+> TypeScript files under `src/`. Allow it in `src/http/client.ts`. Everywhere else, suggest
+> `request()` instead. Test both calls.
+
+The skill ships with the [agent adapters](./install.md). For a new project, run
+[your adapter’s `init`](./connect-surfaces.md) at the project root.
+
+The agent reads `pdks docs discipline` for your installed version and adds the discipline to the
+project configuration. In the [example checks](#test-request-entry), look for the same discipline ID
+with `advised` for a direct call and `passed` for `request()`. An excluded file cannot prove a pass.
+The discipline starts with advice. Decide whether to block after reviewing the results.
+
+<a id="authoring"></a>
+## Write a discipline by hand
+
+1. State one observable promise, such as “An edit must not add a direct `fetch()` call under
+   `src/`.”
 2. Choose a keyword by the evidence you need.
 
 | What to stop                            | Keyword            |
