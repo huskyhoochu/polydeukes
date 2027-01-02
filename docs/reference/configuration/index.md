@@ -368,6 +368,8 @@ Give each entry a unique `id` and one keyword. Optional `why` explains a block. 
 regexes on repository-relative paths. In messages, `{value}` and `{key}` show the first violation’s
 value and key.
 
+[Compare shorthand and low-level declarations](../declaration-language/index.md#authoring-and-ir)
+
 <a id="forbid"></a>
 ### `forbid`
 

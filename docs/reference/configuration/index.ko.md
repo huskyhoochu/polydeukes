@@ -359,6 +359,8 @@ disciplines:
 상대 경로에 ECMAScript 정규식으로 맞춥니다. 메시지의 `{value}`와 `{key}`에는 첫 위반 항목의 값과
 키가 들어갑니다.
 
+[축약 표기와 저수준 선언 비교](../declaration-language/index.ko.md#authoring-and-ir)
+
 <a id="forbid"></a>
 ### `forbid`
 

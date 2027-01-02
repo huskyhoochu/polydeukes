@@ -7,6 +7,21 @@ source, extraction step, combinator, relation, and mechanism. For installation a
 see [Write disciplines](../../how-to/write-disciplines.md). Project settings and enforcement are in
 the [configuration reference](../configuration/index.md).
 
+<a id="authoring-and-ir"></a>
+## Shorthand and low-level declarations
+
+There are two ways to write a discipline. Both compile to the same intermediate representation (IR).
+
+| Goal                                          | What to write                                                                               |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| Prevent direct edits to generated SQL         | Give [`forbid.edit`](../configuration/index.md#forbid-edit) the target paths and a message. |
+| Express a condition the keywords cannot cover | Use `declare` to specify scope, evidence extraction (`extract`) and comparisons (`relate`). |
+
+For example, `forbid.edit` expands into a path scope and a relation that checks whether the actor is
+allowed. Inspect the expansion with [`pdks explain --ir`](../cli/explain.md). Keep one `disciplines`
+list in the source even when the output groups session-only entries separately. `pdks compile` saves
+a snapshot for review. Edit the source configuration to change behavior.
+
 <a id="declaration-shape"></a>
 ## Declaration structure
 
