@@ -1,10 +1,15 @@
 // @ts-check
+import sitemap from '@astrojs/sitemap';
 import starlight from '@astrojs/starlight';
 import { defineConfig, fontProviders } from 'astro/config';
+import rawDocs from './src/generated/raw-docs.json' with { type: 'json' };
 import sidebar from './src/generated/sidebar.json' with { type: 'json' };
 
 /** The live origin; canonical URLs, the sitemap, and Open Graph tags derive from it. */
 const SITE = 'https://polydeukes.dev';
+
+/** The last commit date of each documentation page, by its live URL. */
+const lastmod = new Map(rawDocs.map(({ route, updated }) => [`${SITE}/${route}/`, updated]));
 
 // The sidebar is generated from `docs/catalog.json` by `scripts/sync-docs.mjs`, so a
 // document added to the catalog reaches the site without editing this file.
@@ -42,6 +47,11 @@ export default defineConfig({
     },
   ],
   integrations: [
+    // Starlight adds its own sitemap without `lastmod` unless one is listed here.
+    sitemap({
+      i18n: { defaultLocale: 'root', locales: { root: 'en', ko: 'ko' } },
+      serialize: (item) => ({ ...item, lastmod: lastmod.get(item.url) ?? undefined }),
+    }),
     starlight({
       title: 'Polydeukes',
       description:

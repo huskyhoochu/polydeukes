@@ -971,3 +971,37 @@ describe('raw Markdown and llms.txt', () => {
     assert.deepEqual(entries.sort(), expected.sort());
   });
 });
+
+it('gives every documentation page in the sitemap its last commit date', () => {
+  // Catches a page whose sitemap URL no longer matches its route, and a shallow deploy checkout,
+  // where every page reports the date of the newest commit.
+  const entries = [...read('sitemap-0.xml').matchAll(/<url><loc>([^<]+)<\/loc>(.*?)<\/url>/g)];
+  const docs = entries.filter(([, url]) => new URL(url).pathname.includes('/docs/'));
+  const dates = docs.map(([, url, rest]) => {
+    const date = rest.match(/<lastmod>([^<]+)<\/lastmod>/)?.[1];
+    assert.ok(date, `${url} has a lastmod`);
+    return date;
+  });
+  assert.ok(new Set(dates).size > 1, 'pages carry their own dates');
+});
+
+it('keeps the whole page title in the <title> of every documentation page', () => {
+  const catalog = JSON.parse(
+    readFileSync(new URL('../../../docs/catalog.json', import.meta.url), 'utf8'),
+  );
+  const decode = (html) =>
+    html
+      .replace(/&#39;/g, "'")
+      .replace(/&quot;/g, '"')
+      .replace(/&amp;/g, '&');
+  const titles = globSync('**/*.html', { cwd: dist }).map((file) =>
+    decode(read(file).match(/<title>([^<]*)<\/title>/)?.[1] ?? ''),
+  );
+  for (const doc of catalog.documents) {
+    const { title } = doc.en;
+    assert.ok(
+      titles.some((t) => t.startsWith(title)),
+      `a page is titled "${title}"`,
+    );
+  }
+});

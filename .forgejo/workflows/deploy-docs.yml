@@ -24,7 +24,10 @@ jobs:
   deploy:
     runs-on: node-26
     steps:
+      # Each page's last-updated date comes from `git log`, which needs the full history.
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Cache pnpm store
         uses: actions/cache@v4

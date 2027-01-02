@@ -208,7 +208,7 @@ function seoDescription(summary, category, locale) {
 
 /**
  * Returns a custom `<title>` only when Starlight's default `${title} | Polydeukes` would
- * exceed 60 characters and get truncated in search results.
+ * exceed 60 characters. The brand is shortened, then dropped, so the page title stays whole.
  */
 function seoTitle(title, locale, enTitle) {
   const effective = locale === 'ko' && enTitle === title ? `${title} (한국어)` : title;
@@ -216,17 +216,12 @@ function seoTitle(title, locale, enTitle) {
     return effective === title ? null : `${effective} | Polydeukes`;
   }
   const shortBrand = ' | pdks';
-  if (effective.length + shortBrand.length <= 60) return `${effective}${shortBrand}`;
-  const maxBody = 60 - shortBrand.length;
-  const cut = effective.slice(0, maxBody);
-  const wordEnd = cut.lastIndexOf(' ');
-  const trimmed = (wordEnd > 24 ? cut.slice(0, wordEnd) : cut).replace(/[,:;.\s]+$/, '');
-  return `${trimmed}${shortBrand}`;
+  return effective.length + shortBrand.length <= 60 ? `${effective}${shortBrand}` : effective;
 }
 
 /**
  * Writes one translated document with catalog-sourced frontmatter, and returns the entry that
- * the raw-Markdown and `llms.txt` endpoints and the header track links read from
+ * the raw-Markdown and `llms.txt` endpoints, the header track links and the sitemap read from
  * `src/generated/raw-docs.json`.
  */
 async function emit(doc, locale, translation) {
@@ -269,6 +264,7 @@ async function emit(doc, locale, translation) {
     file: relative(PACKAGE_ROOT, join(DOCS_ROOT, translation.path)),
     title: translation.title,
     summary: translation.summary,
+    updated,
   };
 }
 

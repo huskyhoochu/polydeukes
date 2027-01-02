@@ -12,6 +12,7 @@
     "test": "node --test tests/"
   },
   "dependencies": {
+    "@astrojs/sitemap": "^3.7.4",
     "@astrojs/starlight": "^0.42.0",
     "astro": "^7.3.2",
     "fontkitten": "1.0.3",

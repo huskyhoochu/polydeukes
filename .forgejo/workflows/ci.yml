@@ -60,7 +60,10 @@ jobs:
   sdks-and-docs:
     runs-on: node-26
     steps:
+      # The site tests read each page's last commit date, which needs the full history.
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Cache pnpm store
         uses: actions/cache@v4
