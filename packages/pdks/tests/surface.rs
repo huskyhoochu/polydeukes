@@ -491,6 +491,56 @@ fn an_edit_without_an_allowed_actor_opens_to_a_person_alone() {
 }
 
 #[test]
+fn an_allowed_actor_edits_without_a_break_at_either_level() {
+    // Catches: the allowed actor judged only by the witness block, which `advise` never asks and
+    // which records a blocked break as `witnessed`; and an allow condition that admits the main
+    // session, an empty agent type or any other agent.
+    for (level, event, code) in [("advise", "advised", 0), ("block", "blocked", 2)] {
+        let sandbox = Sandbox::with(&format!(
+            "enforce: {level}\nforbid: {{ edit: {{ files: ^gen/, allowActor: ^gen$, message: 'by hand: {{value}}' }} }}"
+        ));
+        let change = edit("gen/a", "a", "b");
+        let judged = |actor: &Value| {
+            let output = sandbox.check(&with(&change, "actor", actor.clone()));
+            let log = sandbox.read(".polydeukes/roi.log");
+            let row: Vec<String> = log
+                .lines()
+                .last()
+                .expect("the call left a row")
+                .split('\t')
+                .map(str::to_string)
+                .collect();
+            assert_eq!(row.get(2).map(String::as_str), Some("probe"), "{log}");
+            (output, row)
+        };
+
+        let (output, row) = judged(&json!({ "agentType": "gen" }));
+        assert_eq!(output.status.code(), Some(0), "{level}: {}", err(&output));
+        assert_eq!(err(&output), "", "{level}");
+        assert_eq!(row.get(1).map(String::as_str), Some("passed"), "{level}");
+
+        for actor in [
+            json!({}),
+            json!({ "agentType": "" }),
+            json!({ "agentType": "implementer" }),
+        ] {
+            let (output, row) = judged(&actor);
+            assert_eq!(output.status.code(), Some(code), "{level} {actor}");
+            let text = broke(&output).expect("the edit breaks the entry");
+            assert!(text.contains("by hand: gen/a"), "{text}");
+            assert_eq!(row.get(1).map(String::as_str), Some(event), "{actor}");
+            assert_eq!(
+                row.get(4).map(String::as_str),
+                Some(
+                    r#"[{"id":"not-edited","witnesses":[{"key":"0","value":"gen/a"}],"total":1}]"#
+                ),
+                "{level} {actor}"
+            );
+        }
+    }
+}
+
+#[test]
 fn any_alternative_satisfies_any_of_and_every_item_is_required() {
     // Catches: an alternative lost while the unions are chained, or two items joined by "or".
     let sandbox = Sandbox::with(

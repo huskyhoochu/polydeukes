@@ -489,8 +489,8 @@ disciplines:
 <a id="forbid-edit"></a>
 ### `forbid.edit`
 
-Refuse edits in scope (session only). An allowed actor records `witnessed` under `block` and
-`advised` under `advise`.
+Refuse edits in scope (session only). For an allowed actor, the judge records `passed` and exits 0
+with no output under both `block` and `advise`.
 
 | Key          | Required | Meaning and default                       |
 | ------------ | -------- | ----------------------------------------- |

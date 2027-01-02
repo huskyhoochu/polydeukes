@@ -228,7 +228,7 @@ pdks explain
 Exit code: 0. The session entry line:
 
 ```text
-  declare  migrations-are-generated scoped-valve · change,actor · empty not-edited · scope target.path · include 3 · exclude 0 · sources 0 · valve ✓ · why ✓ · enforce: block · unattended: judge
+  declare  migrations-are-generated scoped-valve · change,actor · implies not-edited · scope target.path · include 3 · exclude 0 · sources 0 · valve ✓ · why ✓ · enforce: block · unattended: judge
 ```
 
 Run `pdks explain --ir` (or inspect `.polydeukes/generated.yaml`) to view the compiled declaration.
@@ -242,11 +242,16 @@ See [Connect the surfaces](../how-to/connect-surfaces.md).
 Replace the three `forbid.edit.files` patterns with your generated SQL, journal and snapshot paths.
 The example SQL and snapshot names require exactly four digits.
 
-`forbid.edit.allowActor: "^drizzle-kit$"` compiles to the entry's witness check on
-`actor.agentType`, accepting only the exact name `drizzle-kit`. Current adapters do not emit that
-actor, so no agent session opens it. A shell invocation of the generator proceeds because this entry
-judges editing-tool calls, not because a generator actor is supplied. `locked: true` marks the entry
-for policy locking when `pdks init` or `pdks compile` is run.
+`forbid.edit.allowActor: "^drizzle-kit$"` allows an edit only when `actor.agentType` is exactly
+`drizzle-kit`. The Claude Code adapter passes the host's non-empty `agent_type` through as
+`actor.agentType`, so a subagent named `drizzle-kit` can edit these files. The Codex and Antigravity
+adapters supply no `actor`.
+
+No adapter identifies the generator itself. The agent name the host reports does not prove who
+generated the file. The generator can write files from the shell because this entry judges
+editing-tool calls.
+
+`locked: true` marks the entry for policy locking when `pdks init` or `pdks compile` is run.
 
 Remove `enforce: block` to advise. Delete the entry to remove it. Run `pdks explain` and check both
 inputs after changes.
@@ -271,11 +276,10 @@ The generator's shell writes proceed: the `Bash` call `npx drizzle-kit generate`
 `drizzle/0003_add_orders.sql` records only `passed covenant-check`, including with
 `--enforce block`. The finished diff carries no evidence of who generated the file.
 
-`forbid.edit.allowActor` compiles to a `scoped-valve` witness; current adapters supply no
-`drizzle-kit` actor. In a hand-written input, adding `actor: {"agentType":"drizzle-kit"}` to
-`violating.json` records `witnessed` and exits 0 while still printing the broken-discipline line.
-`{}`, `{"agentType":"implementer"}` and `{"agentType":"drizzle-kit-fork"}` all block. This actor
-example demonstrates the judge, not generator attribution by a host.
+`forbid.edit.allowActor` is part of the `scoped-valve` entry's main relation. Adding
+`actor: {"agentType":"drizzle-kit"}` to `violating.json` by hand records `passed` and exits 0 with
+no output under both `advise` and `block`. `{}`, `{"agentType":"implementer"}` and
+`{"agentType":"drizzle-kit-fork"}` all block.
 
 Changing `a\n` to `b\n` in `src/db/schema.ts`, `drizzle/README.md`, `drizzle/meta/notes.json`,
 `drizzle/seeds/0001_users.sql`, `drizzle/001_init.sql` or `apps/server/drizzle/0003_add_orders.sql`

@@ -226,7 +226,7 @@ pdks explain
 종료 코드: 0. 항목의 세션 줄:
 
 ```text
-  declare  migrations-are-generated scoped-valve · change,actor · empty not-edited · scope target.path · include 3 · exclude 0 · sources 0 · valve ✓ · why ✓ · enforce: block · unattended: judge
+  declare  migrations-are-generated scoped-valve · change,actor · implies not-edited · scope target.path · include 3 · exclude 0 · sources 0 · valve ✓ · why ✓ · enforce: block · unattended: judge
 ```
 
 컴파일된 선언을 확인하려면 `pdks explain --ir`을 실행하거나 `.polydeukes/generated.yaml`을 보세요.
@@ -240,11 +240,16 @@ pdks explain
 `forbid.edit.files`의 세 패턴을 사용하는 생성기의 SQL, 기록 파일, 스냅샷 경로로 바꾸세요. 예시의
 SQL과 스냅샷 이름은 숫자 네 자리를 요구합니다.
 
-`forbid.edit.allowActor: "^drizzle-kit$"`는 `actor.agentType`을 읽어 이름이 정확히 `drizzle-kit`일
-때만 허용하는 증인 검사로 컴파일됩니다. 현재 어댑터는 이 actor를 내지 않으므로 에이전트 세션에서는
-열리지 않습니다. 셸에서 생성기를 실행할 수 있는 이유는 이 항목이 편집 도구 호출을 판정하기 때문이지,
-생성기 actor를 공급받기 때문은 아닙니다. `locked: true`는 `pdks init`이나 `pdks compile` 실행 시
-정책 잠금 대상으로 표시합니다.
+`forbid.edit.allowActor: "^drizzle-kit$"`는 `actor.agentType`이 정확히 `drizzle-kit`일 때만 편집을
+허용합니다. Claude Code 어댑터는 호스트가 보낸 `agent_type` 값이 비어 있지 않으면 그 값을
+`actor.agentType`으로 전달합니다. 따라서 이름이 `drizzle-kit`인 서브에이전트는 편집할 수 있습니다.
+Codex와 Antigravity 어댑터는 `actor`를 제공하지 않습니다.
+
+어느 어댑터도 생성기 자체를 식별하지 않습니다. 호스트가 보고한 에이전트 이름만으로는 누가 파일을
+생성했는지 알 수 없습니다. 이 항목은 편집 도구 호출을 판정하므로 생성기가 셸에서 파일을 쓸 수
+있습니다.
+
+`locked: true`는 `pdks init`이나 `pdks compile` 실행 시 정책 잠금 대상으로 표시합니다.
 
 권고로 바꾸려면 `enforce: block`을 지우세요. 규율을 없애려면 항목을 삭제하세요. 수정 후
 `pdks explain`과 두 입력 검사를 실행하세요.
@@ -269,11 +274,10 @@ SQL과 스냅샷 이름은 숫자 네 자리를 요구합니다.
 diff도 `--enforce block` 여부와 관계없이 `passed covenant-check`만 기록합니다. 완성된 diff에는 누가
 생성했는지에 대한 증거가 없습니다.
 
-`forbid.edit.allowActor`는 `scoped-valve` 증인으로 컴파일되며, 현재 어댑터는 `drizzle-kit` actor를
-공급하지 않습니다. 손으로 쓴 입력에서 `violating.json`에 `actor: {"agentType":"drizzle-kit"}`를
-추가하면 위반 진단을 그대로 출력하면서 `witnessed`와 종료 코드 0을 기록합니다. `{}`,
-`{"agentType":"implementer"}`, `{"agentType":"drizzle-kit-fork"}`는 모두 차단됩니다. 이 actor 예시는
-판정기의 동작을 보이며 호스트가 생성기를 식별했다는 뜻은 아닙니다.
+`forbid.edit.allowActor`는 `scoped-valve` 항목의 본문에서 검사합니다. `violating.json`에
+`actor: {"agentType":"drizzle-kit"}`를 직접 추가하면 `advise`와 `block` 모두에서 `passed`로
+기록합니다. 출력은 없고 종료 코드는 0입니다. `{}`, `{"agentType":"implementer"}`,
+`{"agentType":"drizzle-kit-fork"}`는 모두 차단됩니다.
 
 `src/db/schema.ts`, `drizzle/README.md`, `drizzle/meta/notes.json`, `drizzle/seeds/0001_users.sql`,
 `drizzle/001_init.sql`, `apps/server/drizzle/0003_add_orders.sql`에서 `a\n`을 `b\n`으로 바꾸면 범위

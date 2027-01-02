@@ -349,7 +349,7 @@ fn forbid_actor(block: &Block) -> Result<Value, String> {
 
 fn forbid_edit(block: &Block) -> Result<Value, String> {
     block.only(&["files", "exclude", "allowActor", "message"])?;
-    // `(?!)` matches nothing, so without `allowActor` no actor opens the entry's own valve.
+    // `(?!)` matches nothing, so without `allowActor` no actor is allowed.
     let allowed = if block.has("allowActor") {
         block.text("allowActor")?
     } else {
@@ -359,14 +359,17 @@ fn forbid_edit(block: &Block) -> Result<Value, String> {
         "mechanism": "scoped-valve",
         "scope": block.path_scope()?,
         "supply": { "actor": "empty" },
-        "extract": { "edited": [{ "op": "source", "of": "target.path" }] },
+        "extract": {
+            "edited": [{ "op": "source", "of": "target.path" }],
+            "allowed": agent_type(allowed),
+        },
         "relate": [relate(
             "not-edited",
-            &json!({ "op": "empty", "of": "edited" }),
+            &json!({ "op": "implies", "of": "edited", "requires": "allowed" }),
             block.text("message")?,
         )],
+        // `scoped-valve` needs a witness block; on a break this one is closed.
         "witness": {
-            "extract": { "allowed": agent_type(allowed) },
             "relate": [relate(
                 "allowed-actor",
                 &json!({ "op": "nonEmpty", "of": "allowed" }),

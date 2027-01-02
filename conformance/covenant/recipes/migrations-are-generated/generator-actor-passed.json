@@ -1,5 +1,5 @@
 {
-  "description": "An actor whose agentType is drizzle-kit passes through the valve.",
+  "description": "An edit by an actor whose agentType is drizzle-kit is not a break.",
   "args": ["--enforce", "block"],
   "tree": {
     "polydeukes.config.yaml": "disciplines:\n  - id: \"migrations-are-generated\"\n    why: \"Migration files, snapshots and the journal are written by `drizzle-kit generate`; a hand edit makes the recorded migration order disagree with the database without any error.\"\n    enforce: block\n    locked: true\n    forbid:\n      edit:\n        files:\n          - '^drizzle/\\d{4}_[^/]+\\.sql$'\n          - '^drizzle/meta/_journal\\.json$'\n          - '^drizzle/meta/\\d{4}_snapshot\\.json$'\n        allowActor: \"^drizzle-kit$\"\n        message: \"{value} is owned by drizzle-kit\"\n",
@@ -33,16 +33,7 @@
   },
   "expect": {
     "exit": 0,
-    "stderr": [
-      "discipline 'migrations-are-generated' broken on drizzle/0003_add_orders.sql: drizzle/0003_add_orders.sql is owned by drizzle-kit — why: Migration files, snapshots and the journal are written by `drizzle-kit generate`; a hand edit makes the recorded migration order disagree with the database without any error."
-    ],
-    "rows": [
-      [
-        "witnessed",
-        "migrations-are-generated",
-        "drizzle/0003_add_orders.sql",
-        "[{\"id\":\"not-edited\",\"witnesses\":[{\"key\":\"0\",\"value\":\"drizzle/0003_add_orders.sql\"}],\"total\":1}]"
-      ]
-    ]
+    "stderr": [],
+    "rows": [["passed", "migrations-are-generated", "drizzle/0003_add_orders.sql"]]
   }
 }
