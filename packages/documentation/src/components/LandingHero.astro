@@ -128,22 +128,18 @@ const initial = cases.find(c => c.recipe === defaultRecipe)!;
     if (!initialLoad && activeCase().dataset.recipe === recipe) return;
     for (const button of buttons) button.setAttribute('aria-pressed', String(button.dataset.recipe === recipe));
     for (const picker of document.querySelectorAll('.picker')) {
-      const pane = picker.querySelector('.pane')!;
-      const target = picker.querySelector('button[aria-pressed="true"]')!;
-      if (pane.parentElement === target) continue;
-      const from = pane.getBoundingClientRect();
-      pane.getAnimations().forEach(animation => animation.cancel());
-      target.prepend(pane);
+      const indicator = picker.querySelector('.indicator')!;
+      const target = picker.querySelector('button[aria-pressed="true"] .label')!;
+      if (indicator.parentElement === target) continue;
+      const from = indicator.getBoundingClientRect();
+      indicator.getAnimations().forEach(animation => animation.cancel());
+      target.append(indicator);
       if (initialLoad || !motion.matches) continue;
-      const to = target.getBoundingClientRect();
-      const dx = from.x - to.x;
-      const dy = from.y - to.y;
-      const stretch = Math.abs(dx) > Math.abs(dy) ? 'scale(1.06, .96)' : 'scale(.98, 1.09)';
-      pane.animate([
-        { transform: `translate(${dx}px, ${dy}px)` },
-        { transform: `translate(${dx / 2}px, ${dy / 2}px) ${stretch}` },
+      const to = indicator.getBoundingClientRect();
+      indicator.animate([
+        { transform: `translate(${from.x - to.x}px, ${from.y - to.y}px) scaleX(${from.width / to.width})` },
         { transform: 'none' },
-      ], { duration: 290, easing: 'cubic-bezier(.22, .8, .24, 1)' });
+      ], { duration: 210, easing: 'ease-out' });
     }
     for (const pair of hero.querySelectorAll<SVGGElement>('g[data-recipe]')) {
       if (pair.dataset.recipe !== recipe) pair.removeAttribute('data-active');

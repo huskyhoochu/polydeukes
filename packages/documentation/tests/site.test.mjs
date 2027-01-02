@@ -47,6 +47,7 @@ describe('landing page', () => {
     const node = JSON.parse(block[1])['@graph'].find((n) => n['@type'] === 'SoftwareSourceCode');
     assert.ok(node, 'graph has a SoftwareSourceCode node');
     assert.equal(node.programmingLanguage, 'Rust');
+    assert.ok(node.keywords.includes('Antigravity'));
   });
 
   it('only annotates alternates that annotate the landing page back', () => {
@@ -610,6 +611,11 @@ describe('rebuilt landing pages', () => {
   };
 
   for (const { lang, file, url, other, otherLang, prefix } of landings) {
+    it(`[${lang}] leaves no visible text after the footer`, () => {
+      const html = page(file);
+      assert.equal(text(html.slice(html.lastIndexOf('</footer>'))), '');
+    });
+
     it(`[${lang}] sets its own html lang, canonical and the shared hreflang alternates`, () => {
       // Catches a Korean landing that reuses the English canonical or lang, or alternates that differ between the pair.
       const html = page(file);

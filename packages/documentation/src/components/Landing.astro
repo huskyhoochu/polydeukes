@@ -26,14 +26,6 @@ const prefix = lang === 'ko' ? '/ko' : '';
 const site = Astro.site as URL;
 const canonical = new URL(lang === 'ko' ? '/ko/' : '/', site).href;
 const repository = 'https://github.com/huskyhoochu/polydeukes';
-// Green displaces the background vertically at the two rims. Mid-gray leaves the centre fixed.
-const rim = `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100">
-  <linearGradient id="rim" x2="0" y2="1">
-    <stop stop-color="#80ff80"/><stop offset=".14" stop-color="#808080"/>
-    <stop offset=".86" stop-color="#808080"/><stop offset="1" stop-color="#800080"/>
-  </linearGradient>
-  <rect width="100" height="100" fill="url(#rim)"/>
-</svg>`;
 const doc = (path: string) => `${prefix}/docs/${path}`;
 
 const installLabels = {
@@ -53,6 +45,7 @@ const structuredData = {
         'AI coding agent',
         'Claude Code hooks',
         'Codex CLI',
+        'Antigravity',
         'agentic coding',
         'local memory',
         'development discipline',
@@ -119,12 +112,6 @@ const structuredData = {
     </script>
   </head>
   <body>
-    <svg width="0" height="0" aria-hidden="true" style="position:absolute">
-      <filter id="glass-rim" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
-        <feImage href={'data:image/svg+xml,' + encodeURIComponent(rim)} width="100%" height="100%" preserveAspectRatio="none" result="map" />
-        <feDisplacementMap in="SourceGraphic" in2="map" scale="10" xChannelSelector="R" yChannelSelector="G" />
-      </filter>
-    </svg>
     <div class="sky">
       <main>
         <LandingHero lang={lang} />
@@ -1229,4 +1216,3 @@ const structuredData = {
     }
   }
 </style>
-        'Antigravity',
