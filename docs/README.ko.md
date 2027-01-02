@@ -59,11 +59,13 @@ Polydeukes는 Claude Code, Codex CLI, Antigravity에서 AI가 파일을 편집�
 <a id="shape-of-the-thing"></a>
 ### 한 페이지로 보는 구조
 
-Polydeukes는 개발자나 AI 에이전트가 하려는 일을 판정하고 결과를 기록합니다. 기본값으로는 작업을
-차단하지 않습니다. 설계의 바탕은 다음 세 가지입니다.
+**에이전트 호출과 Git diff를 하나의 판정기로 검사합니다.** Claude Code, Codex CLI, Antigravity
+어댑터는 도구 호출을 관측값으로 바꿔 Rust 실행 파일 `pdks`에 전달합니다. Git diff는 `pdks`가 직접
+받습니다. TypeScript, Rust, Python SDK도 이 실행 파일을 호출합니다. 선택 확장인 `pdks-memory`는
+프로젝트 문서를 검색합니다.
 
-**약속(covenant)은 합의한 개발 관행을 검사합니다.** 같은 규율을 사람과 AI의 작업에 적용하며, 이
-프로젝트의 작성자도 일상적인 개발에서 사용합니다.
+**약속(covenant)은 개발자가 쌓아 온 관행을 에이전트에게 전달합니다.** 예를 들어 원본 스키마는 수정할
+수 있어도 자동 생성된 마이그레이션 파일은 직접 고치지 못하도록 규율을 정할 수 있습니다.
 
 **판정과 차단은 별도로 정합니다.** 선언된 규율은 적용 범위에 해당하는 호출을 판정합니다.
 기본값으로는 위반 사유를 기록하고 호출을 계속합니다. 위반을 차단하려면 항목에 `enforce: block`을
@@ -120,6 +122,7 @@ Polydeukes는 개발자나 AI 에이전트가 하려는 일을 판정하고 결�
 | -------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
 | [`pdks-claude-code`](./reference/packages/adapter-claude-code.ko.md) | Claude Code 세션 표면. 훅 페이로드를 입력 IR로 변환                                     |
 | [`pdks-codex`](./reference/packages/adapter-codex.ko.md)             | Codex 세션 표면. 패치로 바뀌는 파일마다 원소 하나를 만들어 훅 페이로드를 입력 IR로 변환 |
+| [`pdks-antigravity`](./reference/host-support.ko.md#capabilities)    | Antigravity 세션 훅이 도구 호출을 판정기 입력으로 변환                                  |
 
 <a id="reference-packages"></a>
 ### SDK와 실행 파일

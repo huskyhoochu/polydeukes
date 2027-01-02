@@ -60,11 +60,13 @@ name.
 <a id="shape-of-the-thing"></a>
 ### How it works
 
-Polydeukes judges what a developer or an AI agent is about to do, records the verdict, and by
-default lets the work proceed. Three ideas carry the rest.
+**One judge checks both agent calls and Git diffs.** The Claude Code, Codex CLI and Antigravity
+adapters translate tool calls into observations for the Rust executable `pdks`. Git diffs go
+directly to `pdks`. The TypeScript, Rust and Python SDKs invoke that executable. The optional
+`pdks-memory` extension searches project documents.
 
-**Covenants check agreed development practices.** The same disciplines apply to human and AI work.
-This project's authors use them in daily development.
+**Covenants carry your development practices into agent sessions.** For example, a discipline can
+block direct edits to generated migrations while letting the agent edit the source schema.
 
 **Judging and stopping are separate decisions.** Every declared discipline is judged on matching
 calls. By default, a violation is recorded with its reason and the call continues. Set
@@ -123,6 +125,7 @@ enforcement levels, discipline lists, and witness settings.
 | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
 | [`pdks-claude-code`](./reference/packages/adapter-claude-code.md) | Claude Code session surface — hook payloads become the input IR                                   |
 | [`pdks-codex`](./reference/packages/adapter-codex.md)             | Codex session surface — hook payloads become the input IR, one element per file the patch touches |
+| [`pdks-antigravity`](./reference/host-support.md#capabilities)    | Antigravity session hooks translate tool calls into judge input                                   |
 
 <a id="reference-packages"></a>
 ### SDKs & binaries

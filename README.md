@@ -1,247 +1,116 @@
-# Polydeukes
+# [![Polydeukes](./.github/assets/polydeukes.png)](https://polydeukes.dev/)
 
-**English** · [한국어](./README.ko.md) · [polydeukes.dev](https://polydeukes.dev)
+**English** · [한국어](./README.ko.md) · [Documentation](./docs/README.md) · [MIT](./LICENSE) ·
+<a href="https://deepwiki.com/huskyhoochu/polydeukes"><picture><source type="image/svg+xml" srcset="./.github/assets/deepwiki.svg"><img alt="Ask DeepWiki" src="https://deepwiki.com/badge.svg" width="116" height="24" align="absmiddle"></picture></a>
 
-[![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/huskyhoochu/polydeukes)
+**Polydeukes checks file edits and shell commands before AI coding agents run them.** It works with
+Claude Code, Codex CLI and Antigravity. You can also check Git diffs in CI.
 
-Polydeukes is an open-source tool that checks file edits and shell commands before AI agents run
-them in Claude Code, Codex CLI and Antigravity. In Claude Code, turn a project instruction from
-`CLAUDE.md` into a check that runs on `PreToolUse`. You can also check Git diffs and search local
-project memory.
+For example, an agent can write a new file in your project. What happens if it tries to overwrite
+the settings that register its own hooks?
 
-[Why does Claude Code ignore CLAUDE.md?](./docs/how-to/claude-md.md)
+| Proposed write                | Default judgment       |
+| ----------------------------- | ---------------------- |
+| `Write .claude/settings.json` | **Blocked** · `exit 2` |
+| `Write example.txt`           | **Allowed** · `exit 0` |
 
 <a id="quick-start"></a>
-## Quick start
+## Try both writes
 
-Choose one of [four installation routes](./docs/how-to/install.md). For example, with Homebrew:
-
-```sh
-brew install huskyhoochu/polydeukes/pdks
-brew install huskyhoochu/polydeukes/pdks-claude-code
-```
-
-The first command installs the Rust judge; the second adds the optional Claude Code adapter. Codex
-uses `pdks-codex`; Antigravity uses `pdks-antigravity`; project memory uses `pdks-memory`. Each is
-installed separately.
-
-### 1. Connect your agent
-
-Run from your project root. On a fresh project you can ask the agent to run `init`. If an existing
-hook blocks setup, run it yourself in a terminal outside the agent session.
+Use your own terminal outside an existing project. On macOS or Linux with Homebrew, install the
+open-source Rust judge and the Claude Code adapter.
+[Other installation options, including Windows](./docs/how-to/install.md).
 
 ```sh
+brew install huskyhoochu/polydeukes/pdks huskyhoochu/polydeukes/pdks-claude-code
+mkdir pdks-example && cd pdks-example
+git init
 pdks-claude-code init
-# With the Codex extension installed instead:
-# pdks-codex init
-# With the Antigravity extension installed instead:
-# pdks-antigravity init
 ```
 
-Claude Code hooks can take effect in the current session immediately after `init`. Check the next
-tool call in `.polydeukes/roi.log`. If no row appears, reopen the project and try again. In Codex,
-approve hooks through `/hooks` before checking. For Git diff checks alone, run `pdks init`.
+Send two simulated `PreToolUse` events to the adapter. Only the path changes. The adapter judges the
+requests without writing either file.
 
-### 2. Configure your first discipline
+```sh
+check_write() {
+  printf '{"hook_event_name":"PreToolUse","tool_name":"Write","tool_input":{"file_path":"%s","content":"{}"}}\n' "$1" |
+    pdks-claude-code hook --project-root "$PWD" --pdks "$(command -v pdks)"
+  printf 'exit=%s\n' "$?"
+}
 
-Keep all disciplines in the root `disciplines` list. From a terminal outside the agent session,
-stage and commit the generated `polydeukes.config.yaml` so Git `HEAD` holds a working configuration
-for repairs. In a session, `shell-mod` can block even `git add` for this file.
+check_write .claude/settings.json
+check_write example.txt
+```
 
-Open the generated `polydeukes.config.yaml` in your editor. Keep the generated `protectedPaths` and
-`witness` settings. In a session that supplies human messages, a person can use the top-level
-`witness` token to allow a call blocked by a protected path or by a discipline set to `block`. The
-log records that decision as `witnessed`.
+Expect `exit=2`, then `exit=0`. The last two entries in `.polydeukes/roi.log` show `blocked` and
+`passed`. To check that Claude Code actually sends events, follow the
+[first judgment tutorial](./docs/tutorials/first-judgment.md).
 
-If the config fails to load, the hook can block even `pdks docs`. From your terminal, run
-`pdks docs show troubleshooting --section invalid-config`. A single Edit can
-[repair the config](./docs/troubleshooting.md#invalid-config) if Git `HEAD` has a config that loads.
-Edit only this file from its current contents, produce a valid config and preserve all locks in
-`HEAD`. If the config has never been committed or the committed version fails to load, fix it
-yourself outside the session, run `pdks explain` and commit the working version.
+<a id="what-it-is"></a>
+## Protect generated SQL
 
-Add this `disciplines` list, or append the entry to your existing list. You can also uncomment the
-generated example instead. Its active ID is `no-todo-in-shipped-code`. Use that ID in place of
-`no-new-todo-lines` below. Both examples report increases in the number of copies of each `TODO`
-line under `src/`.
+Suppose your [CLAUDE.md instruction](./docs/how-to/claude-md.md) says “Edit the schema and
+regenerate migrations.” Make the part you can check explicit. In your editor, add this discipline to
+the generated `polydeukes.config.yaml`. Keep the existing protection settings.
 
 ```yaml
 disciplines:
-  - id: "no-new-todo-lines"
-    why: "Resolve TODOs before adding source lines."
-    enforce: advise
+  - id: generated-sql
+    why: "Regenerate migrations from the source schema."
+    enforce: block
     forbid:
-      added:
-        files: "^src/"
-        pattern: ".*TODO.*"
-        message: "Resolve this TODO: {value}"
+      edit:
+        files: ['^migrations/.*\.sql$']
+        message: "Regenerate {value} from the source schema."
 ```
 
-The comparison uses the whole line after trimming leading and trailing whitespace. An edit that
-leaves existing TODOs alone passes this check. Duplicating a TODO line, rewording it, or adding a
-different TODO produces an advisory. For file modifications, the
-[diff check](./docs/reference/cli/covenant-check.md#diff-translation) compares the removed and added
-lines. A session edit compares the full before and after text.
+Run `pdks explain` to confirm that `generated-sql` loaded. In the same terminal, try
+`check_write migrations/001.sql` (blocked) and `check_write schema.sql` (allowed). This checks the
+destination of a file edit. It cannot tell you whether the schema is well designed.
 
-`advise` records the violation and lets work continue. Choose `enforce: block` to stop a violating
-session call. Add `--enforce block` to the diff command to enforce blocking entries there too.
+Disciplines advise by default. Here, `enforce: block` stops the edit.
+[Adapt this example to your generator](./docs/recipes/migrations-are-generated.md).
 
-In a session, `shell-mod` blocks commands that name the config unless it can prove they are
-read-only. By default, a file-tool edit passes if the result loads and preserves all locks. For a
-blocked edit you intend to allow, follow the
-[witness valve procedure](./docs/how-to/connect-surfaces.md#witness-and-recovery). In Claude Code,
-the installed `discipline-draft` skill can help turn a problem you describe into an entry.
+This example checks Claude Code file tools. Codex and Antigravity omit the
+[actor information](./docs/reference/host-support.md#actor) this discipline needs.
 
-### 3. Check the result
+<a id="supported-platforms"></a> <a id="thin-core-and-packages"></a> <a id="status-and-cli"></a>
+## Connect your project
 
-```sh
-pdks explain
-git diff HEAD | pdks covenant check --diff
-```
+Install the adapter for your host alongside `pdks`, then run its command in the project root. Git
+needs only `pdks`.
 
-`explain` lists the compiled `no-new-todo-lines` as `declare` on both surfaces. To see a violation,
-add a new `// TODO: quick-start check` line to a tracked file under `src/`, then rerun the diff
-command. Expect a diagnostic naming the discipline, an `advised` row in `.polydeukes/roi.log`, and
-exit code 0. The log's `witnesses` list contains the line that broke the discipline. Remove the
-added line and rerun to confirm the diagnostic disappears.
+| Host        | Setup                   |
+| ----------- | ----------------------- |
+| Claude Code | `pdks-claude-code init` |
+| Codex CLI   | `pdks-codex init`       |
+| Antigravity | `pdks-antigravity init` |
+| Git         | `pdks init`             |
 
-Continue with [more discipline examples](./docs/how-to/write-disciplines.md),
-[pre-commit
-integration](./docs/how-to/connect-surfaces.md#change-set-surface),
-or `pdks docs` for the installed documentation.
+On Codex, approve hooks with `/hooks`. Each adapter supplies
+[different evidence](./docs/reference/host-support.md). A skipped check tells you the judge could
+not evaluate it. Only a completed check can pass.
 
-<a id="supported-platforms"></a>
-## Supported platforms
+Prebuilt binaries support macOS arm64, Linux x64 and arm64, and Windows x64 and arm64.
 
-| Host        | Executable         | Install or connect                                    |
-| ----------- | ------------------ | ----------------------------------------------------- |
-| Claude Code | `pdks-claude-code` | Install the adapter, then run `pdks-claude-code init` |
-| Codex CLI   | `pdks-codex`       | Install the adapter, then run `pdks-codex init`       |
-| Antigravity | `pdks-antigravity` | Install the adapter, then run `pdks-antigravity init` |
-| Git         | `pdks`             | Install only the judge, then run `pdks init`          |
+<a id="documents"></a> <a id="learning-path"></a> <a id="tutorials-and-guides"></a>
+<a id="reference-layer"></a> <a id="why-and-the-journal"></a> <a id="design-blueprint"></a>
+## Where to go next
 
-Prebuilt executables support macOS arm64, Linux x64, Linux arm64, Windows x64, and Windows arm64.
-Homebrew covers macOS arm64 and Linux; on Windows, use npm, PyPI, `cargo binstall`, or a GitHub
-Release archive. Evidence differs by host; see [host support](./docs/reference/host-support.md) and
-the [install guide](./docs/how-to/install.md).
+- [Write a discipline](./docs/how-to/write-disciplines.md) or
+  [browse recipes](./docs/recipes/index.md).
+- [Check Git diffs in CI](./docs/how-to/connect-surfaces.md#change-set-surface) or
+  [diagnose a block](./docs/troubleshooting.md).
+- [Search project decisions with `pdks-memory`](./docs/how-to/use-memory.md).
+- [Call the judge from TypeScript, Rust or Python](./docs/README.md#reference-packages).
+- [Understand the architecture](./docs/README.md#shape-of-the-thing) and
+  [the design choices](./docs/why-polydeukes.md).
+- [Check compatibility](./docs/reference/compatibility.md),
+  [migrate](./docs/how-to/migrate-to-rust.md) or [read the changelog](./CHANGELOG.md).
 
-<a id="status-and-cli"></a>
-## Status and CLI
-
-The project ships a Rust judge, four optional extensions, and TypeScript, Rust, and Python SDKs.
-Disciplines advise by default; authors choose which should block. Configuration and registration
-path protection is handled separately.
-
-The [compatibility policy](./docs/reference/compatibility.md), applying from v1.0.0, defines what
-v1.x releases keep compatible.
-
-When upgrading from the Node judge or the earlier all-in-one executable, follow the
-[migration guide](./docs/how-to/migrate-to-rust.md).
-
-```sh
-pdks init
-pdks explain
-git diff --cached | pdks covenant check --diff
-git diff main...HEAD | pdks covenant check --diff
-pdks docs install
-pdks docs search 'configuration'
-```
-
-After installing memory and configuring a document collection, use `pdks memory search <query>` and
-`pdks memory show <id>` to retrieve evidence. Follow the [walkthrough](./docs/how-to/use-memory.md).
-
-<a id="what-it-is"></a>
-## What it is
-
-Developers learn to write tests first, verify results before committing and record important
-decisions. Polydeukes is a discipline framework for passing those practices on to an AI partner.
-
-You decide how files are named and which package boundaries to preserve. Express those decisions as
-covenants and Polydeukes can warn or block when an agent crosses a line you set. Passing these
-checks does not establish that the design is good. [The story behind the name](./docs/story.md)
-explains why we call discipline a gift.
-
-The design starts from AI development tooling embedded in a real production monorepo, and from an
-analysis of whether that tooling can be extracted into a general discipline framework.
-
-<a id="thin-core-and-packages"></a>
-## Executables and SDKs
-
-| Component                | Role                                                     |
-| ------------------------ | -------------------------------------------------------- |
-| `pdks`                   | Configuration, judgment, explanation, embedded docs      |
-| `pdks-claude-code`       | Claude Code event translation and hook registration      |
-| `pdks-codex`             | Codex event translation, tool history, hook registration |
-| `pdks-antigravity`       | Antigravity event translation and hook registration      |
-| `pdks-memory`            | Current Markdown queries, links, and local usage history |
-| `@polydeukes/sdk-ts`     | TypeScript process client                                |
-| `polydeukes-sdk` (crate) | Rust process client                                      |
-| `polydeukes-sdk` (PyPI)  | Python process client                                    |
-
-<a id="design-blueprint"></a>
-## Design principles
-
-Adapters supply observed evidence; the judge compares it with declared promises. Missing evidence is
-made visible in the result. The [design explanation](./docs/why-polydeukes.md) describes observation
-boundaries, the witness valve, and the choice between advice and blocking.
-
-<a id="documents"></a>
-## Documents
-
-[`docs/README.md`](./docs/README.md) is the documentation index — the same map as below, with a
-one-page summary of how the framework works. The tables here are grouped by layer; start at the top
-layer you need.
-
-<a id="tutorials-and-guides"></a>
-### Tutorials and guides
-
-| Document                                                                 | Contents                                                                                  |
-| ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
-| [`docs/tutorials/first-judgment.md`](./docs/tutorials/first-judgment.md) | First visible judgment — install, wire Claude Code, and watch a protected edit get judged |
-| [`docs/how-to/connect-surfaces.md`](./docs/how-to/connect-surfaces.md)   | Connect the session and change-set surfaces, including Codex                              |
-| [`docs/how-to/configure-project.md`](./docs/how-to/configure-project.md) | Configure the project file, IDE support, and advise versus block                          |
-| [`docs/how-to/write-disciplines.md`](./docs/how-to/write-disciplines.md) | Worked declarations, starting with an added-line check                                    |
-| [`docs/troubleshooting.md`](./docs/troubleshooting.md)                   | Fail-closed states, the witness valve, and the telemetry log                              |
-
-<a id="reference-layer"></a>
-### Reference
-
-| Document                                                                                         | Contents                                                                                |
-| ------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- |
-| [`docs/reference/configuration/index.md`](./docs/reference/configuration/index.md)               | Configuration reference — every key, its rules, and its pitfalls                        |
-| [`docs/reference/declaration-language/index.md`](./docs/reference/declaration-language/index.md) | Declaration language reference — every source, extraction step, relation, and mechanism |
-| [`docs/reference/packages/polydeukes.md`](./docs/reference/packages/polydeukes.md)               | Package reference — subcommands, exit codes, and the package contract                   |
-| [Compatibility policy](./docs/reference/compatibility.md)                                        | v1.x compatibility contract applying from v1.0.0                                        |
-
-<a id="why-and-the-journal"></a>
-### Background and releases
-
-| Document                                                                             | Contents                                                                                                                             |
-| ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
-| [Introducing Polydeukes (Korean)](https://funes-days.com/dev/polydeukes-open-source) | The author's introduction to the project on funes-days                                                                               |
-| [`docs/story.md`](./docs/story.md)                                                   | The origin of the name and the design philosophy (a founder's narrative)                                                             |
-| [`docs/why-polydeukes.md`](./docs/why-polydeukes.md)                                 | Why Polydeukes? — the design whitepaper: the principles, the failure stories behind them, and the measurements that settled each one |
-| [`CHANGELOG.md`](./CHANGELOG.md)                                                     | Release notes per milestone                                                                                                          |
+[Documentation index](./docs/README.md) · [The story behind the name](./docs/story.md) ·
+[Author’s introduction (Korean)](https://funes-days.com/dev/polydeukes-open-source)
 
 <a id="license"></a>
-## License
 
-[MIT](./LICENSE)
-
-<a id="learning-path"></a>
-## Read the guide
-
-Start with **installation → first judgment → connection and configuration → discipline authoring**.
-
-| Your task                                       | Guide                                                      |
-| ----------------------------------------------- | ---------------------------------------------------------- |
-| Choose packages and extensions                  | [Install](./docs/how-to/install.md)                        |
-| See an allowed and a blocked observation        | [First judgment](./docs/tutorials/first-judgment.md)       |
-| Connect an agent, Git, or CI                    | [Connect surfaces](./docs/how-to/connect-surfaces.md)      |
-| Turn recurring mistakes into a discipline       | [Write disciplines](./docs/how-to/write-disciplines.md)    |
-| Retrieve decisions and evidence                 | [Use memory](./docs/how-to/use-memory.md)                  |
-| Invoke judgment from a program                  | [SDKs and references](./docs/README.md#reference-packages) |
-| Diagnose skips, blocks, and installation errors | [Troubleshooting](./docs/troubleshooting.md)               |
-
-The [documentation home](./docs/README.md) connects these learning paths with the command
-references.
+[MIT](./LICENSE) © Hyung Soo Seung
