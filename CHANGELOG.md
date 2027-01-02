@@ -9,6 +9,31 @@ This project is **alpha**. Releases are tagged by release-please, and the first 
 publication lands with v0.3.0; the design docs remain the source of truth for
 everything not yet implemented.
 
+## [0.33.0](https://github.com/huskyhoochu/polydeukes/compare/v0.32.6...v0.33.0) (2027-01-02)
+
+
+### ⚠ BREAKING CHANGES
+
+* **core:** 규율 목록과 호출 근거를 하나로 통합한다 (CORE-10) ([#521](https://github.com/huskyhoochu/polydeukes/issues/521))
+
+### Features
+
+* **core:** 규율 목록과 호출 근거를 하나로 통합한다 (CORE-10) ([#521](https://github.com/huskyhoochu/polydeukes/issues/521)) ([6d9a036](https://github.com/huskyhoochu/polydeukes/commit/6d9a036dab6f19777bcbc3a5e58c297eb461b4f1))
+* **site:** animate cases and sky depth, add canonical metadata and Astro checks ([3c1dd95](https://github.com/huskyhoochu/polydeukes/commit/3c1dd953af89d0feddaa1564f1a807f1e638e356))
+* **site:** pair both case pickers with a sliding pill and numbered star markers ([7c6540a](https://github.com/huskyhoochu/polydeukes/commit/7c6540a9091976653160a285257c126d10e9f0f5))
+* **site:** shade the projected Milky Way and unify link feedback ([b19191d](https://github.com/huskyhoochu/polydeukes/commit/b19191d230ea577655200610606c3d2cadb56f94))
+
+
+### Bug Fixes
+
+* inherit landing navigation typography for the language switch ([77da94f](https://github.com/huskyhoochu/polydeukes/commit/77da94fe12e1241a0c6ae8f460cb484c6366fc4f))
+* open external website links in a new tab while keeping local navigation in place ([e511f20](https://github.com/huskyhoochu/polydeukes/commit/e511f203891ded20e5d7c12be02d8f594b64f37f))
+* **site:** flatten case selectors and keep host metadata out of the footer ([b4eb38e](https://github.com/huskyhoochu/polydeukes/commit/b4eb38e82addac7daf2d2f4b1b1ed84fbd7b77b5))
+* **site:** include the documented Homebrew command in both Markdown landings ([9689016](https://github.com/huskyhoochu/polydeukes/commit/96890162088cd82d268d51efc68dd8810afcb7e3))
+* **site:** link translations directly and localize social previews ([8726485](https://github.com/huskyhoochu/polydeukes/commit/87264855500f3c799e28f93115653d5e4dbdf85d))
+* **site:** preserve the scroll timeline in compressed CSS and highlight edited lines ([2d1ada2](https://github.com/huskyhoochu/polydeukes/commit/2d1ada2db7e0544dd1d82f4495235a8a1e07759f))
+* **site:** size stacked mobile examples to the selected discipline ([118ea18](https://github.com/huskyhoochu/polydeukes/commit/118ea18c6bd6faa86c5e37c81c613aea75390f3b))
+
 ## [0.32.6](https://github.com/huskyhoochu/polydeukes/compare/v0.32.5...v0.32.6) (2027-01-02)
 
 
