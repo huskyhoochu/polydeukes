@@ -11,7 +11,6 @@ interface LandingCopy {
   navLanguage: string;
   navTheme: string;
   navInstall: string;
-  gridLabel: string;
   selectCase: string;
   showConfig: string;
   viewRecipe: string;
@@ -70,7 +69,6 @@ export const copy: { en: LandingCopy; ko: LandingCopy } = {
     navRecipes: 'Browse recipes',
     navLanguage: '한국어',
     navTheme: 'Change color theme',
-    gridLabel: '32 × 32 plate grid',
     selectCase: 'Choose an example',
     showConfig: 'View discipline',
     viewRecipe: 'Recipe ↗',
@@ -189,7 +187,6 @@ export const copy: { en: LandingCopy; ko: LandingCopy } = {
     navRecipes: '레시피 보기',
     navLanguage: 'English',
     navTheme: '화면 테마 바꾸기',
-    gridLabel: '32 × 32 건판 격자',
     selectCase: '사례 선택',
     showConfig: '규율 보기',
     viewRecipe: '레시피 ↗',

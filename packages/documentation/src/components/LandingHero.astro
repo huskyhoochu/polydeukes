@@ -54,7 +54,6 @@ const initial = cases.find(c => c.recipe === defaultRecipe)!;
     <div class="explore">
       <StarChart lang={lang} />
       <CasePicker lang={lang} controls="result" />
-      <div class="inspect"><label><input type="checkbox" checked/>{t.gridLabel}</label></div>
     </div>
     <div id="result" aria-live="polite" aria-atomic="true">
       <div class="status" data-verdict={initial.verdict}>
@@ -403,24 +402,6 @@ p {
   justify-self: center;
   align-self: center;
 }
-.inspect {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: var(--unit);
-}
-.inspect label {
-  display: flex;
-  align-items: center;
-  gap: 0.55em;
-  font-size: 0.78rem;
-  min-height: 2.25rem;
-  color: var(--muted);
-  cursor: pointer;
-}
-.inspect input {
-  margin: 0;
-  accent-color: var(--ink);
-}
 #result {
   border-top: 1px solid var(--rule);
   padding-top: var(--l);
@@ -458,7 +439,6 @@ small {
   max-height: 80dvh;
   padding: 0;
   --glass-opacity: 85%;
-  border-radius: 1.1rem;
   color: var(--ink);
   overscroll-behavior: contain;
 }
@@ -556,9 +536,6 @@ small {
   }
 }
 
-.explore:not(:has(input:checked)) :global(.guides) {
-  display: none;
-}
 @media (prefers-color-scheme: light) {
   :global(html:not([data-theme="dark"])) #theme .sun {
     display: none;

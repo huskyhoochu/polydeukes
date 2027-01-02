@@ -50,7 +50,7 @@ for (const {x,y,r,opacity} of sky.field) {
     <defs><pattern id="mesh" width="12.5" height="12.5" patternUnits="userSpaceOnUse">
       <path d="M0 12.5V0H12.5" stroke="var(--muted)" stroke-width=".7" opacity=".17" fill="none"/>
     </pattern></defs>
-    <g class="guides" id="gemini-grid">
+    <g id="gemini-grid">
       <rect width="400" height="400" fill="url(#mesh)"/>
       <path d="M50 50H350V350H50Z M0 363h50m-49-5v10m49-10v10M350 363h50m-50-5v10m49-10v10" fill="none" stroke="var(--muted)" opacity=".26"/>
     </g>
@@ -83,7 +83,7 @@ for (const {x,y,r,opacity} of sky.field) {
   <svg class="lens" viewBox="-75 -75 150 150" aria-hidden="true" focusable="false">
     <g class="field">
       <use href="#gemini-sky" />
-      <use href="#gemini-grid" class="guides" />
+      <use href="#gemini-grid" />
       <use href="#gemini-foreground" />
     </g>
     <g stroke="var(--ink)" fill="none">
