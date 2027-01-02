@@ -5,10 +5,6 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-This project is **alpha**. Releases are tagged by release-please, and the first npm
-publication lands with v0.3.0; the design docs remain the source of truth for
-everything not yet implemented.
-
 ## [0.34.0](https://github.com/huskyhoochu/polydeukes/compare/v0.33.0...v0.34.0) (2027-01-02)
 
 
