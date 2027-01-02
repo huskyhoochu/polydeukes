@@ -2,28 +2,73 @@
 
 **English** · [한국어](./memory-benchmarks.ko.md)
 
-`pdks-memory` 0.32.6 scored above the supplied BM25 ranking on average across five Korean tasks and
-below it on both English suites. For English queries against Korean documents, try a second search
-with the Korean wording from the source.
+<a id="quality"></a> We measured how well `pdks-memory` 0.32.6 ranks relevant documents in the first
+ten results. **Bold cells mark the highest score in each row.** Higher nDCG@10 is better, up to 100.
 
-<a id="quality"></a>
-## Do relevant documents rank near the top?
+<a id="english"></a>
+## English documents and English queries
 
-We ran 2,377 queries across 20 public tasks. nDCG@10 rewards relevant documents near the top of the
-first ten results. Scores are out of 100 and each task has equal weight within a suite.
+We tested 200 NanoMIRACL queries and 649 queries across 13 NanoBEIR-en tasks. Memory trailed both
+BM25 and dense retrieval on both suites. The 13 rows after NanoMIRACL make up NanoBEIR-en.
 
-| Dataset         | Tasks | Queries | Memory |  BM25 | Dense |
-| --------------- | ----: | ------: | -----: | ----: | ----: |
-| NanoMTEB-Korean |     5 |     914 |  71.73 | 67.43 | 75.04 |
-| NanoMIRACL (en) |     1 |     200 |  65.85 | 67.74 | 77.21 |
-| NanoBEIR-en     |    13 |     649 |  54.75 | 57.34 | 61.05 |
-| XPQA (en → ko)  |     1 |     614 |  16.80 |     — |     — |
+| Task             |    Memory |      BM25 |     Dense |
+| ---------------- | --------: | --------: | --------: |
+| NanoMIRACL       |     65.85 |     67.74 | **77.21** |
+| ArguAna          |     41.81 |     46.50 | **57.87** |
+| ClimateFEVER     |     28.23 | **32.66** |     28.11 |
+| DBPedia          |     58.87 | **63.74** |     62.43 |
+| FEVER            |     80.52 |     81.43 | **88.16** |
+| FiQA2018         |     36.42 |     42.11 | **50.11** |
+| HotpotQA         |     81.62 | **82.70** |     80.43 |
+| MSMARCO          |     48.92 |     52.17 | **61.88** |
+| NFCorpus         |     31.43 |     33.03 | **33.81** |
+| NQ               |     52.02 |     51.40 | **67.26** |
+| QuoraRetrieval   |     80.29 |     87.45 | **88.88** |
+| SCIDOCS          |     32.76 |     32.94 | **43.92** |
+| SciFact          |     70.68 |     72.82 | **76.79** |
+| Touche2020       | **68.15** |     66.48 |     54.07 |
+| NanoBEIR-en mean |     54.75 |     57.34 | **61.05** |
 
-The datasets supply the BM25 and dense (Harrier OSS v1 270M) rankings. The first three suites
-restrict the document pools and relevance judgments using BM25 candidates. Compare scores within a
-row. Results may differ on the full benchmarks or your project files. XPQA supplies no comparison
-rankings. Across 614 English queries, 25.24% returned at least one relevant Korean document in the
-top ten.
+<a id="korean"></a>
+## Korean documents and Korean queries
+
+Across 914 queries in five NanoMTEB-Korean tasks, Memory averaged above BM25 and below dense
+retrieval. Results vary between legal retrieval and general question answering.
+
+| Task           |    Memory |      BM25 |     Dense |
+| -------------- | --------: | --------: | --------: |
+| autorag        | **93.65** |     90.53 |     77.45 |
+| ko_strategy_qa |     58.56 |     47.40 | **70.84** |
+| lawir_ko       |     49.23 |     52.32 | **65.34** |
+| miracl_ko      |     61.16 |     50.69 | **69.97** |
+| squad_kor_v1   |     96.02 | **96.18** |     91.58 |
+| Korean mean    |     71.73 |     67.43 | **75.04** |
+
+Each task has equal weight in its suite mean. The datasets supply the BM25 and dense (Harrier OSS v1
+270M) rankings. Compare scores within a row. These collections restrict document pools and relevance
+judgments using BM25 candidates.
+
+<a id="mixed"></a>
+## English and Korean documents in one collection
+
+We combined 10,000 English and 10,000 Korean MIRACL documents, then repeated the same 200 queries
+per language. Both columns show Memory scores.
+
+| Queries | Single language, 10k | Mixed, 20k |
+| ------- | -------------------: | ---------: |
+| English |            **65.85** |      60.53 |
+| Korean  |                61.16 |  **61.22** |
+
+English dropped 5.32 points. Korean differed by 0.06. Both collection size and language mix changed.
+Only the original language has relevance labels, so even useful results in the other language
+receive no credit.
+
+<a id="cross-language"></a>
+### English queries against Korean documents
+
+On XPQA, 614 English queries against 889 Korean documents scored 16.80 nDCG@10. Only 25.24% of
+queries returned a relevant document in the top ten. Try searching with the Korean wording from the
+source too.
 
 <a id="latency"></a>
 ## How does file count affect latency?
@@ -51,6 +96,7 @@ identical retrieval tables.
 ```sh
 cargo build --release -p pdks-memory
 uv run bench/memory/run.py ./target/release/pdks-memory
+uv run bench/memory/run.py ./target/release/pdks-memory --mixed
 ```
 
 For the separate latency test, keep the original in the example directory, add copies up to each

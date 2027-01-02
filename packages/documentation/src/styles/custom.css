@@ -95,7 +95,20 @@ table {
   }
 }
 
-/* Reference is the last chapter; the line above it separates it from the four Guide chapters. */
+.sl-markdown-content:has(#mixed):has(#quality) {
+  & :is(th, td) {
+    min-inline-size: auto;
+    white-space: nowrap;
+    padding-inline: 0.65em;
+  }
+
+  & td:has(> strong:only-child) {
+    background-color: color-mix(in oklch, var(--primary) 19%, transparent);
+    color: var(--ink);
+  }
+}
+
+/* Separate the reference from the guide chapters. */
 .sidebar-content .top-level > li:last-child {
   margin-top: 1.25rem;
   padding-top: 1.25rem;

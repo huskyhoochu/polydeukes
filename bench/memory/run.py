@@ -4,7 +4,11 @@
 # ///
 """Measure `pdks-memory search` on pinned public retrieval benchmarks.
 
-usage: uv run bench/memory/run.py <pdks-memory executable>
+usage: uv run bench/memory/run.py <pdks-memory executable> [--mixed]
+
+--mixed runs the English and Korean MIRACL queries against the same combined pool.
+Only the query's original language has relevance labels. Supplied baseline rankings
+cover smaller pools, so they are omitted for this experiment.
 
 Every task is downloaded from Hugging Face at a fixed revision into bench/memory/.cache/. Each
 corpus document becomes one markdown file in a temporary project, titled "-" so its file name does
@@ -127,15 +131,20 @@ def search(binary, project, query_id, query, task_name):
     return [hit["conceptId"] for hit in json.loads(run.stdout)["results"]]
 
 
-def measure(binary, task):
-    corpus = table(task["dataset"], task["corpus"])
+def measure(binary, task, pool_tasks=None):
+    corpus = [
+        (source["name"], row)
+        for source in pool_tasks or [task]
+        for row in table(source["dataset"], source["corpus"])
+    ]
     queries = {ident(r): r["text"] for r in table(task["dataset"], task["queries"])}
     relevant = qrels(task)
     with tempfile.TemporaryDirectory(prefix="pdks-bench-") as project:
         os.makedirs(os.path.join(project, "docs"))
         doc_ids = {}
-        for i, row in enumerate(corpus):
-            doc_ids[f"docs/d{i}"] = ident(row)
+        for i, (language, row) in enumerate(corpus):
+            # IDs may collide across datasets. An unlabelled hit still takes a rank.
+            doc_ids[f"docs/d{i}"] = ident(row) if language == task["name"] else (language, ident(row))
             with open(os.path.join(project, "docs", f"d{i}.md"), "w", encoding="utf-8") as f:
                 f.write(f'---\ntitle: "-"\n---\n{row["text"]}')
         with open(os.path.join(project, "polydeukes.config.yaml"), "w", encoding="utf-8") as f:
@@ -149,7 +158,7 @@ def measure(binary, task):
         "ndcg": mean(own, "ndcg"), "recall": mean(own, "recall"),
         "mrr": mean(own, "mrr"), "hit": mean(own, "hit"),
     }
-    if task["bm25"]:
+    if task["bm25"] and not pool_tasks:
         bm25, dense = candidates(task, "bm25", relevant), candidates(task, "dense", relevant)
         row.update(bm25=mean(bm25, "ndcg"), dense=mean(dense, "ndcg"), bm25_recall=mean(bm25, "recall"))
     return row
@@ -171,20 +180,26 @@ def line(row):
 
 
 def main():
-    if len(sys.argv) != 2:
-        sys.exit("usage: uv run bench/memory/run.py <pdks-memory executable>")
+    if len(sys.argv) < 2 or sys.argv[2:] not in ([], ["--mixed"]):
+        sys.exit("usage: uv run bench/memory/run.py <pdks-memory executable> [--mixed]")
     binary = os.path.abspath(sys.argv[1])
     with open(binary, "rb") as f:
         digest = hashlib.sha256(f.read()).hexdigest()
     started = time.monotonic()
-    rows = [measure(binary, task) for task in TASKS]
+    if sys.argv[2:]:
+        tasks = [hakari(MIRACL, "en"), hakari(MTEB_KO, "miracl_ko")]
+        rows = [measure(binary, task, tasks) for task in tasks]
+        print("Mixed English/Korean MIRACL pool, original relevance labels")
+    else:
+        rows = [measure(binary, task) for task in TASKS]
     print(f"pdks-memory sha256 {digest}")
-    for repo, revision in DATASETS:
+    datasets = [MIRACL, MTEB_KO] if sys.argv[2:] else DATASETS
+    for repo, revision in datasets:
         print(f"{repo} {revision}")
     print()
     print("| " + " | ".join(h for h, _ in COLUMNS) + " |")
     print("|" + "---|" * len(COLUMNS))
-    for dataset in DATASETS:
+    for dataset in datasets:
         members = [r for r in rows if r["dataset"] == dataset]
         for r in members:
             print(line(r))
