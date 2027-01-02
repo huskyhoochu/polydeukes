@@ -1,4 +1,4 @@
-# 프로젝트 기억 사용하기
+# Claude Code 메모리와 프로젝트 기억 사용하기
 
 [English](./use-memory.md) · **한국어**
 
@@ -79,4 +79,5 @@ pdks memory lint
 명령별 JSON 형식과 종료 코드는 [CLI 참조](../reference/cli/memory.ko.md)를, 프로그램 호출은
 [SDK
 참조](../README.ko.md#reference-packages)를
-읽으세요.
+읽으세요. Claude Code의 자동 메모리는 대화에서 배운 내용을 저장합니다. `pdks-memory`는 사용자가
+지정한 프로젝트 마크다운을 검색합니다. Claude Code의 자동 메모리를 기본으로 가져오지 않습니다.

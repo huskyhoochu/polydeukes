@@ -1,4 +1,4 @@
-# Check that the design document was read before source files are edited
+# Check that a design document was read before source edits
 
 **English** · [한국어](./document-read-before-edit.ko.md)
 

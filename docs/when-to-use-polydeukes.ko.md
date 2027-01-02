@@ -246,3 +246,4 @@ CODEOWNERS는 에이전트의 파일 변경을 막지 않습니다. 풀 리퀘�
    ([검사가 위반을 찾으면 어떻게 되나요](#check-outcomes)).
 
 Polydeukes를 사용해 보려면 [첫 실행 따라 하기](./tutorials/first-judgment.ko.md)를 진행하세요.
+[Claude Code가 CLAUDE.md를 무시하면 어떻게 하나요?](./how-to/claude-md.ko.md)

@@ -2,8 +2,8 @@
 
 [English](./README.md) · **한국어**
 
-Polydeukes는 AI 코딩 파트너와 함께 개발하기 위한 규율(discipline) 프레임워크입니다. 아래에서 하려는
-작업에 맞는 안내를 선택하세요.
+Polydeukes는 Claude Code, Codex CLI, Antigravity에서 AI가 파일을 편집하거나 명령을 실행하기 전에
+검사하는 오픈소스 도구입니다.
 
 | 트랙   | 용도                             | 장                                                                                 |
 | ------ | -------------------------------- | ---------------------------------------------------------------------------------- |
@@ -33,6 +33,7 @@ Polydeukes는 AI 코딩 파트너와 함께 개발하기 위한 규율(disciplin
 | ------------------------------------ | ----------------------------------------------------- |
 | 반복되는 실수를 규율로 표현          | [규율 작성](./how-to/write-disciplines.ko.md)         |
 | 에이전트·Git·CI에 연결               | [AI 호스트 연결하기](./how-to/connect-surfaces.ko.md) |
+| 지침을 읽고도 커밋 훅을 건너뛸 때    | [CLAUDE.md 문제 해결](./how-to/claude-md.ko.md)       |
 | 직접, CI, 훅에서 변경 집합 판정 실행 | [Git 훅과 CI 연동](./how-to/git-hooks.ko.md)          |
 | 결정과 근거를 다시 찾기              | [기억 사용](./how-to/use-memory.ko.md)                |
 | 건너뜀·차단·설치 오류 해결           | [문제 해결](./troubleshooting.ko.md)                  |

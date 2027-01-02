@@ -1,4 +1,4 @@
-# 새 패키지를 import하기 전에 문서 조회 확인하기
+# 새 import 전에 문서 조회 확인하기
 
 [English](./new-imports-follow-a-docs-lookup.md) · **한국어**
 

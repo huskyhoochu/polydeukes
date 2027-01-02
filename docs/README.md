@@ -2,8 +2,8 @@
 
 **English** · [한국어](./README.ko.md)
 
-Polydeukes is a development discipline framework for building alongside an AI coding partner. Choose
-a guide for your task below.
+Polydeukes is an open-source tool that checks file edits and shell commands before AI agents run
+them in Claude Code, Codex CLI and Antigravity.
 
 | Track     | Purpose                                         | Chapters                                                                                  |
 | --------- | ----------------------------------------------- | ----------------------------------------------------------------------------------------- |
@@ -33,6 +33,7 @@ for your check.
 | ------------------------------------------------------- | -------------------------------------------------- |
 | Turn recurring mistakes into a discipline               | [Write disciplines](./how-to/write-disciplines.md) |
 | Connect an agent, Git, or CI                            | [Connect AI hosts](./how-to/connect-surfaces.md)   |
+| Diagnose a skipped instruction                          | [Troubleshoot CLAUDE.md](./how-to/claude-md.md)    |
 | Run the change-set check by hand, in CI, or from a hook | [Git hooks & CI](./how-to/git-hooks.md)            |
 | Retrieve decisions and evidence                         | [Use memory](./how-to/use-memory.md)               |
 | Diagnose skips, blocks, and installation errors         | [Troubleshooting](./troubleshooting.md)            |

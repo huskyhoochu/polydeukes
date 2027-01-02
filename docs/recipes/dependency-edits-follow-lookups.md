@@ -1,4 +1,4 @@
-# Check for registry and documentation lookups before editing dependencies
+# Check registry and docs lookups before dependency edits
 
 **English** · [한국어](./dependency-edits-follow-lookups.ko.md)
 

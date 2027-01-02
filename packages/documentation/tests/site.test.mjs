@@ -345,6 +345,7 @@ describe('sidebar', () => {
       'git-hooks',
       'use-memory',
       'troubleshooting',
+      'claude-md',
     ]);
     assert.deepEqual(idsIn('concepts'), ['concepts', 'project-memory', 'why-polydeukes', 'story']);
   });
@@ -969,6 +970,17 @@ describe('raw Markdown and llms.txt', () => {
       assert.equal(read(`${prefix}index.md`).match(/^```bash\n(.+)\n```$/m)?.[1], command);
     });
   }
+
+  it('gives agents a working install command and leads each language with setup and comparison', () => {
+    const index = read('llms.txt');
+    const command = read('docs/how-to/install.md').match(/^brew install .+$/m)?.[0];
+    assert.ok(command && index.includes(command));
+    for (const prefix of ['', 'ko/']) {
+      const links = index.split('\n').filter((line) => line.includes(`(${origin}/${prefix}docs/`));
+      assert.ok(links[0].includes('/how-to/install.md)'));
+      assert.ok(links[1].includes('/when-to-use-polydeukes.md)'));
+    }
+  });
 
   it('the catalog lists documents in both languages', () => {
     // Without this the loops below would define no test and the suite would pass over nothing.

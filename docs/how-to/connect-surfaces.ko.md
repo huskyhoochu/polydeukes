@@ -1,4 +1,4 @@
-# 표면 연결하기
+# Claude Code 훅과 Codex CLI, Git 연결하기
 
 [English](../how-to/connect-surfaces.md) · **한국어**
 

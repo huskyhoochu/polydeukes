@@ -1,4 +1,4 @@
-# Stop an agent from skipping your Git commit hook
+# Block git commit --no-verify before it skips hooks
 
 **English** · [한국어](./hooks-stay-armed.ko.md)
 

@@ -1,4 +1,4 @@
-# 에이전트가 Git 커밋 훅을 건너뛰지 못하게 하기
+# git commit --no-verify로 커밋 훅을 건너뛰지 못하게 하기
 
 [English](./hooks-stay-armed.md) · **한국어**
 

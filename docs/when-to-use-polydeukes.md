@@ -255,3 +255,4 @@ in-scope edit because it requires a successful earlier call.
    [what happens when a check finds a break](#check-outcomes)).
 
 To try Polydeukes, follow the [first-run tutorial](./tutorials/first-judgment.md).
+[Why does Claude Code ignore CLAUDE.md?](./how-to/claude-md.md)

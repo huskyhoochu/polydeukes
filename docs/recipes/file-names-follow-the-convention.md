@@ -1,4 +1,4 @@
-# Detect source file names with uppercase letters or underscores
+# Find uppercase letters and underscores in source filenames
 
 **English** · [한국어](./file-names-follow-the-convention.ko.md)
 

@@ -4,8 +4,12 @@
 
 [![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/huskyhoochu/polydeukes)
 
-> 사람이 개발하며 쌓은 규율(discipline)을 AI에게 전합니다. Polydeukes는 선언한 약속(covenant)에 따라
-> 에이전트의 편집과 Git diff를 검사하고, 로컬 기억(memory)에서 결정과 근거를 찾습니다.
+Polydeukes는 Claude Code, Codex CLI, Antigravity에서 AI가 파일을 편집하거나 명령을 실행하기 전에
+검사하는 오픈소스 도구입니다. Claude Code에서는 `CLAUDE.md`에 적어 둔 개발 규율을 `PreToolUse`
+훅으로 검사할 수 있는 조건으로 선언합니다. Git 변경 사항을 검사하고 로컬 기억에서 프로젝트 결정을
+찾을 수도 있습니다.
+
+[Claude Code가 CLAUDE.md를 무시하면 어떻게 하나요?](./docs/how-to/claude-md.ko.md)
 
 <a id="quick-start"></a>
 ## 빠른 시작 (Quick start)

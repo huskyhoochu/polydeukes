@@ -1,4 +1,4 @@
-# Check for a documentation lookup before adding a new package import
+# Check for a documentation lookup before a new import
 
 **English** · [한국어](./new-imports-follow-a-docs-lookup.ko.md)
 

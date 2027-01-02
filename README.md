@@ -4,8 +4,12 @@
 
 [![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/huskyhoochu/polydeukes)
 
-> Pass the discipline you learned writing software on to your AI agent. Polydeukes checks agent
-> edits and Git diffs against declared covenants and finds decisions and evidence in local memory.
+Polydeukes is an open-source tool that checks file edits and shell commands before AI agents run
+them in Claude Code, Codex CLI and Antigravity. In Claude Code, turn a project instruction from
+`CLAUDE.md` into a check that runs on `PreToolUse`. You can also check Git diffs and search local
+project memory.
+
+[Why does Claude Code ignore CLAUDE.md?](./docs/how-to/claude-md.md)
 
 <a id="quick-start"></a>
 ## Quick start

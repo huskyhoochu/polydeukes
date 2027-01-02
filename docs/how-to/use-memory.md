@@ -1,4 +1,4 @@
-# Use project memory
+# Claude Code memory and project decisions
 
 **English** · [한국어](./use-memory.ko.md)
 
@@ -79,4 +79,5 @@ local query history cannot be recovered from them, so preserve it separately whe
 Read the [CLI reference](../reference/cli/memory.md) for JSON shapes and exit codes, or the
 [SDK
 references](../README.md#reference-packages)
-for programmatic calls.
+for programmatic calls. Claude Code memory includes notes Claude saves automatically. `pdks-memory`
+searches the Markdown collection you configure. It does not import Claude’s auto memory by default.

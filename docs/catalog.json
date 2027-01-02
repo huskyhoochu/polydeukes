@@ -98,7 +98,7 @@
       "bundled": true,
       "en": {
         "path": "recipes/file-names-follow-the-convention.md",
-        "title": "Detect source file names with uppercase letters or underscores",
+        "title": "Find uppercase letters and underscores in source filenames",
         "summary": "Check source file names for uppercase letters and underscores, including existing files.",
         "terms": ["recipes", "naming", "file names", "paths"]
       },
@@ -117,13 +117,13 @@
       "bundled": true,
       "en": {
         "path": "recipes/document-read-before-edit.md",
-        "title": "Check that the design document was read before source files are edited",
+        "title": "Check that a design document was read before source edits",
         "summary": "Copy a session discipline that checks earlier tool calls for a design document read before source edits.",
         "terms": ["recipes", "document", "read", "session"]
       },
       "ko": {
         "path": "recipes/document-read-before-edit.ko.md",
-        "title": "소스 파일을 수정하기 전에 설계 문서를 읽었는지 확인하기",
+        "title": "소스 편집 전에 설계 문서를 읽었는지 확인하기",
         "summary": "소스 편집 전에 설계 문서를 읽은 이전 도구 호출이 있는지 확인하는 세션 규율을 복사합니다.",
         "terms": ["레시피", "document", "read", "session"]
       }
@@ -215,15 +215,15 @@
       "bundled": true,
       "en": {
         "path": "recipes/hooks-stay-armed.md",
-        "title": "Stop an agent from skipping your Git commit hook",
-        "summary": "Copy a session discipline that blocks commit-hook skip options and hook-location settings.",
-        "terms": ["recipes", "git", "commit", "hooks"]
+        "title": "Block git commit --no-verify before it skips hooks",
+        "summary": "Copy a session discipline that blocks git commit --no-verify, -n, and core.hooksPath changes.",
+        "terms": ["recipes", "git", "commit", "hooks", "--no-verify"]
       },
       "ko": {
         "path": "recipes/hooks-stay-armed.ko.md",
-        "title": "에이전트가 Git 커밋 훅을 건너뛰지 못하게 하기",
-        "summary": "커밋 훅 건너뛰기 옵션과 훅 위치 설정을 차단하는 세션 규율을 복사합니다.",
-        "terms": ["레시피", "git", "commit", "hooks"]
+        "title": "git commit --no-verify로 커밋 훅을 건너뛰지 못하게 하기",
+        "summary": "git commit --no-verify, -n과 core.hooksPath 설정을 차단하는 세션 규율을 복사합니다.",
+        "terms": ["레시피", "git", "commit", "hooks", "--no-verify"]
       }
     },
     {
@@ -408,13 +408,13 @@
       "bundled": true,
       "en": {
         "path": "how-to/connect-surfaces.md",
-        "title": "Connect the surfaces",
-        "summary": "Connect Claude Code, Codex, and git; distinguish their witness paths."
+        "title": "Connect Claude Code hooks, Codex CLI and Git",
+        "summary": "Register a PreToolUse check with Claude Code hooks, connect Codex CLI, and check Git diffs at commit time."
       },
       "ko": {
         "path": "how-to/connect-surfaces.ko.md",
-        "title": "표면 연결하기",
-        "summary": "Claude Code, Codex, git을 연결하고 표면별 증인 사용법을 구별합니다."
+        "title": "Claude Code 훅과 Codex CLI, Git 연결하기",
+        "summary": "Claude Code의 PreToolUse 훅과 Codex CLI를 연결하고 커밋 시점에 Git 변경 사항을 검사합니다."
       }
     },
     {
@@ -472,6 +472,26 @@
         "path": "how-to/write-disciplines.ko.md",
         "title": "규율 작성하기",
         "summary": "추가된 줄 검사부터 선언을 작성하고 위반과 정상 사례를 검사합니다."
+      }
+    },
+    {
+      "id": "claude-md",
+      "category": "guides",
+      "order": 5,
+      "sidebarLabel": {
+        "en": "Troubleshoot CLAUDE.md",
+        "ko": "CLAUDE.md 문제 해결"
+      },
+      "bundled": true,
+      "en": {
+        "path": "how-to/claude-md.md",
+        "title": "Why does Claude Code ignore CLAUDE.md?",
+        "summary": "Check which instructions loaded and when to use a PreToolUse hook to block git commit --no-verify."
+      },
+      "ko": {
+        "path": "how-to/claude-md.ko.md",
+        "title": "Claude Code가 CLAUDE.md를 무시하면 어떻게 하나요?",
+        "summary": "어떤 지침을 읽었는지 확인하고 PreToolUse 훅으로 git commit --no-verify를 차단하는 방법을 알아봅니다."
       }
     },
     {
@@ -863,14 +883,22 @@
       "en": {
         "path": "when-to-use-polydeukes.md",
         "title": "When Polydeukes fits and when another tool does",
-        "summary": "Choose Polydeukes or another tool by the evidence a check needs and when it must run.",
-        "terms": ["comparison", "linters", "hooks", "evidence"]
+        "summary": "Compare Polydeukes with CLAUDE.md, PreToolUse hooks, linters, and Git pre-commit by the evidence a check needs.",
+        "terms": [
+          "comparison",
+          "linters",
+          "hooks",
+          "evidence",
+          "CLAUDE.md",
+          "PreToolUse",
+          "pre-commit"
+        ]
       },
       "ko": {
         "path": "when-to-use-polydeukes.ko.md",
         "title": "Polydeukes가 맞는 경우와 다른 도구가 맞는 경우",
-        "summary": "검사에 필요한 증거와 실행 시점에 따라 Polydeukes나 다른 도구를 고릅니다.",
-        "terms": ["비교", "린터", "훅", "증거"]
+        "summary": "CLAUDE.md, PreToolUse 훅, 린터, Git pre-commit과 비교해 검사에 필요한 증거와 실행 시점으로 도구를 고릅니다.",
+        "terms": ["비교", "린터", "훅", "증거", "CLAUDE.md", "PreToolUse", "pre-commit"]
       }
     },
     {
@@ -970,18 +998,19 @@
     },
     {
       "id": "use-memory",
+      "sidebarLabel": { "en": "Use project memory", "ko": "프로젝트 기억 사용하기" },
       "category": "guides",
       "order": 3,
       "bundled": true,
       "en": {
         "path": "how-to/use-memory.md",
-        "title": "Use project memory",
-        "summary": "Create a document collection, find decisions, and maintain links and query history."
+        "title": "Claude Code memory and project decisions",
+        "summary": "Learn how Claude Code memory differs from pdks-memory and search project Markdown for decisions and evidence."
       },
       "ko": {
         "path": "how-to/use-memory.ko.md",
-        "title": "프로젝트 기억 사용하기",
-        "summary": "문서 모음을 만들고 결정을 찾으며 링크와 질의 이력을 관리합니다."
+        "title": "Claude Code 메모리와 프로젝트 기억 사용하기",
+        "summary": "Claude Code의 메모리와 pdks-memory의 차이를 알아보고 프로젝트 마크다운에서 결정과 근거를 찾습니다."
       }
     },
     {
@@ -992,7 +1021,7 @@
       "bundled": true,
       "en": {
         "path": "recipes/dependency-edits-follow-lookups.md",
-        "title": "Check for registry and documentation lookups before editing dependencies",
+        "title": "Check registry and docs lookups before dependency edits",
         "summary": "Check for successful registry and documentation lookups before a manifest edit.",
         "terms": ["recipes", "dependencies", "npm", "context7", "precedent"]
       },
@@ -1068,7 +1097,7 @@
       "bundled": true,
       "en": {
         "path": "recipes/new-imports-follow-a-docs-lookup.md",
-        "title": "Check for a documentation lookup before adding a new package import",
+        "title": "Check for a documentation lookup before a new import",
         "summary": "For JavaScript or TypeScript files, check for a successful context7 lookup for each newly imported package.",
         "terms": [
           "recipes",
@@ -1080,7 +1109,7 @@
       },
       "ko": {
         "path": "recipes/new-imports-follow-a-docs-lookup.ko.md",
-        "title": "새 패키지를 import하기 전에 문서 조회 확인하기",
+        "title": "새 import 전에 문서 조회 확인하기",
         "summary": "JavaScript나 TypeScript 파일에 새로 import하는 패키지마다 성공한 context7 조회가 있는지 확인합니다.",
         "terms": ["레시피", "import", "context7", "문서 조회", "new-imports-follow-a-docs-lookup"]
       }

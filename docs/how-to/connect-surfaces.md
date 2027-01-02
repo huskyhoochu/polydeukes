@@ -1,4 +1,4 @@
-# Connect the surfaces
+# Connect Claude Code hooks, Codex CLI and Git
 
 **English** · [한국어](../how-to/connect-surfaces.ko.md)
 

@@ -59,9 +59,9 @@ interface LandingCopy {
 /** The landing page's strings by language; both languages must define every key. */
 export const copy: { en: LandingCopy; ko: LandingCopy } = {
   en: {
-    metaTitle: 'Polydeukes — Covenants for Claude Code, Codex CLI & Git',
+    metaTitle: 'Polydeukes — Check AI edits and commands before they run',
     metaDescription:
-      'Deterministic covenants, hooks, and local memory for AI coding agents. Declare development disciplines once for Claude Code, Codex CLI, and Git.',
+      'Check edits and commands with Claude Code hooks, Codex CLI and Antigravity. Block violations before execution, check Git diffs and search local project memory.',
     ogHeadline: ['Your standards', 'for AI code.'],
     ogAlt: 'Polydeukes — Your standards for AI code. Gemini against the Milky Way.',
     navDocs: 'Docs',
@@ -177,9 +177,9 @@ export const copy: { en: LandingCopy; ko: LandingCopy } = {
     furtherDocs: 'Follow the first judgment tutorial',
   },
   ko: {
-    metaTitle: 'Polydeukes — Claude Code·Codex CLI용 개발 규율 프레임워크',
+    metaTitle: 'Polydeukes — AI의 코드 편집과 명령을 실행 전에 검사합니다',
     metaDescription:
-      'Claude Code, Codex CLI, Git을 위한 결정론적 개발 규율과 로컬 기억(memory) 프레임워크. 편집과 명령의 약속을 설정에 선언하고 훅으로 판정합니다.',
+      'Claude Code 훅, Codex CLI, Antigravity에서 AI의 파일 편집과 명령을 실행 전에 검사하고 위반을 차단합니다. Git 변경 사항을 검사하고 로컬 기억에서 프로젝트 결정을 찾을 수 있습니다.',
     ogHeadline: ['AI가 쓴 코드에', '개발자의 기준을.'],
     ogAlt: 'Polydeukes — AI가 쓴 코드에 개발자의 기준을. 은하수를 배경으로 그린 쌍둥이자리.',
     navDocs: '문서',
