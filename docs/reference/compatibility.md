@@ -164,8 +164,8 @@ The following may change in any release:
 - Internal runtime files and derived snapshot formatting: `.polydeukes/*-sessions/`,
   `.polydeukes/memory-log.jsonl`, and `.polydeukes/generated.yaml` (treat this snapshot as
   read-only; the judge never reads it as runtime truth).
-- Optional work planned after 1.0: ledger, verify, and definition-time evaluation. These are not
-  part of the v1.0 contract. They are planned as backward-compatible v1.x additions.
+- Optional work planned after 1.0: definition-time evaluation. It is not part of the v1.0 contract.
+  It is planned as a backward-compatible v1.x addition.
 
 <a id="upgrade-skill"></a>
 ## Upgrade the authoring skill

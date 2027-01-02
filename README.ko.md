@@ -163,8 +163,8 @@ AI에게 똑같이 적용되는 공유된 약속입니다. 이름의 유래와 �
 <a id="roadmap"></a>
 ## 로드맵
 
-장부(ledger), 적대적 검증(verify), 정의 시점 평가는 아직 제공하지 않는 선택적인 v1.x+ 계획이며
-v1.0.0 계약에 포함하지 않습니다. [설계 설명](./docs/why-polydeukes.ko.md#what-remains-a-plan)과
+정의 시점 평가는 아직 제공하지 않는 선택적인 v1.x+ 계획이며 v1.0.0 계약에 포함하지 않습니다.
+[설계 설명](./docs/why-polydeukes.ko.md#what-remains-a-plan)과
 [호환성 정책의 보장 제외 범위](./docs/reference/compatibility.ko.md#not-guaranteed)를 확인하세요.
 
 <a id="thin-core-and-packages"></a>

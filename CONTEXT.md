@@ -18,12 +18,7 @@ promotable into a covenant. _Avoid_: Rule, policy, guard, harness
 **Gain**: The return on the framework, measured from the judgments every area records rather than
 reported by anyone. _Avoid_: ROI dashboard, metrics
 
-**Ledger**: The record of work whose completion authority is the actions that passed, not the
-worker's word.
-
 **Memory**: The searchable local record of decisions and dead ends. _Avoid_: Knowledge base, kb
-
-**Verify**: Adversarial verification in which judgments check each other instead of self-reporting.
 
 ## Judging
 

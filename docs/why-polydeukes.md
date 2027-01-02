@@ -183,8 +183,8 @@ design is hard to explain without them.
 <a id="what-remains-a-plan"></a>
 ## What remains a plan
 
-A verifiable **ledger**, adversarial **verification**, and **definition-time evaluation** are
-planned optional v1.x tracks outside the v1.0 contract and have not shipped. See the
+**Definition-time evaluation** is a planned optional v1.x track outside the v1.0 contract and has
+not shipped. See the
 [compatibility
 exclusions](./reference/compatibility.md#not-guaranteed).
 Of local **memory**, search and show over the project's documents, the links between them, the

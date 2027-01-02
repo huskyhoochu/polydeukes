@@ -163,8 +163,8 @@ analysis of whether that tooling can be extracted into a general discipline fram
 <a id="roadmap"></a>
 ## Roadmap
 
-Ledger, verify (adversarial verification), and definition-time evaluation are planned, not yet
-shipped, optional v1.x+ tracks outside the v1.0.0 contract. See the
+Definition-time evaluation is a planned, not yet shipped, optional v1.x+ track outside the v1.0.0
+contract. See the
 [design
 overview](./docs/why-polydeukes.md#what-remains-a-plan)
 and the

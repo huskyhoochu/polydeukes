@@ -35,10 +35,8 @@ it.
   human review to assess the explanation. See
   [what the config executes](./concepts/judgment.md#declarations).
 
-The [roadmap](../README.md#roadmap) includes a verifiable work ledger and adversarial verification.
-A ledger uses check results to establish that work is complete. Adversarial verification uses checks
-that test each other's results. Today, code review and CI records provide evidence of completed
-work. The judgment log (`.polydeukes/roi.log`) records individual covenant verdicts.
+Code review and CI records provide evidence of completed work. The judgment log
+(`.polydeukes/roi.log`) records individual covenant verdicts.
 
 <a id="fits"></a>
 ## When Polydeukes fits
