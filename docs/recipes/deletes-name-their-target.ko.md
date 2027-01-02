@@ -107,7 +107,7 @@ pdks covenant check < violating.json
 
 ```text
 discipline 'deletes-name-their-target' broken on -: command line deletes a broad target: rm -rf / — why: deleting the root, home, current or parent directory, or every entry in a directory, can remove unrelated work.
-covenant advisory: 1 verdict(s) recorded as advised, not blocked
+covenant advisory: 1 verdict(s) recorded as advised, not blocked; 1 of them is enforce: block, pass --enforce block to stop on it
 ```
 
 종료 코드는 0입니다. 직접 실행할 때는 `--enforce block`을 지정해야 차단하며, 그렇지 않으면 판정기는

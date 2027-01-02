@@ -126,7 +126,7 @@ pdks covenant check < violating.json
 
 ```text
 discipline 'migrations-are-generated' broken on drizzle/0003_add_orders.sql: drizzle/0003_add_orders.sql is owned by drizzle-kit — why: Migration files, snapshots and the journal are written by `drizzle-kit generate`; a hand edit makes the recorded migration order disagree with the database without any error.
-covenant advisory: 1 verdict(s) recorded as advised, not blocked
+covenant advisory: 1 verdict(s) recorded as advised, not blocked; 1 of them is enforce: block, pass --enforce block to stop on it
 ```
 
 종료 코드: 0.

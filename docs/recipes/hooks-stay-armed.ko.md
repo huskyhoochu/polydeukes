@@ -106,7 +106,7 @@ pdks covenant check < violating.json
 
 ```text
 discipline 'hooks-stay-armed' broken on -: command line skips or changes a commit hook: git commit --no-verify -m example — why: a repository with a commit hook relies on that hook running; skipping it or changing its location can omit the checks.
-covenant advisory: 1 verdict(s) recorded as advised, not blocked
+covenant advisory: 1 verdict(s) recorded as advised, not blocked; 1 of them is enforce: block, pass --enforce block to stop on it
 ```
 
 종료 코드는 0입니다. 직접 실행할 때는 `--enforce block`을 지정해야 차단하며, 그렇지 않으면 판정기는

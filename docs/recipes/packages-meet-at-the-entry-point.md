@@ -127,7 +127,7 @@ Standard error:
 
 ```text
 discipline 'packages-meet-at-the-entry-point' broken on packages/web/src/page.ts: imports past a package entry point: from "@acme/billing/src/price" — why: A package reaches another package only through its entry point, so each package can move its own files without breaking the others. The pattern reads an import, export or dynamic import whose specifier goes past another package's entry point (@acme/<package>/<anything>) or climbs out of the package with ../../.
-covenant advisory: 1 verdict(s) recorded as advised, not blocked
+covenant advisory: 1 verdict(s) recorded as advised, not blocked; 1 of them is enforce: block, pass --enforce block to stop on it
 ```
 
 Exit code: 0.
@@ -232,7 +232,7 @@ Standard error:
 
 ```text
 discipline 'packages-meet-at-the-entry-point' broken on packages/web/src/page.ts: imports past a package entry point: from "@acme/billing/src/price" — why: A package reaches another package only through its entry point, so each package can move its own files without breaking the others. The pattern reads an import, export or dynamic import whose specifier goes past another package's entry point (@acme/<package>/<anything>) or climbs out of the package with ../../.
-covenant advisory: 1 verdict(s) recorded as advised, not blocked
+covenant advisory: 1 verdict(s) recorded as advised, not blocked; 1 of them is enforce: block, pass --enforce block to stop on it
 ```
 
 Exit code: 0. Appended row:

@@ -107,7 +107,7 @@ Standard error:
 
 ```text
 discipline 'deletes-name-their-target' broken on -: command line deletes a broad target: rm -rf / — why: deleting the root, home, current or parent directory, or every entry in a directory, can remove unrelated work.
-covenant advisory: 1 verdict(s) recorded as advised, not blocked
+covenant advisory: 1 verdict(s) recorded as advised, not blocked; 1 of them is enforce: block, pass --enforce block to stop on it
 ```
 
 Exit code: 0. Run by hand, the judge advises unless the run says `--enforce block`; the agent

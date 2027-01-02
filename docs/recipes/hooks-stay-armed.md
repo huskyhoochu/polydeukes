@@ -107,7 +107,7 @@ Standard error:
 
 ```text
 discipline 'hooks-stay-armed' broken on -: command line skips or changes a commit hook: git commit --no-verify -m example — why: a repository with a commit hook relies on that hook running; skipping it or changing its location can omit the checks.
-covenant advisory: 1 verdict(s) recorded as advised, not blocked
+covenant advisory: 1 verdict(s) recorded as advised, not blocked; 1 of them is enforce: block, pass --enforce block to stop on it
 ```
 
 Exit code: 0. Run by hand, the judge advises unless the run says `--enforce block`; the agent
