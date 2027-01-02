@@ -179,7 +179,7 @@ fn read_baseline(path: &Path) -> Option<Stored> {
             .collect::<Option<Policy>>()
     };
     let entries = hashes(parsed.get("entries")?)?;
-    // A baseline of an older version watched no locked policy.
+    // A baseline without a policy watched no locked policy.
     let policy = parsed
         .get("policy")
         .map_or_else(|| Some(Policy::new()), hashes)?;

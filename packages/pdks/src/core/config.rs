@@ -112,13 +112,6 @@ pub fn define_config(config: &Value) -> Result<Config, String> {
     let Some(config) = config.as_object() else {
         return Err("config must be a plain object".to_string());
     };
-    if config.contains_key("delegation") {
-        return Err(
-            "delegation was removed: move the entries of the file it names into disciplines in \
-             this config, then delete the delegation key"
-                .to_string(),
-        );
-    }
     reject_unknown_keys(config, &TOP_LEVEL_KEYS, "config")?;
     if config
         .get("$schema")
@@ -374,11 +367,7 @@ fn validate_protected_paths(value: &Value) -> Result<Vec<String>, String> {
 
 fn validate_adapters(value: &Value) -> Result<(), String> {
     let Some(adapters) = value.as_object() else {
-        return Err(
-            "adapters must be an object map of adapter namespaces — the directory-list \
-            form was removed; move directories to protectedPaths"
-                .to_string(),
-        );
+        return Err("adapters must be an object map of adapter namespaces".to_string());
     };
     validate_locked(adapters, "adapters")?;
     for (name, namespace) in adapters.iter().filter(|(name, _)| *name != "locked") {

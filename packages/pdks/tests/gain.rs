@@ -389,7 +389,7 @@ fn aggregation_fixture_log() -> String {
             "src/a2.rs",
             None,
         ),
-        // unconfigured-b: 1 advised + 1 bypassed (legacy witnessed) => friction 1, total 2
+        // unconfigured-b: 1 advised + 1 witnessed => friction 1, total 2
         (
             "2026-11-01T10:05:00.000Z",
             "advised",
@@ -399,7 +399,7 @@ fn aggregation_fixture_log() -> String {
         ),
         (
             "2026-11-01T10:06:00.000Z",
-            "bypassed",
+            "witnessed",
             "unconfigured-b",
             "src/ub.rs",
             None,
@@ -455,7 +455,7 @@ fn aggregation_fixture_log() -> String {
 }
 
 #[test]
-fn aggregates_events_skips_malformed_folds_bypassed_and_orders_disciplines() {
+fn aggregates_events_skips_malformed_and_orders_disciplines() {
     let sandbox = Sandbox::new();
     sandbox.write(
         CONFIG_YAML,

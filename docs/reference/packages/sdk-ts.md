@@ -32,9 +32,8 @@ pnpm add @polydeukes/sdk-ts
 The SDK host needs Node >=24. Install `pdks` for macOS arm64, Linux x64, Linux arm64, Windows x64,
 or Windows arm64 using the [installation guide](../../how-to/install.md#releases). For a Release
 download, extract the `.tar.gz` archive first, then select the extracted executable through
-`executable` or an absolute `PATH` directory. The SDK runs that file directly. Runtime and peer
-dependencies on `@polydeukes/core` and `polydeukes` are unnecessary; transport types ship in the
-SDK.
+`executable` or an absolute `PATH` directory. The SDK runs that file directly. Import input types
+from `@polydeukes/sdk-ts`.
 
 Memory search runs `pdks memory ...`, which invokes `pdks-memory` on the SDK process's `PATH`.
 Follow the [installation guide](../../how-to/install.md) to install the extension. For a local npm
@@ -85,8 +84,7 @@ no `world` field: the CLI supplies that axis from the project.
 and `--telemetry-path` when given. There is no option to turn off `--unattended`. A token in
 `session.userMessages` does not open the witness valve, and disciplines whose bodies read
 `userTexts` record `skipped` with reason `no-observation` for each call inside their scope. The SDK
-requires `pdks` from the same release or later; an older `pdks` rejects `--unattended` with its
-usage line and exit 2, which the SDK returns as a blocked verdict.
+requires `pdks` from the same release or later.
 
 <a id="spec"></a>
 ## The spec
@@ -195,16 +193,12 @@ Only a valid empty `results` array means `empty`; invalid responses and executio
 `unavailable`.
 
 <a id="failure"></a>
-## Failure and migration
+## Failure handling and process boundary
 
 An unavailable executable returns `unjudged` for covenant commands and `unavailable` for memory.
 Handle those branches explicitly, as the examples above do.
 
-Consumers that previously installed npm peers should install a standalone `pdks` and select it
-through `executable` or an absolute `PATH` directory. Import input types from `@polydeukes/sdk-ts`,
-replacing imports from `@polydeukes/core`. The old `CheckCovenantSpawnSpec` name becomes
-`SpawnSpec`. The process boundary now handles three verbs and carries binary stdin, stdout, and
-stderr:
+All three functions use `SpawnSpec` and pass stdin, stdout, and stderr as bytes.
 
 ```ts
 type SpawnSpec = {

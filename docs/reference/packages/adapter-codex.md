@@ -25,8 +25,7 @@ pdks-codex init
 ```
 
 Install the judge and adapter first, then run from the project root. Register again after paths
-change. [Installation](../../how-to/install.md) · [Registration contract](../cli/init.md) ·
-[Migration](../../how-to/migrate-to-rust.md)
+change. [Installation](../../how-to/install.md) · [Registration contract](../cli/init.md)
 
 <a id="code-mode-coverage"></a>
 ## Verify host delivery

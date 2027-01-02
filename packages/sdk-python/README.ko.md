@@ -65,6 +65,3 @@ match recall:
 모든 spec, 결과, 기한과 주입 가능한 `spawn` 경계를 설명합니다.
 
 [전체 설치 안내](../../docs/how-to/install.ko.md) · [기억 사용](../../docs/how-to/use-memory.ko.md)
-·
-[이행
-안내](../../docs/how-to/migrate-to-rust.ko.md)

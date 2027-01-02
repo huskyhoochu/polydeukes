@@ -151,12 +151,9 @@ impl Sandbox {
         }})
     }
 
-    // A 0.20.x command: the body executable run as `adapter codex hook`.
-    fn old_command(&self) -> String {
-        format!(
-            "'/opt/old/pdks' 'adapter' 'codex' 'hook' '--project-root' '{}'",
-            self.root()
-        )
+    // This adapter from another path, which a moved install leaves behind.
+    fn moved_command(&self) -> String {
+        command_for("/elsewhere/pdks-codex", &self.root(), "/elsewhere/pdks")
     }
 }
 
@@ -294,18 +291,18 @@ mod fresh_project {
 mod earlier_registrations {
     use super::*;
 
-    fn old_hooks(sandbox: &Sandbox) -> Value {
-        let owned = |suffix: &str| json!({"type": "command", "command": format!("{}{suffix}", sandbox.old_command()), "timeout": 30});
+    fn earlier_hooks(sandbox: &Sandbox) -> Value {
+        let owned = json!({"type": "command", "command": sandbox.moved_command(), "timeout": 30});
         json!({
             "extra": {"keep": true},
             "hooks": {
                 "PreToolUse": [{
                     "matcher": "*",
-                    "hooks": [owned(" || exit 2"), {"type": "command", "command": "echo keep"}],
+                    "hooks": [owned, {"type": "command", "command": "echo keep"}],
                 }],
-                "UserPromptSubmit": [{"hooks": [owned("")]}],
-                "PostToolUse": [{"matcher": "*", "hooks": [owned("")]}],
-                "SessionEnd": [{"hooks": [owned("")]}],
+                "UserPromptSubmit": [{"hooks": [owned]}],
+                "PostToolUse": [{"matcher": "*", "hooks": [owned]}],
+                "SessionEnd": [{"hooks": [owned]}],
             },
         })
     }
@@ -313,11 +310,11 @@ mod earlier_registrations {
     #[test]
     fn replaces_the_four_owned_handlers_and_keeps_the_sibling_and_other_keys() {
         let sandbox = Sandbox::new(true);
-        sandbox.write(HOOKS, &old_hooks(&sandbox).to_string());
+        sandbox.write(HOOKS, &earlier_hooks(&sandbox).to_string());
         let output = sandbox.init();
         assert_eq!(output.status.code(), Some(0), "stderr: {}", err(&output));
-        // Catches: leaving an old owned handler on any of the four events (two judges per call,
-        // or a prompt event still registered), missing the `|| exit 2` spelling, dropping the
+        // Catches: leaving an earlier owned handler on any of the four events (two judges per call,
+        // or a prompt event still registered), dropping the
         // sibling handler or the unrelated key, and keeping an emptied entry or event array.
         assert_eq!(
             sandbox.hooks(),
@@ -338,7 +335,7 @@ mod earlier_registrations {
     #[test]
     fn a_second_init_changes_nothing_and_reports_unchanged() {
         let sandbox = Sandbox::new(true);
-        sandbox.write(HOOKS, &old_hooks(&sandbox).to_string());
+        sandbox.write(HOOKS, &earlier_hooks(&sandbox).to_string());
         sandbox.init();
         let first = sandbox.read(HOOKS);
         let output = sandbox.init();
@@ -357,41 +354,16 @@ mod earlier_registrations {
     }
 
     #[test]
-    fn a_handler_this_adapter_registered_from_another_path_is_replaced_not_duplicated() {
-        let sandbox = Sandbox::new(true);
-        let earlier = json!({
-            "type": "command",
-            "command": command_for("/elsewhere/pdks-codex", &sandbox.root(), "/elsewhere/pdks"),
-            "timeout": 60,
-        });
-        sandbox.write(
-            HOOKS,
-            &json!({"hooks": {
-                "PreToolUse": [{"matcher": MATCHER, "hooks": [earlier.clone()]}],
-                "PostToolUse": [{"matcher": MATCHER, "hooks": [earlier.clone()]}],
-                "SessionEnd": [{"hooks": [earlier]}],
-            }})
-            .to_string(),
-        );
-        sandbox.init();
-        // Catches: recognizing only 0.20.x handlers, so a moved install accumulates one
-        // registration per path.
-        assert_eq!(sandbox.hooks(), sandbox.fresh());
-    }
-
-    #[test]
     fn handlers_that_only_resemble_an_owned_one_are_kept() {
         let sandbox = Sandbox::new(true);
         let root = sandbox.root();
         let lookalikes: Vec<Value> = [
-            // First word is not an absolute path.
-            format!("echo adapter codex hook --project-root {root}"),
-            // No `--project-root`.
-            "'/opt/old/pdks' 'adapter' 'codex' 'hook'".to_owned(),
+            // Words that are not quoted the way this adapter writes them.
+            format!("echo pdks-codex hook --project-root {root} --pdks /x/pdks"),
             // A relative project root.
-            "'/opt/old/pdks' 'adapter' 'codex' 'hook' '--project-root' 'relative'".to_owned(),
-            // Another host's 0.20.x registration.
-            format!("'/opt/old/pdks' 'adapter' 'claude-code' 'hook' '--project-root' '{root}'"),
+            "'/x/pdks-codex' 'hook' '--project-root' 'relative' '--pdks' '/x/pdks'".to_owned(),
+            // Another host's registration.
+            format!("'/x/pdks-claude-code' 'hook' '--project-root' '{root}' '--pdks' '/x/pdks'"),
             // This adapter without `--pdks`, with a relative `--pdks`, and under another name.
             format!("'/x/pdks-codex' 'hook' '--project-root' '{root}'"),
             format!("'/x/pdks-codex' 'hook' '--project-root' '{root}' '--pdks' 'relative/pdks'"),

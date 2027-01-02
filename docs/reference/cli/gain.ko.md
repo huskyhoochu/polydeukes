@@ -39,9 +39,9 @@ pdks gain [--since <duration|timestamp>] [--json]
   않습니다. 텍스트 모드에서는 `no telemetry collected`를 출력하고, `--json`에서는
   `logPresent: false` 또는 `rows.total: 0`인 JSON 보고서를 출력합니다. `NotFound` 외의 로그 읽기
   오류(디렉터리 경로 · 권한 오류 등)는 stdout 0바이트와 함께 종료 코드 `2`로 끝납니다.
-- 구 `bypassed` 행은 `witnessed`로 접어 읽습니다. 손상 행(비유효 UTF-8, 필드 수 불일치, 알 수 없는
-  이벤트, 잘못된 5번째 필드, 잘못된 UTC 타임스탬프)은 건너뛰고 `--since` 기간과 무관하게 파일 전체
-  기준으로 `rows.malformed`에 누적합니다.
+- 형식이 올바른 행의 이벤트 이름을 알 수 없으면 집계에서 제외하며 손상 행으로 세지 않습니다. UTF-8
+  인코딩, 필드 수, UTC 타임스탬프 또는 알려진 이벤트의 다섯 번째 필드가 잘못된 행은 건너뛰고
+  `--since` 기간과 무관하게 파일 전체에서 `rows.malformed`에 누적합니다.
 
 <a id="gain-metrics"></a>
 ## 집계 지표

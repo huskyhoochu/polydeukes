@@ -50,8 +50,7 @@ JSON(`allow_nan=False`)으로, diff를 줄바꿈이 보존된 UTF-8 바이트로
 `--config-layer`와 `--telemetry-path`를 뒤에 덧붙입니다. `--unattended`를 끄는 옵션은 없습니다.
 `session.userMessages`의 토큰은 증인 밸브(witness valve)를 열지 않으며, 선언 본체에서 `userTexts`를
 읽는 규율(discipline)은 범위 안의 호출마다 사유 `no-observation`과 함께 `skipped`를 기록합니다.
-SDK는 같은 릴리스 또는 이후 릴리스의 `pdks`가 필요하며, 이전 `pdks`는 사용법 줄과 종료 코드 2로
-`--unattended`를 거부하고 SDK는 이를 차단된 판정 결과(verdict)로 반환합니다.
+SDK는 같은 릴리스 또는 이후 릴리스의 `pdks`가 필요합니다.
 
 두 약속 동사는 지정한 `--config-layer`와 `--telemetry-path`를 덧붙입니다. diff는
 `git diff --no-color --no-ext-diff --no-renames --src-prefix=a/ --dst-prefix=b/ HEAD`로 만듭니다.

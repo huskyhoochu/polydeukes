@@ -112,5 +112,4 @@ A session checks a tool call before it runs. Git checks a diff after edits. The
 <a id="reference-maintenance"></a>
 ### Maintenance
 
-[Compatibility](./reference/compatibility.md) · [Migration](./how-to/migrate-to-rust.md) ·
-[Contributing](./contributing.md)
+[Compatibility](./reference/compatibility.md) · [Contributing](./contributing.md)

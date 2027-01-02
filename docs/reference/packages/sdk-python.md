@@ -49,8 +49,7 @@ descriptors are closed, and no shell evaluates the command.
 and `--telemetry-path` when given. There is no option to turn off `--unattended`. A token in
 `session.userMessages` does not open the witness valve, and disciplines whose bodies read
 `userTexts` record `skipped` with reason `no-observation` for each call inside their scope. The SDK
-requires `pdks` from the same release or later; an older `pdks` rejects `--unattended` with its
-usage line and exit 2, which the SDK returns as a blocked verdict.
+requires `pdks` from the same release or later.
 
 Both covenant verbs append `--config-layer` and `--telemetry-path` when specified. Generate a diff
 with `git diff --no-color --no-ext-diff --no-renames --src-prefix=a/ --dst-prefix=b/ HEAD`;

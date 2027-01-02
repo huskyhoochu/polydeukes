@@ -104,17 +104,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 응답만 `Empty`입니다. 기억 기능 부재, 잘못된 응답, 실행 실패는 `Unavailable`이며 검색 결과는 CLI
 순위를 보존합니다.
 
-전환 시 npm 탐색 의존을 단일 실행 파일로 바꿉니다. 사용자 spawn은 세 스트림 모두 문자열 대신
-`Vec<u8>`을 쓰고, 검색을 엄격히 해석할 수 있도록 stdout 바이트를 보존하며, 받은 timeout을 집행해
-만료 시 `io::ErrorKind::TimedOut`을 반환합니다.
+사용자 정의 `spawn`은 세 스트림 모두에 `Vec<u8>`을 쓰고, 검색을 엄격히 해석할 수 있도록 stdout
+바이트를 보존하며, 받은 timeout을 집행해 만료 시 `io::ErrorKind::TimedOut`을 반환합니다.
 
 <a id="see-also"></a>
 ## 함께 보기
 
-- [전체 API, 증거, 전환](../../docs/reference/packages/sdk-rust.ko.md)
+- [전체 API, 증거, 프로세스 경계](../../docs/reference/packages/sdk-rust.ko.md)
 - [TypeScript SDK](../../docs/reference/packages/sdk-ts.ko.md)
 
 [전체 설치 안내](../../docs/how-to/install.ko.md) · [기억 사용](../../docs/how-to/use-memory.ko.md)
-·
-[이행
-안내](../../docs/how-to/migrate-to-rust.ko.md)

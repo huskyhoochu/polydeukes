@@ -36,7 +36,6 @@ const PDKS_NAMES: &[&str] = if cfg!(windows) {
     &["pdks"]
 };
 const TRUST: &str = "review and trust the new hook definitions with /hooks in Codex";
-const FAILURE_SUFFIX: &str = " || exit 2";
 
 pub fn run(argv0: Option<&OsStr>) -> ExitCode {
     match init(argv0) {
@@ -212,7 +211,7 @@ fn plan_hooks(root: &Path, this: &Path, pdks: &Path) -> Result<(Option<String>, 
     Ok((before, format!("{text}\n")))
 }
 
-/// The entry without the handlers this adapter or its 0.20.x predecessor registered; `None` when
+/// The entry without the handlers this adapter registered; `None` when
 /// that leaves it with no handler at all. An entry that never had handlers is kept as is.
 fn without_owned(entry: &Value) -> Option<Value> {
     let Some(handlers) = entry.get("hooks").and_then(Value::as_array) else {
@@ -233,37 +232,22 @@ fn without_owned(entry: &Value) -> Option<Value> {
     Some(kept)
 }
 
-/// A handler is ours when its words end the way one of the two registrations we wrote ends.
+/// A handler is ours when it runs this adapter with the arguments a registration we write has.
 fn is_owned(handler: &Value) -> bool {
-    let Some(command) = handler.get("command").and_then(Value::as_str) else {
+    let Some(words) = handler
+        .get("command")
+        .and_then(Value::as_str)
+        .and_then(shell_words)
+    else {
         return false;
     };
-    let command = command.strip_suffix(FAILURE_SUFFIX).unwrap_or(command);
-    let Some(words) = shell_words(command) else {
+    let words: Vec<&str> = words.iter().map(String::as_str).collect();
+    let [first, "hook", "--project-root", root, "--pdks", pdks] = words.as_slice() else {
         return false;
     };
-    if words.len() < 6 {
-        return false;
-    }
-    let tail: Vec<&str> = words
-        .iter()
-        .rev()
-        .take(5)
-        .rev()
-        .map(String::as_str)
-        .collect();
-    let absolute = |word: &str| Path::new(word).is_absolute();
-    match (words.first(), tail.as_slice()) {
-        (Some(first), ["adapter", "codex", "hook", "--project-root", root]) => {
-            absolute(first) && absolute(root)
-        }
-        (Some(first), ["hook", "--project-root", root, "--pdks", pdks]) => {
-            Path::new(first).file_name() == Some(OsStr::new(&format!("{SELF_NAME}{EXE_SUFFIX}")))
-                && absolute(root)
-                && absolute(pdks)
-        }
-        _ => false,
-    }
+    Path::new(first).file_name() == Some(OsStr::new(&format!("{SELF_NAME}{EXE_SUFFIX}")))
+        && Path::new(root).is_absolute()
+        && Path::new(pdks).is_absolute()
 }
 
 /// The words of a command written by `quote` and joined with one space. `None` for anything else.

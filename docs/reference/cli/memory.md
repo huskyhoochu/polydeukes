@@ -60,8 +60,8 @@ not a statement that a document is correct.
 
 Text output has five tab-separated columns: section ID, match path, status, trust, and title. `and`
 means all query terms matched text; `or` means only some did; `like` means at least one term matched
-only an ID prefix. JSON is `{ "results": [...] }`. There is no ingest timestamp. No match produces
-no text rows or an empty JSON results list, with exit 0.
+only an ID prefix. JSON is `{ "results": [...] }`. No match produces no text rows or an empty JSON
+results list, with exit 0.
 
 The default limit is 20. `--limit` accepts decimal integers from 1 to 9007199254740991 without a
 leading zero. Missing or duplicate limits are usage errors.

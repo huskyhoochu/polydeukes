@@ -69,4 +69,3 @@ describes every spec, outcome, timeout, and the injectable `spawn` boundary.
 [Installation guide](../../docs/how-to/install.md) ·
 [Memory
 walkthrough](../../docs/how-to/use-memory.md)
-· [Migration](../../docs/how-to/migrate-to-rust.md)

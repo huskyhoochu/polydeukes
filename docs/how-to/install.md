@@ -156,6 +156,4 @@ Upgrade through the package manager you installed with. After upgrading, check `
 `pdks explain` in the project, and verify a real host call in `.polydeukes/roi.log`. Installed
 `pdks docs` describes its executable's build; the website may describe a newer release.
 
-When upgrading from the Node judge or the earlier all-in-one executable, follow
-[the migration guide](./migrate-to-rust.md) before replacing hook registrations. See the
-[compatibility policy](../reference/compatibility.md) for what may change between versions.
+See the [compatibility policy](../reference/compatibility.md) for what may change between versions.

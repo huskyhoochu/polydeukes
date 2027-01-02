@@ -93,8 +93,7 @@ actor, session, 도구 목록을 더하지 않습니다. `CovenantInput`과 구�
 `--config-layer`와 `--telemetry-path`를 뒤에 덧붙입니다. `--unattended`를 끄는 옵션은 없습니다.
 `session.userMessages`의 토큰은 증인 밸브(witness valve)를 열지 않으며, 선언 본체에서 `userTexts`를
 읽는 규율(discipline)은 범위 안의 호출마다 사유 `no-observation`과 함께 `skipped`를 기록합니다.
-SDK는 같은 릴리스 또는 이후 릴리스의 `pdks`가 필요하며, 이전 `pdks`는 사용법 줄과 종료 코드 2로
-`--unattended`를 거부하고 SDK는 이를 차단된 판정 결과(verdict)로 반환합니다.
+SDK는 같은 릴리스 또는 이후 릴리스의 `pdks`가 필요합니다.
 
 <a id="spec"></a>
 ## spec
@@ -179,12 +178,10 @@ hit에는 문자열 `id`, `conceptId`, `docTitle`, `sectionTitle`, `status`, 불
 CLI 순위를 보존하고 비어 있지 않습니다. 유효한 빈 results 배열만 `Empty`이고, 잘못된 JSON, UTF-8,
 필드, 열거형과 실행 실패는 `Unavailable`입니다.
 
-<a id="migration"></a>
-## 프로세스 경계와 전환
+<a id="spawn-spec"></a>
+## 프로세스 경계
 
-npm 탐색에 의존하던 소비자는 단일 실행 파일 `pdks`를 설치하고 `executable` 또는 `PATH`의 절대
-디렉터리로 선택합니다. 기존 npm 설치는 CLI를 선택하지 않습니다. 사용자 spawn은 문자열 대신 바이트를
-주고받습니다.
+사용자 정의 `spawn`은 `SpawnSpec`을 받아 stdin, stdout, stderr를 바이트로 주고받습니다.
 
 ```rust
 pub struct SpawnSpec {

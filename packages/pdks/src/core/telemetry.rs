@@ -29,12 +29,11 @@ impl Event {
         }
     }
 
-    /// `bypassed` is the name `witnessed` was written under in older logs.
     fn parse(text: &str) -> Option<Self> {
         match text {
             "passed" => Some(Self::Passed),
             "blocked" => Some(Self::Blocked),
-            "witnessed" | "bypassed" => Some(Self::Witnessed),
+            "witnessed" => Some(Self::Witnessed),
             "advised" => Some(Self::Advised),
             "skipped" => Some(Self::Skipped),
             "unattributed" => Some(Self::Unattributed),

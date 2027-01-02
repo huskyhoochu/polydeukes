@@ -321,7 +321,7 @@ disciplines:
       command: { pattern: '\bnpm install\b', message: "{value}" }
 ```
 
-<a id="delegation"></a>
+<a id="policy-lock"></a>
 ### Policy locks
 
 Disciplines and five policy blocks (`witness`, `protectedPaths`, `telemetry`, `adapters`, `memory`)
@@ -595,7 +595,7 @@ Default `advise` records `advised` and continues. `block` stops a session call o
 ### `locked`
 
 Default `false`. With `true`, `policy-lock` protects the compiled entry against changes, removal and
-unlocking. See [policy locks](#delegation).
+unlocking. See [policy locks](#policy-lock).
 
 <a id="draft"></a>
 ### `draft`

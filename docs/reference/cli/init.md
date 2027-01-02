@@ -80,9 +80,6 @@ project or executable and recheck host trust. Registrations carry neither `onFai
 `|| exit 2`. If the adapter cannot start, the host may proceed silently. If the adapter cannot start
 the judge, it prints installation guidance and lets the call proceed. Verify judgment in the log.
 
-Old TypeScript handlers and `.mjs` files are not removed automatically. Follow the
-[migration
-procedure](../../how-to/migrate-to-rust.md#hooks).
 A write failure can leave partial artifacts; repair the error and rerun.
 
 <a id="init-examples"></a>

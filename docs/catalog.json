@@ -1005,27 +1005,6 @@
       }
     },
     {
-      "id": "migrate-to-rust",
-      "category": "reference",
-      "referenceGroup": "maintenance",
-      "order": 18,
-      "sidebarLabel": {
-        "en": "Migrate to Rust",
-        "ko": "Rust 실행 파일로 옮기기"
-      },
-      "bundled": true,
-      "en": {
-        "path": "how-to/migrate-to-rust.md",
-        "title": "Move an existing installation to Rust",
-        "summary": "Update configuration, hooks, commands, and SDK consumers."
-      },
-      "ko": {
-        "path": "how-to/migrate-to-rust.ko.md",
-        "title": "기존 설치를 Rust 실행 파일로 옮기기",
-        "summary": "설정, 훅, 명령과 SDK 사용 코드를 현재 계약에 맞춥니다."
-      }
-    },
-    {
       "id": "use-memory",
       "sidebarLabel": {
         "en": "Install and search",

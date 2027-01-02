@@ -141,8 +141,7 @@ This example checks Claude Code file tools. Codex and Antigravity omit the
 - [Call the judge from TypeScript, Rust or Python](./docs/README.md#reference-packages).
 - [Understand the architecture](./docs/README.md#shape-of-the-thing) and
   [the design choices](./docs/why-polydeukes.md).
-- [Check compatibility](./docs/reference/compatibility.md),
-  [migrate](./docs/how-to/migrate-to-rust.md) or [read the changelog](./CHANGELOG.md).
+- [Check compatibility](./docs/reference/compatibility.md) or [read the changelog](./CHANGELOG.md).
 
 [Documentation index](./docs/README.md) · [The story behind the name](./docs/story.md) ·
 [Author’s introduction (Korean)](https://funes-days.com/dev/polydeukes-open-source)

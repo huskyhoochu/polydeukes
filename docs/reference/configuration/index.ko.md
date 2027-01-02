@@ -314,7 +314,7 @@ disciplines:
       command: { pattern: '\bnpm install\b', message: "{value}" }
 ```
 
-<a id="delegation"></a>
+<a id="policy-lock"></a>
 ### 정책 잠금
 
 규율과 정책 블록 다섯 가지(`witness`, `protectedPaths`, `telemetry`, `adapters`, `memory`)의
@@ -585,7 +585,7 @@ diff 검사를 중단합니다(종료 코드 2). 판정할 수 없는 본문은 
 ### `locked`
 
 기본값은 `false`입니다. `true`이면 `policy-lock`이 컴파일한 항목의 변경과 삭제, 잠금 해제를
-제한합니다. [정책 잠금](#delegation)을 참고하세요.
+제한합니다. [정책 잠금](#policy-lock)을 참고하세요.
 
 <a id="draft"></a>
 ### `draft`

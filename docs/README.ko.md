@@ -114,5 +114,4 @@
 <a id="reference-maintenance"></a>
 ### 유지보수
 
-[호환성](./reference/compatibility.ko.md) · [이전 버전에서 옮기기](./how-to/migrate-to-rust.ko.md) ·
-[문서 기여](./contributing.ko.md)
+[호환성](./reference/compatibility.ko.md) · [문서 기여](./contributing.ko.md)

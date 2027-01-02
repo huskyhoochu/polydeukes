@@ -12,8 +12,8 @@ pnpm add @polydeukes/sdk-ts
 SDK 호스트에는 Node >=24가 필요합니다. [설치 안내](../../docs/how-to/install.ko.md#releases)에 따라
 macOS arm64, Linux x64, Linux arm64, Windows x64 또는 Windows arm64용 `pdks`를 설치합니다.
 Release에서 내려받았다면 먼저 `.tar.gz` 압축을 풀고, 실행 파일 경로를 `executable`에 지정하거나 실행
-파일이 있는 디렉터리의 절대 경로를 `PATH`에 추가합니다. SDK는 그 파일을 직접 실행합니다.
-`@polydeukes/core`와 `polydeukes`에 대한 런타임·peer 의존성이 없으며 전송 타입은 SDK에 포함됩니다.
+파일이 있는 디렉터리의 절대 경로를 `PATH`에 추가합니다. SDK는 그 파일을 직접 실행합니다. 입력 타입은
+`@polydeukes/sdk-ts`에서 가져오세요.
 
 <a id="overview"></a>
 ## 개요
@@ -78,17 +78,13 @@ if (verdict.verdict !== 'upheld') throw new Error(verdict.reason);
 기억 spec은 `root`를 받고 검색에는 `query`와 선택 양의 안전 정수 `limit`을 더합니다. 유효한 빈 검색
 응답만 `empty`입니다. 기억 기능 부재, 잘못된 응답, 실행 실패는 `unavailable`입니다.
 
-전환 시 입력 타입을 core 대신 이 SDK에서 import합니다. 사용자 프로세스 구현은 기존 `SpawnSpec`을
-쓰고 stdin, stdout, stderr를 `Uint8Array`로 전달하며 `timeoutMs`를 직접 집행합니다. 검색을 엄격히
-해석할 수 있도록 stdout 바이트를 보존합니다.
+사용자 정의 프로세스 구현은 `SpawnSpec`을 쓰고 stdin, stdout, stderr를 `Uint8Array`로 전달하며
+`timeoutMs`를 직접 집행합니다. 검색을 엄격히 해석할 수 있도록 stdout 바이트를 보존합니다.
 
 <a id="see-also"></a>
 ## 같이 보기
 
-- [전체 API, 기억 예제, 전환](../../docs/reference/packages/sdk-ts.ko.md)
+- [전체 API, 기억 예제, 프로세스 경계](../../docs/reference/packages/sdk-ts.ko.md)
 - [Rust SDK](../../docs/reference/packages/sdk-rust.ko.md)
 
 [전체 설치 안내](../../docs/how-to/install.ko.md) · [기억 사용](../../docs/how-to/use-memory.ko.md)
-·
-[이행
-안내](../../docs/how-to/migrate-to-rust.ko.md)

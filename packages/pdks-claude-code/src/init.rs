@@ -172,7 +172,7 @@ fn plan_settings(
     Ok((before, format!("{text}\n")))
 }
 
-/// The entry without the handlers this adapter or its 0.20.x predecessor registered; `None` when
+/// The entry without the handlers this adapter registered; `None` when
 /// that leaves it with no handler at all. An entry that never had handlers is kept as is.
 fn without_owned(entry: &Value) -> Option<Value> {
     let Some(handlers) = entry.get("hooks").and_then(Value::as_array) else {
@@ -193,78 +193,28 @@ fn without_owned(entry: &Value) -> Option<Value> {
     Some(kept)
 }
 
-/// A handler is ours when its words end the way one of the two registrations we wrote ends.
+/// A handler is ours when it runs this adapter with the arguments a registration we write has.
 fn is_owned(handler: &Value) -> bool {
-    let Some(command) = handler.get("command").and_then(Value::as_str) else {
+    let (Some(command), Some(args)) = (
+        handler.get("command").and_then(Value::as_str),
+        handler.get("args").and_then(Value::as_array),
+    ) else {
         return false;
     };
-    let words: Vec<String> = match handler.get("args") {
-        Some(Value::Array(args)) => {
-            let mut words = vec![command.to_owned()];
-            for arg in args {
-                match arg.as_str() {
-                    Some(arg) => words.push(arg.to_owned()),
-                    None => return false,
-                }
-            }
-            words
-        }
-        _ => match shell_words(command) {
-            Some(words) => words,
-            None => return false,
-        },
-    };
-    if words.len() < 6 {
+    let args: Vec<Option<&str>> = args.iter().map(Value::as_str).collect();
+    let [
+        Some("hook"),
+        Some("--project-root"),
+        Some(root),
+        Some("--pdks"),
+        Some(pdks),
+    ] = args.as_slice()
+    else {
         return false;
-    }
-    let tail: Vec<&str> = words
-        .iter()
-        .rev()
-        .take(5)
-        .rev()
-        .map(String::as_str)
-        .collect();
-    let absolute = |word: &str| Path::new(word).is_absolute();
-    match (words.first(), tail.as_slice()) {
-        (Some(first), ["adapter", "claude-code", "hook", "--project-root", root]) => {
-            absolute(first) && absolute(root)
-        }
-        (Some(first), ["hook", "--project-root", root, "--pdks", pdks]) => {
-            Path::new(first).file_name() == Some(OsStr::new(&format!("{SELF_NAME}{EXE_SUFFIX}")))
-                && absolute(root)
-                && absolute(pdks)
-        }
-        _ => false,
-    }
-}
-
-/// The words of a command made only of single-quoted words separated by one space, the form a
-/// registration written as a shell string takes. `None` for anything else.
-fn shell_words(command: &str) -> Option<Vec<String>> {
-    let mut words = Vec::new();
-    let mut rest = command;
-    while !rest.is_empty() {
-        rest = rest.strip_prefix('\'')?;
-        let mut word = String::new();
-        loop {
-            if let Some(after) = rest.strip_prefix("'\"'\"'") {
-                word.push('\'');
-                rest = after;
-            } else if let Some(after) = rest.strip_prefix('\'') {
-                rest = after;
-                break;
-            } else {
-                let next = rest.chars().next()?;
-                word.push(next);
-                rest = rest.strip_prefix(next)?;
-            }
-        }
-        words.push(word);
-        if !rest.is_empty() {
-            rest = rest.strip_prefix(' ')?;
-        }
-    }
-    Some(words)
+    };
+    Path::new(command).file_name() == Some(OsStr::new(&format!("{SELF_NAME}{EXE_SUFFIX}")))
+        && Path::new(root).is_absolute()
+        && Path::new(pdks).is_absolute()
 }
 
 /// Have `pdks` create the config and the telemetry ignore line when they are missing; returns the

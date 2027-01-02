@@ -438,8 +438,7 @@ fn the_schema_and_pdks_take_a_boolean_lock_on_each_item() {
         json!({ "protectedPaths": { "paths": ["gate"], "reason": "r" } }),
         json!({ "protectedPaths": { "paths": [""] } }),
         json!({ "adapters": { "team": true } }),
-        json!({ "delegation": { "path": "disciplines.yaml" } }),
-        json!({ "sessionDisciplines": [session_entry("probe")] }),
+        json!({ "unknownList": [session_entry("probe")] }),
     ] {
         assert_both(&sandbox, &schema, &config, false);
     }

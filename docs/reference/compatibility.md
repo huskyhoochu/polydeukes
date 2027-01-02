@@ -19,14 +19,6 @@ This policy applies from v1.0.0.
 A guaranteed item is marked deprecated in at least one minor release before the major release that
 removes it. It keeps working until that major release.
 
-<a id="before-1-0"></a>
-### Settings removed in 0.33.0
-
-- Replace `sessionDisciplines` by putting all entries in `disciplines`. The judge identifies
-  session-only entries from the evidence they read.
-- Replace `subagentType` in `toolUses` with `actions: ['spawn']` followed by a filter on `role`.
-  Check [which hosts supply a role](./host-support.md#normalized-actions).
-
 <a id="guaranteed"></a>
 ## Guaranteed surfaces
 
@@ -97,6 +89,9 @@ lowering.
 
 Standalone declarations require `discipline` under `algebra-declaration.schema.json`. In a config
 entry’s `declare` block, omit `discipline`. The entry’s `id` supplies the declaration name.
+
+To select tool calls by agent role, use `actions: ['spawn']` in `toolUses` and then `filter` on
+`role`. See [which hosts supply a role](./host-support.md#normalized-actions).
 
 <a id="guaranteed-cli"></a>
 ### CLI and processes
@@ -174,37 +169,3 @@ The following may change in any release:
 
 Adapter `init` never overwrites an existing `discipline-draft` skill. To refresh it, delete the old
 `discipline-draft/SKILL.md` and [run the adapter’s init again](./cli/init.md).
-
-<a id="upgrade-v0-30"></a>
-## Upgrading from v0.28.x or v0.29.x to v0.30.0
-
-Pre-1.0 minor releases can change the configuration contract before v1.0.0 freezes it. v0.30.0
-consolidates configuration into a single root file and shifts protection from whole-file lockout to
-per-item locking:
-
-- **Whole-file `self-mod` lockout replaced by `policy-lock`.** In v0.28.x and v0.29.x, the
-  discovered root configuration file was added automatically to `protectedPaths`, locking the whole
-  file under `self-mod`. In v0.30.0, file-tool edits to the root configuration file are judged per
-  discipline and per policy block by `policy-lock`. `shell-mod` still blocks shell commands that
-  mention the root configuration file. If you still want whole-file `self-mod` lockout, list your
-  root configuration filename explicitly in `protectedPaths`.
-- **Global default `locked: false` and one-way locking.** Omitting `locked` defaults to `false` on
-  both disciplines and policy blocks, so existing entries upgraded from v0.28.x or v0.29.x start
-  unlocked while you author and tune them. Locking can only tighten in one direction: setting
-  `false` to `true` is allowed without a witness, whereas setting `true` to `false`, weakening,
-  deleting, renaming, or changing compiled canonical IR breaks `policy-lock`. In a session,
-  `policy-lock` blocks these changes regardless of `--enforce`, unless a human opens the witness
-  valve. With `--diff`, it follows `--enforce` (`advise` by default), and the change-set surface has
-  no witness valve. After upgrading, run `pdks explain` to review active disciplines and set
-  `locked: true` on safety-critical disciplines and policy blocks.
-- **Implicit `witness` trust-root protection.** Once at least one discipline or policy block sets
-  `locked: true`, modifying, deleting, or adding the `witness` block breaks `policy-lock` under the
-  same session and `--diff` enforcement behavior.
-- **`delegation` removed.** The `delegation` top-level key and the `delegation-review` reserved ID
-  are removed in v0.30.0, and a configuration that still carries `delegation` fails to load. Move
-  delegated disciplines directly into the root `disciplines` list, remove the `delegation` key, and
-  mark safety-critical entries with `locked: true`.
-
-See [configuration](./configuration/index.md),
-[declaration language](./declaration-language/index.md), [CLI](./cli/covenant-check.md), and
-[SDK references](./packages/core.md#consumer-contract).

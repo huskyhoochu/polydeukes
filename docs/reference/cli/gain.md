@@ -41,9 +41,10 @@ Relative paths are resolved against the current working directory.
   directories, and prints `no telemetry collected` in text mode (or a JSON report with
   `logPresent: false` / `rows.total: 0` under `--json`). Other log read errors (such as a directory
   path or permission failure) exit `2` with zero bytes on stdout.
-- Legacy `bypassed` rows are folded into `witnessed`. Malformed lines (invalid UTF-8, wrong field
-  count, unknown event, invalid fifth field, or invalid UTC timestamp) are skipped and counted in
-  `rows.malformed` across the whole log file regardless of `--since`.
+- The report ignores well-formed rows with unknown event names. They do not count toward
+  `rows.malformed`. Invalid UTF-8, a wrong field count, an invalid UTC timestamp or an invalid fifth
+  field for a known event counts toward `rows.malformed` across the whole log regardless of
+  `--since`.
 
 <a id="gain-metrics"></a>
 ## Metrics

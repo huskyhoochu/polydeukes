@@ -204,17 +204,14 @@ fn a_layer_may_not_repeat_an_id_of_the_root() {
 }
 
 #[test]
-fn a_layer_with_the_removed_session_list_does_not_load() {
-    // Catches: a layer whose entries under the removed key silently stop being judged.
+fn a_layer_with_an_unknown_key_does_not_load() {
+    // Catches: a layer whose entries under an unknown key are silently not judged.
     let repo = Sandbox::new();
     repo.write(ROOT, "{}");
     let entry = json!({"id":"moved","forbid":{"command":{"pattern":"x","message":"m"}}});
     repo.write(EXTERNAL, &json!({ "disciplines": [entry] }).to_string());
     repo.check(&["--config-layer", EXTERNAL], &session(&[]), 0);
-    repo.write(
-        EXTERNAL,
-        &json!({ "sessionDisciplines": [entry] }).to_string(),
-    );
+    repo.write(EXTERNAL, &json!({ "unknownList": [entry] }).to_string());
     repo.load_fault(&["--config-layer", EXTERNAL], &session(&[]));
     repo.load_fault(&["--diff", "--config-layer", EXTERNAL], DIFF);
 }

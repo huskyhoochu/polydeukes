@@ -25,10 +25,7 @@ pdks-codex init
 ```
 
 판정기와 어댑터를 먼저 설치하고 프로젝트 루트에서 실행합니다. 경로 변경 뒤에는 다시 등록합니다.
-[설치](../../how-to/install.ko.md) ·
-[등록
-계약](../cli/init.ko.md)
-· [이행](../../how-to/migrate-to-rust.ko.md)
+[설치](../../how-to/install.ko.md) · [등록 계약](../cli/init.ko.md)
 
 <a id="code-mode-coverage"></a>
 ## 호스트 연결 확인

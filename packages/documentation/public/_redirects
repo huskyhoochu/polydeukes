@@ -1,1 +1,5 @@
 /sitemap.xml /sitemap-index.xml 301
+/docs/how-to/migrate-to-rust/ /docs/how-to/install/ 301
+/docs/how-to/migrate-to-rust.md /docs/how-to/install.md 301
+/ko/docs/how-to/migrate-to-rust/ /ko/docs/how-to/install/ 301
+/ko/docs/how-to/migrate-to-rust.md /ko/docs/how-to/install.md 301

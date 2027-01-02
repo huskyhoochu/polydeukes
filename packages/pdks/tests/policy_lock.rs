@@ -381,9 +381,9 @@ fn every_policy_block_can_be_locked_and_only_then_resists_an_edit() {
 }
 
 #[test]
-fn a_lock_that_is_not_a_boolean_and_a_removed_key_do_not_load() {
+fn a_lock_that_is_not_a_boolean_and_an_unknown_key_do_not_load() {
     // Catches: `locked: "true"` read as unlocked, a path object without paths read as an empty
-    // list, and a removed key or step argument whose entry would silently judge something else.
+    // list, and an unknown key or step argument whose entry would silently judge something else.
     for (config, reason) in [
         (
             "witness: { token: open, ttlMinutes: 5, locked: 'true' }",
@@ -403,19 +403,15 @@ fn a_lock_that_is_not_a_boolean_and_a_removed_key_do_not_load() {
             "policy-lock",
         ),
         (
-            "delegation: { mode: review, path: team.yaml }",
-            "delegation was removed: move the entries of the file it names into disciplines",
-        ),
-        (
-            "sessionDisciplines: [{ id: a, forbid: { command: { pattern: x, message: m } } }]",
-            "sessionDisciplines",
+            "unknownList: [{ id: a, forbid: { command: { pattern: x, message: m } } }]",
+            "unknownList",
         ),
         (
             "disciplines: [{ id: a, declare: { mechanism: precedent, \
              sources: { s: { transcript: true } }, \
-             extract: { e: [{ op: source, of: s }, { op: toolUses, subagentType: w }] }, \
+             extract: { e: [{ op: source, of: s }, { op: toolUses, unknown: w }] }, \
              relate: [{ id: r, relation: { op: nonEmpty, of: e }, message: m }] } }]",
-            "'toolUses' does not take the argument 'subagentType'",
+            "'toolUses' does not take the argument 'unknown'",
         ),
     ] {
         let sandbox = Sandbox::new(config);

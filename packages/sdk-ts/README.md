@@ -12,9 +12,8 @@ pnpm add @polydeukes/sdk-ts
 The SDK host needs Node >=24. Install `pdks` for macOS arm64, Linux x64, Linux arm64, Windows x64,
 or Windows arm64 using the [installation guide](../../docs/how-to/install.md#releases). For a
 Release download, extract the `.tar.gz` archive first, then select the extracted executable through
-`executable` or an absolute `PATH` directory. The SDK runs that file directly. Runtime and peer
-dependencies on `@polydeukes/core` and `polydeukes` are unnecessary; transport types ship in the
-SDK.
+`executable` or an absolute `PATH` directory. The SDK runs that file directly. Import input types
+from `@polydeukes/sdk-ts`.
 
 <a id="overview"></a>
 ## Overview
@@ -81,17 +80,15 @@ Memory specs use `root`; search adds `query` and optional positive safe-integer 
 valid empty search response means `empty`. Missing memory support, malformed responses, and
 execution failures mean `unavailable`.
 
-For migration, import input types from this SDK instead of core. Custom process implementations use
-`SpawnSpec` with `Uint8Array` stdin, stdout, and stderr, and enforce `timeoutMs` themselves.
-Preserve stdout bytes for strict search decoding.
+Custom process implementations use `SpawnSpec` with `Uint8Array` stdin, stdout, and stderr, and
+enforce `timeoutMs` themselves. Preserve stdout bytes for strict search decoding.
 
 <a id="see-also"></a>
 ## See also
 
-- [Complete API, memory examples, and migration](../../docs/reference/packages/sdk-ts.md)
+- [Complete API, memory examples, and process boundary](../../docs/reference/packages/sdk-ts.md)
 - [Rust SDK](../../docs/reference/packages/sdk-rust.md)
 
 [Installation guide](../../docs/how-to/install.md) ·
 [Memory
 walkthrough](../../docs/how-to/use-memory.md)
-· [Migration](../../docs/how-to/migrate-to-rust.md)

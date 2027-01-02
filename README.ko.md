@@ -143,8 +143,7 @@ disciplines:
 - [TypeScript, Rust, Python에서 판정기 호출하기](./docs/README.ko.md#reference-packages)
 - [전체 구조 살펴보기](./docs/README.ko.md#shape-of-the-thing) ·
   [설계 배경 읽기](./docs/why-polydeukes.ko.md)
-- [호환성 확인하기](./docs/reference/compatibility.ko.md) ·
-  [이전 버전에서 옮기기](./docs/how-to/migrate-to-rust.ko.md) · [변경 이력](./CHANGELOG.md)
+- [호환성 확인하기](./docs/reference/compatibility.ko.md) · [변경 이력](./CHANGELOG.md)
 
 [문서 목차](./docs/README.ko.md) · [이름에 담긴 이야기](./docs/story.ko.md) ·
 [개발자의 소개 글](https://funes-days.com/dev/polydeukes-open-source)

@@ -454,7 +454,7 @@ mod other_events {
             .to_string();
             let output = sandbox.hook(&judge, &payload);
             // Catches: translating a post-hoc event as if it were a call about to run (a
-            // judged-but-already-executed write), or dropping it silently so a stale 0.20.x
+            // judged-but-already-executed write), or dropping it silently so a stale
             // registration passes without a `blocked covenant-check` row.
             assert_eq!(output.status.code(), Some(2), "event: {event}");
             assert_eq!(

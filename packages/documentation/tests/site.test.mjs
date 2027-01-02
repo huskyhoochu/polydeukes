@@ -419,7 +419,7 @@ describe('sidebar', () => {
         ['CLI commands', 'CLI 명령어', true, 6],
         ['Hosts & adapters', '호스트와 어댑터', true, 3],
         ['SDKs & binaries', 'SDK와 실행 파일', true, 5],
-        ['Policy & maintenance', '정책과 유지보수', true, 3],
+        ['Policy & maintenance', '정책과 유지보수', true, 2],
       ],
     );
   });
@@ -475,7 +475,7 @@ describe('sidebar', () => {
         ['docs/how-to/install/index.html', 'guide'],
         ['docs/recipes/pnpm-only/index.html', 'guide'],
         ['docs/reference/cli/init/index.html', 'reference'],
-        ['docs/how-to/migrate-to-rust/index.html', 'reference'],
+        ['docs/reference/compatibility/index.html', 'reference'],
         ['docs/index.html', undefined],
         ...(prefix ? [] : [['404.html', undefined]]),
       ]) {

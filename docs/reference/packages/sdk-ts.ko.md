@@ -31,8 +31,8 @@ pnpm add @polydeukes/sdk-ts
 SDK 호스트에는 Node >=24가 필요합니다. [설치 안내](../../how-to/install.ko.md#releases)에 따라 macOS
 arm64, Linux x64, Linux arm64, Windows x64 또는 Windows arm64용 `pdks`를 설치합니다. Release에서
 내려받았다면 먼저 `.tar.gz` 압축을 풀고, 추출한 실행 파일을 `executable`이나 `PATH`의 절대
-디렉터리로 선택합니다. SDK는 그 파일을 직접 실행합니다. `@polydeukes/core`와 `polydeukes`에 대한
-런타임·peer 의존성이 없으며 전송 타입은 SDK에 포함됩니다.
+디렉터리로 선택합니다. SDK는 그 파일을 직접 실행합니다. 입력 타입은 `@polydeukes/sdk-ts`에서
+가져오세요.
 
 기억 검색은 `pdks memory ...`를 통해 SDK 프로세스의 `PATH`에 있는 `pdks-memory`를 실행합니다.
 [설치 안내](../../how-to/install.ko.md)에 따라 확장을 설치하고, 로컬 npm 설치라면 SDK를 실행하기
@@ -83,8 +83,7 @@ actor, session, 도구 목록을 합성하지 않습니다. `CovenantInput`에�
 `--config-layer`와 `--telemetry-path`를 뒤에 덧붙입니다. `--unattended`를 끄는 옵션은 없습니다.
 `session.userMessages`의 토큰은 증인 밸브(witness valve)를 열지 않으며, 선언 본체에서 `userTexts`를
 읽는 규율(discipline)은 범위 안의 호출마다 사유 `no-observation`과 함께 `skipped`를 기록합니다.
-SDK는 같은 릴리스 또는 이후 릴리스의 `pdks`가 필요하며, 이전 `pdks`는 사용법 줄과 종료 코드 2로
-`--unattended`를 거부하고 SDK는 이를 차단된 판정 결과(verdict)로 반환합니다.
+SDK는 같은 릴리스 또는 이후 릴리스의 `pdks`가 필요합니다.
 
 <a id="spec"></a>
 ## 스펙
@@ -189,15 +188,12 @@ switch (result.outcome) {
 응답과 실행 실패는 `unavailable`입니다.
 
 <a id="failure"></a>
-## 실패와 전환
+## 실패 처리와 프로세스 경계
 
 실행 파일을 쓸 수 없으면 약속 명령은 `unjudged`, 기억 명령은 `unavailable`을 반환합니다. 위 예제처럼
 각 갈래를 명시적으로 처리합니다.
 
-npm peer를 설치하던 소비자는 단일 실행 파일 `pdks`를 설치하고 `executable`이나 `PATH`의 절대
-디렉터리로 선택합니다. `@polydeukes/core`의 입력 타입 import를 `@polydeukes/sdk-ts`로 옮깁니다. 기존
-`CheckCovenantSpawnSpec`은 `SpawnSpec`이 됩니다. 프로세스 경계는 세 동사를 처리하고 stdin, stdout,
-stderr를 바이트로 전달합니다.
+세 함수 모두 `SpawnSpec`을 사용하며 stdin, stdout, stderr를 바이트로 전달합니다.
 
 ```ts
 type SpawnSpec = {

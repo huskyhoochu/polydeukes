@@ -105,17 +105,15 @@ Memory specs use `root`; search adds `query` and optional `limit: NonZeroU32`. O
 search response is `Empty`. Missing memory support, malformed responses, and execution failures are
 `Unavailable`; found hits preserve CLI ranking.
 
-For migration, replace reliance on npm discovery with a standalone executable. Custom spawns use
-`Vec<u8>` instead of strings for all three streams, preserve stdout bytes for strict search
-decoding, and enforce the supplied timeout with `io::ErrorKind::TimedOut` on expiry.
+Custom spawns use `Vec<u8>` for all three streams, preserve stdout bytes for strict search decoding,
+and enforce the supplied timeout with `io::ErrorKind::TimedOut` on expiry.
 
 <a id="see-also"></a>
 ## See also
 
-- [Complete API, evidence, and migration](../../docs/reference/packages/sdk-rust.md)
+- [Complete API, evidence, and process boundary](../../docs/reference/packages/sdk-rust.md)
 - [TypeScript SDK](../../docs/reference/packages/sdk-ts.md)
 
 [Installation guide](../../docs/how-to/install.md) ·
 [Memory
 walkthrough](../../docs/how-to/use-memory.md)
-· [Migration](../../docs/how-to/migrate-to-rust.md)

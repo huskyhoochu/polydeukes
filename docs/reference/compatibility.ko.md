@@ -19,14 +19,6 @@
 보장 대상 항목을 제거하려면 해당 major 릴리스 전에 최소 한 번의 minor 릴리스에서 사용 중단 예정임을
 표시합니다. 항목은 제거하는 major 릴리스 전까지 계속 작동합니다.
 
-<a id="before-1-0"></a>
-### 0.33.0에서 제거된 설정
-
-- `sessionDisciplines`는 삭제하고 모든 규율을 `disciplines`에 작성하세요. 판정기가 규율에 필요한
-  근거를 보고 세션 전용 여부를 결정합니다.
-- `toolUses`의 `subagentType` 대신 `actions: ['spawn']`으로 호출을 고른 뒤 `role`로 필터링하세요.
-  [호스트별 역할 지원](./host-support.ko.md#normalized-actions)을 확인하세요.
-
 <a id="guaranteed"></a>
 ## 보장 대상
 
@@ -93,6 +85,10 @@ IR로 컴파일되며, 선언을 직접 작성하는 `declare` 블록은 변환 
 
 `algebra-declaration.schema.json`을 따르는 독립 선언에는 `discipline`이 필수입니다. 설정 파일에서는
 항목의 `id`가 선언 이름이므로 `declare` 블록에서 `discipline`을 생략합니다.
+
+에이전트 역할로 도구 호출을 고르려면 `toolUses`에서 `actions: ['spawn']`을 지정한 뒤 `role`에
+`filter`를 적용하세요. [역할을 제공하는 호스트](./host-support.ko.md#normalized-actions)를
+확인하세요.
 
 <a id="guaranteed-cli"></a>
 ### CLI와 프로세스
@@ -170,34 +166,3 @@ IR로 컴파일되며, 선언을 직접 작성하는 `declare` 블록은 변환 
 
 어댑터의 `init`은 기존 `discipline-draft` 스킬을 덮어쓰지 않습니다. 새 스킬을 받으려면 기존
 `discipline-draft/SKILL.md`를 삭제하고 [어댑터의 init을 다시 실행하세요](./cli/init.ko.md).
-
-<a id="upgrade-v0-30"></a>
-## v0.28.x · v0.29.x에서 v0.30.0으로 업그레이드
-
-v1.0.0에서 계약을 동결하기 전의 1.0 미만 minor 릴리스에서는 설정 계약이 바뀔 수 있습니다. v0.30.0은
-설정을 단일 루트 파일로 통합하고 보호 경계를 파일 전체 잠금에서 항목 단위 잠금으로 전환합니다.
-
-- **파일 전체 `self-mod` 잠금을 `policy-lock`으로 대체합니다.** v0.28.x와 v0.29.x에서는 발견된 루트
-  설정 파일이 `protectedPaths`에 자동으로 추가되어 파일 전체가 `self-mod`로 잠겼습니다.
-  v0.30.0에서는 파일 편집 도구를 통한 루트 설정 파일 수정을 `policy-lock`이 규율·정책 블록 단위로
-  판정합니다. `shell-mod`는 루트 설정 파일을 언급하는 셸 명령을 계속 차단합니다. 파일 전체
-  `self-mod` 잠금이 여전히 필요하면 루트 설정 파일 이름을 `protectedPaths`에 명시적으로 추가하세요.
-- **전역 기본값 `locked: false`와 단방향 잠금.** `locked`를 생략하면 규율과 정책 블록 모두 기본값이
-  `false`이므로, v0.28.x나 v0.29.x에서 업그레이드한 기존 항목은 잠기지 않은 상태로 시작합니다.
-  잠금은 한 방향으로만 강화할 수 있습니다. `false`에서 `true`로 올리는 변경은 증인 없이 허용하지만,
-  `true`에서 `false`로 풀거나 약화·삭제·이름 변경·정규화 IR 변경을 하면 `policy-lock` 위반에
-  해당합니다. 세션에서는 `--enforce` 설정과 관계없이 차단하며 사람이 증인 밸브를 열면 허용합니다.
-  `--diff`에서는 `--enforce` 설정을 따르며 기본값은 `advise`이고, 변경 집합 표면에는 증인 밸브가
-  없습니다. 업그레이드 직후 `pdks explain`을 실행해 활성 규율을 확인하고 안전 핵심 규율과 정책
-  블록에 `locked: true`를 설정하세요.
-- **`witness` 신뢰 루트를 암묵적으로 보호합니다.** 규율이나 정책 블록이 하나라도 `locked: true`로
-  설정되면 `witness` 블록을 수정·삭제·추가하는 변경도 같은 세션 및 `--diff` 기준으로 `policy-lock`
-  위반에 해당합니다.
-- **`delegation` 키가 제거되었습니다.** v0.30.0에서는 최상위 `delegation` 키와 예약 ID
-  `delegation-review`를 제거했으며, `delegation` 키가 남아 있는 설정은 로드에 실패합니다. 기존 위임
-  파일에 있던 규율을 루트 `disciplines` 목록으로 직접 옮기고 `delegation` 키를 삭제한 뒤, 안전 핵심
-  항목에 `locked: true`를 설정하세요.
-
-[설정](./configuration/index.ko.md), [선언 언어](./declaration-language/index.ko.md),
-[CLI](./cli/covenant-check.ko.md), [SDK 레퍼런스](./packages/core.ko.md#consumer-contract)를
-참고하세요.

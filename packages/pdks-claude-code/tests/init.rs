@@ -122,12 +122,12 @@ impl Sandbox {
         })
     }
 
-    // A 0.20.x registration: an executable run as `adapter claude-code hook`.
-    fn old_handler(&self) -> Value {
+    // This adapter from another path, which a moved install leaves behind.
+    fn moved_handler(&self) -> Value {
         json!({
             "type": "command",
-            "command": "/opt/old/pdks",
-            "args": ["adapter", "claude-code", "hook", "--project-root", self.root()],
+            "command": "/elsewhere/pdks-claude-code",
+            "args": ["hook", "--project-root", self.root(), "--pdks", "/elsewhere/pdks"],
             "timeout": 30,
         })
     }
@@ -214,8 +214,8 @@ mod fresh_project {
 mod earlier_registrations {
     use super::*;
 
-    fn old_settings(sandbox: &Sandbox) -> Value {
-        let owned = sandbox.old_handler();
+    fn earlier_settings(sandbox: &Sandbox) -> Value {
+        let owned = sandbox.moved_handler();
         let mut blocking = owned.clone();
         blocking["onFailure"] = json!("block");
         json!({
@@ -235,10 +235,10 @@ mod earlier_registrations {
     #[test]
     fn replaces_owned_handlers_and_keeps_siblings_and_other_keys() {
         let sandbox = Sandbox::new(true);
-        sandbox.write(SETTINGS, &old_settings(&sandbox).to_string());
+        sandbox.write(SETTINGS, &earlier_settings(&sandbox).to_string());
         let output = sandbox.init();
         assert_eq!(output.status.code(), Some(0), "stderr: {}", err(&output));
-        // Catches: leaving an old owned handler (two judges per call), dropping the sibling
+        // Catches: leaving an earlier owned handler (two judges per call), dropping the sibling
         // handler or the unrelated key, keeping an emptied entry or event array, and leaving the
         // three lifecycle events registered.
         assert_eq!(
@@ -254,50 +254,16 @@ mod earlier_registrations {
     }
 
     #[test]
-    fn replaces_an_owned_handler_in_its_other_spellings() {
-        let sandbox = Sandbox::new(true);
-        let root = sandbox.root();
-        let quoted =
-            format!("'/opt/old/pdks' 'adapter' 'claude-code' 'hook' '--project-root' '{root}'");
-        for owned in [
-            // One shell-quoted string instead of `args`.
-            json!({"type": "command", "command": quoted}),
-            // This adapter from another path, which a moved install leaves behind.
-            json!({
-                "type": "command",
-                "command": "/elsewhere/pdks-claude-code",
-                "args": ["hook", "--project-root", root, "--pdks", "/elsewhere/pdks"],
-                "timeout": 60,
-            }),
-        ] {
-            let settings = json!({"hooks": {"PreToolUse": [
-                {"matcher": "Write", "hooks": [owned.clone()]},
-            ]}});
-            sandbox.write(SETTINGS, &settings.to_string());
-            sandbox.init();
-            // Catches: the old judge left registered beside the new one.
-            assert_eq!(
-                sandbox.settings(),
-                json!({"hooks": {"PreToolUse": [sandbox.registration()]}}),
-                "{owned}"
-            );
-        }
-    }
-
-    #[test]
     fn keeps_handlers_that_only_resemble_an_owned_one() {
         let sandbox = Sandbox::new(true);
         let root = sandbox.root();
         let lookalikes = vec![
-            // First word is not an absolute path.
+            // A shell string, which this adapter never writes.
             json!({"type": "command", "command":
-                format!("echo adapter claude-code hook --project-root {root}")}),
-            // No `--project-root`.
-            json!({"type": "command", "command": "/opt/old/pdks",
-                "args": ["adapter", "claude-code", "hook"]}),
+                format!("echo pdks-claude-code hook --project-root {root} --pdks /x/pdks")}),
             // A relative project root.
-            json!({"type": "command", "command": "/opt/old/pdks",
-                "args": ["adapter", "claude-code", "hook", "--project-root", "relative"]}),
+            json!({"type": "command", "command": "/x/pdks-claude-code",
+                "args": ["hook", "--project-root", "relative", "--pdks", "/x/pdks"]}),
             // This adapter without `--pdks`, with a relative `--pdks`, and under another name.
             json!({"type": "command", "command": "/x/pdks-claude-code",
                 "args": ["hook", "--project-root", root]}),
@@ -319,7 +285,7 @@ mod earlier_registrations {
     #[test]
     fn a_second_init_changes_nothing_and_reports_unchanged() {
         let sandbox = Sandbox::new(true);
-        sandbox.write(SETTINGS, &old_settings(&sandbox).to_string());
+        sandbox.write(SETTINGS, &earlier_settings(&sandbox).to_string());
         sandbox.init();
         let first = sandbox.read(SETTINGS);
         let output = sandbox.init();
