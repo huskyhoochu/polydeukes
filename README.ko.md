@@ -1,7 +1,6 @@
 # [![Polydeukes](./.github/assets/polydeukes.png)](https://polydeukes.dev/ko/)
 
-**한국어** · [English](./README.md) · [문서](./docs/README.ko.md) · [MIT](./LICENSE) ·
-<a href="https://deepwiki.com/huskyhoochu/polydeukes"><picture><source type="image/svg+xml" srcset="./.github/assets/deepwiki.svg"><img alt="Ask DeepWiki" src="https://deepwiki.com/badge.svg" width="116" height="24" align="absmiddle"></picture></a>
+**한국어** · [English](./README.md) · [문서](./docs/README.ko.md) · [MIT](./LICENSE)
 
 **Polydeukes는 AI 코딩 에이전트가 파일을 편집하거나 셸 명령을 실행하기 전에 요청을 검사합니다.**
 Claude Code, Codex CLI, Antigravity를 지원합니다. CI에서 Git diff도 검사할 수 있습니다.

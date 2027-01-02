@@ -1,7 +1,6 @@
 # [![Polydeukes](./.github/assets/polydeukes.png)](https://polydeukes.dev/)
 
-**English** · [한국어](./README.ko.md) · [Documentation](./docs/README.md) · [MIT](./LICENSE) ·
-<a href="https://deepwiki.com/huskyhoochu/polydeukes"><picture><source type="image/svg+xml" srcset="./.github/assets/deepwiki.svg"><img alt="Ask DeepWiki" src="https://deepwiki.com/badge.svg" width="116" height="24" align="absmiddle"></picture></a>
+**English** · [한국어](./README.ko.md) · [Documentation](./docs/README.md) · [MIT](./LICENSE)
 
 **Polydeukes checks file edits and shell commands before AI coding agents run them.** It works with
 Claude Code, Codex CLI and Antigravity. You can also check Git diffs in CI.
