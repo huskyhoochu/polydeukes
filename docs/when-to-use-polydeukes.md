@@ -2,38 +2,44 @@
 
 **English** · [한국어](./when-to-use-polydeukes.ko.md)
 
-<a id="what-it-is-not"></a> **Can you spot the violation in the finished code?** Start with your
-existing linter. Consider Polydeukes when the same change is acceptable in one sequence of actions
-and unacceptable in another.
+Before an AI agent edits a file, runs a command or commits, Polydeukes checks the action against
+promises you set up. It warns or blocks the agent if it breaks a promise. Use it when the agent
+keeps making a mistake despite instructions in `CLAUDE.md` or `AGENTS.md` and the finished code
+alone makes that mistake hard to spot.
 
 <a id="fits"></a>
-
-<a id="fits-approach"></a>
-## Same change, different process
-
-Two agents put the same version in `package.json`. One queried the registry with `npm view`. The
-other relied on memory. The final file and Git diff are identical.
-
-The [registry lookup recipe](./recipes/manifest-needs-evidence.md) looks for a successful earlier
-`npm view` call in the session when the agent requests the edit. It cannot establish whether the
-agent looked up the right package or chose a suitable version.
+## When to use Polydeukes
 
 <a id="fits-needs"></a>
-## When is the evidence available?
+### The agent edits generated SQL by hand
 
-**Before a write.** If only a generator should write SQL migrations, the path and the tool matter. A
-generated file and a hand edit can have identical contents.
-[Checking the requested path](./recipes/migrations-are-generated.md) lets you stop a connected
-editor before it writes. That check alone cannot stop a shell command from writing the same file.
+The agent should edit the source schema and regenerate the SQL so the fix survives the next run.
+Before the editor writes the file, Polydeukes
+[checks the path and blocks direct edits](./recipes/migrations-are-generated.md). This check doesn't
+cover writes through shell commands.
 
-**Once the edits are together.** If saving an English page requires its Korean translation to have
-changed already, which file can you save first? Instead,
-[check both paths](./recipes/docs-stay-bilingual.md) in the staged change set. A reviewer still
-needs to check that the translation says the same thing.
+<a id="fits-approach"></a>
+### The agent writes a dependency version from memory
 
-**When the service runs.** Can a customer still open an old order after the migration? Load a
-representative order in a test. Neither the sequence of calls nor the list of files can answer that
-question.
+The agent should look up the version with `npm view` first. When the agent tries to edit the root
+`package.json`, Polydeukes warns if it finds
+[no successful lookup earlier in the session](./recipes/manifest-needs-evidence.md). It doesn't
+check which package the agent looked up.
+
+<a id="paired-docs"></a>
+### The agent updates the English page and forgets the translation
+
+The English and Korean pages should go in the same commit. Just before the commit, Polydeukes
+[checks the staged files and warns if either page is missing](./recipes/docs-stay-bilingual.md).
+
+<a id="skip-hooks"></a>
+### The agent skips Git hooks
+
+The repository's checks should run on every commit. Polydeukes
+[blocks the commit command before it runs](./recipes/hooks-stay-armed.md) if it detects an option
+that skips hooks.
+
+<a id="what-it-is-not"></a>
 
 <a id="fits-elsewhere"></a>
 
@@ -52,36 +58,25 @@ question.
 <a id="q-codeowners"></a>
 
 <a id="comparison"></a>
-## What do you need to check?
+## When another tool fits better
 
-| Question                                               | Start with                                                                  |
-| ------------------------------------------------------ | --------------------------------------------------------------------------- |
-| Unused variables, restricted imports or formatting     | ESLint, Biome                                                               |
-| Syntax patterns or data flow                           | ast-grep, Semgrep                                                           |
-| Types and behavior                                     | Type checker, tests                                                         |
-| Commit message format or required reviews              | commitlint, CODEOWNERS with branch protection                               |
-| Forbidding a command on one host                       | Host permissions                                                            |
-| Whether a lookup preceded an edit or who edited a test | Polydeukes [if the host supplies the evidence](./reference/host-support.md) |
-| Whether two translation files changed together         | A Git diff script or Polydeukes `requireCompanion`                          |
+| What to check                              | Tool                                          |
+| ------------------------------------------ | --------------------------------------------- |
+| Unused variables or formatting             | ESLint, Biome                                 |
+| Syntax patterns or data flow               | ast-grep, Semgrep                             |
+| Types and behavior                         | Type checker, tests                           |
+| Commit message format and required reviews | commitlint, CODEOWNERS with branch protection |
+| One forbidden command in a single agent    | That agent's permission settings              |
 
 <a id="q-git-hooks"></a>
-## Already have a hook?
 
-A hook can run a linter too. Keep a short script that handles one project well. Consider Polydeukes
-when you find yourself repeatedly translating host events, switching between advice and blocking,
-and recording why a check could not run.
-
-A Git pre-commit hook never sees a commit that skips it.
-[Check the command before execution](./recipes/hooks-stay-armed.md). Run tests in CI to cover
-changes from other terminals too.
+If a short Git hook script already does the job, keep it.
 
 <a id="choosing-order"></a>
-## Try one check first
 
-Choose a mistake you have flagged twice in review. Write down a request that should fail and one
-that should pass. What evidence distinguishes them? For example, you may want to stop edits to
-generated SQL while allowing edits to the source schema. Try both requests. If both trigger the
-check, narrow the path pattern before you turn on blocking.
+<a id="q-agent-instructions"></a>
+## Pick your first check
 
-<a id="q-agent-instructions"></a> [When AI ignores AGENTS.md](./how-to/claude-md.md) ·
-[Why Polydeukes?](./why-polydeukes.md)
+Choose one mistake you've flagged twice in review and [start with a warning](./how-to/claude-md.md).
+For example, check that editing generated SQL triggers a warning and editing the source schema
+doesn't. Once that works, [turn on blocking](./how-to/configure-project.md#choose-advise-or-block).

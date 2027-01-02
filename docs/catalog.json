@@ -912,7 +912,7 @@
       "en": {
         "path": "when-to-use-polydeukes.md",
         "title": "When should you use Polydeukes?",
-        "summary": "Compare ESLint, Biome, Git pre-commit and PreToolUse hooks with Polydeukes when identical code can hide different actions.",
+        "summary": "See four agent mistakes Polydeukes can stop, and when ESLint, tests or a Git hook is the better choice.",
         "terms": [
           "comparison",
           "linters",
@@ -926,7 +926,7 @@
       "ko": {
         "path": "when-to-use-polydeukes.ko.md",
         "title": "언제 Polydeukes를 쓰는가?",
-        "summary": "같은 코드가 다른 과정을 거쳐 만들어질 때 ESLint, Biome, Git pre-commit, PreToolUse 훅과 Polydeukes 중 무엇을 쓸지 판단하세요.",
+        "summary": "Polydeukes로 막을 수 있는 에이전트의 실수 네 가지와, ESLint·테스트·Git 훅이 더 맞는 경우를 확인하세요.",
         "terms": ["비교", "린터", "훅", "증거", "CLAUDE.md", "PreToolUse", "pre-commit"]
       }
     },
