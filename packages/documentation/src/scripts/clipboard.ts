@@ -13,8 +13,13 @@ document.body.append(liveRegion);
 let reset = () => {};
 
 const copy = async (button: HTMLButtonElement) => {
+  const code =
+    button.querySelector('code') ??
+    button.closest('.term, .frame, dd')?.querySelector('pre code, dd > code');
   // Expressive Code stores line breaks as U+007F.
-  const value = button.dataset.copy ?? button.dataset.code?.replaceAll('\u007f', '\n') ?? '';
+  const value =
+    button.dataset.copy ?? button.dataset.code?.replaceAll('\u007f', '\n') ?? code?.textContent;
+  if (!value) return;
   let copied = false;
   try {
     await navigator.clipboard.writeText(value);
@@ -22,9 +27,6 @@ const copy = async (button: HTMLButtonElement) => {
   } catch {
     // Clipboard access is refused in some contexts; selecting the text lets the
     // reader copy it themselves rather than leaving the click with no result.
-    const code =
-      button.querySelector('code') ??
-      button.closest('.term, .frame, dd')?.querySelector('pre code, dd > code');
     if (code) window.getSelection()?.selectAllChildren(code);
   }
 
@@ -44,7 +46,9 @@ document.addEventListener(
   (event) => {
     const button =
       event.target instanceof Element &&
-      event.target.closest<HTMLButtonElement>('[data-copy], .expressive-code .copy button');
+      event.target.closest<HTMLButtonElement>(
+        '[data-copy], [data-copy-yaml], .expressive-code .copy button',
+      );
     if (!button) return;
     // Expressive Code listens on each button; stopping in the capture phase prevents a second copy.
     event.stopPropagation();

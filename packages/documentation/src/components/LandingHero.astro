@@ -13,12 +13,12 @@ const docs = lang === 'ko' ? '/ko/docs/' : '/docs/';
 const inactive = (recipe: string) => recipe === defaultRecipe ? undefined : 'true';
 ---
 
-<section id="hero">
+<section id="hero" aria-labelledby="headline">
   <header>
     <a class="brand" href={lang === 'ko' ? '/ko/' : '/'}>
       <Logo size={22} decorative /><span translate="no">Polydeukes</span>
     </a>
-    <nav>
+    <nav aria-label={lang === 'ko' ? '주 메뉴' : 'Main'}>
       <a href={docs}>{t.navDocs}</a>
       <a class="install" href="#install">{t.navInstall}</a>
       <a id="locale" href={other === 'ko' ? '/ko/' : '/'} hreflang={other} lang={other} aria-label={t.navLanguage}>{other.toUpperCase()}</a>
@@ -33,14 +33,17 @@ const inactive = (recipe: string) => recipe === defaultRecipe ? undefined : 'tru
   <div class="layout">
     <div class="intro">
       <div class="reserve titles">
-        <h1 class="reserve">
-          {cases.map(({recipe})=><span data-case={recipe} aria-hidden={inactive(recipe)}>{t.caseText[recipe].title}</span>)}
-        </h1>
-        {cases.map(({recipe})=><span aria-hidden="true" lang={other}>{copy[other].caseText[recipe].title}</span>)}
+        <p class="question">{t.caseText[defaultRecipe].title}</p>
+        {cases.map(({recipe}) => (
+          <Fragment>
+            <span aria-hidden="true" data-size={t.caseText[recipe].title} />
+            <span aria-hidden="true" lang={other} data-size={copy[other].caseText[recipe].title} />
+          </Fragment>
+        ))}
       </div>
       <div class="reserve lead">
-        <p>{t.heroLede}</p>
-        <span aria-hidden="true" lang={other}>{copy[other].heroLede}</span>
+        <h1 id="headline">{t.heroLede}</h1>
+        <span aria-hidden="true" lang={other} data-size={copy[other].heroLede} />
       </div>
       <div class="start">
         <a class="install" href="#install">{t.navInstall}</a>
@@ -66,8 +69,13 @@ const inactive = (recipe: string) => recipe === defaultRecipe ? undefined : 'tru
         )}
       </div>
       <div class="reserve reason">
-        {cases.map(({recipe})=><p data-case={recipe} aria-hidden={inactive(recipe)}>{t.caseText[recipe].reason}</p>)}
-        {cases.map(({recipe})=><span aria-hidden="true" lang={other}>{copy[other].caseText[recipe].reason}</span>)}
+        <p>{t.caseText[defaultRecipe].reason}</p>
+        {cases.map(({recipe}) => (
+          <Fragment>
+            <span aria-hidden="true" data-size={t.caseText[recipe].reason} />
+            <span aria-hidden="true" lang={other} data-size={copy[other].caseText[recipe].reason} />
+          </Fragment>
+        ))}
       </div>
       <div class="reserve sample">
         {cases.map(({ recipe, snippet, path }) => (
@@ -76,15 +84,11 @@ const inactive = (recipe: string) => recipe === defaultRecipe ? undefined : 'tru
         ))}
       </div>
       <div class="reserve more">
-        {cases.map(({ recipe, config }) => (
-          <>
-            <details data-case={recipe} aria-hidden={inactive(recipe)}>
-              <summary>{t.showConfig}</summary>
-              <pre><code set:html={highlight(config, 'yaml')} /></pre>
-            </details>
-            <a data-case={recipe} aria-hidden={inactive(recipe)} href={docs+'recipes/'+recipe+'/'}>{t.viewRecipe}</a>
-          </>
-        ))}
+        <details>
+          <summary>{t.showConfig}</summary>
+          <a href="#evidence">polydeukes.config.yaml</a>
+        </details>
+        <a href={docs+'recipes/'+defaultRecipe+'/'}>{t.viewRecipe}</a>
       </div>
     </div>
   </div>
@@ -94,6 +98,14 @@ const inactive = (recipe: string) => recipe === defaultRecipe ? undefined : 'tru
   const hero = document.querySelector<HTMLElement>('#hero')!;
   const locale = hero.querySelector<HTMLAnchorElement>('#locale')!;
   const buttons = document.querySelectorAll<HTMLButtonElement>('button[data-recipe]');
+  const details = hero.querySelector('details')!;
+  const activeCase = () => document.querySelector<HTMLElement>('#evidence article:not([aria-hidden])')!;
+  details.addEventListener('toggle', () => {
+    if (details.open) {
+      const yaml = activeCase().querySelector('.entry pre')!;
+      details.lastElementChild!.replaceWith(yaml.cloneNode(true));
+    }
+  });
   function select(recipe: string) {
     for (const button of buttons) button.setAttribute('aria-pressed', String(button.dataset.recipe === recipe));
     for (const pair of hero.querySelectorAll<SVGGElement>('g[data-recipe]')) {
@@ -103,9 +115,13 @@ const inactive = (recipe: string) => recipe === defaultRecipe ? undefined : 'tru
       if (panel.dataset.case === recipe) panel.removeAttribute('aria-hidden');
       else {
         panel.setAttribute('aria-hidden','true');
-        if (panel instanceof HTMLDetailsElement) panel.open = false;
       }
     }
+    const article = activeCase();
+    hero.querySelector('.question')!.textContent = article.querySelector('h3')!.textContent;
+    hero.querySelector('.reason p')!.textContent = article.querySelector('.note p')!.textContent;
+    hero.querySelector<HTMLAnchorElement>('.more > a')!.href = article.querySelector<HTMLAnchorElement>('.note a')!.href;
+    details.open = false;
     locale.hash = recipe;
   }
   for (const button of buttons) {
@@ -285,6 +301,9 @@ p {
   min-width: 0;
 }
 /* Inactive cases and the other locale reserve their intrinsic line counts. */
+.reserve > [data-size]::before {
+  content: attr(data-size);
+}
 .reserve > [aria-hidden="true"] {
   visibility: hidden;
   pointer-events: none;
@@ -318,6 +337,7 @@ p {
   text-wrap: pretty;
 }
 .lead > * {
+  font-weight: 400;
   margin-top: var(--m);
   max-width: 32em;
 }
@@ -420,7 +440,7 @@ small {
 .more {
   margin-top: var(--xs);
 }
-.more a {
+.more > a {
   justify-self: end;
   position: relative;
 }
@@ -433,7 +453,7 @@ summary {
   margin-top: var(--s);
 }
 .sample code,
-details pre {
+details :global(pre) {
   display: block;
   font:
     400 clamp(0.8rem, 0.74rem + 0.21vw, 0.94rem) / 1.55 var(--font-mono),
@@ -447,7 +467,7 @@ details pre {
   border-left: 0.125rem solid var(--rule);
   padding-left: var(--s);
 }
-details pre {
+details :global(pre) {
   margin: 0;
   padding: var(--m);
   border: 1px solid var(--rule);
@@ -455,7 +475,7 @@ details pre {
   background: var(--sky);
   tab-size: 2;
 }
-details code {
+details :global(code) {
   font: inherit;
 }
 @container landing (max-width: 58rem) {
@@ -486,6 +506,7 @@ details code {
     border: 0;
   }
   .lead > * {
+  font-weight: 400;
     max-width: none;
   }
   nav {
@@ -516,7 +537,7 @@ details code {
     gap: 0.1em;
     white-space: normal;
   }
-  .more a {
+  .more > a {
     grid-row: 2;
     justify-self: start;
   }

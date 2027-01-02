@@ -702,7 +702,11 @@ describe('rebuilt landing pages', () => {
       const hero = sectionHtml(page(file), 'hero');
       const title = text(hero.match(/<h1\b[\s\S]*?<\/h1>/)?.[0] ?? '');
       const paragraphs = (hero.match(/<p\b[\s\S]*?<\/p>/g) ?? []).map(text);
-      assert.ok(title, 'hero has a title');
+      assert.equal(tags(page(file), 'h1').length, 1);
+      assert.match(title, /Polydeukes/);
+      assert.equal(tags(page(file), 'main').length, 1);
+      assert.equal(tags(hero, 'details').length, 1);
+      assert.equal(tags(hero, 'pre').length, 0, 'YAML is published once in the matching article');
       assert.ok(paragraphs.some(Boolean), 'hero has an explanation');
       if (lang === 'ko') {
         assert.match(title, /[가-힣]/);
@@ -739,18 +743,13 @@ describe('rebuilt landing pages', () => {
           rows[0][0],
           'selected result matches the judge',
         );
-        const panel = hero.match(
-          new RegExp(`<details[^>]*data-case="${recipe}"[^>]*>([\\s\\S]*?)</details>`),
-        );
-        const edit = hero.indexOf(`<code data-case="${recipe}"`);
-        assert.ok(panel && edit >= 0 && panel.index > edit, 'discipline follows the edit');
-        const yaml = panel[1].match(/<pre\b[^>]*>([\s\S]*?)<\/pre>/)?.[1] ?? '';
-        assert.match(yaml, /<span[^>]+style=/, 'highlighted YAML tokens');
-        const config = JSON.parse(readFileSync(join(root, fixture), 'utf8')).tree[
-          'polydeukes.config.yaml'
-        ];
-        assert.equal(decodeCode(yaml.replace(/<[^>]*>/g, '')), config.trimEnd());
-        assert.ok(recipeLink(hero, recipe), 'hero links the recipe');
+        assert.ok(hero.includes(`<code data-case="${recipe}"`));
+        const heading = text(article.match(/<h3\b[\s\S]*?<\/h3>/)?.[0] ?? '');
+        assert.ok(heading && heading !== rows[0][0]);
+        if (recipe === initial) {
+          assert.ok(text(hero).includes(heading));
+          assert.ok(recipeLink(hero, recipe));
+        }
         assert.ok(recipeLink(article, recipe), 'article links the recipe');
 
         const shown = text(article);
@@ -835,12 +834,12 @@ describe('rebuilt landing pages', () => {
           attr(tags(article, 'article')[0], 'aria-hidden'),
           recipe === initial ? undefined : 'true',
         );
-        const button = tags(article, 'button').find((t) => attr(t, 'data-copy'));
+        assert.match(article, /<button[^>]+data-copy-yaml/);
         const expected = JSON.parse(readFileSync(join(root, fixture), 'utf8')).tree[
           'polydeukes.config.yaml'
         ].trimEnd();
         assert.doesNotMatch(expected, /\bdeclare:/);
-        assert.equal(decodeCode(attr(button, 'data-copy')), expected);
+        assert.doesNotMatch(article, /data-copy="/);
         const yaml = article.match(/<figure\b[\s\S]*?<pre\b[^>]*>([\s\S]*?)<\/pre>/)?.[1] ?? '';
         assert.equal(decodeCode(yaml.replace(/<[^>]*>/g, '')), expected);
       }

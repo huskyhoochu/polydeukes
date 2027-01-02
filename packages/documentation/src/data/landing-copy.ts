@@ -101,10 +101,10 @@ export const copy: { en: LandingCopy; ko: LandingCopy } = {
       },
     },
     heroLede:
-      'AI writes the code. You set the standards. Polydeukes checks each edit and command before it runs.',
+      'Polydeukes checks AI code edits and commands against your project’s standards before they run.',
     heroHostGroupLabel: 'Choose a host to install and connect',
     copyLabel: 'Copy',
-    copiedLabel: 'Command copied',
+    copiedLabel: 'Copied',
     heroDocsLink: 'Open documentation',
     heroSummary:
       'Native Rust executables for macOS, Linux, and Windows. Connects to Claude Code, Codex CLI, Antigravity, and Git.',
@@ -219,10 +219,10 @@ export const copy: { en: LandingCopy; ko: LandingCopy } = {
       },
     },
     heroLede:
-      '코드는 AI에 맡겨도 기준은 개발자가 정합니다. 저장소에 규율을 적어 두면 Polydeukes가 편집과 명령을 실행 전에 확인합니다.',
+      'Polydeukes는 AI의 코드 편집과 명령을 실행 전에 검사합니다. 어떤 변경을 막을지는 개발자가 저장소에 규율로 정합니다.',
     heroHostGroupLabel: '설치하고 연결할 호스트 선택',
     copyLabel: '복사',
-    copiedLabel: '명령을 복사했습니다',
+    copiedLabel: '복사했습니다',
     heroDocsLink: '문서로 시작하기',
     heroSummary:
       'macOS·Linux·Windows용 네이티브 Rust 실행 파일. Claude Code, Codex CLI, Antigravity, Git에 연결됩니다.',
