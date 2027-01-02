@@ -10,6 +10,11 @@ a[href] {
   text-decoration-color: color-mix(in oklch, currentColor 55%, transparent);
 }
 
+:is(.sl-markdown-content, .foot-meta) a[target="_blank"]::after {
+  content: "\202f↗" / "";
+  font-size: 0.8em;
+}
+
 a[href]:focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: 3px;
