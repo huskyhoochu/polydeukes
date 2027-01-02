@@ -341,7 +341,7 @@ same edit with `--diff` records `passed` because its only added line is `// revi
 checks exit 0 with the original entry. `--enforce block` alone still advises on a violation with
 that entry on either surface.
 
-These JSON inputs exercise the judge, not evidence delivery by a live host. If the adapter or judge
-cannot start, the call proceeds unjudged. Confirm telemetry rows after connecting it.
+If the adapter or judge cannot start, the call proceeds unjudged. Confirm telemetry rows after
+connecting it.
 
 [← Recipe catalog](./index.md)

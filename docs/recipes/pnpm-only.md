@@ -277,8 +277,7 @@ carries no command line. The `notes.txt` edit and diff above show that a `passed
 is not a verdict for this discipline.
 
 The adapter must observe the call as a configured shell tool; other host tools are not automatically
-equivalent. These JSON checks demonstrate the judge, not delivery from a live host. If the adapter
-or the judge cannot start, the call proceeds unjudged. Confirm a row in `.polydeukes/roi.log` after
-wiring.
+equivalent. If the adapter or the judge cannot start, the call proceeds unjudged. Confirm a row in
+`.polydeukes/roi.log` after wiring.
 
 [← Recipe catalog](./index.md)

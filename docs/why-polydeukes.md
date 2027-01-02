@@ -37,12 +37,7 @@ from one that passed.
 ## How can you tell if a warning helped?
 
 Compare the request that triggered a warning with the next request in the
-[log](./concepts/judgment.md#terms) to see what the agent changed. If a warning keeps recurring,
-check whether it also flags legitimate edits.
-
-Of the 735 warnings this project recorded with v0.5.0, 73 (9.9%) had a later request that passed on
-the same target in the same session. That figure alone can't tell you how often the warning caused
-the agent to correct a mistake.
+[log](./concepts/judgment.md#terms) to see what the agent changed.
 
 <a id="local-memory-and-further-reading"></a>
 [When should you use Polydeukes?](./when-to-use-polydeukes.md) · [The story](./story.md)

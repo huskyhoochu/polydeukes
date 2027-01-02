@@ -14,9 +14,9 @@ git diff --cached --no-color --no-ext-diff --no-textconv --no-renames --src-pref
 
 The command reads `polydeukes.config.yaml` from the working directory, never calls git itself, and
 never prompts. The file must exist at the project root; see
-[Configure a project](./configure-project.md). Measured without a configuration file, the command
-exits 2 with a line beginning `covenant check failed closed: no Polydeukes config found`, so a hook
-wired before the file exists stops every commit.
+[Configure a project](./configure-project.md). Without a configuration file, the command exits 2
+with a line beginning `covenant check failed closed: no Polydeukes config found`, so a hook wired
+before the file exists stops every commit.
 
 Exit 0 means the run finished; by default, every covenant break is recorded as `advised`. With
 `--enforce block`, exit 2 means a protected path or an entry set to `enforce: block` was broken; a
@@ -24,21 +24,20 @@ configuration that does not load also exits 2. Exit 3 means the input could not 
 was judged. Any tool that runs a command and stops on a non-zero exit code can run this check.
 
 The judge sees only what arrives on stdin. If `git diff` itself fails, nothing arrives; an empty
-diff is nothing to judge, and the command exits 0. Measured with a base ref that does not exist, the
-pipeline exited 0 in bash and 128 (git's own code) with `set -o pipefail;` in front. Where the shell
-supports it, put `set -o pipefail;` before the pipeline so git's failure fails the step. The
+diff is nothing to judge, and the command exits 0. With a base ref that does not exist, the pipeline
+exits 0 in bash and 128 (git's own code) with `set -o pipefail;` in front. Where the shell supports
+it, put `set -o pipefail;` before the pipeline so git's failure fails the step. The
 branch-against-base example in [Without a hook](#without-a-hook) shows this form.
 
 The `git diff` flags fix the color, external diff, textconv, rename detection, and path-prefix
 settings. See [Pin the producer](../reference/cli/covenant-check.md#pin-the-producer). Rows are
 appended to `.polydeukes/roi.log`.
 
-The results quoted on this page come from runs in a clean Linux x64 container with the released
-judge. With a staged change to a path in `protectedPaths`, the line above exited 0, created the
-commit, and wrote one `advised` row. stderr contained `staged-write would modify protected path` and
-the path, plus an advisory summary line. Appending `--enforce block` made `pdks` exit 2: the hook
-failed, no commit was created, and one `blocked` row was written. With only unprotected files staged
-and `--enforce block`, the run exited 0 and wrote one `passed` row.
+With a staged change to a path in `protectedPaths`, the line above exits 0, creates the commit, and
+writes one `advised` row. stderr contains `staged-write would modify protected path` and the path,
+plus an advisory summary line. Appending `--enforce block` makes `pdks` exit 2: the hook fails, no
+commit is created, and one `blocked` row is written. With only unprotected files staged and
+`--enforce block`, the run exits 0 and writes one `passed` row.
 
 <a id="validate-staged"></a>
 ### Validate the staged configuration
@@ -74,9 +73,9 @@ Judge the working tree against `HEAD`:
 git diff --no-color --no-ext-diff --no-textconv --no-renames --src-prefix=a/ --dst-prefix=b/ HEAD | pdks covenant check --diff
 ```
 
-Measured with a tracked protected file changed but not staged, this exited 0 and wrote one `advised`
-row. `git diff HEAD` does not list untracked files, so a new file that has not been added is not
-judged by this line.
+With a tracked protected file changed but not staged, this exits 0 and writes one `advised` row.
+`git diff HEAD` does not list untracked files, so a new file that has not been added is not judged
+by this line.
 
 Judge a branch against its base in CI or before a pull request:
 
@@ -84,10 +83,9 @@ Judge a branch against its base in CI or before a pull request:
 set -o pipefail; git diff --no-color --no-ext-diff --no-textconv --no-renames --src-prefix=a/ --dst-prefix=b/ main...HEAD | pdks covenant check --diff --enforce block
 ```
 
-Measured, this exited 2 when the branch changed a protected path and 128 when the base ref did not
-exist. A CI checkout that does not fetch the base branch is the usual way to meet the second case,
-so fetch the base before this step. In CI, this is an ordinary shell step that fails on a non-zero
-exit code.
+This exits 2 when the branch changes a protected path and 128 when the base ref does not exist. A CI
+checkout that does not fetch the base branch is the usual way to meet the second case, so fetch the
+base before this step. In CI, this is an ordinary shell step that fails on a non-zero exit code.
 
 <a id="tools"></a>
 ## Hook tools
@@ -98,7 +96,7 @@ it. Git's own switches and the discipline that uses the patterns are in the sect
 <a id="plain-hook"></a>
 ### Plain git hook
 
-**Set up.** Measured with git 2.55.0. Save this as `.git/hooks/pre-commit`:
+**Set up.** Save this as `.git/hooks/pre-commit`:
 
 ```sh
 #!/bin/sh
@@ -107,10 +105,10 @@ git diff --cached --no-color --no-ext-diff --no-textconv --no-renames --src-pref
 
 Then run `chmod +x .git/hooks/pre-commit`. If the hook file already exists, add the line to it
 instead of replacing the file, and make sure its exit code becomes the hook's: a shell script exits
-with the code of its last command. Measured with `--enforce block` and another command after the
-line, the commit was created although the check exited 2; with `|| exit $?` appended to the line,
-the commit stopped: `… | pdks covenant check --diff --enforce block || exit $?`. `.git/hooks` is not
-versioned, so each clone needs the file.
+with the code of its last command. With `--enforce block` and another command after the line, the
+commit is created although the check exits 2; with `|| exit $?` appended to the line, the commit
+stops: `… | pdks covenant check --diff --enforce block || exit $?`. `.git/hooks` is not versioned,
+so each clone needs the file.
 
 **Turning it off.** A plain hook has no switch of its own;
 [git's own switches](#judge-the-off-switch) apply.
@@ -118,8 +116,7 @@ versioned, so each clone needs the file.
 <a id="lefthook"></a>
 ### lefthook
 
-**Set up.** Measured with lefthook 2.2.2, installed by `npm install --save-dev lefthook`. Add this
-to `lefthook.yml`:
+**Set up.** Install with `npm install --save-dev lefthook`. Add this to `lefthook.yml`:
 
 ```yaml
 pre-commit:
@@ -130,7 +127,7 @@ pre-commit:
 
 Then run `npx lefthook install`.
 
-**Turning it off.** Each measured case created the commit and wrote no row:
+**Turning it off.** Each of these creates the commit and writes no row:
 
 - Put `LEFTHOOK=0` or `LEFTHOOK=false` in front of `git commit`.
 - Run `npx lefthook uninstall`, which removes the installed hook file.
@@ -143,14 +140,14 @@ Then run `npx lefthook install`.
 LEFTHOOK=(0|false)\b|lefthook\s+uninstall
 ```
 
-Measured matches:
+Matches:
 
 - `LEFTHOOK=0 git commit -m "msg"`
 - `LEFTHOOK=false git commit -m "msg"`
 - `export LEFTHOOK=0`
 - `npx lefthook uninstall`
 
-Measured non-matches:
+Non-matches:
 
 - `git commit -m "msg"`
 - `npx lefthook install`
@@ -159,16 +156,15 @@ Measured non-matches:
 <a id="husky"></a>
 ### husky
 
-**Set up.** Measured with husky 9.1.7, installed by `npm install --save-dev husky`. Run
-`npx husky init` first: it writes `.husky/pre-commit` containing `npm test`, sets `core.hooksPath`
-to `.husky/_`, and adds a `prepare` script to `package.json`. Then replace the content of
-`.husky/pre-commit`:
+**Set up.** Install with `npm install --save-dev husky`. Run `npx husky init` first: it writes
+`.husky/pre-commit` containing `npm test`, sets `core.hooksPath` to `.husky/_`, and adds a `prepare`
+script to `package.json`. Then replace the content of `.husky/pre-commit`:
 
 ```sh
 git diff --cached --no-color --no-ext-diff --no-textconv --no-renames --src-prefix=a/ --dst-prefix=b/ | pdks covenant check --diff
 ```
 
-**Turning it off.** Measured ways to turn the hook off:
+**Turning it off.**
 
 - Put `HUSKY=0` in front of `git commit`.
 - [Git's own switches](#judge-the-off-switch) also apply.
@@ -180,12 +176,12 @@ git diff --cached --no-color --no-ext-diff --no-textconv --no-renames --src-pref
 HUSKY=0\b
 ```
 
-Measured matches:
+Matches:
 
 - `HUSKY=0 git commit -m "msg"`
 - `export HUSKY=0`
 
-Measured non-matches:
+Non-matches:
 
 - `git commit -m "msg"`
 - `HUSKY=1 git commit -m "msg"`
@@ -193,8 +189,7 @@ Measured non-matches:
 <a id="pre-commit"></a>
 ### pre-commit
 
-**Set up.** Measured with pre-commit 4.7.0, installed by `uv tool install pre-commit`. Add this to
-`.pre-commit-config.yaml`:
+**Set up.** Install with `uv tool install pre-commit`. Add this to `.pre-commit-config.yaml`:
 
 ```yaml
 repos:
@@ -210,9 +205,9 @@ repos:
 
 Then run `pre-commit install`. pre-commit hides a hook's output when the hook succeeds, so in the
 default posture the advisory lines do not appear on screen although the `advised` row is written;
-adding `verbose: true` to the hook showed them.
+adding `verbose: true` to the hook shows them.
 
-**Turning it off.** Measured ways to turn the hook off:
+**Turning it off.**
 
 - Put `SKIP=covenant` in front of `git commit`; the value is the hook `id`.
 - Run `pre-commit uninstall`.
@@ -225,12 +220,12 @@ adding `verbose: true` to the hook showed them.
 \bSKIP=|pre-commit\s+uninstall
 ```
 
-Measured matches:
+Matches:
 
 - `SKIP=covenant git commit -m "msg"`
 - `pre-commit uninstall`
 
-Measured non-matches:
+Non-matches:
 
 - `git commit -m "msg"`
 - `pre-commit install`
@@ -242,8 +237,8 @@ Measured non-matches:
 Turning a hook off is your own choice in your terminal. A session discipline can record or stop the
 same command when an agent runs it.
 
-These are git's own switches and work under every tool on this page. Each measured case created the
-commit and wrote no row:
+These are git's own switches and work under every tool on this page. Each one creates the commit and
+writes no row:
 
 - `git commit --no-verify`
 - `git commit -n`, the short form
@@ -272,7 +267,7 @@ Code or Codex), not by the change-set check. Without `enforce: block`, a match i
 [`forbid.command` reference](../reference/configuration/index.md#forbid-command) for the entry
 syntax.
 
-Measured matches:
+Matches:
 
 - `git commit --no-verify -m "msg"`
 - `git commit -n -m "msg"`
@@ -281,7 +276,7 @@ Measured matches:
 - `git -c core.hooksPath=/dev/null commit -m "msg"`
 - `git config core.hooksPath .nohooks`
 
-Measured non-matches:
+Non-matches:
 
 - `git commit -m "msg"`
 - `git commit -am "msg"`

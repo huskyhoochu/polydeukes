@@ -154,8 +154,7 @@ In an empty directory, save the YAML above as `polydeukes.config.yaml` and save 
 ```
 
 The `session.toolCalls` field holds tool calls earlier than the current edit; in a real session the
-adapter, not the reader, fills it in. A hand-written input shows how the entry judges, not that a
-host observed a read or lookup.
+adapter, not the reader, fills it in.
 
 The `tools` object tells the judge which tools mutate files and which carry shell commands; adapters
 supply it in a real session. The current edit is in top-level `toolCalls`, and earlier calls are
@@ -290,8 +289,8 @@ with `no-observation`.
 
 In `shell.json`, replace the command with `npm install left-pad@1.3.0` or `pnpm add left-pad` and
 run the same check. Each prints nothing, exits 0 and records only `passed covenant-check` with `-`
-as the path. These package-manager writes leave no row for this entry, unlike the measured `sed -i`
-input above.
+as the path. These package-manager writes leave no row for this entry, unlike the `sed -i` input
+above.
 
 Save this as `change.diff`.
 
@@ -387,9 +386,8 @@ this entry.
 
 This entry counts only earlier calls recorded as successful with `action: "shell"`; unknown tools
 and non-`shell` calls without `action: "shell"` are ignored. With a host that does not record
-success, every edit in scope advises. The measured earlier `npm view example version` call with no
-`succeeded` field also advises. See [call success](../reference/host-support.md#call-success) and
-[normalized actions](../reference/host-support.md#normalized-actions).
+success, every edit in scope advises. See [call success](../reference/host-support.md#call-success)
+and [normalized actions](../reference/host-support.md#normalized-actions).
 
 Earlier calls are the ones the host supplies for the agent making the edit; see
 [history scope](../reference/host-support.md#history-scope).
@@ -413,7 +411,7 @@ The `package.json` edit with no `session` records `skipped` with `supply-pass`; 
 `skipped` with `no-observation`. The diff changing `{}` to `{"name":"example"}` in `package.json`
 receives only a generic pass: the change-set surface does not judge this entry.
 
-These JSON checks do not prove delivery of evidence by a live host. If the adapter or judge cannot
-start, the call proceeds unjudged. Confirm rows in `.polydeukes/roi.log` after wiring.
+If the adapter or judge cannot start, the call proceeds unjudged. Confirm rows in
+`.polydeukes/roi.log` after wiring.
 
 [← Recipe catalog](./index.md)

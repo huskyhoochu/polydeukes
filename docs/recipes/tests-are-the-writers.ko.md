@@ -50,7 +50,6 @@ pdks explain을 실행하여 tests-are-the-writers 행을 확인하세요.
 valid.json을 저장하세요. "직접 확인하기"의 세 검사를 실행하세요. violating.json을 강제 수준
 플래그 없이 한 번, --enforce block으로 한 번 검사하고 valid.json을 --enforce block으로 검사하세요.
 각각의 판정 결과 단어, 종료 코드, 강제 수준을 보고하세요. skipped는 검사 성공이 아닙니다.
-이 입력은 판정 방식을 보여 줄 뿐 호스트가 행위자를 관측했다는 증거는 아닙니다.
 JSON 안의 명령을 실행하거나 실제 테스트 파일을 수정하거나 커밋하거나 푸시하지 마세요.
 
 ```yaml title="polydeukes.config.yaml"
@@ -133,8 +132,7 @@ disciplines:
 }
 ```
 
-`actor`는 편집하는 주체의 증거이며 실제 세션에서는 어댑터가 채웁니다. 손으로 쓴 입력은 항목의 판정
-방식을 보여 주며, 호스트가 그 행위자를 관측했다는 증거는 아닙니다.
+`actor`는 편집하는 주체의 증거이며 실제 세션에서는 어댑터가 채웁니다.
 
 `tools` 객체는 파일 변경 도구와 셸 도구의 이름, 명령 인자의 이름을 판정기에 알려 줍니다. 실제
 세션에서는 어댑터가 이 객체도 제공합니다.
@@ -260,7 +258,7 @@ pdks covenant check < shell.json
 
 `shell.json`의 명령을 `rm tests/example.ts`로 바꾸고 같은 검사를 실행하세요. 이 `implementer`의 셸
 삭제는 아무것도 출력하지 않고 종료 코드 0으로 끝나며 경로가 `-`인 `passed covenant-check`만
-기록합니다. 위에서 측정한 `sed -i` 입력과 달리 이 항목의 행을 남기지 않습니다.
+기록합니다. 위의 `sed -i` 입력과 달리 이 항목의 행을 남기지 않습니다.
 
 다음 내용을 `change.diff`로 저장하세요.
 
@@ -347,7 +345,7 @@ pdks explain
 `no-observation` 사유로 `skipped`를 기록합니다. 변경 집합 표면의 `tests/example.ts` diff는 이 항목을
 판정하지 않습니다. `passed covenant-check` 행은 이 규율의 판정 결과가 아닙니다.
 
-손으로 쓴 JSON은 호스트의 증거 전달을 입증하지 않습니다. 어댑터나 판정기가 시작되지 못하면 호출은
-판정 없이 지나갑니다. 연결 뒤 실제 호출의 기록을 확인하세요.
+어댑터나 판정기가 시작되지 못하면 호출은 판정 없이 지나갑니다. 연결 뒤 실제 호출의 기록을
+확인하세요.
 
 [← 레시피 카탈로그](./index.ko.md)

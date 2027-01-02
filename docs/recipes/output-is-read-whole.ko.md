@@ -247,8 +247,7 @@ discipline 'output-is-read-whole' broken on -: command line cuts check or search
 결과가 아닙니다.
 
 어댑터가 설정된 셸 도구의 호출로 관측해야 하며, 다른 호스트 도구를 자동으로 같은 것으로 보지는
-않습니다. 이 JSON 검사는 판정기의 동작을 보여 주며 실제 호스트가 호출을 전달한다는 증거는 아닙니다.
-어댑터나 판정기가 시작되지 못하면 호출은 판정 없이 지나갑니다. 연결한 뒤 `.polydeukes/roi.log`의
-행을 확인하세요.
+않습니다. 어댑터나 판정기가 시작되지 못하면 호출은 판정 없이 지나갑니다. 연결한 뒤
+`.polydeukes/roi.log`의 행을 확인하세요.
 
 [← 레시피 카탈로그](./index.ko.md)

@@ -263,8 +263,7 @@ on the old path and records `passed` on the new path. A rename in the opposite d
 The shell command `echo content > src/Cart.ts` records `skipped` with `no-observation`, prints
 nothing, and exits 0. A diff of its resulting file can be judged on the change-set surface.
 
-These JSON checks demonstrate the judge, not delivery of evidence by a live host. If the adapter or
-judge cannot start, the call proceeds unjudged. Confirm the entry's row in `.polydeukes/roi.log`
-after wiring.
+If the adapter or judge cannot start, the call proceeds unjudged. Confirm the entry's row in
+`.polydeukes/roi.log` after wiring.
 
 [← Recipe catalog](./index.md)

@@ -245,8 +245,7 @@ discipline 'hooks-stay-armed' broken on -: command line skips or changes a commi
 [차단된 호출 열기](../troubleshooting.ko.md#opening-a-blocked-call)를 참고하세요.
 
 어댑터가 설정된 셸 도구를 통해 호출을 관측해야 합니다. 다른 호스트 도구까지 자동으로 판정하지는
-않습니다. JSON 예시는 판정기를 실행하며 호스트의 전달 여부를 증명하지 않습니다. `tools` 매핑이
-없으면 이 항목의 판정 대신 일반 대체 passed 행만 남습니다.
+않습니다. `tools` 매핑이 없으면 이 항목의 판정 대신 일반 대체 passed 행만 남습니다.
 
 어댑터나 판정기가 시작되지 못하면 호출은 판정 없이 진행됩니다. 연결한 뒤 `.polydeukes/roi.log`에
 행이 남는지 확인하세요.

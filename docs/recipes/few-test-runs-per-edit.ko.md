@@ -461,8 +461,7 @@ advised	few-test-runs-per-edit	-	[{"id":"few-runs","witnesses":[{"key":"4","valu
 변경 집합 표면은 세션 이력을 판정하지 않습니다. 위의 `src/cart.ts` diff는 일반
 `passed covenant-check`만 남기며 이 규율의 판정 결과가 아닙니다.
 
-이 JSON 검사는 판정기의 동작을 보여 주며 실제 호스트의 증거 전달을 증명하지 않습니다. 어댑터나
-판정기가 시작되지 못하면 호출은 판정 없이 지나갑니다. 연결한 뒤 `.polydeukes/roi.log`에서 이 항목의
-행을 확인하세요.
+어댑터나 판정기가 시작되지 못하면 호출은 판정 없이 지나갑니다. 연결한 뒤 `.polydeukes/roi.log`에서
+이 항목의 행을 확인하세요.
 
 [← 레시피 카탈로그](./index.ko.md)

@@ -325,7 +325,6 @@ advised	dependency-edits-follow-lookups	package.json	[{"id":"precedes","witnesse
 `--diff`에서 `package.json`의 `{}`를 `{"name":"example"}`로 바꿔도 `passed covenant-check`만
 기록합니다. 이 세션 항목은 변경 집합 표면에서 판정되지 않습니다.
 
-이 JSON 입력은 판정기를 확인하며 실제 호스트의 증거 전달을 증명하지 않습니다. 어댑터나 판정기가
-시작되지 못하면 호출은 판정 없이 진행됩니다. 연결 후 기록 행을 확인하세요.
+어댑터나 판정기가 시작되지 못하면 호출은 판정 없이 진행됩니다. 연결 후 기록 행을 확인하세요.
 
 [← 레시피 카탈로그](./index.ko.md)

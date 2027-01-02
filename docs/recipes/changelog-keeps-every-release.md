@@ -303,8 +303,7 @@ surface. The change-set surface judges its result when the diff is produced. Nei
 nor a transcript is required.
 
 The adapter must actually observe file content through a supported edit tool; arbitrary host tools
-are not automatically equivalent. These JSON checks demonstrate the judge, not live host delivery.
-If the adapter or judge cannot start, the call proceeds unjudged. Confirm the entry’s row in
-`.polydeukes/roi.log` after wiring.
+are not automatically equivalent. If the adapter or judge cannot start, the call proceeds unjudged.
+Confirm the entry’s row in `.polydeukes/roi.log` after wiring.
 
 [← Recipe catalog](./index.md)

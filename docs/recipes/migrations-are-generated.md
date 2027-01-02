@@ -287,7 +287,7 @@ is outside scope and records only `passed covenant-check`. A hand-written `Bash`
 `args.command: "rm drizzle/0003_add_orders.sql"` and `fileChange.kind: "delete"` blocks; whether a
 live host reports that deletion is a separate observation.
 
-These JSON inputs exercise the judge, not evidence delivery by a live host. If the adapter or judge
-cannot start, the call proceeds unjudged. Confirm telemetry rows after connecting it.
+If the adapter or judge cannot start, the call proceeds unjudged. Confirm telemetry rows after
+connecting it.
 
 [← Recipe catalog](./index.md)

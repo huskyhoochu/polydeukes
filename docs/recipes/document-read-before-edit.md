@@ -151,8 +151,7 @@ In an empty directory, save the YAML above as `polydeukes.config.yaml` and save 
 ```
 
 The `session.toolCalls` field holds tool calls earlier than the current edit; in a real session the
-adapter, not the reader, fills it in. A hand-written input shows how the entry judges, not that a
-host observed a read or lookup.
+adapter, not the reader, fills it in.
 
 The `tools` object tells the judge which tools mutate files and which carry shell commands; adapters
 supply it in a real session. The current edit is in top-level `toolCalls`, and earlier calls are
@@ -419,13 +418,12 @@ This entry does not read the command line or file content of the judged edit. It
 supplied by the adapter.
 
 This entry counts only earlier calls recorded as successful. With a host that does not record
-success, every edit in scope advises. The measured earlier `Read` of `design/architecture.md` with
-no `succeeded` field also advises. See [call success](../reference/host-support.md#call-success).
+success, every edit in scope advises. See [call success](../reference/host-support.md#call-success).
 
 Earlier calls are the ones the host supplies for the agent making the edit; see
 [history scope](../reference/host-support.md#history-scope).
 
-These JSON checks do not prove delivery of evidence by a live host. If the adapter or judge cannot
-start, the call proceeds unjudged. Confirm rows in `.polydeukes/roi.log` after wiring.
+If the adapter or judge cannot start, the call proceeds unjudged. Confirm rows in
+`.polydeukes/roi.log` after wiring.
 
 [← Recipe catalog](./index.md)

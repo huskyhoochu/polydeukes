@@ -323,8 +323,7 @@ echo 'it.skip("works", () => {});' > src/cart.test.ts
 Session JSON compares supplied whole-file snapshots; a diff compares removed and added lines. The
 change-set surface can judge the resulting diff of a shell write.
 
-These JSON checks demonstrate the judge, not delivery of evidence by a live host. If the adapter or
-judge cannot start, the call proceeds unjudged. Confirm the entry's row in `.polydeukes/roi.log`
-after wiring.
+If the adapter or judge cannot start, the call proceeds unjudged. Confirm the entry's row in
+`.polydeukes/roi.log` after wiring.
 
 [← Recipe catalog](./index.md)

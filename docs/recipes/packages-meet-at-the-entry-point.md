@@ -302,7 +302,7 @@ The same deep import under `apps/site/src/page.ts`, `packages/web/tests/page.tes
 records `skipped` with `no-observation`. Its resulting diff can be judged. Diff inputs compare the
 supplied removed and added lines; session inputs compare whole-file snapshots.
 
-These JSON inputs exercise the judge, not evidence delivery by a live host. If the adapter or judge
-cannot start, the call proceeds unjudged. Confirm telemetry rows after connecting it.
+If the adapter or judge cannot start, the call proceeds unjudged. Confirm telemetry rows after
+connecting it.
 
 [← Recipe catalog](./index.md)

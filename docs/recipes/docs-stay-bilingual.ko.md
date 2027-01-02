@@ -222,8 +222,7 @@ covenant advisory: 2 verdict(s) recorded as advised, not blocked
 `echo changed > manual/start.md` 같은 셸 쓰기는 세션 표면에서 `skipped`와 `no-observation`을
 기록합니다. diff를 생성하면 변경 집합 표면이 그 결과를 판정합니다.
 
-이 검사들은 판정기를 확인하며 실제 호스트의 전달을 입증하지는 않습니다. 어댑터나 판정기가 시작되지
-못하면 호출은 판정 없이 진행됩니다. 세션을 연결한 뒤 `.polydeukes/roi.log`에 예상한 행이 있는지
-확인하세요.
+어댑터나 판정기가 시작되지 못하면 호출은 판정 없이 진행됩니다. 세션을 연결한 뒤
+`.polydeukes/roi.log`에 예상한 행이 있는지 확인하세요.
 
 [← 레시피 카탈로그](./index.ko.md)

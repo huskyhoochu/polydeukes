@@ -285,7 +285,6 @@ diff도 `--enforce block` 여부와 관계없이 `passed covenant-check`만 기�
 `args.command: "rm drizzle/0003_add_orders.sql"`과 `fileChange.kind: "delete"`를 넣으면 차단됩니다.
 실제 호스트가 이 삭제를 보고하는지는 별도로 관측해야 합니다.
 
-이 JSON 입력은 판정기를 확인하며 실제 호스트의 증거 전달을 증명하지 않습니다. 어댑터나 판정기가
-시작되지 못하면 호출은 판정 없이 진행됩니다. 연결 후 기록 행을 확인하세요.
+어댑터나 판정기가 시작되지 못하면 호출은 판정 없이 진행됩니다. 연결 후 기록 행을 확인하세요.
 
 [← 레시피 카탈로그](./index.ko.md)

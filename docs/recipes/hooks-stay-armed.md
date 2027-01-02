@@ -249,8 +249,8 @@ configured witness token alone on the first line of a message. The block in this
 include one; to add it, see [opening a blocked call](../troubleshooting.md#opening-a-blocked-call).
 
 The adapter must observe the call through a configured shell tool. Other host tools are not
-automatically covered. The JSON examples exercise the judge, not host delivery. Without the `tools`
-mapping, the call yields only a generic fallback pass, not a judgment of this entry.
+automatically covered. Without the `tools` mapping, the call yields only a generic fallback pass,
+not a judgment of this entry.
 
 If the adapter or the judge cannot start, the call proceeds unjudged. Confirm a row in
 `.polydeukes/roi.log` after wiring.

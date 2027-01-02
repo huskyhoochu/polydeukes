@@ -465,8 +465,7 @@ count. See [call success](../reference/host-support.md#call-success),
 The change-set surface does not judge session history. The `src/cart.ts` diff above produces only a
 generic `passed covenant-check`, not this discipline's judgment.
 
-These JSON checks demonstrate the judge, not delivery of evidence by a live host. If the adapter or
-judge cannot start, the call proceeds unjudged. Confirm the entry's row in `.polydeukes/roi.log`
-after wiring.
+If the adapter or judge cannot start, the call proceeds unjudged. Confirm the entry's row in
+`.polydeukes/roi.log` after wiring.
 
 [← Recipe catalog](./index.md)

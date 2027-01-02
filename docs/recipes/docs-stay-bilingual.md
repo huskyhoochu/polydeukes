@@ -222,8 +222,7 @@ because it supplies no finished change set.
 A shell write such as `echo changed > manual/start.md` records `skipped` with `no-observation` on
 the session surface. The change-set surface judges the result when the diff is produced.
 
-These checks demonstrate the judge, not delivery from a live host. If the adapter or judge cannot
-start, the call proceeds unjudged. Confirm the expected row in `.polydeukes/roi.log` after
-connecting a session.
+If the adapter or judge cannot start, the call proceeds unjudged. Confirm the expected row in
+`.polydeukes/roi.log` after connecting a session.
 
 [← Recipe catalog](./index.md)

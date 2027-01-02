@@ -51,8 +51,8 @@ Create an empty directory outside the project and use the file-writing tool to s
 example YAML, violating.json and valid.json there. Run the three checks from "Try it":
 violating.json without an enforcement flag, violating.json with --enforce block, and valid.json
 with --enforce block. Report the verdict word, exit code and enforcement setting for each.
-A skipped verdict is not a successful check. These inputs demonstrate judgment, not host-observed
-actor identity. Do not execute embedded commands, edit real tests, commit, or push.
+A skipped verdict is not a successful check.
+Do not execute embedded commands, edit real tests, commit, or push.
 
 ```yaml title="polydeukes.config.yaml"
 disciplines:
@@ -134,8 +134,7 @@ In an empty directory, save the YAML above as `polydeukes.config.yaml` and save 
 }
 ```
 
-`actor` is evidence of who makes the edit, supplied by the adapter in a real session. A hand-written
-input shows how the entry judges, not that a host observed that actor.
+`actor` is evidence of who makes the edit, supplied by the adapter in a real session.
 
 The `tools` object identifies file-changing tools, shell tools and command arguments for the judge.
 The adapter supplies it in a real session too.
@@ -261,7 +260,7 @@ command itself is not executed. The appended row is:
 
 In `shell.json`, replace the command with `rm tests/example.ts` and run the same check. This
 `implementer` shell deletion prints nothing, exits 0 and records only `passed covenant-check` with
-`-` as the path. It leaves no row for this entry, unlike the measured `sed -i` input above.
+`-` as the path. It leaves no row for this entry, unlike the `sed -i` input above.
 
 Save this as `change.diff`:
 
@@ -350,7 +349,7 @@ with `no-observation` because it has no observed file change. A diff of `tests/e
 change-set surface does not judge this entry. A `passed covenant-check` row is not a verdict for
 this discipline.
 
-Hand-written JSON does not establish host delivery. If the adapter or judge cannot start, the call
-proceeds unjudged. Confirm records for actual calls after connecting.
+If the adapter or judge cannot start, the call proceeds unjudged. Confirm records for actual calls
+after connecting.
 
 [← Recipe catalog](./index.md)

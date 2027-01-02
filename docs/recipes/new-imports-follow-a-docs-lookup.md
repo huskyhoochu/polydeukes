@@ -523,9 +523,7 @@ hand-written snapshot placing a lookup after an edit still passes. The adapter m
 earlier calls for the editing agent; see
 [history scope](../reference/host-support.md#history-scope).
 
-The 52 case inputs are hand-written and were rerun with a release build on 2026-12-15. No live host
-payload for a context7 call was captured: the tool names and `succeeded` fields in these inputs do
-not prove delivery by Claude Code or Codex. If the adapter or judge cannot start, the call proceeds
-unjudged. Confirm telemetry rows after connecting it.
+If the adapter or judge cannot start, the call proceeds unjudged. Confirm telemetry rows after
+connecting it.
 
 [← Recipe catalog](./index.md)

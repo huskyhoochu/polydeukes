@@ -343,8 +343,7 @@ Partial staging can produce a verdict about different content from the staged co
 A shell write such as `echo changed > schemas/request.json` records `skipped` with `no-observation`
 on the session surface. The change-set surface judges the result when the diff is produced.
 
-These checks demonstrate the judge, not delivery from a live host. If the adapter or judge cannot
-start, the call proceeds unjudged. Confirm the expected row in `.polydeukes/roi.log` after
-connecting a session.
+If the adapter or judge cannot start, the call proceeds unjudged. Confirm the expected row in
+`.polydeukes/roi.log` after connecting a session.
 
 [← Recipe catalog](./index.md)

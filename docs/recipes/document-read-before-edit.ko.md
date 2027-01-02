@@ -147,8 +147,7 @@ disciplines:
 ```
 
 `session.toolCalls`는 현재 편집보다 앞선 도구 호출 이력이며, 실제 세션에서는 독자가 아니라 어댑터가
-채웁니다. 손으로 쓴 입력은 이 항목의 판정 방식을 보여 줄 뿐, 호스트가 읽기나 조회를 관측했다는
-증거는 아닙니다.
+채웁니다.
 
 `tools` 객체는 어떤 도구가 파일을 수정하고 어떤 도구가 셸 명령을 담는지 판정기에 알려 주며, 실제
 세션에서는 어댑터가 제공합니다. 현재 편집은 맨 위 `toolCalls`에 있고 이전 호출은 `session` 안에
@@ -412,13 +411,12 @@ advised	document-read-before-edit	src/example.ts	[{"id":"precedes","witnesses":[
 읽습니다.
 
 이 항목은 성공으로 기록된 이전 호출만 셉니다. 성공 여부를 기록하지 않는 호스트에서는 범위 안의 모든
-편집에 권고합니다. 측정한 입력에서도 이전 `design/architecture.md` 의 `Read` 에 `succeeded` 필드가
-없으면 권고합니다. [호출 성공 여부](../reference/host-support.ko.md#call-success)를 참고하세요.
+편집에 권고합니다. [호출 성공 여부](../reference/host-support.ko.md#call-success)를 참고하세요.
 
 이전 호출은 호스트가 편집하는 에이전트에 대해 제공하는 호출입니다.
 [이력 범위](../reference/host-support.ko.md#history-scope)를 참고하세요.
 
-이 JSON 검사는 실제 호스트가 증거를 전달했다는 증명이 아닙니다. 어댑터나 판정기가 시작되지 못하면
-호출은 판정 없이 지나갑니다. 연결한 뒤 `.polydeukes/roi.log`의 행을 확인하세요.
+어댑터나 판정기가 시작되지 못하면 호출은 판정 없이 지나갑니다. 연결한 뒤 `.polydeukes/roi.log`의
+행을 확인하세요.
 
 [← 레시피 카탈로그](./index.ko.md)
