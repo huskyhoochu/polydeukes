@@ -1,4 +1,9 @@
 ---
+import { createHighlighterCore } from 'shiki/core';
+import { createJavaScriptRegexEngine } from 'shiki/engine/javascript';
+import yaml from 'shiki/langs/yaml.mjs';
+import dark from 'shiki/themes/github-dark.mjs';
+import light from 'shiki/themes/github-light.mjs';
 import { cases, defaultRecipe } from '../data/landing';
 import { copy } from '../data/landing-copy';
 import { plateWindow } from '../data/gemini';
@@ -6,6 +11,17 @@ import Logo from './Logo.astro';
 import StarChart from './StarChart.astro';
 
 interface Props { lang: 'en' | 'ko' }
+const highlighter = await createHighlighterCore({
+  langs: [yaml],
+  themes: [light, dark],
+  engine: createJavaScriptRegexEngine(),
+});
+const highlight = (code: string) => highlighter.codeToHtml(code, {
+  lang: 'yaml',
+  themes: { light: 'github-light', dark: 'github-dark' },
+  defaultColor: false,
+});
+
 const { lang } = Astro.props;
 const t = copy[lang];
 const other = lang === 'ko' ? 'en' : 'ko';
@@ -65,16 +81,19 @@ const inactive = (recipe: string) => recipe === defaultRecipe ? undefined : 'tru
         {cases.map(({recipe})=><p data-case={recipe} aria-hidden={inactive(recipe)}>{t.caseText[recipe].reason}</p>)}
         {cases.map(({recipe})=><span aria-hidden="true" lang={other}>{copy[other].caseText[recipe].reason}</span>)}
       </div>
-      <div class="reserve">
-        {cases.map(({recipe,config})=>
-          <div class="more" data-case={recipe} aria-hidden={inactive(recipe)}>
-            <a href={docs+'recipes/'+recipe+'/'}>{t.viewRecipe}</a>
-            <details><summary>{t.showConfig}</summary><pre>{config}</pre></details>
-          </div>
-        )}
-      </div>
       <div class="reserve sample">
         {cases.map(({recipe,snippet})=><code data-case={recipe} aria-hidden={inactive(recipe)}>{snippet}</code>)}
+      </div>
+      <div class="reserve more">
+        {cases.map(({ recipe, config }) => (
+          <>
+            <details data-case={recipe} aria-hidden={inactive(recipe)}>
+              <summary>{t.showConfig}</summary>
+              <Fragment set:html={highlight(config)} />
+            </details>
+            <a data-case={recipe} aria-hidden={inactive(recipe)} href={docs+'recipes/'+recipe+'/'}>{t.viewRecipe}</a>
+          </>
+        ))}
       </div>
     </div>
   </div>
@@ -93,7 +112,7 @@ const inactive = (recipe: string) => recipe === defaultRecipe ? undefined : 'tru
       if (panel.dataset.case === recipe) panel.removeAttribute('aria-hidden');
       else {
         panel.setAttribute('aria-hidden','true');
-        panel.querySelector('details')?.removeAttribute('open');
+        if (panel instanceof HTMLDetailsElement) panel.open = false;
       }
     }
     locale.hash = recipe;
@@ -143,8 +162,7 @@ header,
 header,
 header .brand,
 nav,
-.status,
-.more {
+.status {
   display: flex;
   align-items: center;
 }
@@ -270,8 +288,7 @@ nav,
   mask-image: linear-gradient(transparent, #000 19%, #000 81%, transparent);
 }
 h1,
-p,
-pre {
+p {
   margin: 0;
 }
 .reserve {
@@ -414,29 +431,22 @@ small {
   color: var(--muted);
 }
 .more {
-  flex-wrap: wrap;
-  gap: 0 var(--m);
-  margin-top: var(--unit);
-  align-items: flex-start;
+  margin-top: var(--xs);
 }
-.more a,
-summary {
-  white-space: nowrap;
+.more a {
+  justify-self: end;
+  position: relative;
 }
 summary {
   display: list-item;
+  width: fit-content;
   line-height: 2.75rem;
-  white-space: normal;
-}
-details {
-  min-width: 0;
-  max-width: 100%;
 }
 .sample {
   margin-top: var(--s);
 }
 .sample code,
-pre {
+details :global(pre) {
   display: block;
   font:
     400 clamp(0.8rem, 0.74rem + 0.21vw, 0.94rem) / 1.55 var(--font-mono),
@@ -450,9 +460,20 @@ pre {
   border-left: 0.125rem solid var(--rule);
   padding-left: var(--s);
 }
-pre {
-  max-height: 14rem;
-  overflow: auto;
+details :global(pre) {
+  margin: 0;
+  padding: var(--m);
+  border: 1px solid var(--rule);
+  border-radius: 0.6rem;
+  background: var(--sky);
+  tab-size: 2;
+}
+details :global(code) {
+  font: inherit;
+}
+details :global(.shiki),
+details :global(.line > span) {
+  color: light-dark(var(--shiki-light), var(--shiki-dark));
 }
 @container landing (max-width: 58rem) {
   .choices {
@@ -506,8 +527,9 @@ pre {
     gap: 0.1em;
     white-space: normal;
   }
-  .more {
-    gap: 0 0.8em;
+  .more a {
+    grid-row: 2;
+    justify-self: start;
   }
   .choices button span {
     display: none;

@@ -688,6 +688,17 @@ describe('rebuilt landing pages', () => {
           rows[0][0],
           'selected result matches the judge',
         );
+        const panel = hero.match(
+          new RegExp(`<details[^>]*data-case="${recipe}"[^>]*>([\\s\\S]*?)</details>`),
+        );
+        const edit = hero.indexOf(`<code data-case="${recipe}"`);
+        assert.ok(panel && edit >= 0 && panel.index > edit, 'discipline follows the edit');
+        const yaml = panel[1].match(/<pre\b[^>]*>([\s\S]*?)<\/pre>/)?.[1] ?? '';
+        assert.match(yaml, /<span[^>]+style=/, 'highlighted YAML tokens');
+        const config = JSON.parse(readFileSync(join(root, fixture), 'utf8')).tree[
+          'polydeukes.config.yaml'
+        ];
+        assert.equal(decodeCode(yaml.replace(/<[^>]*>/g, '')), config.trimEnd());
         assert.ok(recipeLink(hero, recipe), 'hero links the recipe');
         assert.ok(recipeLink(article, recipe), 'article links the recipe');
 

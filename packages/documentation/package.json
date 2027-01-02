@@ -16,6 +16,7 @@
     "astro": "^7.3.2",
     "fontkitten": "1.0.3",
     "sharp": "^0.34.0",
+    "shiki": "4.4.3",
     "wanted-sans": "1.0.3"
   }
 }
