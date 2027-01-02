@@ -10,7 +10,7 @@ const { lang } = Astro.props;
 const t = copy[lang];
 const other = lang === 'ko' ? 'en' : 'ko';
 const docs = lang === 'ko' ? '/ko/docs/' : '/docs/';
-const inactive = (recipe: string) => recipe === defaultRecipe ? undefined : 'true';
+const initial = cases.find(c => c.recipe === defaultRecipe)!;
 ---
 
 <section id="hero" aria-labelledby="headline">
@@ -60,13 +60,9 @@ const inactive = (recipe: string) => recipe === defaultRecipe ? undefined : 'tru
       <div class="inspect"><label><input type="checkbox" checked/>{t.gridLabel}</label></div>
     </div>
     <div id="result" aria-live="polite" aria-atomic="true">
-      <div class="reserve">
-        {cases.map(({recipe,verdict,exit})=>
-          <div class="status" data-case={recipe} data-verdict={verdict} aria-hidden={inactive(recipe)}>
-            <strong>{t.verdict[verdict]}</strong>
-            <small>{t.caseExitLabel} {exit}</small>
-          </div>
-        )}
+      <div class="status" data-verdict={initial.verdict}>
+        <strong>{t.verdict[initial.verdict]}</strong>
+        <small>{t.caseExitLabel} {initial.exit}</small>
       </div>
       <div class="reserve reason">
         <p>{t.caseText[defaultRecipe].reason}</p>
@@ -78,9 +74,15 @@ const inactive = (recipe: string) => recipe === defaultRecipe ? undefined : 'tru
         ))}
       </div>
       <div class="reserve sample">
-        {cases.map(({ recipe, snippet, path }) => (
-          <code data-case={recipe} aria-hidden={inactive(recipe)}
-            set:html={highlight(snippet, path.endsWith('.json') ? 'pdks' : 'typescript')} />
+        {cases.map(({recipe, snippet, path}) => (
+          <Fragment>
+            <span aria-hidden="true" data-size={snippet} />
+            {recipe === defaultRecipe
+              ? <code data-case={recipe} set:html={highlight(snippet, path.endsWith('.json') ? 'pdks' : 'typescript')} />
+              : <template data-case={recipe}>
+                  <code set:html={highlight(snippet, path.endsWith('.json') ? 'pdks' : 'typescript')} />
+                </template>}
+          </Fragment>
         ))}
       </div>
       <div class="reserve more">
@@ -106,18 +108,29 @@ const inactive = (recipe: string) => recipe === defaultRecipe ? undefined : 'tru
       details.lastElementChild!.replaceWith(yaml.cloneNode(true));
     }
   });
+  const status = hero.querySelector<HTMLElement>('.status')!;
+  const sample = hero.querySelector('.sample')!;
+  const first = sample.querySelector('code')!;
+  const samples = new Map([[first.dataset.case!, first]]);
+  for (const item of sample.querySelectorAll('template')) {
+    samples.set(item.dataset.case!, item.content.querySelector('code')!);
+  }
   function select(recipe: string) {
     for (const button of buttons) button.setAttribute('aria-pressed', String(button.dataset.recipe === recipe));
     for (const pair of hero.querySelectorAll<SVGGElement>('g[data-recipe]')) {
       pair.toggleAttribute('data-active',pair.dataset.recipe === recipe);
     }
-    for (const panel of document.querySelectorAll<HTMLElement>('#hero [data-case], #cases [data-case]')) {
+    for (const panel of document.querySelectorAll<HTMLElement>('#cases [data-case]')) {
       if (panel.dataset.case === recipe) panel.removeAttribute('aria-hidden');
       else {
         panel.setAttribute('aria-hidden','true');
       }
     }
     const article = activeCase();
+    sample.querySelector('code')!.replaceWith(samples.get(recipe)!);
+    status.dataset.verdict = article.dataset.verdict!;
+    status.querySelector('strong')!.textContent = article.dataset.label!;
+    status.querySelector('small')!.textContent = article.querySelector('.ex')!.textContent;
     hero.querySelector('.question')!.textContent = article.querySelector('h3')!.textContent;
     hero.querySelector('.reason p')!.textContent = article.querySelector('.note p')!.textContent;
     hero.querySelector<HTMLAnchorElement>('.more > a')!.href = article.querySelector<HTMLAnchorElement>('.note a')!.href;
@@ -452,7 +465,7 @@ summary {
 .sample {
   margin-top: var(--s);
 }
-.sample code,
+.sample :is(code, span[data-size]),
 details :global(pre) {
   display: block;
   font:
@@ -463,7 +476,7 @@ details :global(pre) {
   word-break: normal;
   overflow-wrap: anywhere;
 }
-.sample code {
+.sample :is(code, span[data-size]) {
   border-left: 0.125rem solid var(--rule);
   padding-left: var(--s);
 }

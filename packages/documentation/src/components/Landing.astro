@@ -139,7 +139,7 @@ const structuredData = {
             <div id="evidence">
             {
               cases.map((c) => (
-                <article class="case" data-recipe={c.recipe} data-verdict={c.verdict}
+                <article class="case" data-label={t.verdict[c.verdict]} data-recipe={c.recipe} data-verdict={c.verdict}
                   data-case={c.recipe} aria-hidden={c.recipe === defaultRecipe ? undefined : 'true'}>
                   <h3 class="sr">{t.caseText[c.recipe].title}</h3>
                   <div class="judgment">

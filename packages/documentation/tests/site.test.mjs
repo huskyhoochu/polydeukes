@@ -735,15 +735,14 @@ describe('rebuilt landing pages', () => {
         const greek = [...article.matchAll(/<(?:span|text)\b[^>]*\bgreek\b[^>]*>([^<]+)</g)];
         assert.equal(greek.map((m) => m[1].trim()).join(''), stars);
         const hero = sectionHtml(page(file), 'hero');
-        const result = tags(hero, 'div').find(
-          (tag) => attr(tag, 'data-case') === recipe && attr(tag, 'data-verdict'),
-        );
-        assert.equal(
-          attr(result ?? '', 'data-verdict'),
-          rows[0][0],
-          'selected result matches the judge',
-        );
-        assert.ok(hero.includes(`<code data-case="${recipe}"`));
+        const results = tags(hero, 'div').filter((tag) => attr(tag, 'data-verdict'));
+        assert.equal(results.length, 1);
+        if (recipe === initial) {
+          assert.equal(attr(results[0], 'data-verdict'), rows[0][0]);
+          assert.ok(hero.includes(`<code data-case="${recipe}"`));
+        } else {
+          assert.ok(hero.includes(`<template data-case="${recipe}"`));
+        }
         const heading = text(article.match(/<h3\b[\s\S]*?<\/h3>/)?.[0] ?? '');
         assert.ok(heading && heading !== rows[0][0]);
         if (recipe === initial) {
