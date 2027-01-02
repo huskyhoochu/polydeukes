@@ -1,6 +1,6 @@
 {
   "name": "polydeukes-monorepo",
-  "version": "0.32.4",
+  "version": "0.32.5",
   "author": "huskyhoochu <dfg1499@gmail.com>",
   "private": true,
   "scripts": {

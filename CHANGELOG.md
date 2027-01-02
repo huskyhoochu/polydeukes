@@ -9,6 +9,14 @@ This project is **alpha**. Releases are tagged by release-please, and the first 
 publication lands with v0.3.0; the design docs remain the source of truth for
 everything not yet implemented.
 
+## [0.32.5](https://github.com/huskyhoochu/polydeukes/compare/v0.32.4...v0.32.5) (2027-01-02)
+
+
+### Bug Fixes
+
+* **pdks:** judge a brace list as the words the shell makes of it ([#508](https://github.com/huskyhoochu/polydeukes/issues/508)) ([e70524b](https://github.com/huskyhoochu/polydeukes/commit/e70524b80ef98386d4ccb4435dc195f2c51d671b)), closes [#500](https://github.com/huskyhoochu/polydeukes/issues/500)
+* **pdks:** pass an edit by the actor forbid.edit allows ([#506](https://github.com/huskyhoochu/polydeukes/issues/506)) ([23be8c4](https://github.com/huskyhoochu/polydeukes/commit/23be8c4c3a92f196103a98b7f4304fb6968c715a)), closes [#483](https://github.com/huskyhoochu/polydeukes/issues/483)
+
 ## [0.32.4](https://github.com/huskyhoochu/polydeukes/compare/v0.32.3...v0.32.4) (2026-12-28)
 
 
