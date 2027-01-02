@@ -9,6 +9,18 @@ This project is **alpha**. Releases are tagged by release-please, and the first 
 publication lands with v0.3.0; the design docs remain the source of truth for
 everything not yet implemented.
 
+## [0.34.0](https://github.com/huskyhoochu/polydeukes/compare/v0.33.0...v0.34.0) (2027-01-02)
+
+
+### Features
+
+* **memory:** 영어 검색을 어형·파일명·문서 문맥까지 반영하고 4배 빠르게 한다 (MEMORY-24) ([#524](https://github.com/huskyhoochu/polydeukes/issues/524)) ([aa7b2b9](https://github.com/huskyhoochu/polydeukes/commit/aa7b2b9f9fa47deb1ed873d463102cb9d94e271d))
+
+
+### Bug Fixes
+
+* **memory:** 단어 안에서 반복된 철자가 실제 단어보다 앞서지 않게 한다 (MEMORY-24) ([#526](https://github.com/huskyhoochu/polydeukes/issues/526)) ([356f5e5](https://github.com/huskyhoochu/polydeukes/commit/356f5e5eaaeb39730caf3c7db32e61dc0ad0bf5c))
+
 ## [0.33.0](https://github.com/huskyhoochu/polydeukes/compare/v0.32.6...v0.33.0) (2027-01-02)
 
 
