@@ -96,6 +96,14 @@ disciplines:
       files: '^CHANGELOG\.md$'
       pattern: '^(## \[?\d+\.\d+\.\d+)'
       message: "release heading removed: {value}"
+  - id: "english-only-changelog"
+    why: "CHANGELOG.md is user-facing English release history; Korean notes belong in Korean docs or conversation."
+    enforce: block
+    forbid:
+      added:
+        files: '^CHANGELOG\.md$'
+        pattern: "([가-힣]+)"
+        message: "adds Korean text to CHANGELOG.md: {value}"
 
   # ---- the world axis: what other files say
   - id: "schema-enums-agree"
@@ -204,6 +212,26 @@ disciplines:
       command:
         pattern: '(?:^|[;&|(\x60\x22\x27]|\$\()\s*(?:(?:sudo|exec|nohup|env|xargs|command|time)\s+(?:-\S+\s+)*)*(?:pkill|killall)(?=\s)|\bkill\s+(?:-\S+\s+)*-1(?=\s*(?:$|[;&|)\x22\x27]))'
         message: "command line ends processes by name or all at once: {value}"
+  - id: "english-only-commits-and-prs"
+    why: "commit messages and Forgejo PR titles and bodies are English-only; Korean belongs in Korean docs and conversation."
+    enforce: block
+    declare:
+      mechanism: "forbidden-command"
+      scope:
+        source: "command"
+        include:
+          - '\bgit(?:\s+(?:-[cC]\s+\S+|--\S+))*\s+commit\b'
+          - '/pulls(?:/[0-9]+)?(?=["\x27\s]|$)'
+          - '\b(?:tea|gh)\s+pr\s+(?:create|edit)\b'
+      extract:
+        korean:
+          - { op: "source", of: "command" }
+          - { op: "lines" }
+          - { op: "matches", re: "[가-힣]+" }
+      relate:
+        - id: "no-korean"
+          relation: { op: "empty", of: "korean" }
+          message: "commit or PR command contains Korean text: {value}"
 
   # ---- the history axis: what the session did before this call
   - id: "manifest-needs-evidence"

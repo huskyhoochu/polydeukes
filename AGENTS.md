@@ -54,9 +54,11 @@ staged migrations for earlier releases from plans, implementation and review.
    git repo). Read it through `./target/release/pdks-memory` (`cargo build --release -p pdks-memory`
    once per session) — `search <words>`, `show <id>`, `obligations <ticket>`. Open `_docs/` files
    directly only to edit them.
-5. **Self-dogfooding:** Session hooks run the pinned Rust binaries in `.polydeukes/bin/`. Protected
-   paths (`polydeukes.config.yaml` + `protectedPaths` + session transcript) block unasked; open them
-   only via the owner's witness valve or terminal.
+5. **Self-dogfooding:** Session hooks run the pinned Rust binaries in `.polydeukes/bin/`.
+   `protectedPaths`, the session transcript, and `locked: true` items in `polydeukes.config.yaml`
+   (`policy-lock`) block unasked; open them only via the owner's witness valve or terminal. Adding
+   or editing unlocked disciplines in `polydeukes.config.yaml` via file tools is allowed (shell
+   commands touching the config file still block via `shell-mod`).
 
 ## Reference knowledge (`pdks-memory show <id>`)
 
