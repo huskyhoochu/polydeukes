@@ -43,8 +43,8 @@ previous slug or explicit id.
 - Optional `inSidebar: false` keeps the page, raw Markdown, `/llms.txt`, and `pdks docs`, but leaves
   it out of the website sidebar. Individual recipes use it.
 - Optional `sidebarLabel` `{en,ko}` supplies the short sidebar label; without it, the title is used.
-- Optional `referenceGroup` (`cli`, `hosts`, `sdks`, `advanced`, `maintenance`) names the subgroup
-  of a Reference document.
+- Optional `referenceGroup` (`configuration`, `cli`, `hosts`, `sdks`, `maintenance`) names the
+  subgroup of a Reference document.
 - `bundled: true` files are embedded in the executable for `pdks docs`. `bundled: false` files
   appear in the repository and on the documentation website; `pdks docs` excludes them. This page
   and the design explanation are `bundled: false`.
@@ -69,18 +69,17 @@ the Markdown source show them as sections. A document with `tabs` is built as MD
 text outside code must also be valid MDX (for example, no HTML comments, `<https://…>` autolinks, or
 bare `{`).
 
-Reference sidebar subgroups come from `referenceGroup` and start collapsed. A Reference document
-without `referenceGroup`, such as configuration, is a direct link. The site header links to the
-Guide and Reference tracks.
+Assign each reference page a `referenceGroup`. Sidebar groups start collapsed. On the docs home
+page, the opening links become cards and the first numbered list becomes a sequence of steps.
 
 The sync step removes the document title and language switch, writes catalog metadata as
 frontmatter, and converts Markdown links into site routes. English pages use `/docs/`, Korean pages
 `/ko/docs/`. A link to `.ko.md` selects Korean; a link to `.md` selects English. Links outside
 `docs/` point to GitHub. Stable section anchors and dots in version filenames are preserved.
 
-`pnpm -F @polydeukes/documentation build` runs sync and Astro. Vercel uses that command and
-publishes `packages/documentation/dist`. Check rendered pages in both languages after changing the
-transform. Run `pnpm -F @polydeukes/documentation test` after the build.
+`pnpm -F @polydeukes/documentation build` runs sync and Astro. The deployment workflow publishes
+`packages/documentation/dist` to Cloudflare Pages. Check rendered pages in both languages after
+changing the transform. Run `pnpm -F @polydeukes/documentation test` after the build.
 
 <a id="examples-and-checks"></a>
 ## Examples and check commands

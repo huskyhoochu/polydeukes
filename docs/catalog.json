@@ -552,7 +552,7 @@
       "id": "cli-covenant-check",
       "category": "reference",
       "referenceGroup": "cli",
-      "order": 1,
+      "order": 3,
       "bundled": true,
       "en": {
         "path": "reference/cli/covenant-check.md",
@@ -569,7 +569,7 @@
       "id": "cli-init",
       "category": "reference",
       "referenceGroup": "cli",
-      "order": 2,
+      "order": 4,
       "sidebarLabel": {
         "en": "pdks init",
         "ko": "pdks init"
@@ -590,7 +590,7 @@
       "id": "cli-explain",
       "category": "reference",
       "referenceGroup": "cli",
-      "order": 3,
+      "order": 5,
       "bundled": true,
       "en": {
         "path": "reference/cli/explain.md",
@@ -607,7 +607,7 @@
       "id": "cli-gain",
       "category": "reference",
       "referenceGroup": "cli",
-      "order": 4,
+      "order": 6,
       "bundled": true,
       "en": {
         "path": "reference/cli/gain.md",
@@ -624,7 +624,7 @@
       "id": "cli-docs",
       "category": "reference",
       "referenceGroup": "cli",
-      "order": 5,
+      "order": 7,
       "bundled": true,
       "en": {
         "path": "reference/cli/docs.md",
@@ -641,7 +641,7 @@
       "id": "cli-memory",
       "category": "reference",
       "referenceGroup": "cli",
-      "order": 6,
+      "order": 8,
       "bundled": true,
       "en": {
         "path": "reference/cli/memory.md",
@@ -657,10 +657,11 @@
     {
       "id": "configuration",
       "category": "reference",
+      "referenceGroup": "configuration",
       "order": 0,
       "sidebarLabel": {
-        "en": "Configuration",
-        "ko": "설정 레퍼런스"
+        "en": "Configuration keys",
+        "ko": "설정 키"
       },
       "bundled": true,
       "en": {
@@ -677,11 +678,11 @@
     {
       "id": "declaration-language",
       "category": "reference",
-      "referenceGroup": "advanced",
-      "order": 15,
+      "referenceGroup": "configuration",
+      "order": 1,
       "sidebarLabel": {
-        "en": "Declaration IR (declare:)",
-        "ko": "선언 언어(IR) 참조"
+        "en": "Declaration language",
+        "ko": "선언 언어"
       },
       "bundled": true,
       "en": {
@@ -699,7 +700,7 @@
       "id": "package-polydeukes",
       "category": "reference",
       "referenceGroup": "sdks",
-      "order": 10,
+      "order": 12,
       "bundled": true,
       "en": {
         "path": "reference/packages/polydeukes.md",
@@ -715,8 +716,8 @@
     {
       "id": "package-core",
       "category": "reference",
-      "referenceGroup": "advanced",
-      "order": 16,
+      "referenceGroup": "configuration",
+      "order": 2,
       "sidebarLabel": {
         "en": "Input IR & schemas",
         "ko": "입력 IR과 스키마"
@@ -737,7 +738,7 @@
       "id": "package-adapter-claude-code",
       "category": "reference",
       "referenceGroup": "hosts",
-      "order": 8,
+      "order": 10,
       "bundled": true,
       "en": {
         "path": "reference/packages/adapter-claude-code.md",
@@ -754,7 +755,7 @@
       "id": "package-adapter-codex",
       "category": "reference",
       "referenceGroup": "hosts",
-      "order": 9,
+      "order": 11,
       "bundled": true,
       "en": {
         "path": "reference/packages/adapter-codex.md",
@@ -771,7 +772,7 @@
       "id": "host-support",
       "category": "reference",
       "referenceGroup": "hosts",
-      "order": 7,
+      "order": 9,
       "sidebarLabel": {
         "en": "Host support",
         "ko": "호스트 지원 매트릭스"
@@ -792,7 +793,7 @@
       "id": "package-sdk-ts",
       "category": "reference",
       "referenceGroup": "sdks",
-      "order": 12,
+      "order": 14,
       "bundled": true,
       "en": {
         "path": "reference/packages/sdk-ts.md",
@@ -809,7 +810,7 @@
       "id": "package-sdk-rust",
       "category": "reference",
       "referenceGroup": "sdks",
-      "order": 13,
+      "order": 15,
       "bundled": true,
       "en": {
         "path": "reference/packages/sdk-rust.md",
@@ -826,7 +827,7 @@
       "id": "package-sdk-python",
       "category": "reference",
       "referenceGroup": "sdks",
-      "order": 14,
+      "order": 16,
       "bundled": true,
       "en": {
         "path": "reference/packages/sdk-python.md",
@@ -843,7 +844,7 @@
       "id": "package-memory",
       "category": "reference",
       "referenceGroup": "sdks",
-      "order": 11,
+      "order": 13,
       "bundled": true,
       "en": {
         "path": "reference/packages/memory.md",

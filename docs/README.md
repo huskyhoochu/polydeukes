@@ -66,9 +66,15 @@ A session checks a tool call before it runs. Git checks a diff after edits. The
 ## Reference
 
 <a id="reference-configuration"></a>
-### Configuration
+### Configuration and schemas
 
 [Keys, enforcement and witness settings](./reference/configuration/index.md)
+
+<a id="reference-declaration-language"></a>
+#### Declarations and inputs
+
+[Declaration language](./reference/declaration-language/index.md) ·
+[Input and schemas](./reference/packages/core.md)
 
 <a id="reference-cli"></a>
 ### CLI commands
@@ -93,12 +99,6 @@ A session checks a tool call before it runs. Git checks a diff after edits. The
 [pdks](./reference/packages/polydeukes.md) · [pdks-memory](./reference/packages/memory.md) ·
 [TypeScript](./reference/packages/sdk-ts.md) · [Rust](./reference/packages/sdk-rust.md) ·
 [Python](./reference/packages/sdk-python.md)
-
-<a id="reference-declaration-language"></a>
-### Declarations and data formats
-
-[Declaration language](./reference/declaration-language/index.md) ·
-[Input and schemas](./reference/packages/core.md)
 
 <a id="reference-maintenance"></a>
 ### Maintenance

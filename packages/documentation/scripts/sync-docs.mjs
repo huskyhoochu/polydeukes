@@ -30,7 +30,7 @@ const REFERENCE_GROUPS = {
   cli: { en: 'CLI commands', ko: 'CLI 명령어' },
   hosts: { en: 'Hosts & adapters', ko: '호스트와 어댑터' },
   sdks: { en: 'SDKs & binaries', ko: 'SDK와 실행 파일' },
-  advanced: { en: 'Advanced', ko: '고급 참조' },
+  configuration: { en: 'Configuration & schemas', ko: '설정과 스키마' },
   maintenance: { en: 'Policy & maintenance', ko: '정책과 유지보수' },
 };
 
@@ -170,6 +170,24 @@ function wrapTabs(body, doc, docPath) {
   ].join('');
 }
 
+/** Keep the task links and ordered steps readable in the CLI and on GitHub. */
+function wrapHome(body) {
+  const [intro, ...paragraphs] = body.split('\n\n');
+  const cards = [...intro.matchAll(/\[([^\]]+)\]\(([^)]+)\)/g)].map(
+    ([, title, href]) =>
+      `<LinkCard title={${JSON.stringify(title)}} href={${JSON.stringify(href)}} />`,
+  );
+  const steps = paragraphs.findIndex((part) => part.startsWith('1. '));
+  if (!cards.length || steps < 0)
+    throw new Error('Expected task links and setup steps on the docs home');
+  paragraphs[steps] = `<Steps>\n\n${paragraphs[steps]}\n\n</Steps>`;
+  return [
+    "import { CardGrid, LinkCard, Steps } from '@astrojs/starlight/components';",
+    `<CardGrid>\n${cards.join('\n')}\n</CardGrid>`,
+    ...paragraphs,
+  ].join('\n\n');
+}
+
 /** Link text of the footer that points a rendered page at its raw Markdown and `/llms.txt`. */
 const RAW_LABELS = { en: 'Markdown source', ko: 'Markdown 원문' };
 
@@ -230,9 +248,18 @@ async function emit(doc, locale, translation) {
   // names like `v0.7`; the sidebar and rewritten links keep them, so the route is set here.
   const route = toSitePath(translation.path, locale).replace(/^\/|\/$/g, '');
   const transformed = transform(source, translation.path);
-  const wrapped = doc.tabs ? wrapTabs(transformed, doc, translation.path) : transformed;
+  let wrapped = transformed;
+  if (doc.tabs) wrapped = wrapTabs(transformed, doc, translation.path);
+  else if (doc.id === HOME_ID) wrapped = wrapHome(transformed);
+  else if (doc.id === 'first-judgment') {
+    wrapped = transformed.replace(
+      /^> (.+(?:\n> .+)*)$/m,
+      (_, text) => `<Aside>\n\n${text.replace(/^> /gm, '')}\n\n</Aside>`,
+    );
+    wrapped = `import { Aside } from '@astrojs/starlight/components';\n\n${wrapped}`;
+  }
   const body = `${wrapped.trimEnd()}\n\n[${RAW_LABELS[locale]}](/${route}.md) · [llms.txt](/llms.txt)\n`;
-  const extension = doc.tabs ? '.mdx' : '.md';
+  const extension = wrapped === transformed ? '.md' : '.mdx';
   const slug = translation.path
     .replace(/\.ko\.md$/, '.md')
     .replace(/^README\.md$/, 'index.md')

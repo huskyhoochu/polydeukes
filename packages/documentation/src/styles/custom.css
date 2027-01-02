@@ -57,6 +57,22 @@ html {
   caret-color: var(--ink);
 }
 
+.sl-markdown-content .card-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 0.75rem;
+}
+
+.sl-markdown-content .sl-link-card {
+  box-shadow: none;
+  padding: 0.875rem 1rem;
+}
+
+.sl-markdown-content .starlight-aside--note {
+  --sl-color-asides-text-accent: var(--ink);
+  --sl-color-asides-border: var(--muted);
+  background: color-mix(in oklch, var(--ink) 6%, transparent);
+}
+
 table {
   font-variant-numeric: tabular-nums;
 }

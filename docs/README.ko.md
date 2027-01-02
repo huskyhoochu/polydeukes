@@ -67,9 +67,15 @@
 ## 참조
 
 <a id="reference-configuration"></a>
-### 설정
+### 설정과 스키마
 
 [설정 키, 강제 수준, 증인 설정](./reference/configuration/index.ko.md)
+
+<a id="reference-declaration-language"></a>
+#### 선언과 입력
+
+[선언 언어](./reference/declaration-language/index.ko.md) ·
+[입력과 스키마](./reference/packages/core.ko.md)
 
 <a id="reference-cli"></a>
 ### CLI 명령어
@@ -94,12 +100,6 @@
 [pdks](./reference/packages/polydeukes.ko.md) · [pdks-memory](./reference/packages/memory.ko.md) ·
 [TypeScript](./reference/packages/sdk-ts.ko.md) · [Rust](./reference/packages/sdk-rust.ko.md) ·
 [Python](./reference/packages/sdk-python.ko.md)
-
-<a id="reference-declaration-language"></a>
-### 선언과 데이터 형식
-
-[선언 언어](./reference/declaration-language/index.ko.md) ·
-[입력과 스키마](./reference/packages/core.ko.md)
 
 <a id="reference-maintenance"></a>
 ### 유지보수

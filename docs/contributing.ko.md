@@ -40,8 +40,8 @@ H2/H3마다 안정 ID가 필요합니다. H1은 문서 제목이지 절이 아�
 - 선택 필드 `inSidebar: false`는 페이지, 마크다운 원문, `/llms.txt`, `pdks docs`를 유지하면서
   웹사이트 사이드바에서만 제외합니다. 개별 레시피가 사용합니다.
 - 선택 필드 `sidebarLabel`의 `{en,ko}`는 짧은 사이드바 이름입니다. 없으면 제목을 사용합니다.
-- 선택 필드 `referenceGroup`(`cli`, `hosts`, `sdks`, `advanced`, `maintenance`)은 참조 문서의 하위
-  그룹을 지정합니다.
+- 선택 필드 `referenceGroup`(`configuration`, `cli`, `hosts`, `sdks`, `maintenance`)은 참조 문서의
+  하위 그룹을 지정합니다.
 - `bundled: true` 파일은 `pdks docs`를 위해 실행 파일에 내장됩니다. `bundled: false` 파일은 저장소와
   문서 웹사이트에 표시되며 `pdks docs` 검색·조회 대상에서는 제외됩니다. 이 페이지와 설계 설명이
   `bundled: false`입니다.
@@ -65,18 +65,17 @@ H2/H3마다 안정 ID가 필요합니다. H1은 문서 제목이지 절이 아�
 `tabs`가 있는 문서는 전체가 MDX로 빌드되므로 코드 밖의 텍스트도 유효한 MDX여야 합니다(예를 들어 HTML
 주석, `<https://…>` 자동 링크, 이스케이프하지 않은 `{`는 사용할 수 없습니다).
 
-참조 사이드바의 하위 그룹은 `referenceGroup`으로 정하며 처음에는 접혀 있습니다. 설정처럼
-`referenceGroup`이 없는 참조 문서는 직접 연결합니다. 사이트 헤더는 가이드와 참조 트랙으로
-연결합니다.
+참조 문서마다 `referenceGroup`을 지정하세요. 사이드바의 그룹은 처음에는 접혀 있습니다. 문서 첫 장의
+바로가기와 시작 순서는 웹에서 링크 카드와 단계 목록으로 표시됩니다.
 
 동기화 과정은 문서 제목과 언어 전환 줄을 제거하고 카탈로그 메타데이터를 frontmatter에 넣은 뒤,
 마크다운 링크를 사이트 경로로 바꿉니다. 영어 페이지는 `/docs/`, 한국어 페이지는 `/ko/docs/`를
 사용합니다. `.ko.md` 링크는 한국어로, `.md` 링크는 영어로 연결됩니다. `docs/` 밖을 가리키는 링크는
 GitHub으로 연결하며, 안정 절 ID와 버전 파일명의 점은 유지합니다.
 
-`pnpm -F @polydeukes/documentation build`는 동기화와 Astro 빌드를 실행합니다. Vercel도 이 명령으로
-빌드한 `packages/documentation/dist`를 배포합니다. 변환 코드를 바꾼 뒤에는 두 언어의 렌더된 페이지를
-확인하세요. 빌드한 뒤 `pnpm -F @polydeukes/documentation test`를 실행하세요.
+`pnpm -F @polydeukes/documentation build`는 동기화와 Astro 빌드를 실행합니다. 배포 워크플로가
+`packages/documentation/dist`를 Cloudflare Pages에 게시합니다. 변환 코드를 바꾼 뒤에는 두 언어의
+렌더된 페이지를 확인하세요. 빌드한 뒤 `pnpm -F @polydeukes/documentation test`를 실행하세요.
 
 <a id="examples-and-checks"></a>
 ## 예제와 검사 명령

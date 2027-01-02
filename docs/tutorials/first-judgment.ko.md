@@ -24,7 +24,7 @@ pdks-claude-code init
 <a id="compare-writes"></a>
 ## 두 쓰기 요청 비교하기
 
-같은 터미널에서 모의 `PreToolUse` 이벤트를 보내세요. 두 요청 모두 파일을 쓰지 않습니다.
+> 같은 터미널에서 모의 `PreToolUse` 이벤트를 보내세요. 두 요청 모두 파일을 쓰지 않습니다.
 
 **보호된 설정 파일**
 

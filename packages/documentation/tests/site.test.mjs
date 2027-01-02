@@ -401,17 +401,24 @@ describe('sidebar', () => {
     ]);
   });
 
-  it('puts Configuration first under Reference, then five collapsed subgroups', () => {
+  it('groups every reference page by task, including configuration', () => {
     // Catches a subgroup that starts open, a document filed in the wrong subgroup, or one left outside.
-    const [configuration, ...groups] = sidebar.at(-1).items;
-    assert.equal(configuration.link, '/docs/reference/configuration/');
+    const groups = sidebar.at(-1).items;
+    assert.deepEqual(
+      groups[0].items.map((item) => item.link),
+      [
+        '/docs/reference/configuration/',
+        '/docs/reference/declaration-language/',
+        '/docs/reference/packages/core/',
+      ],
+    );
     assert.deepEqual(
       groups.map((g) => [g.label, g.translations.ko, g.collapsed, g.items.length]),
       [
+        ['Configuration & schemas', '설정과 스키마', true, 3],
         ['CLI commands', 'CLI 명령어', true, 6],
         ['Hosts & adapters', '호스트와 어댑터', true, 3],
         ['SDKs & binaries', 'SDK와 실행 파일', true, 5],
-        ['Advanced', '고급 참조', true, 2],
         ['Policy & maintenance', '정책과 유지보수', true, 3],
       ],
     );
@@ -508,12 +515,29 @@ describe('sidebar', () => {
     }
   });
 
+  for (const prefix of ['', 'ko/']) {
+    it(`renders task cards and the setup sequence on /${prefix}docs/`, () => {
+      const html = read(`${prefix}docs/index.html`);
+      const grid = html.match(/<div class="card-grid[^"]*"[^>]*>([\s\S]*?)<\/div>\s*<\/div>/)?.[1];
+      assert.ok(grid);
+      assert.deepEqual(
+        tags(grid, 'a').map((a) => attr(a, 'href')),
+        [`/${prefix}docs/how-to/install/`, '#help', '#reference-cli'],
+      );
+      assert.match(html, /<ol[^>]*class="[^"]*sl-steps/);
+      assert.match(
+        read(`${prefix}docs/tutorials/first-judgment/index.html`),
+        /<aside[^>]*starlight-aside/,
+      );
+    });
+  }
+
   it('renders the five Korean category names as sidebar group labels, in order', () => {
     // Catches a rendered sidebar that kept old labels even though sidebar.json is correct.
     const html = read('ko/docs/how-to/install/index.html');
     const labels = [
       ...html.matchAll(
-        /<summary\b[^>]*><span class="group-label[^"]*"><span class="large[^"]*">([^<]*)<\/span>/g,
+        /<summary\b[^>]*><span class="group-label[^"]*"[^>]*><span class="large[^"]*"[^>]*>([^<]*)<\/span>/g,
       ),
     ].map((m) => m[1]);
     const expected = categories.map((c) => c.ko);

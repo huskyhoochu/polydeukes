@@ -23,7 +23,7 @@ hooks to `.claude/settings.json`.
 <a id="compare-writes"></a>
 ## Compare two proposed writes
 
-Send these simulated `PreToolUse` events in the same terminal. Neither request writes a file.
+> Send these simulated `PreToolUse` events in the same terminal. Neither request writes a file.
 
 **Protected settings**
 
