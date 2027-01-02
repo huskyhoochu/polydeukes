@@ -938,12 +938,12 @@
       "en": {
         "path": "why-polydeukes.md",
         "title": "Why Polydeukes?",
-        "summary": "See how a developer turns a discipline into a checkable covenant and decides what should block an agent."
+        "summary": "See why instructions in CLAUDE.md or AGENTS.md can still leave you repeating the same review comment and how Polydeukes checks edits before the agent saves them."
       },
       "ko": {
         "path": "why-polydeukes.ko.md",
         "title": "왜 Polydeukes인가?",
-        "summary": "개발자가 익힌 규율에서 확인 가능한 약속을 끌어내고 어떤 작업을 차단할지 결정합니다."
+        "summary": "CLAUDE.md나 AGENTS.md에 적어도 같은 실수가 반복되는 이유와 Polydeukes가 파일을 저장하기 전에 무엇을 확인하는지 알아보세요."
       }
     },
     {
