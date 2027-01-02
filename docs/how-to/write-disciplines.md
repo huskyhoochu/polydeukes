@@ -23,6 +23,9 @@ The discipline starts with advice. Decide whether to block after reviewing the r
 <a id="authoring"></a>
 ## Write a discipline by hand
 
+Start from the discipline “Use the shared timeout” and
+[identify a covenant](../concepts/judgment.md#terms).
+
 1. State one observable promise, such as “An edit must not add a direct `fetch()` call under
    `src/`.”
 2. Choose a keyword by the evidence you need.
@@ -56,7 +59,7 @@ The person responsible for the project chooses `enforce: block` and `locked: tru
 ## Convert declarations to keywords
 
 1. Upgrade the `pdks` executable first. Keep the original configuration in the Git index.
-2. Rewrite one `declare` or `sessionDisciplines` entry under `disciplines`, keeping its ID.
+2. Rewrite one `declare` entry under `disciplines`, keeping its ID.
 3. Before staging, run `pdks covenant compare --worktree`. An ID absent from `changes` compiles to
    the same declaration. For a listed ID, check one violation and one pass. Renaming an extraction
    or relation also counts as a change.
@@ -292,8 +295,7 @@ further file adds one entry paired with `en`.
 
 Write entries in one `disciplines:` list. Evidence determines where each entry runs. File text and
 paths work on both surfaces. Commands, transcripts, actors and the spawn sidecar require a session.
-Only a change set supplies `changes`. The legacy `sessionDisciplines:` list still accepts
-session-only entries.
+Only a change set supplies `changes`.
 
 <a id="posture"></a>
 ## Posture on an unattended real-time surface
@@ -319,7 +321,7 @@ agent adapters use the same setting.
 <a id="when-to-draft"></a>
 ## When to draft instead of declaring
 
-If the promise is real but the grammar cannot express it yet, write a draft.
+Record a discipline as a draft when you cannot yet express a checkable covenant.
 
 ```yaml
 disciplines:
@@ -328,7 +330,7 @@ disciplines:
     draft: true
 ```
 
-Use `draft: true` only for a promise the current engine cannot judge. A draft does not produce a
+Use `draft: true` only for a discipline the current engine cannot judge. A draft does not produce a
 verdict or telemetry. It is still part of the config, so the file remains loadable.
 
 <a id="proof-runs"></a>

@@ -2,10 +2,9 @@
 
 [English](index.md) · **한국어**
 
-루트 설정에 쓸 수 있는 키는 여덟 가지입니다.
+새 설정은 다음 키를 사용합니다.
 
-`$schema`, `disciplines`, `sessionDisciplines`, `witness`, `protectedPaths`, `telemetry`,
-`adapters`, `memory`
+`$schema`, `disciplines`, `witness`, `protectedPaths`, `telemetry`, `adapters`, `memory`
 
 `pdks explain --ir`로 컴파일된 YAML을 확인하세요. `pdks compile`은 같은 내용을 읽기 전용 스냅샷
 `.polydeukes/generated.yaml`에 저장합니다. 판정기는 스냅샷을 읽지 않으므로 판정을 바꾸려면 루트
@@ -137,7 +136,7 @@ adapters:
 세션 표면(편집 시점 훅)에도 강제 수준 설정이 없습니다. 그곳에서 차단하는 것은 판정 사슬 자신의
 보호입니다. 도구 축과 셸 축의 `protectedPaths` 변경과 언급, 세션 대화 기록, 판정할 수 없는 조립(설정
 없음·무효, 빌드되지 않은 판정기, 파싱할 수 없는 페이로드, 답하지 못한 라우팅), 그리고
-`enforce: block`으로 승격한 항목입니다. 그 밖의 모든 규율 항목은 위반 시 `advised`로 기록합니다.
+`enforce: block`으로 설정한 항목입니다. 그 밖의 모든 규율 항목은 위반 시 `advised`로 기록합니다.
 
 [증거에 따른 판정 위치](#discipline-lists)를 참고하세요.
 
@@ -270,8 +269,7 @@ memory:
 
 `disciplines:` 목록 하나에 규율을 작성하세요. 읽는 증거에 따라 판정할 표면이 자동으로 정해집니다.
 파일 내용과 경로는 두 표면에서, 명령줄·대화 기록·주체·생성 기록(sidecar)은 세션에서만 판정합니다.
-`changes`는 변경 집합에서만 제공됩니다. 하위 호환을 위해 `sessionDisciplines:`에도 세션 전용 항목을
-적을 수 있습니다.
+`changes`는 변경 집합에서만 제공됩니다.
 
 <a id="channel-to-list"></a>
 ### 증거 채널
@@ -288,14 +286,10 @@ memory:
 `policy-lock`
 
 <a id="lists-in-practice"></a>
-### 표면마다 무엇을 컴파일하는가
+### 입력에 따른 판정
 
-표준 입력으로 입력 IR을 읽는 `pdks covenant check`는 `disciplines`의 모든 항목을 컴파일한 다음
-`sessionDisciplines`를 컴파일합니다. 그중 `changes`를 읽는 항목은 범위 안의 파일 변경에 대해
-판정하는 대신 `skipped`로 기록합니다. 그 항목의 컴파일 오류는 두 표면 모두에서 로드 오류입니다.
-`--diff`에서는 `disciplines`만 컴파일합니다. `pdks explain`의 세션 머리줄은
-`disciplines <n> · sessionDisciplines <m>`을, 변경 집합 머리줄은 `disciplines <n>`을 표시합니다.
-수는 증거 채널에 따라 분류한 결과를 나타내고, 세션 집계는 `changes`를 읽는 항목을 `skip`으로 셉니다.
+`changes`를 읽는 규율은 `--diff`에서 판정합니다. 세션에서는 범위 안의 파일 변경이라도 `skipped`로
+기록합니다. 필요한 근거를 받을 수 있는지는 [호스트 지원 표](../host-support.ko.md)에서 확인하세요.
 
 ```yaml
 disciplines:
@@ -320,7 +314,8 @@ disciplines:
       command: { pattern: '\bnpm install\b', message: "{value}" }
 ```
 
-`sessionDisciplines:`의 항목은 본문을 바꾸지 않고 `disciplines:`로 옮길 수 있습니다.
+[0.x 설정을 이전할 때](../compatibility.ko.md#versioning)는 예전 `sessionDisciplines:`의 항목을 ID와
+본문 그대로 `disciplines:`로 옮기고 옛 키를 삭제하세요.
 
 <a id="delegation"></a>
 ### 정책 잠금
@@ -596,6 +591,6 @@ diff 검사를 중단합니다(종료 코드 2). 판정할 수 없는 본문은 
 <a id="draft"></a>
 ### `draft`
 
-아직 판정할 수 없는 약속에는
+아직 판정할 수 없는 규율에는
 `{ id: benchmark, why: "성능 주장의 근거를 측정합니다", draft: true }`를 쓰세요. `locked`만 선택
 사항입니다. `pdks explain`에는 `unpromoted`로 나오며 두 표면 모두 판정을 기록하지 않습니다.

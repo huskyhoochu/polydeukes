@@ -380,11 +380,11 @@ describe('sidebar', () => {
       'when-to-use',
     ]);
     assert.deepEqual(idsIn('guides'), [
+      'claude-md',
       'write-disciplines',
       'connect-surfaces',
       'git-hooks',
       'troubleshooting',
-      'claude-md',
     ]);
     assert.deepEqual(idsIn('memory'), ['use-memory', 'project-memory', 'memory-benchmarks']);
     assert.deepEqual(idsIn('concepts'), ['concepts', 'why-polydeukes', 'story']);

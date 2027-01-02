@@ -2,10 +2,9 @@
 
 **English** · [한국어](index.ko.md)
 
-The root accepts eight keys.
+Use these root keys for new configurations.
 
-`$schema`, `disciplines`, `sessionDisciplines`, `witness`, `protectedPaths`, `telemetry`,
-`adapters`, `memory`
+`$schema`, `disciplines`, `witness`, `protectedPaths`, `telemetry`, `adapters`, `memory`
 
 Run `pdks explain --ir` to print the compiled YAML. `pdks compile` writes the same read-only
 snapshot to `.polydeukes/generated.yaml`. Edit the root configuration to change verdicts. The judge
@@ -140,7 +139,7 @@ ignored the exit code.
 The session surface (the editor-time hook) has no level setting either. What it blocks is the
 judging chain's own protection — `protectedPaths` mutations and mentions on the tool and shell axes,
 the session transcript, an assembly that cannot judge (missing or invalid config, unbuilt judge,
-unparseable payload, a routing that could not answer) — plus any entry promoted with
+unparseable payload, a routing that could not answer) — plus any entry configured with
 `enforce: block`. Every other discipline entry lands `advised` there.
 
 See [evidence routing](#discipline-lists).
@@ -276,8 +275,7 @@ Configuration changes take effect on the next memory query, which reads the curr
 
 Write entries in one `disciplines:` list. Evidence determines where each entry runs. File text and
 paths work on both surfaces. Commands, transcripts, actors and the spawn sidecar require a session.
-Only a change set supplies `changes`. The legacy `sessionDisciplines:` list still accepts
-session-only entries.
+Only a change set supplies `changes`.
 
 <a id="channel-to-list"></a>
 ### Evidence channels
@@ -295,15 +293,10 @@ checks. IDs must be unique across lists. These seven IDs are reserved.
 `policy-lock`
 
 <a id="lists-in-practice"></a>
-### What each surface compiles
+### Which input supplies the evidence?
 
-`pdks covenant check` reading an input IR on stdin compiles every entry in `disciplines` followed by
-`sessionDisciplines`. A `changes` reader among them is recorded as `skipped` rather than judged for
-an in-scope file change. A compile fault in it is a load error on both surfaces. With `--diff`, the
-command compiles `disciplines` only. `pdks explain` prints the two sections:
-`disciplines <n> · sessionDisciplines <m>` in the session header and `disciplines <n>` in the
-change-set header. Counts reflect routing by evidence channel; the session tally counts `changes`
-readers under `skip`.
+A discipline that reads `changes` runs on `--diff`. In a session, even an in-scope file change
+records `skipped` for this entry. Check [host support](../host-support.md) for available evidence.
 
 ```yaml
 disciplines:
@@ -328,7 +321,8 @@ disciplines:
       command: { pattern: '\bnpm install\b', message: "{value}" }
 ```
 
-You can move entries from `sessionDisciplines:` to `disciplines:` without changing their bodies.
+For [0.x compatibility](../compatibility.md#versioning), move entries from the legacy
+`sessionDisciplines:` list into `disciplines:` with their IDs and bodies intact. Remove the old key.
 
 <a id="delegation"></a>
 ### Policy locks
@@ -607,6 +601,6 @@ unlocking. See [policy locks](#delegation).
 <a id="draft"></a>
 ### `draft`
 
-Use `{ id: benchmark, why: "Measure performance claims", draft: true }` for a promise you cannot
+Use `{ id: benchmark, why: "Measure performance claims", draft: true }` for a discipline you cannot
 judge yet. Only `locked` is optional. `pdks explain` shows `unpromoted`. Neither surface records a
 verdict.

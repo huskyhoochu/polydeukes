@@ -7,13 +7,13 @@ judges the words.
 
 ## Framework
 
-**Covenant**: A promise about the work that binds the human and the AI equally, judged
-deterministically on every edit or push. _Avoid_: Guard, gate (the gate is where a covenant is
-checked, not the covenant)
+**Discipline**: One development practice a developer wants an agent to follow, such as regenerating
+migrations from the source schema. A project can record it as a draft before it is checkable.
+_Avoid_: Rule, policy, guard, harness
 
-**Discipline**: One practice a team imposes on itself, written down and judged. The countable unit
-of the framework; the category the framework belongs to carries the same word. Born as prose,
-promotable into a covenant. _Avoid_: Rule, policy, guard, harness
+**Covenant**: The checkable promise derived from a discipline, such as “an edit must not target a
+generated migration.” The judge evaluates it against observed evidence. Advice and blocking are two
+responses to a broken covenant. _Avoid_: Guard, gate (a gate is where a covenant is checked)
 
 **Gain**: The return on the framework, measured from the judgments every area records rather than
 reported by anyone. _Avoid_: ROI dashboard, metrics

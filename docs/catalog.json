@@ -483,21 +483,21 @@
     {
       "id": "claude-md",
       "category": "guides",
-      "order": 5,
+      "order": -1,
       "sidebarLabel": {
-        "en": "Troubleshoot CLAUDE.md",
-        "ko": "CLAUDE.md 문제 해결"
+        "en": "When AI ignores AGENTS.md",
+        "ko": "AI가 AGENTS.md를 따르지 않을 때"
       },
       "bundled": true,
       "en": {
         "path": "how-to/claude-md.md",
-        "title": "Why does Claude Code ignore CLAUDE.md?",
-        "summary": "Check which instructions loaded and when to use a PreToolUse hook to block git commit --no-verify."
+        "title": "Why does my AI agent ignore AGENTS.md?",
+        "summary": "Check which project instructions reached your agent and when to enforce a check beyond AGENTS.md or CLAUDE.md."
       },
       "ko": {
         "path": "how-to/claude-md.ko.md",
-        "title": "Claude Code가 CLAUDE.md를 무시하면 어떻게 하나요?",
-        "summary": "어떤 지침을 읽었는지 확인하고 PreToolUse 훅으로 git commit --no-verify를 차단하는 방법을 알아봅니다."
+        "title": "AI가 AGENTS.md의 지시를 따르지 않으면 어떻게 하나요?",
+        "summary": "AI가 AGENTS.md나 CLAUDE.md의 지시를 반복해서 어길 때 적용 범위와 실행 전 검사를 확인하세요."
       }
     },
     {
@@ -530,12 +530,12 @@
       "en": {
         "path": "concepts/judgment.md",
         "title": "How a judgment works",
-        "summary": "Understand observations, verdicts, relations, and mechanism limits."
+        "summary": "Learn how disciplines become covenants and what an observed edit can prove."
       },
       "ko": {
         "path": "concepts/judgment.ko.md",
         "title": "판정은 어떻게 이루어지는가",
-        "summary": "관측, 판정 결과, 관계와 메커니즘의 한계를 이해합니다."
+        "summary": "규율과 약속의 차이, 편집 요청 하나에서 판정기가 확인할 수 있는 범위를 설명합니다."
       }
     },
     {
@@ -911,8 +911,8 @@
       "bundled": true,
       "en": {
         "path": "when-to-use-polydeukes.md",
-        "title": "When Polydeukes fits and when another tool does",
-        "summary": "Compare Polydeukes with CLAUDE.md, PreToolUse hooks, linters, and Git pre-commit by the evidence a check needs.",
+        "title": "When should you use Polydeukes?",
+        "summary": "Compare ESLint, Biome, Git pre-commit and PreToolUse hooks with Polydeukes when identical code can hide different actions.",
         "terms": [
           "comparison",
           "linters",
@@ -925,8 +925,8 @@
       },
       "ko": {
         "path": "when-to-use-polydeukes.ko.md",
-        "title": "Polydeukes가 맞는 경우와 다른 도구가 맞는 경우",
-        "summary": "CLAUDE.md, PreToolUse 훅, 린터, Git pre-commit과 비교해 검사에 필요한 증거와 실행 시점으로 도구를 고릅니다.",
+        "title": "언제 Polydeukes를 쓰는가?",
+        "summary": "같은 코드가 다른 과정을 거쳐 만들어질 때 ESLint, Biome, Git pre-commit, PreToolUse 훅과 Polydeukes 중 무엇을 쓸지 판단하세요.",
         "terms": ["비교", "린터", "훅", "증거", "CLAUDE.md", "PreToolUse", "pre-commit"]
       }
     },
@@ -938,12 +938,12 @@
       "en": {
         "path": "why-polydeukes.md",
         "title": "Why Polydeukes?",
-        "summary": "Read the motivation and design of the discipline framework."
+        "summary": "See how a developer turns a discipline into a checkable covenant and decides what should block an agent."
       },
       "ko": {
         "path": "why-polydeukes.ko.md",
         "title": "왜 Polydeukes인가?",
-        "summary": "개발 규율 프레임워크의 동기와 설계를 읽습니다."
+        "summary": "개발자가 익힌 규율에서 확인 가능한 약속을 끌어내고 어떤 작업을 차단할지 결정합니다."
       }
     },
     {

@@ -89,7 +89,8 @@ locks: 0 of 2 locked · unlocked unless `locked: true`
 `input: call IR (one call, stdin) · disciplines <n> · sessionDisciplines <m> · disciplines: advise unless enforce: block · meta: block`.
 변경 집합 머리줄은 다음과 같습니다.
 `input: --diff (change set, stdin) · disciplines <n> · disciplines: advise unless enforce: block`.
-이 수치는 증거 채널에 따라 자동으로 분류한 결과입니다.
+이 수치는 근거의 종류로 자동 분류한 결과입니다. 세션 전용 항목 수가 0보다 커도 설정에 예전 키가
+남았다는 뜻은 아닙니다. 이전이 필요하면 별도 안내가 표시됩니다.
 
 `declare` 행의 라벨은 항목 `id`이고 설명은 카탈로그 좌표입니다. 세션 절에서 `changes`를 읽는 항목은
 설정에 적힌 위치에 `skip` 행으로 나타나며 설명은

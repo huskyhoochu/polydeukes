@@ -23,6 +23,8 @@
 <a id="authoring"></a>
 ## 직접 작성하기
 
+“공통 타임아웃을 적용한다”는 규율에서 [판정할 약속](../concepts/judgment.ko.md#terms)을 고르세요.
+
 1. “`src/` 아래에 `fetch()` 직접 호출을 추가하지 않습니다”처럼 관측할 수 있는 약속을 한 문장으로
    쓰세요.
 2. 필요한 증거에 따라 키워드를 고르세요.
@@ -57,8 +59,7 @@
 ## 선언을 키워드로 옮기기
 
 1. 먼저 `pdks` 실행 파일을 업그레이드하세요. Git 인덱스에는 원래 설정을 유지하세요.
-2. `declare` 또는 `sessionDisciplines` 항목을 한 번에 하나씩 ID를 유지하며 `disciplines`에 다시
-   쓰세요.
+2. `declare` 항목을 한 번에 하나씩 ID를 유지하며 `disciplines`에 다시 쓰세요.
 3. 스테이징하기 전에 `pdks covenant compare --worktree`를 실행하세요. `changes`에 없는 ID는 같은
    선언으로 컴파일됩니다. 나온 ID는 위반과 통과를 한 건씩 확인하세요. 추출이나 관계의 이름만
    바뀌어도 변경으로 집계합니다.
@@ -294,8 +295,7 @@ git restore -- locales/en.json locales/ko.json
 
 `disciplines:` 목록 하나에 규율을 작성하세요. 읽는 증거에 따라 판정할 표면이 자동으로 정해집니다.
 파일 내용과 경로는 두 표면에서, 명령줄·대화 기록·주체·생성 기록(sidecar)은 세션에서만 판정합니다.
-`changes`는 변경 집합에서만 제공됩니다. 하위 호환을 위해 `sessionDisciplines:`에도 세션 전용 항목을
-적을 수 있습니다.
+`changes`는 변경 집합에서만 제공됩니다.
 
 <a id="posture"></a>
 ## 무인 실시간 표면의 기본 자세
@@ -321,7 +321,7 @@ SDK는 실행 전체에 기본값 `enforce: 'block'`을 적용합니다. 이 수
 <a id="when-to-draft"></a>
 ## 선언 대신 초안으로 남길 때
 
-필요한 약속이지만 현재 문법으로 표현할 수 없다면 `draft`로 등록합니다.
+아직 판정할 약속으로 표현할 수 없는 규율은 초안으로 등록하세요.
 
 ```yaml
 disciplines:

@@ -30,8 +30,8 @@ self-discipline: **the restraint with which a craftsperson governs their own han
 I can share the principles I have learned not as a **chain that binds**, but as a
 **gift to use
 together**.
-The discipline I apply to myself becomes a promise shared with my partner. Polydeukes calls that
-promise a **covenant**.
+I take a **discipline** I learned through practice and derive a condition I can check against the
+work record. Polydeukes calls that condition a **covenant**.
 
 This idea also has an engineering consequence. Protection must apply to the configured action, not
 make an exception merely because its author initiated it. On a connected surface, the same protected
@@ -145,8 +145,8 @@ name drawn from my own life, not just from a product-naming exercise.
 The philosophy sets a direction; implementation must still earn its claims.
 
 - **Covenant.** Declared practices become deterministic judgments on connected surfaces. Ordinary
-  disciplines advise by default; blocking is an explicit promotion. Configured protection and human
-  witness mechanisms make the agreement more than a prompt.
+  disciplines advise by default; blocking requires an explicit setting. Configured protection and
+  human witness mechanisms make the agreement more than a prompt.
 - **Memory.** `pdks memory` lets you search and read project documents, see the links between them,
   follow the chain of replaced records, and look up obligations carried over to a key. It computes
   all these results from the current documents.

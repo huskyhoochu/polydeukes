@@ -82,8 +82,8 @@
 다른 0이 아닌 코드로 알릴 수도 있습니다.
 
 일반 규율 항목은 자신이 `enforce: block`을 적고 검사가 `--enforce block`으로 실행될 때만 작업을
-멈춥니다. 설정에는 기본값 `advise`인 항목을 승격하는 것이 없습니다. 수준 변경은 정책을 바꾸는
-결정이지 필수 복구 절차가 아닙니다. 판정된 위반을 통과시키려면 설정이 아니라 훅 명령에서
+멈춥니다. 설정에는 기본값 `advise`인 항목을 일괄 차단으로 바꾸는 것이 없습니다. 수준 변경은 정책을
+바꾸는 결정이지 필수 복구 절차가 아닙니다. 판정된 위반을 통과시키려면 설정이 아니라 훅 명령에서
 `--enforce block`을 빼세요. 행은 그대로 남습니다.
 
 <a id="skipped-rows-on-the-change-set-surface"></a>
@@ -91,8 +91,7 @@
 
 `disciplines:` 목록 하나에 규율을 작성하세요. 읽는 증거에 따라 판정할 표면이 자동으로 정해집니다.
 파일 내용과 경로는 두 표면에서, 명령줄·대화 기록·주체·생성 기록(sidecar)은 세션에서만 판정합니다.
-`changes`는 변경 집합에서만 제공됩니다. 하위 호환을 위해 `sessionDisciplines:`에도 세션 전용 항목을
-적을 수 있습니다. 세션에서 대상 경로가 `changes`를 읽는 항목의 범위에 들면
+`changes`는 변경 집합에서만 제공됩니다. 세션에서 대상 경로가 `changes`를 읽는 항목의 범위에 들면
 `skipped <id> <path> no-observation`을 기록합니다.
 
 로더가 `unknown key 'changeSetDisciplines' in config`를 보고하면 각 항목을 그대로 `disciplines`

@@ -22,13 +22,13 @@ To try it outside your project, [compare two simulated writes](./tutorials/first
 <a id="guides"></a>
 ## Guides
 
+- [When AI ignores AGENTS.md](./how-to/claude-md.md)
 - [Write a discipline with the skill or by hand](./how-to/write-disciplines.md#discipline-draft)
 - [Choose advice or blocking](./how-to/configure-project.md#choose-advise-or-block)
 
 <a id="help"></a>
 ### Troubleshooting
 
-[Ignored CLAUDE.md instructions](./how-to/claude-md.md) ·
 [Blocked calls](./troubleshooting.md#opening-a-blocked-call) ·
 [Skipped checks](./troubleshooting.md#reading-verdict) · [All symptoms](./troubleshooting.md)
 
@@ -51,6 +51,9 @@ Record decisions in Markdown and search them locally. You can install Memory ind
 
 <a id="concepts"></a>
 ## Concepts
+
+Start with [disciplines and covenants](./concepts/judgment.md#terms). A discipline describes a
+practice. A covenant states what the judge can check.
 
 [When to use Polydeukes](./when-to-use-polydeukes.md) · [Design decisions](./why-polydeukes.md) ·
 [The story](./story.md)

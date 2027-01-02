@@ -116,7 +116,8 @@ export const copy: { en: LandingCopy; ko: LandingCopy } = {
     nameRecord:
       'Each judgment leaves a record. Code, like Castor, is replaced; the record, like Polydeukes, remains. Carrying it into the next implementation preserves what we learned.',
     casesHeading: 'From an edit to a judgment',
-    casesLegend: 'Choose a case to see the edit, the judgment and the exact YAML that produced it.',
+    casesLegend:
+      'Regenerating migrations from the schema is a discipline. “Never edit generated snapshots directly” is the covenant Polydeukes can check. Choose a case to see the edit, verdict and YAML.',
     caseExitLabel: 'Exit code',
     caseRecipeLink: 'View this recipe',
     witnessHeading: 'Opening a block with a witness',
@@ -128,7 +129,7 @@ export const copy: { en: LandingCopy; ko: LandingCopy } = {
         id: 'blocked',
         label: '1. blocked',
         caption:
-          'The call violates a blocking discipline. pdks stops the call and records blocked.',
+          'The call breaks the covenant. With blocking enabled, pdks stops the call and records blocked.',
       },
       {
         id: 'witness',
@@ -233,8 +234,9 @@ export const copy: { en: LandingCopy; ko: LandingCopy } = {
       '테스트를 먼저 쓰는 이유도, 커밋 전에 결과를 확인하는 습관도 수많은 시행착오에서 얻었습니다. 그렇게 익힌 규율이 우리가 AI 동료에게 건넬 선물입니다.',
     nameRecord:
       '판정마다 기록이 남습니다. 코드는 카스토르처럼 교체되어도 기록은 폴리데우케스처럼 남습니다. 기록을 다음 구현으로 가져가면 배운 것은 사라지지 않습니다.',
-    casesHeading: '편집을 판정하는 규율',
-    casesLegend: '사례를 고르면 AI의 편집과 실제 판정, 그 판정을 내린 규율을 함께 볼 수 있습니다.',
+    casesHeading: '편집에서 판정까지',
+    casesLegend:
+      '스키마에서 마이그레이션을 다시 생성하는 관행이 규율(discipline)입니다. “생성된 스냅샷을 직접 편집하지 않는다”는 이 규율에서 끌어낸 약속(covenant)입니다. 사례를 골라 편집과 판정 결과, YAML을 확인하세요.',
     caseExitLabel: '종료 코드',
     caseRecipeLink: '이 레시피 보기',
     witnessHeading: '증인으로 차단 열기',
@@ -245,7 +247,7 @@ export const copy: { en: LandingCopy; ko: LandingCopy } = {
       {
         id: 'blocked',
         label: '1. blocked',
-        caption: '호출이 차단 규율을 어겼습니다. pdks는 호출을 막고 blocked를 기록합니다.',
+        caption: '호출이 약속을 어겼습니다. pdks는 설정에 따라 호출을 막고 blocked를 기록합니다.',
       },
       {
         id: 'witness',

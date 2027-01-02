@@ -47,9 +47,10 @@ the actual judge. A JSON configuration's `$schema` property is not used for judg
 | `enforce: block` on an entry              | Refuse the judged call, exit 2.                 |
 
 **Absent means `advise`.** There is no surface-level enforcement key in the config: each entry
-carries its own level and nothing promotes an absent one. Protection of configured paths is separate
-from that per-entry default — it blocks on the session surface, and on the change-set surface it
-lands `advised` unless the command is run with `--enforce block`. Assembly errors still exit 2.
+carries its own level and an omitted level defaults to advice. Protection of configured paths is
+separate from that per-entry default — it blocks on the session surface, and on the change-set
+surface it lands `advised` unless the command is run with `--enforce block`. Assembly errors still
+exit 2.
 
 `protectedPaths` is a single top-level list that applies to both surfaces. On the change-set surface
 the judge only emits the exit code; whether the commit stops is your hook wiring. See

@@ -2,18 +2,25 @@
 
 **English** · [한국어](./judgment.ko.md)
 
-Polydeukes checks a declared practice against evidence from a connected surface. A passing result
-covers the files, calls, and history that surface observed.
-
-For the complete syntax of relations and extraction steps, see the
-[Declaration language
-reference](../reference/declaration-language/index.md).
-
 <a id="terms"></a>
-## Covenant, discipline, and surface
+## How does a discipline become a covenant?
 
-A **covenant** is a shared promise about the work. A **discipline** is one practice registered in
-the project's configuration. The **judge** evaluates evidence; a **verdict** records the result.
+A **discipline** is a development practice you want an agent to follow. A **covenant** is a
+condition derived from that practice that the judge can check against observable evidence.
+
+| Concept    | Migration example                                                                                       |
+| ---------- | ------------------------------------------------------------------------------------------------------- |
+| Discipline | Edit the source schema and regenerate migrations.                                                       |
+| Covenant   | Never use the editing tool to modify SQL files under `migrations/` directly.                            |
+| Evidence   | The agent requests an edit to `migrations/001.sql`.                                                     |
+| Verdict    | The call breaks the covenant. Advice records `advised`. With blocking enabled, the result is `blocked`. |
+
+The **judge** checks the requested path. That **verdict** cannot establish whether the generator ran
+or the schema design is sound. See the [migration recipe](../recipes/migrations-are-generated.md)
+for path patterns.
+
+<a id="surfaces"></a>
+## When is evidence available?
 
 A **surface** determines when evidence is gathered:
 
@@ -26,9 +33,10 @@ See [connect the surfaces](../how-to/connect-surfaces.md).
 <a id="declarations"></a>
 ## Declarations and their limits
 
-A judged discipline has an `id` and a `declare` block. Its scope selects observations; its sources
-provide evidence; extraction steps transform that evidence; relations identify elements that break
-the promise. `why` explains the practice but is not executable logic.
+Each entry in `disciplines` identifies a practice by `id`. State its covenant with a keyword such as
+`forbid.edit` or [use `declare`](../reference/declaration-language/index.md) for more complex
+conditions. `why` explains the practice. `enforce` selects the response to a violation. The judge
+checks the covenant even when the response is advice.
 
 The fixed sources are `target.path`, `pre`, `post`, `state`, `changes`, `command`, and `actor`.
 Additional bindings can read a named file, a sidecar channel, or session history. A declaration can
@@ -45,7 +53,7 @@ A `draft: true` entry records a practice that has not been promoted into a decla
 judge or emit a telemetry row. Do not use a draft merely because a valid declaration needs more
 testing. Conversely, do not invent a step or mechanism when the grammar lacks the evidence or
 comparison you need. [Write disciplines](../how-to/write-disciplines.md) starts with a check for
-added direct requests and also covers locale key comparison and a promise the engine cannot judge.
+added direct requests and also covers locale key comparison and a draft the engine cannot judge.
 
 <a id="relations"></a>
 ## Seven relations
@@ -107,8 +115,8 @@ the practice was followed. An empty observation set establishes nothing about ot
 
 Discipline entries default to `advise`. Promote an entry with `enforce: block` only after checking
 both its violating and valid cases. The change-set surface's level and an entry's level compose:
-**the lenient side wins**. Setting only the surface to `block` does not promote every entry.
-Protection of the judging chain is separate from ordinary discipline entries.
+**the lenient side wins**. Setting only the surface to `block` does not enable blocking for every
+entry. Protection of the judging chain is separate from ordinary discipline entries.
 
 The top-level `witness` setting configures the human witness valve. In a session that supplies human
 evidence, a person can use the token to allow a call blocked by a protected path or by an ordinary

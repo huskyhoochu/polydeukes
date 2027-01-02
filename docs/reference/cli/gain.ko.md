@@ -59,8 +59,8 @@ pdks gain [--since <duration|timestamp>] [--json]
     통과율(`pass <consumed>/<trackable> (<비율|n/a>)`)을 나란히 보여 주어, 추적 불가 권고가 많은
     경우에도 전체 범위를 함께 읽을 수 있습니다.
 - **규율 정렬 순서**: `(blocked + advised)` 내림차순 → `total` 내림차순 → `label` 오름차순.
-- **미발화 규율 (`deadDisciplines`)**: 설정의 활성 규율(`disciplines` + `sessionDisciplines`,
-  `draft: true` 제외) 중 기간 내 행이 0건인 ID를 설정 순서대로 나열합니다.
+- **미발화 규율 (`deadDisciplines`)**: 설정의 활성 규율(`draft: true` 제외) 중 기간 내 행이 0건인
+  ID를 설정 순서대로 나열합니다.
 
 <a id="gain-json"></a>
 ## JSON 계약 (`schemaVersion: 1`)

@@ -63,9 +63,8 @@ Relative paths are resolved against the current working directory.
     follow-up pass rate is always read alongside how much of the advisory stream was trackable.
 - **Discipline ordering**: sorted by `(blocked + advised)` descending, then `total` descending, then
   `label` ascending.
-- **Dead disciplines (`deadDisciplines`)**: active configured entries (`disciplines` +
-  `sessionDisciplines`, excluding `draft: true`) with zero rows in the selected window, in config
-  order.
+- **Dead disciplines (`deadDisciplines`)**: active configured entries (excluding `draft: true`) with
+  zero rows in the selected window, in config order.
 
 <a id="gain-json"></a>
 ## JSON contract (`schemaVersion: 1`)

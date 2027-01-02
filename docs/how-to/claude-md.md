@@ -1,32 +1,30 @@
-# Why does Claude Code ignore CLAUDE.md?
+# Why does my AI agent ignore AGENTS.md?
 
 **English** · [한국어](./claude-md.ko.md)
 
-Claude Code can read “always run commit hooks” in `CLAUDE.md` and still try
-`git commit --no-verify`. The file gives Claude context. It does not inspect the command before Git
-runs it.
+Even with “Never skip commit checks” in `AGENTS.md`, an agent may try `git commit --no-verify`.
+Check whether the agent received the instruction and whether anything enforces it before execution.
 
 <a id="check-instruction"></a>
-## Did Claude load the instruction?
+## Did the instruction reach the agent?
 
-Run `/memory` in the session. Check which files loaded, whether the instruction applies to the
-directory you are editing, and whether another file contradicts it. A nested `CLAUDE.md` can load
-when Claude reads files in that directory. See
-[Claude Code memory](https://code.claude.com/docs/en/memory).
+1. Check which project instructions your host reads. Look for [AGENTS.md](https://agents.md/)
+   support. For Claude Code, check [CLAUDE.md](https://code.claude.com/docs/en/memory) too.
+2. Check the working directory, more specific instructions in subdirectories and conflicting
+   requests.
+3. Describe the expected behavior and exceptions. For subjective preferences like “keep the code
+   clean,” include an example and explain why.
 
 <a id="stop-command"></a>
-## What should stop the command?
+## What if the mistake keeps happening?
 
-Use Claude Code permissions for a fixed restriction on a tool. For a check that needs the command
-text, a [PreToolUse hook](https://code.claude.com/docs/en/hooks#pretooluse) can inspect the proposed
-call and refuse it. A Git pre-commit hook cannot inspect a commit that skips it.
+Repeating “never” cannot install a check before execution. Try host permissions for a tool-wide
+restriction or [linters and tests](../when-to-use-polydeukes.md) for problems visible in code.
 
-1. [Install the judge and Claude Code adapter](./install.md). Run `pdks-claude-code init` from the
-   project root to [connect the hook](./connect-surfaces.md#claude-code).
-2. Add the [commit hook discipline](../recipes/hooks-stay-armed.md) to `polydeukes.config.yaml`.
-   Keep `enforce: block` to refuse a match. Advice lets the call proceed.
-3. Use the recipe’s examples to compare a normal commit with a request to skip verification. Only
-   the latter should match this discipline.
+To stop specific commit commands before execution, [connect an adapter](./connect-surfaces.md) and
+apply the [commit hook discipline](../recipes/hooks-stay-armed.md). Use the recipe to confirm that
+an ordinary commit proceeds and a request to skip checks is blocked. Commands in an unconnected
+terminal are outside its scope.
 
-This checks calls the adapter receives. It does not cover a separate terminal. Run required checks
-in CI as well if they must apply to every change.
+Already connected but missing judgments?
+[Troubleshoot the installation](../troubleshooting.md#diagnose-setup).

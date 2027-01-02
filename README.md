@@ -100,9 +100,13 @@ Expect `exit=2`, then `exit=0`. The last two entries in `.polydeukes/roi.log` sh
 <a id="what-it-is"></a>
 ## Protect generated SQL
 
-Suppose your [CLAUDE.md instruction](./docs/how-to/claude-md.md) says “Edit the schema and
-regenerate migrations.” Make the part you can check explicit. In your editor, add this discipline to
-the generated `polydeukes.config.yaml`. Keep the existing protection settings.
+Suppose [AGENTS.md](./docs/how-to/claude-md.md) says “Edit the schema and regenerate migrations.” A
+practice you want the agent to follow is a **discipline**.
+
+A **covenant** is a checkable condition derived from that practice. Here it is “Never directly edit
+a SQL file under `migrations/`.” [See how judgment works](./docs/concepts/judgment.md#terms) or try
+it below. In your editor, add this discipline to the generated `polydeukes.config.yaml`. Keep the
+existing protection settings.
 
 ```yaml
 disciplines:

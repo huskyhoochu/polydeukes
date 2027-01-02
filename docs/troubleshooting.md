@@ -83,18 +83,17 @@ your hook wiring — a hook that honours the exit code stops it, one that ignore
 report a different nonzero exit code for the failed commit.
 
 A normal entry blocks only when it declares `enforce: block` and the check runs with
-`--enforce block`; nothing in the config promotes a default-`advise` entry. Changing a level is a
-policy decision, not a required repair. To let a judged break through, drop `--enforce block` from
-the hook command rather than editing the config — the row is still written.
+`--enforce block`; nothing in the config automatically blocks a default-`advise` entry. Changing a
+level is a policy decision, not a required repair. To let a judged break through, drop
+`--enforce block` from the hook command rather than editing the config — the row is still written.
 
 <a id="skipped-rows-on-the-change-set-surface"></a>
 ### `skipped` rows on the change-set surface
 
 Write entries in one `disciplines:` list. Evidence determines where each entry runs. File text and
 paths work on both surfaces. Commands, transcripts, actors and the spawn sidecar require a session.
-Only a change set supplies `changes`. The legacy `sessionDisciplines:` list still accepts
-session-only entries. A session records `skipped <id> <path> no-observation` for an in-scope
-`changes` reader.
+Only a change set supplies `changes`. A session records `skipped <id> <path> no-observation` for an
+in-scope `changes` reader.
 
 If the loader reports `unknown key 'changeSetDisciplines' in config`, write those entries under
 `disciplines`, keeping each entry unchanged. Both surfaces reject this unknown key at load time.

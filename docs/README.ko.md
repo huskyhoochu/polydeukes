@@ -23,13 +23,13 @@
 <a id="guides"></a>
 ## 가이드
 
+- [AI가 AGENTS.md의 지시를 따르지 않을 때](./how-to/claude-md.ko.md)
 - [스킬로 규율을 만들거나 직접 작성하기](./how-to/write-disciplines.ko.md#discipline-draft)
 - [위반을 알릴지 차단할지 정하기](./how-to/configure-project.ko.md#choose-advise-or-block)
 
 <a id="help"></a>
 ### 문제 해결
 
-[CLAUDE.md 무시](./how-to/claude-md.ko.md) ·
 [호출 차단](./troubleshooting.ko.md#opening-a-blocked-call) ·
 [검사 건너뜀](./troubleshooting.ko.md#reading-verdict) · [전체 증상](./troubleshooting.ko.md)
 
@@ -53,6 +53,9 @@
 
 <a id="concepts"></a>
 ## 핵심 개념
+
+[규율과 약속의 차이](./concepts/judgment.ko.md#terms)부터 살펴보세요. 규율은 개발자가 정한 작업
+관행이고, 약속은 그중 판정기가 확인할 수 있는 조건입니다.
 
 [도입 기준](./when-to-use-polydeukes.ko.md) · [설계 배경](./why-polydeukes.ko.md) ·
 [이름에 담긴 이야기](./story.ko.md)

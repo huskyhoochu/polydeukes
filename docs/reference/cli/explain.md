@@ -93,7 +93,8 @@ locks: 0 of 2 locked · unlocked unless `locked: true`
 `input: call IR (one call, stdin) · disciplines <n> · sessionDisciplines <m> · disciplines: advise unless enforce: block · meta: block`.
 The change-set header is
 `input: --diff (change set, stdin) · disciplines <n> · disciplines: advise unless enforce: block`.
-These counts reflect automatic routing by evidence channel.
+These counts reflect routing by evidence channel. A positive session-only count does not mean the
+old key is present. A separate note flags the old key.
 
 A `declare` row uses the entry `id` as its label and a catalogue coordinate as its description. In
 the session section, a `changes` reader appears at its config position as a `skip` row reading
