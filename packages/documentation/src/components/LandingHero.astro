@@ -478,16 +478,19 @@ pre {
   .lead > * {
     max-width: none;
   }
-}
-@container landing (max-width: 21rem) {
   nav {
-    gap: 0.18em;
+    gap: 0;
   }
-  header .brand {
-    gap: 0.25em;
+  nav a:first-child {
+    min-width: 2.75rem;
+    padding-inline-end: 0.5rem;
+  }
+  .install {
+    min-width: 6.1em;
   }
   #locale {
-    min-width: 1.85em;
+    min-width: 2.75rem;
+    padding-inline-start: 0.75rem;
   }
 }
 @container landing (max-width: 16rem) {
