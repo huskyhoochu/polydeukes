@@ -93,8 +93,8 @@ Search, show, and obligations append to `.polydeukes/memory-log.jsonl`. Run `pdk
 inspect frequently returned documents and candidate search misses. Share documents through Git; the
 local query history cannot be recovered from them, so preserve it separately when needed.
 
-[Commands and exit codes](../reference/cli/memory.md) ·
-[Architecture and limits](../concepts/memory.md) · [Benchmarks](../concepts/memory-benchmarks.md)
+[Commands and exit codes](../reference/cli/memory.md) · [Search architecture](../concepts/memory.md)
+· [Benchmarks](../concepts/memory-benchmarks.md)
 
 <a id="claude-code-memory"></a>
 ## How this differs from Claude Code memory

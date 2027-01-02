@@ -44,7 +44,7 @@ discipline.
 
 Record decisions in Markdown and search them locally. You can install Memory independently.
 
-[Install and search](./how-to/use-memory.md) · [Architecture and trade-offs](./concepts/memory.md) ·
+[Install and search](./how-to/use-memory.md) · [Search architecture](./concepts/memory.md) ·
 [Search benchmarks](./concepts/memory-benchmarks.md)
 
 <a id="further-reading"></a>

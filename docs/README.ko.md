@@ -46,7 +46,7 @@
 프로젝트의 결정과 근거를 마크다운에 기록하고 로컬에서 검색합니다. 기억 기능은 별도로 설치할 수
 있습니다.
 
-[설치와 첫 검색](./how-to/use-memory.ko.md) · [아키텍처와 한계](./concepts/memory.ko.md) ·
+[설치와 첫 검색](./how-to/use-memory.ko.md) · [검색 아키텍처와 동작 원리](./concepts/memory.ko.md) ·
 [검색 벤치마크](./concepts/memory-benchmarks.ko.md)
 
 <a id="further-reading"></a>

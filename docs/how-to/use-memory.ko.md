@@ -93,7 +93,8 @@ pdks-memory lint
 `pdks-memory usage`로 자주 찾은 문서와 검색 실패 후보를 확인하세요. 문서는 Git으로 공유할 수 있지만
 이 로컬 사용 이력은 문서에서 복구할 수 없으므로 필요한 경우 별도로 보관합니다.
 
-[명령과 종료 코드](../reference/cli/memory.ko.md) · [검색 원리와 한계](../concepts/memory.ko.md) ·
+[명령과 종료 코드](../reference/cli/memory.ko.md) ·
+[검색 아키텍처와 동작 원리](../concepts/memory.ko.md) ·
 [벤치마크](../concepts/memory-benchmarks.ko.md)
 
 <a id="claude-code-memory"></a>

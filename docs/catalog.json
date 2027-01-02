@@ -561,17 +561,17 @@
       "bundled": true,
       "en": {
         "path": "concepts/memory.md",
-        "title": "How project memory works",
-        "summary": "Follow a query from Markdown to ranked sections and decide when local search fits."
+        "title": "How Memory retrieves and ranks sections",
+        "summary": "See how Memory splits Markdown, processes English and Korean queries and ranks sections with BM25."
       },
       "ko": {
         "path": "concepts/memory.ko.md",
-        "title": "프로젝트 기억은 어떻게 작동하는가",
-        "summary": "마크다운에서 검색 결과까지의 처리 과정과 로컬 검색의 장점, 한계를 살펴봅니다."
+        "title": "프로젝트 기억의 검색 아키텍처와 동작 원리",
+        "summary": "마크다운을 절로 나누고 한영 검색어를 처리한 뒤 BM25로 순위를 매기는 과정을 설명합니다."
       },
       "sidebarLabel": {
-        "en": "Architecture and trade-offs",
-        "ko": "아키텍처와 한계"
+        "en": "Search architecture",
+        "ko": "검색 아키텍처와 동작 원리"
       }
     },
     {
