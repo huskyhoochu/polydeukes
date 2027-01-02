@@ -1,6 +1,7 @@
 ---
 import { highlight } from '../data/highlight';
 import { Font } from 'astro:assets';
+import SiteIcons from './SiteIcons.astro';
 // The Korean sans ships as unicode-range slices, so a page fetches only the glyphs it shows.
 import 'wanted-sans/fonts/webfonts/variable/split/WantedSansVariable.css';
 import '../styles/tokens.css';
@@ -22,7 +23,7 @@ const prefix = lang === 'ko' ? '/ko' : '';
 const site = Astro.site as URL;
 const canonical = new URL(lang === 'ko' ? '/ko/' : '/', site).href;
 const repository = 'https://github.com/huskyhoochu/polydeukes';
-const ogImage = new URL(`${prefix}/og.png`, site).href;
+const ogImage = new URL(`${prefix}/og.png?v=gemini`, site).href;
 const doc = (path: string) => `${prefix}/docs/${path}`;
 
 const installLabels = {
@@ -74,6 +75,7 @@ const structuredData = {
     <title>{t.metaTitle}</title>
     <meta name="description" content={t.metaDescription} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <SiteIcons />
     <link rel="canonical" href={canonical} />
     <link rel="alternate" hreflang="en" href={new URL('/', site).href} />
     <link rel="alternate" hreflang="ko" href={new URL('/ko/', site).href} />
@@ -96,6 +98,7 @@ const structuredData = {
     <meta name="twitter:title" content={t.metaTitle} />
     <meta name="twitter:description" content={t.metaDescription} />
     <meta name="twitter:image" content={ogImage} />
+    <meta name="twitter:image:alt" content={t.ogAlt} />
 
     <script type="application/ld+json" set:html={JSON.stringify(structuredData)} is:inline />
     <script is:inline>

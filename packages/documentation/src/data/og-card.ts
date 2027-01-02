@@ -4,8 +4,8 @@ import { createRequire } from 'node:module';
 import { create, type Font } from 'fontkitten';
 import sharp from 'sharp';
 import logoSource from '../assets/logo.svg?raw';
-import { chart } from './gemini';
-import { cases, defaultRecipe } from './landing';
+import { chart, plateWindow } from './gemini';
+import { cases } from './landing';
 import { copy } from './landing-copy';
 
 /**
@@ -22,7 +22,6 @@ const H = 630;
 // The site palette (`src/styles/tokens.css`, dark theme).
 const SKY = '#11161b';
 const INK = '#eff2f6';
-const GRID = '#252b32';
 
 const faces = new Map<string, Promise<Font>>();
 const face = (key: string, load: () => Promise<Uint8Array>) => {
@@ -59,9 +58,6 @@ const wantedSans = () =>
     return readFile(root.replace('package.json', 'fonts/ttf/WantedSans-ExtraBold.ttf'));
   });
 
-const advance = (font: Font, text: string) =>
-  font.glyphsForString(text).reduce((sum, g) => sum + g.advanceWidth, 0) / font.unitsPerEm;
-
 /** Glyph outlines for `text` starting at (x, y) on the baseline, as one path element per glyph. */
 function outlines(font: Font, text: string, size: number, x: number, y: number) {
   const k = size / font.unitsPerEm;
@@ -77,38 +73,9 @@ function outlines(font: Font, text: string, size: number, x: number, y: number) 
     .join('');
 }
 
-/** Greedy word wrap into lines no wider than `max` pixels at `size`. */
-function wrap(font: Font, text: string, size: number, max: number) {
-  const space = advance(font, ' ') * size;
-  const lines: string[] = [];
-  let line = '';
-  let width = 0;
-  for (const word of text.split(' ')) {
-    const w = advance(font, word) * size;
-    if (line && width + space + w > max) {
-      lines.push(line);
-      line = word;
-      width = w;
-    } else {
-      line = line ? `${line} ${word}` : word;
-      width = line === word ? w : width + space + w;
-    }
-  }
-  return [...lines, line];
-}
-
 function sky() {
-  const w = {
-    width: 600,
-    height: H,
-    raLeft: 8.1,
-    raRight: 5.9,
-    decTop: 40,
-    decBottom: 8,
-    faintest: 5.2,
-    bulge: 0.7,
-  };
-  const c = chart(w);
+  const c = chart({ ...plateWindow, overflow: true });
+  const scale = 560 / plateWindow.width;
   const star = (name: string) => c.stars.find((s) => s.name === name);
   const pairs = cases.flatMap((c) => {
     const code = star(c.code);
@@ -116,10 +83,11 @@ function sky() {
     return code && record ? [{ code, record }] : [];
   });
   const marked = new Set(pairs.flatMap((p) => [p.code.name, p.record.name]));
-  return `<g transform="translate(${W - w.width} 0)" clip-path="url(#sky)">
-  ${c.grid.map((d) => `<path d="${d}" fill="none" stroke="${GRID}" stroke-width="1"/>`).join('')}
-  <g fill="${INK}">${c.field.map((f) => `<circle cx="${f.x}" cy="${f.y}" r="${f.r}" opacity="${f.opacity * 0.6}"/>`).join('')}</g>
-  ${c.lines.map((d) => `<path d="${d}" fill="none" stroke="${INK}" stroke-width="1.4" opacity="0.85"/>`).join('')}
+  return `<g transform="translate(625 ${(H - plateWindow.height * scale) / 2}) scale(${scale})">
+  ${c.milkyWay.map((d) => `<path d="${d}" fill-rule="evenodd" fill="#aab7c9" opacity=".13"/>`).join('')}
+  <g fill="${INK}">${c.field.map((f) => `<circle cx="${f.x}" cy="${f.y}" r="${f.r}" opacity="${f.opacity * 0.52}"/>`).join('')}</g>
+  <rect y="-10" width="400" height="400" fill="url(#mesh)"/>
+  ${c.lines.map((d) => `<path d="${d}" fill="none" stroke="${INK}" stroke-width="1.1" opacity="0.66"/>`).join('')}
   <g fill="${INK}">${c.stars
     .filter((s) => !marked.has(s.name))
     .map((s) => `<circle cx="${s.x}" cy="${s.y}" r="${s.r}"/>`)
@@ -129,7 +97,7 @@ function sky() {
       (p) => `<g>
     <line x1="${p.code.x}" y1="${p.code.y}" x2="${p.record.x}" y2="${p.record.y}" stroke="${INK}" stroke-width="1.4" stroke-dasharray="2 5" stroke-linecap="round"/>
     <circle cx="${p.code.x}" cy="${p.code.y}" r="${p.code.r}" fill="${INK}"/>
-    <circle cx="${p.record.x}" cy="${p.record.y}" r="${p.record.r + 7}" fill="none" stroke="${INK}" stroke-width="1.5"/>
+    <circle cx="${p.record.x}" cy="${p.record.y}" r="${p.record.r + 5}" fill="none" stroke="${INK}" stroke-width="1.1"/>
     <circle cx="${p.record.x}" cy="${p.record.y}" r="${p.record.r}" fill="${INK}"/>
   </g>`,
     )
@@ -140,7 +108,7 @@ function sky() {
 /**
  * Renders the card for one language.
  *
- * @param lang - Which language's hero title to set.
+ * @param lang - Which language's headline to set.
  * @param requestUrl - The request URL, which Astro needs to locate font files in dev.
  * @returns The 1200x630 PNG.
  */
@@ -148,14 +116,10 @@ export async function renderCard(lang: 'en' | 'ko', requestUrl: string): Promise
   const brand = await libreFranklin(requestUrl);
   const headline = lang === 'ko' ? await wantedSans() : brand;
   const left = 64;
-  const column = 560;
-
-  const title = copy[lang].caseText[defaultRecipe].title;
-  let size = 76;
-  while (size > 40 && wrap(headline, title, size, column).length > 3) size -= 2;
-  const lines = wrap(headline, title, size, column);
-  const lineHeight = size * 1.14;
-  const top = 170 + (396 - lines.length * lineHeight) / 2;
+  const lines = copy[lang].ogHeadline;
+  const size = lang === 'ko' ? 70 : 67;
+  const lineHeight = size * 1.15;
+  const top = (H - lines.length * lineHeight) / 2;
 
   const logoHeight = 52;
   const logoWidth = (logoHeight * 871.511) / 1024;
@@ -163,12 +127,23 @@ export async function renderCard(lang: 'en' | 'ko', requestUrl: string): Promise
   const wordSize = 30;
 
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
-<defs><clipPath id="sky"><rect width="${W}" height="${H}"/></clipPath></defs>
+<defs>
+  <pattern id="mesh" width="12.5" height="12.5" patternUnits="userSpaceOnUse" y="-10">
+    <path d="M0 12.5V0H12.5" stroke="#aab7c9" stroke-width=".7" opacity=".17" fill="none"/>
+  </pattern>
+  <linearGradient id="veil">
+    <stop stop-color="${SKY}" stop-opacity=".88"/>
+    <stop offset=".4" stop-color="${SKY}" stop-opacity=".7"/>
+    <stop offset=".62" stop-color="${SKY}" stop-opacity="0"/>
+  </linearGradient>
+</defs>
 <rect width="${W}" height="${H}" fill="${SKY}"/>
 ${sky()}
+<rect width="${W}" height="${H}" fill="url(#veil)"/>
 <g fill="${INK}" fill-rule="evenodd">
   <g transform="translate(${left} 60) scale(${logoHeight / 1024})">${logoPaths.map((d) => `<path d="${d}"/>`).join('')}</g>
   ${outlines(brand, 'Polydeukes', wordSize, left + logoWidth + 18, 60 + logoHeight / 2 + wordSize * 0.36)}
+  <g opacity=".7">${outlines(brand, 'Claude Code   /   Codex CLI   /   Git', 23, left, 555)}</g>
   ${lines.map((line, i) => outlines(headline, line, size, left, top + lineHeight * i + size * 0.8)).join('')}
 </g>
 </svg>`;

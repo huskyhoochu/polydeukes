@@ -4,6 +4,7 @@ import type { Recipe } from './landing';
 interface LandingCopy {
   metaTitle: string;
   metaDescription: string;
+  ogHeadline: string[];
   ogAlt: string;
   navDocs: string;
   navRecipes: string;
@@ -62,8 +63,8 @@ export const copy: { en: LandingCopy; ko: LandingCopy } = {
     metaTitle: 'Polydeukes — Covenants for Claude Code, Codex CLI & Git',
     metaDescription:
       'Deterministic covenants, hooks, and local memory for AI coding agents. Declare development disciplines once for Claude Code, Codex CLI, and Git.',
-    ogAlt:
-      'A dark card with the Polydeukes logo, an English headline, and the Gemini constellation figure',
+    ogHeadline: ['Your standards', 'for AI code.'],
+    ogAlt: 'Polydeukes — Your standards for AI code. Gemini against the Milky Way.',
     navDocs: 'Docs',
     navInstall: 'Install ↗',
     navRecipes: 'Browse recipes',
@@ -181,7 +182,8 @@ export const copy: { en: LandingCopy; ko: LandingCopy } = {
     metaTitle: 'Polydeukes — Claude Code·Codex CLI용 개발 규율 프레임워크',
     metaDescription:
       'Claude Code, Codex CLI, Git을 위한 결정론적 개발 규율과 로컬 기억(memory) 프레임워크. 편집과 명령의 약속을 설정에 선언하고 훅으로 판정합니다.',
-    ogAlt: '어두운 바탕에 Polydeukes 로고, 한국어 제목, 쌍둥이자리 별자리 도형이 그려진 카드',
+    ogHeadline: ['AI가 쓴 코드에', '개발자의 기준을.'],
+    ogAlt: 'Polydeukes — AI가 쓴 코드에 개발자의 기준을. 은하수를 배경으로 그린 쌍둥이자리.',
     navDocs: '문서',
     navInstall: '설치하기 ↗',
     navRecipes: '레시피 보기',
