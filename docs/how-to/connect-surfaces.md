@@ -16,7 +16,7 @@ project-relative `target.path` pattern do not apply there. Its rows land in the 
 telemetry.
 
 <a id="claude-code"></a>
-## Claude Code
+## Connect Claude Code
 
 ```sh
 pdks-claude-code init
@@ -29,7 +29,7 @@ appears, reopen the project and check again. See the
 [Registration details](../reference/cli/init.md#init-claude-code)
 
 <a id="codex"></a>
-## Codex CLI
+## Connect Codex CLI
 
 ```sh
 pdks-codex init
@@ -43,7 +43,7 @@ Perform protected changes from your own terminal.
 [Registration details](../reference/cli/init.md#init-codex)
 
 <a id="antigravity"></a>
-## Antigravity
+## Connect Antigravity
 
 ```sh
 pdks-antigravity init
@@ -56,7 +56,7 @@ choosing a discipline.
 [Registration details](../reference/cli/init.md#init-antigravity)
 
 <a id="change-set-surface"></a>
-## Change-set surface
+## Check staged changes with Git
 
 Use this when you want git to judge staged changes before they become history.
 
@@ -75,7 +75,7 @@ you want a `protectedPaths` violation or an entry set to `enforce: block` to exi
 commit stops is your hook wiring: configure it to honour the exit code. Assembly errors always exit 2.
 
 <a id="witness-and-recovery"></a>
-## Witness and recovery
+## Retry an intentional change with a witness
 
 In a session whose host supplies [human evidence](../reference/host-support.md#human-evidence), send
 the configured token alone on the first line, then retry the intentional change within its TTL. The

@@ -15,7 +15,7 @@ Claude Code와 Codex는 기존 설정과 다른 훅을 유지하며 프로젝트
 규율은 적용되지 않습니다. 판정 행은 등록한 프로젝트의 telemetry에 남습니다.
 
 <a id="claude-code"></a>
-## Claude Code
+## Claude Code 연결하기
 
 ```sh
 pdks-claude-code init
@@ -28,7 +28,7 @@ pdks-claude-code init
 [등록 상세](../reference/cli/init.ko.md#init-claude-code)
 
 <a id="codex"></a>
-## Codex CLI
+## Codex CLI 연결하기
 
 ```sh
 pdks-codex init
@@ -42,7 +42,7 @@ pdks-codex init
 [등록 상세](../reference/cli/init.ko.md#init-codex)
 
 <a id="antigravity"></a>
-## Antigravity
+## Antigravity 연결하기
 
 ```sh
 pdks-antigravity init
@@ -55,7 +55,7 @@ pdks-antigravity init
 [등록 상세](../reference/cli/init.ko.md#init-antigravity)
 
 <a id="change-set-surface"></a>
-## 변경 집합 표면
+## Git에 스테이징한 변경 검사하기
 
 스테이징한 변경을 이력으로 기록하기 전에 Git에서 판정하려면 이 표면을 사용합니다.
 
@@ -74,7 +74,7 @@ git diff --cached --no-color --no-ext-diff --no-textconv --no-renames --src-pref
 정합니다. 훅이 종료 코드를 따르도록 설정하세요. 조립 실패는 언제나 종료 코드 2입니다.
 
 <a id="witness-and-recovery"></a>
-## 증인과 복구
+## 증인으로 의도한 변경 다시 시도하기
 
 호스트가 [사람 증거](../reference/host-support.ko.md#human-evidence)를 제공하는 세션에서는 설정된
 토큰을 메시지 첫 줄에 단독으로 보낸 뒤 의도한 변경을 재시도할 수 있습니다. 증인 밸브는 차단 결과
