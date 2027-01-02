@@ -11,8 +11,10 @@ argument: "<feature-description> | audit <path-or-glob>"
 
 `audit <path-or-glob>` runs only AUDIT and verification of any deletions.
 
-Invoke the three workers (`tdd-test-writer`, `tdd-test-auditor`, `tdd-implementer` in
-`.claude/agents/`) on the execution tier per `.claude/rules/model-tiers.md`.
+The main session orchestrates this cycle inside the ticket's worktree and delegates each phase to
+workers, passing the absolute worktree path, branch, and distinct owned files. Invoke the three
+workers (`tdd-test-writer`, `tdd-test-auditor`, `tdd-implementer` in `.claude/agents/`) on the
+execution tier per `.claude/rules/model-tiers.md`.
 
 1. **PRE-FLIGHT (main session):** Search the touched area, symbols, and ticket ID via
    `./target/release/pdks-memory search` / `show`, read the PRD, and check current docs for any

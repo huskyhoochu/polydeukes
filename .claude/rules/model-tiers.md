@@ -15,14 +15,20 @@ implementation against a fixed spec.
 `.claude/agents/*.md` files name no model; callers pass the execution tier explicitly when spawning
 workers so defaults stay on the primary reasoning tier.
 
-## Authority
+## Authority & orchestration
 
-- **Main session** triages findings and audit deletions, manages commits, pushes and trackers, and
-  explains any inapplicable step. Respect mandatory checks and the explicit exemption in
-  [post-task](../skills/post-task/SKILL.md).
-- **Owner decides:** approving a PRD, merging a PR, launching `/code-review ultra`, changing a
-  session-protected path, and opening the witness valve.
-- **Workers** execute their assigned slice only.
+- **Main session (orchestrator only):** Orchestrates every user request and delegates execution
+  (codebase research, PRD drafting, implementation, test writing/auditing, doc edits, and reviews)
+  to agents by default. Keeps the `main` checkout reserved for orchestration, passes every worker
+  its absolute worktree path, branch, and non-overlapping owned files, verifies returned claims
+  against live tool output and diffs (per `coding-invariants.md`), triages findings and audit
+  deletions, manages commits, pushes and trackers, and explains any inapplicable step. Respect
+  mandatory checks and the explicit exemption in [post-task](../skills/post-task/SKILL.md).
+- **Owner decides:** approving a PRD, merging a PR (including release-please PRs), launching
+  `/code-review ultra`, changing a session-protected path, and opening the witness valve.
+- **Workers** execute only their assigned slice inside the given worktree path and owned files, and
+  return concrete evidence (commands run, paths changed, unresolved gaps). Workers never edit files
+  outside their assignment or reset another session's branch.
 
 ## Cross-model PR review
 

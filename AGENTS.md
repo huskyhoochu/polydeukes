@@ -18,6 +18,16 @@ staged migrations for earlier releases from plans, implementation and review.
   deriving a value before adding a branch, setting or stored state.
 - **Conceptual integrity comes first.** Give the same operation one interface and one meaning. Route
   special cases through it. Keep distinct host contracts explicit.
+- **The main session orchestrates every user request.** Delegate execution (research,
+  implementation, tests, doc edits, and reviews) to agents by default; the main session coordinates
+  assignments, verifies returned evidence, manages git and tracker state, and reports back to the
+  user. See `.claude/rules/model-tiers.md`.
+- **One ticket = one worktree.** Reserve the `main` checkout for orchestration. Follow
+  `.claude/skills/ticket/SKILL.md` for roadmap and `ISSUE-*` work: reuse any matching checkout from
+  `git worktree list` (including T3-managed worktrees), pass each worker its absolute worktree path,
+  branch, and distinct owned files, preserve existing changes (never reset another session's
+  branch), and consider a ticket done only when its merged worktree and local/remote branches are
+  removed and its PRD is archived.
 - Before adding instructions, check existing tests, disciplines and memory. Retire obsolete
   guidance.
 - Prove the smallest complete path with a legitimate action and the failure it must prevent. Report
