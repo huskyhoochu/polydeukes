@@ -5,6 +5,11 @@
 <a id="quality"></a> We measured how well `pdks-memory` 0.32.6 ranks relevant documents in the first
 ten results. **Bold cells mark the highest score in each row.** Higher nDCG@10 is better, up to 100.
 
+Memory reads Markdown on each query. It needs no document embeddings or persistent vector index.
+**BM25** is the lexical baseline. **Dense** is a reference for retrieval using embeddings. The
+scores compare ranking quality alone. They do not account for model size, indexing time or memory
+use.
+
 <a id="english"></a>
 ## English documents and English queries
 
@@ -44,9 +49,10 @@ retrieval. Results vary between legal retrieval and general question answering.
 | squad_kor_v1   |     96.02 | **96.18** |     91.58 |
 | Korean mean    |     71.73 |     67.43 | **75.04** |
 
-Each task has equal weight in its suite mean. The datasets supply the BM25 and dense (Harrier OSS v1
-270M) rankings. Compare scores within a row. These collections restrict document pools and relevance
-judgments using BM25 candidates.
+Each task has equal weight in its suite mean. The datasets supply the BM25 and dense
+([Harrier OSS v1 270M](https://huggingface.co/microsoft/harrier-oss-v1-270m)) rankings. Compare
+scores within a row. These collections restrict document pools and relevance judgments using BM25
+candidates.
 
 <a id="mixed"></a>
 ## English and Korean documents in one collection
@@ -85,6 +91,21 @@ are in milliseconds.
 On Linux x86-64 with a Ryzen 7 PRO 8845HS, we warmed up each command once and timed 31 sequential
 runs in fresh processes, including startup and output. These files were short and identical. Longer
 documents or cold caches can change the timings.
+
+<a id="roadmap"></a>
+## Search roadmap
+
+**Before 1.0 we are working on English word matching.** A search for `study` should find `studies`
+while keeping `parse_entry` distinct from `parse_entries`. We will test word boundaries and stemming
+on English, Korean and mixed collections and publish regressions alongside gains.
+
+**After 1.0 we plan to evaluate optional hybrid search.** A query such as “Why do I keep getting
+logged out?” might need a decision titled “Shorter session expiry.” We will combine lexical and
+vector rankings and compare the result with each method on its own.
+
+The default installation will continue to work without document embeddings. Before adopting an
+optional vector index, we will report initial indexing time, the cost of updating one document, disk
+and memory use, and query latency alongside retrieval quality. Vector search is not available today.
 
 <a id="reproduce"></a>
 ## Reproduce the measurements
