@@ -35,16 +35,12 @@ const face = (key: string, load: () => Promise<Buffer>) => {
   return font;
 };
 
-/** Resolve the site's heading face through Astro so the build supplies its hashed URL. */
-const displayFont = (requestUrl: string) =>
-  face('display-600', async () => {
-    const heading = fontData['--font-display'].find(
-      (f) => f.weight === '600' && f.style === 'normal',
-    );
-    if (!heading) throw new Error('Display font at weight 600 is not among the configured fonts');
-    const response = await fetch(getFontFileURL(heading.src[0].url, new URL(requestUrl)));
-    if (!response.ok)
-      throw new Error(`Display font at weight 600 fetch returned ${response.status}`);
+const semibold = (family: '--font-display' | '--font-text', requestUrl: string) =>
+  face(family, async () => {
+    const font = fontData[family].find((f) => f.weight === '600' && f.style === 'normal');
+    if (!font) throw new Error(`${family} 600 is missing from the configured fonts`);
+    const response = await fetch(getFontFileURL(font.src[0].url, new URL(requestUrl)));
+    if (!response.ok) throw new Error(`${family} 600 fetch returned ${response.status}`);
     return Buffer.from(await response.arrayBuffer());
   });
 
@@ -110,8 +106,9 @@ function sky() {
  * @returns The 1200x630 PNG.
  */
 export async function renderCard(lang: 'en' | 'ko', requestUrl: string): Promise<Buffer> {
-  const brand = await displayFont(requestUrl);
-  const headline = lang === 'ko' ? await wantedSans() : brand;
+  const brand = await semibold('--font-text', requestUrl);
+  const headline =
+    lang === 'ko' ? await wantedSans() : await semibold('--font-display', requestUrl);
   const left = 64;
   const lines = copy[lang].ogHeadline;
   const size = lang === 'ko' ? 70 : 67;
