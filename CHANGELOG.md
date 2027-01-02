@@ -9,6 +9,17 @@ This project is **alpha**. Releases are tagged by release-please, and the first 
 publication lands with v0.3.0; the design docs remain the source of truth for
 everything not yet implemented.
 
+## [0.32.6](https://github.com/huskyhoochu/polydeukes/compare/v0.32.5...v0.32.6) (2027-01-02)
+
+
+### Bug Fixes
+
+* **adapters:** keep the 10-second limit when the judge does not read its input ([#511](https://github.com/huskyhoochu/polydeukes/issues/511)) ([9dbce92](https://github.com/huskyhoochu/polydeukes/commit/9dbce92f7e6b45c7d6132c1d1e80eb4e69f738ee))
+* **pdks:** compare a path glued to option letters with the protected paths ([#513](https://github.com/huskyhoochu/polydeukes/issues/513)) ([15b20e1](https://github.com/huskyhoochu/polydeukes/commit/15b20e1186ea2338d758fd3ba773fe535c3ba368))
+* **pdks:** name the path outside the project that blocks a shell command ([#514](https://github.com/huskyhoochu/polydeukes/issues/514)) ([0f891e1](https://github.com/huskyhoochu/polydeukes/commit/0f891e16bfceb02b94256f88877a8de08571f9c1))
+* **pdks:** record a command that names an unknown path beside a known write ([#512](https://github.com/huskyhoochu/polydeukes/issues/512)) ([45578f0](https://github.com/huskyhoochu/polydeukes/commit/45578f00aa2d1e1105be71245890604b925a138d))
+* **pdks:** refuse a diff that names a changed file without a header ([#510](https://github.com/huskyhoochu/polydeukes/issues/510)) ([2834c8e](https://github.com/huskyhoochu/polydeukes/commit/2834c8e55f341ec59e0a4f9a89491c22070166a8))
+
 ## [0.32.5](https://github.com/huskyhoochu/polydeukes/compare/v0.32.4...v0.32.5) (2027-01-02)
 
 
