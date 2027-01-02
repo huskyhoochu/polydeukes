@@ -5,6 +5,60 @@
 **Polydeukes는 AI 코딩 에이전트가 파일을 편집하거나 셸 명령을 실행하기 전에 요청을 검사합니다.**
 Claude Code, Codex CLI, Antigravity를 지원합니다. CI에서 Git diff도 검사할 수 있습니다.
 
+<a id="quick-start"></a> <a id="supported-platforms"></a> <a id="thin-core-and-packages"></a>
+<a id="status-and-cli"></a>
+## 설치하기
+
+macOS arm64 또는 Linux에서 Homebrew를 쓴다면 아래에서 **하나만** 실행하세요. 어댑터를 설치하면 Rust
+판정기 `pdks`도 함께 설치됩니다.
+
+**Claude Code**
+
+```sh
+brew install huskyhoochu/polydeukes/pdks-claude-code
+```
+
+**Codex CLI**
+
+```sh
+brew install huskyhoochu/polydeukes/pdks-codex
+```
+
+**Antigravity**
+
+```sh
+brew install huskyhoochu/polydeukes/pdks-antigravity
+```
+
+**Git / CI**
+
+```sh
+brew install huskyhoochu/polydeukes/pdks
+```
+
+[Windows 설치](./docs/how-to/install.ko.md#platforms) · [npm](./docs/how-to/install.ko.md#npm) ·
+[PyPI](./docs/how-to/install.ko.md#pypi) · [Cargo](./docs/how-to/install.ko.md#cargo) ·
+[실행 파일 다운로드](./docs/how-to/install.ko.md#releases)
+
+`pdks --version`으로 설치를 확인하세요. 기존 프로젝트에 연결하려면 루트에서 해당 명령을 실행하세요.
+먼저 시험해 보려면 [예제 프로젝트](#try-it)로 건너뛰세요.
+
+| 환경        | 프로젝트 연결           |
+| ----------- | ----------------------- |
+| Claude Code | `pdks-claude-code init` |
+| Codex CLI   | `pdks-codex init`       |
+| Antigravity | `pdks-antigravity init` |
+| Git         | `pdks init`             |
+
+Codex에서는 `/hooks`로 훅을 승인하세요.
+[호스트마다 제공하는 근거](./docs/reference/host-support.ko.md)가 다릅니다. 검사를 건너뛰었다면
+판정에 필요한 근거가 있는지 확인하세요. 건너뛴 검사는 통과로 볼 수 없습니다.
+
+<a id="try-it"></a>
+## Claude Code 예제 프로젝트
+
+Claude Code 어댑터를 설치한 뒤 기존 프로젝트 밖에서 터미널을 여세요.
+
 에이전트가 프로젝트에 새 파일을 쓰는 건 괜찮습니다. 그런데 자기 훅이 등록된 설정 파일을 덮어쓰려고
 하면 어떻게 될까요?
 
@@ -13,15 +67,7 @@ Claude Code, Codex CLI, Antigravity를 지원합니다. CI에서 Git diff도 검
 | `Write .claude/settings.json` | **차단** · `exit 2` |
 | `Write example.txt`           | **허용** · `exit 0` |
 
-<a id="quick-start"></a>
-## 두 요청을 직접 판정해 보기
-
-기존 프로젝트 밖에서 직접 터미널을 여세요. macOS나 Linux에서 Homebrew로 오픈소스 Rust 판정기와
-Claude Code 어댑터를 설치합니다. Windows를 포함한 다른 설치 방법은
-[설치 안내](./docs/how-to/install.ko.md)를 참고하세요.
-
 ```sh
-brew install huskyhoochu/polydeukes/pdks huskyhoochu/polydeukes/pdks-claude-code
 mkdir pdks-example && cd pdks-example
 git init
 pdks-claude-code init
@@ -73,25 +119,6 @@ disciplines:
 
 이 예제는 Claude Code의 파일 편집 도구를 검사합니다. Codex와 Antigravity는 이 규율에 필요한
 [호출 주체 정보](./docs/reference/host-support.ko.md#actor)를 제공하지 않습니다.
-
-<a id="supported-platforms"></a> <a id="thin-core-and-packages"></a> <a id="status-and-cli"></a>
-## 프로젝트 연결하기
-
-`pdks`와 함께 사용할 호스트 어댑터를 설치한 뒤 프로젝트 루트에서 아래 명령을 실행하세요. Git에는
-`pdks`만 필요합니다.
-
-| 호스트      | 초기 설정               |
-| ----------- | ----------------------- |
-| Claude Code | `pdks-claude-code init` |
-| Codex CLI   | `pdks-codex init`       |
-| Antigravity | `pdks-antigravity init` |
-| Git         | `pdks init`             |
-
-Codex에서는 `/hooks`로 훅을 승인하세요.
-[호스트마다 제공하는 근거](./docs/reference/host-support.ko.md)가 다릅니다. 검사를 건너뛰었다면
-판정에 필요한 근거가 있는지 확인하세요. 건너뛴 검사는 통과로 볼 수 없습니다.
-
-미리 빌드한 실행 파일은 macOS arm64, Linux x64와 arm64, Windows x64와 arm64를 지원합니다.
 
 <a id="documents"></a> <a id="learning-path"></a> <a id="tutorials-and-guides"></a>
 <a id="reference-layer"></a> <a id="why-and-the-journal"></a> <a id="design-blueprint"></a>

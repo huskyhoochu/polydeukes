@@ -5,6 +5,60 @@
 **Polydeukes checks file edits and shell commands before AI coding agents run them.** It works with
 Claude Code, Codex CLI and Antigravity. You can also check Git diffs in CI.
 
+<a id="quick-start"></a> <a id="supported-platforms"></a> <a id="thin-core-and-packages"></a>
+<a id="status-and-cli"></a>
+## Install
+
+On macOS arm64 or Linux with Homebrew, **run one command** for your environment. Each adapter
+installs the Rust judge `pdks` as a dependency.
+
+**Claude Code**
+
+```sh
+brew install huskyhoochu/polydeukes/pdks-claude-code
+```
+
+**Codex CLI**
+
+```sh
+brew install huskyhoochu/polydeukes/pdks-codex
+```
+
+**Antigravity**
+
+```sh
+brew install huskyhoochu/polydeukes/pdks-antigravity
+```
+
+**Git / CI**
+
+```sh
+brew install huskyhoochu/polydeukes/pdks
+```
+
+[Windows](./docs/how-to/install.md#platforms) · [npm](./docs/how-to/install.md#npm) ·
+[PyPI](./docs/how-to/install.md#pypi) · [Cargo](./docs/how-to/install.md#cargo) ·
+[Release archives](./docs/how-to/install.md#releases)
+
+Check with `pdks --version`. To connect an existing project, run the matching command at its root.
+To try it in a [sample project](#try-it), skip this step.
+
+| Environment | Connect your project    |
+| ----------- | ----------------------- |
+| Claude Code | `pdks-claude-code init` |
+| Codex CLI   | `pdks-codex init`       |
+| Antigravity | `pdks-antigravity init` |
+| Git         | `pdks init`             |
+
+On Codex, approve hooks with `/hooks`. Each adapter supplies
+[different evidence](./docs/reference/host-support.md). A skipped check tells you the judge could
+not evaluate it. Only a completed check can pass.
+
+<a id="try-it"></a>
+## Try the Claude Code adapter
+
+With the Claude Code adapter installed, open a terminal outside an existing project.
+
 For example, an agent can write a new file in your project. What happens if it tries to overwrite
 the settings that register its own hooks?
 
@@ -13,15 +67,7 @@ the settings that register its own hooks?
 | `Write .claude/settings.json` | **Blocked** · `exit 2` |
 | `Write example.txt`           | **Allowed** · `exit 0` |
 
-<a id="quick-start"></a>
-## Try both writes
-
-Use your own terminal outside an existing project. On macOS or Linux with Homebrew, install the
-open-source Rust judge and the Claude Code adapter.
-[Other installation options, including Windows](./docs/how-to/install.md).
-
 ```sh
-brew install huskyhoochu/polydeukes/pdks huskyhoochu/polydeukes/pdks-claude-code
 mkdir pdks-example && cd pdks-example
 git init
 pdks-claude-code init
@@ -72,25 +118,6 @@ Disciplines advise by default. Here, `enforce: block` stops the edit.
 
 This example checks Claude Code file tools. Codex and Antigravity omit the
 [actor information](./docs/reference/host-support.md#actor) this discipline needs.
-
-<a id="supported-platforms"></a> <a id="thin-core-and-packages"></a> <a id="status-and-cli"></a>
-## Connect your project
-
-Install the adapter for your host alongside `pdks`, then run its command in the project root. Git
-needs only `pdks`.
-
-| Host        | Setup                   |
-| ----------- | ----------------------- |
-| Claude Code | `pdks-claude-code init` |
-| Codex CLI   | `pdks-codex init`       |
-| Antigravity | `pdks-antigravity init` |
-| Git         | `pdks init`             |
-
-On Codex, approve hooks with `/hooks`. Each adapter supplies
-[different evidence](./docs/reference/host-support.md). A skipped check tells you the judge could
-not evaluate it. Only a completed check can pass.
-
-Prebuilt binaries support macOS arm64, Linux x64 and arm64, and Windows x64 and arm64.
 
 <a id="documents"></a> <a id="learning-path"></a> <a id="tutorials-and-guides"></a>
 <a id="reference-layer"></a> <a id="why-and-the-journal"></a> <a id="design-blueprint"></a>
