@@ -6,7 +6,9 @@
 쓰세요. 같은 변경이라도 AI가 어떤 순서로 작업했는지에 따라 허용 여부가 달라진다면 Polydeukes를
 검토하세요.
 
-<a id="fits"></a> <a id="fits-approach"></a>
+<a id="fits"></a>
+
+<a id="fits-approach"></a>
 ## 같은 변경, 다른 작업 과정
 
 두 에이전트가 `package.json`에 똑같은 버전을 적었습니다. 한쪽은 `npm view`로 레지스트리를 조회했고
@@ -16,9 +18,25 @@
 성공한 `npm view` 호출을 찾습니다. 이 예제만으로는 올바른 패키지를 조회했는지, 선택한 버전이
 적절한지 알 수 없습니다.
 
-<a id="fits-needs"></a> <a id="fits-elsewhere"></a> <a id="comparison"></a>
-<a id="check-outcomes"></a> <a id="q-biome"></a> <a id="q-ast-grep"></a> <a id="q-semgrep"></a>
-<a id="q-commitlint"></a> <a id="q-codeowners"></a> <a id="q-claude-code-permissions"></a>
+<a id="fits-needs"></a>
+
+<a id="fits-elsewhere"></a>
+
+<a id="q-claude-code-permissions"></a>
+
+<a id="check-outcomes"></a>
+
+<a id="q-biome"></a>
+
+<a id="q-ast-grep"></a>
+
+<a id="q-semgrep"></a>
+
+<a id="q-commitlint"></a>
+
+<a id="q-codeowners"></a>
+
+<a id="comparison"></a>
 ## 무엇을 확인하려고 하나요?
 
 | 확인할 일                                      | 먼저 쓸 도구                                                           |
@@ -42,6 +60,7 @@ Git의 pre-commit 훅은 자신을 건너뛰는 커밋을 검사할 기회가 �
 [명령 실행 전에 검사](./recipes/hooks-stay-armed.ko.md)하고, 다른 터미널에서 만든 변경도 검증하려면
 CI에서 테스트를 실행하세요.
 
-<a id="q-agent-instructions"></a> <a id="choosing-order"></a>
-[AI가 AGENTS.md를 따르지 않을 때](./how-to/claude-md.ko.md) ·
+<a id="q-agent-instructions"></a>
+
+<a id="choosing-order"></a> [AI가 AGENTS.md를 따르지 않을 때](./how-to/claude-md.ko.md) ·
 [왜 Polydeukes인가?](./why-polydeukes.ko.md)

@@ -6,7 +6,9 @@
 existing linter. Consider Polydeukes when the same change is acceptable in one sequence of actions
 and unacceptable in another.
 
-<a id="fits"></a> <a id="fits-approach"></a>
+<a id="fits"></a>
+
+<a id="fits-approach"></a>
 ## Same change, different process
 
 Two agents put the same version in `package.json`. One queried the registry with `npm view`. The
@@ -16,9 +18,25 @@ The [registry lookup recipe](./recipes/manifest-needs-evidence.md) looks for a s
 `npm view` call in the session when the agent requests the edit. It cannot establish whether the
 agent looked up the right package or chose a suitable version.
 
-<a id="fits-needs"></a> <a id="fits-elsewhere"></a> <a id="comparison"></a>
-<a id="check-outcomes"></a> <a id="q-biome"></a> <a id="q-ast-grep"></a> <a id="q-semgrep"></a>
-<a id="q-commitlint"></a> <a id="q-codeowners"></a> <a id="q-claude-code-permissions"></a>
+<a id="fits-needs"></a>
+
+<a id="fits-elsewhere"></a>
+
+<a id="q-claude-code-permissions"></a>
+
+<a id="check-outcomes"></a>
+
+<a id="q-biome"></a>
+
+<a id="q-ast-grep"></a>
+
+<a id="q-semgrep"></a>
+
+<a id="q-commitlint"></a>
+
+<a id="q-codeowners"></a>
+
+<a id="comparison"></a>
 ## What do you need to check?
 
 | Question                                               | Start with                                                                  |
@@ -42,5 +60,7 @@ A Git pre-commit hook never sees a commit that skips it.
 [Check the command before execution](./recipes/hooks-stay-armed.md). Run tests in CI to cover
 changes from other terminals too.
 
-<a id="q-agent-instructions"></a> <a id="choosing-order"></a>
-[When AI ignores AGENTS.md](./how-to/claude-md.md) · [Why Polydeukes?](./why-polydeukes.md)
+<a id="q-agent-instructions"></a>
+
+<a id="choosing-order"></a> [When AI ignores AGENTS.md](./how-to/claude-md.md) ·
+[Why Polydeukes?](./why-polydeukes.md)
