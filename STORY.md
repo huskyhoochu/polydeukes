@@ -6,8 +6,8 @@
 > alongside.
 
 **Polydeukes** is a development _discipline framework_ for working alongside an AI coding partner.
-Its starting point is deterministic covenants and recorded judgments. Local memory has begun with
-search over the project's documents.
+Its starting point is deterministic covenants and recorded judgments. Local memory lets you search
+and read the project's documents.
 
 The name comes from a twin in Greek myth who shared his immortality with his dead brother. That
 story expresses why I want to build this tool, not just what I want it to do.
@@ -144,18 +144,18 @@ name drawn from my own life, not just from a product-naming exercise.
 
 The philosophy sets a direction; implementation must still earn its claims.
 
-- **Covenant, available in alpha.** Declared practices become deterministic judgments on connected
-  surfaces. Ordinary disciplines advise by default; blocking is an explicit promotion. Configured
-  protection and human witness mechanisms make the agreement more than a prompt.
-- **Memory, available in part.** `pdks memory` keeps decisions and failed approaches searchable
-  beside the code, as an index rebuilt from the documents. Queries over links, replaced records, and
-  carried-over obligations are still planned.
+- **Covenant.** Declared practices become deterministic judgments on connected surfaces. Ordinary
+  disciplines advise by default; blocking is an explicit promotion. Configured protection and human
+  witness mechanisms make the agreement more than a prompt.
+- **Memory.** `pdks memory` lets you search and read project documents, see the links between them,
+  follow the chain of replaced records, and look up obligations carried over to a key. It computes
+  all these results from the current documents.
 
 These are intended as shared practices for making better work, not instruments for one partner to
 supervise the other without being accountable themselves.
 
 For the implemented behavior and its limits, read [the design overview](./docs/why-polydeukes.md).
-To try the alpha, follow [the first-judgment tutorial](./docs/tutorials/first-judgment.md).
+To try it, follow [the first-judgment tutorial](./docs/tutorials/first-judgment.md).
 
 The discipline I learned to apply to myself is what I want to share with the partner I work beside.
 That is what the name Polydeukes means to this project.

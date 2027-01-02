@@ -180,13 +180,9 @@ design is hard to explain without them.
   passed. Routing now reads the proven change as well. Passing on two hosts said they spell a path
   twice, not that the layer beneath them was right.
 
-<a id="what-remains-a-plan"></a>
-## What remains a plan
+<a id="local-memory-and-further-reading"></a>
+## Local memory and further reading
 
-**Definition-time evaluation** is a planned optional v1.x track outside the v1.0 contract and has
-not shipped. See the
-[compatibility
-exclusions](./reference/compatibility.md#not-guaranteed).
 Of local **memory**, search and show over the project's documents, the links between them, the
 obligations carried over to a key, and the chain of replaced records ship.
 

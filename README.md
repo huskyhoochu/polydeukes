@@ -160,17 +160,6 @@ behind it are in [`STORY.md`](./STORY.md).
 The design starts from AI development tooling embedded in a real production monorepo, and from an
 analysis of whether that tooling can be extracted into a general discipline framework.
 
-<a id="roadmap"></a>
-## Roadmap
-
-Definition-time evaluation is a planned, not yet shipped, optional v1.x+ track outside the v1.0.0
-contract. See the
-[design
-overview](./docs/why-polydeukes.md#what-remains-a-plan)
-and the
-[compatibility
-exclusions](./docs/reference/compatibility.md#not-guaranteed).
-
 <a id="thin-core-and-packages"></a>
 ## Executables and SDKs
 

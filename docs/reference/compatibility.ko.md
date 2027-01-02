@@ -159,8 +159,6 @@ IR로 컴파일되며, 선언을 직접 작성하는 `declare` 블록은 변환 
 - 내부 런타임 파일(`.polydeukes/*-sessions/`, `.polydeukes/memory-log.jsonl`)과 파생 IR 스냅샷인
   `.polydeukes/generated.yaml`의 출력 형식입니다(이 스냅샷은 읽기 전용으로 사용하세요. 판정기는
   런타임 정본으로 읽지 않습니다).
-- 1.0 이후에 계획한 선택 작업인 정의 시점 평가입니다. v1.0 계약에 포함하지 않습니다. 하위 호환성을
-  유지하는 v1.x 추가 기능으로 계획합니다.
 
 <a id="upgrade-skill"></a>
 ## 작성 스킬 업그레이드
