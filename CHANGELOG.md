@@ -10,23 +10,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Features
 
-* **memory:** 영어 검색을 어형·파일명·문서 문맥까지 반영하고 4배 빠르게 한다 (MEMORY-24) ([#524](https://github.com/huskyhoochu/polydeukes/issues/524)) ([aa7b2b9](https://github.com/huskyhoochu/polydeukes/commit/aa7b2b9f9fa47deb1ed873d463102cb9d94e271d))
+* **memory:** incorporate inflections, filenames, and document context into English search and speed it up 4x (MEMORY-24) ([#524](https://github.com/huskyhoochu/polydeukes/issues/524)) ([aa7b2b9](https://github.com/huskyhoochu/polydeukes/commit/aa7b2b9f9fa47deb1ed873d463102cb9d94e271d))
 
 
 ### Bug Fixes
 
-* **memory:** 단어 안에서 반복된 철자가 실제 단어보다 앞서지 않게 한다 (MEMORY-24) ([#526](https://github.com/huskyhoochu/polydeukes/issues/526)) ([356f5e5](https://github.com/huskyhoochu/polydeukes/commit/356f5e5eaaeb39730caf3c7db32e61dc0ad0bf5c))
+* **memory:** prevent repeated letters inside a word from outranking actual word matches (MEMORY-24) ([#526](https://github.com/huskyhoochu/polydeukes/issues/526)) ([356f5e5](https://github.com/huskyhoochu/polydeukes/commit/356f5e5eaaeb39730caf3c7db32e61dc0ad0bf5c))
 
 ## [0.33.0](https://github.com/huskyhoochu/polydeukes/compare/v0.32.6...v0.33.0) (2027-01-02)
 
 
 ### ⚠ BREAKING CHANGES
 
-* **core:** 규율 목록과 호출 근거를 하나로 통합한다 (CORE-10) ([#521](https://github.com/huskyhoochu/polydeukes/issues/521))
+* **core:** unify the discipline list and call evidence (CORE-10) ([#521](https://github.com/huskyhoochu/polydeukes/issues/521))
 
 ### Features
 
-* **core:** 규율 목록과 호출 근거를 하나로 통합한다 (CORE-10) ([#521](https://github.com/huskyhoochu/polydeukes/issues/521)) ([6d9a036](https://github.com/huskyhoochu/polydeukes/commit/6d9a036dab6f19777bcbc3a5e58c297eb461b4f1))
+* **core:** unify the discipline list and call evidence (CORE-10) ([#521](https://github.com/huskyhoochu/polydeukes/issues/521)) ([6d9a036](https://github.com/huskyhoochu/polydeukes/commit/6d9a036dab6f19777bcbc3a5e58c297eb461b4f1))
 * **site:** animate cases and sky depth, add canonical metadata and Astro checks ([3c1dd95](https://github.com/huskyhoochu/polydeukes/commit/3c1dd953af89d0feddaa1564f1a807f1e638e356))
 * **site:** pair both case pickers with a sliding pill and numbered star markers ([7c6540a](https://github.com/huskyhoochu/polydeukes/commit/7c6540a9091976653160a285257c126d10e9f0f5))
 * **site:** shade the projected Milky Way and unify link feedback ([b19191d](https://github.com/huskyhoochu/polydeukes/commit/b19191d230ea577655200610606c3d2cadb56f94))
