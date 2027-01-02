@@ -2,18 +2,9 @@
 
 **English** · [한국어](../how-to/connect-surfaces.ko.md)
 
-[Install the judge and your adapter](./install.md), then run the command for your host in the
-project root. Choose [Claude Code](#claude-code), [Codex CLI](#codex) or [Antigravity](#antigravity)
-to check tool calls before execution. To check a diff, use [Git](#change-set-surface) with the judge
-alone. After setup, [verify a real call](#what-to-check).
-
-Claude Code and Codex keep existing settings and handlers and register absolute paths.
-[Register again](../reference/cli/init.md#init-results) after moving the project or executables.
-
-A write in a linked git worktree of the registered project is judged with the registered project's
-config, by the file's absolute path: protected entries still match, while disciplines scoped by a
-project-relative `target.path` pattern do not apply there. Its rows land in the registered project's
-telemetry.
+[Install the judge](./install.md) and the adapter for your host. Run its command in the project
+root, then [verify the connection](#what-to-check). For [Git](#change-set-surface), install only the
+judge.
 
 <a id="claude-code"></a>
 ## Connect Claude Code
@@ -58,33 +49,14 @@ choosing a discipline.
 <a id="change-set-surface"></a>
 ## Check staged changes with Git
 
-Use this when you want git to judge staged changes before they become history.
-
 ```sh
 git diff --cached --no-color --no-ext-diff --no-textconv --no-renames --src-prefix=a/ --dst-prefix=b/ | pdks covenant check --diff
 ```
 
-Run it by hand, in CI, or from a commit hook. See
-[Run the change-set check from git](./git-hooks.md) for hook tool setup and running without a hook.
-
-The judge emits exit 0, 2, or 3 (an input it could not read) and never prompts. By default every
-break on this surface — a `protectedPaths` violation included — lands as a row with a diagnostic on
-stderr and exit 0: a staged gate-file change has already passed the session surface or was made by a
-human, and this surface has no valve a human could answer. Add `--enforce block` to the command when
-you want a `protectedPaths` violation or an entry set to `enforce: block` to exit 2. Whether a
-commit stops is your hook wiring: configure it to honour the exit code. Assembly errors always exit 2.
-
-<a id="witness-and-recovery"></a>
-## Retry an intentional change with a witness
-
-In a session whose host supplies [human evidence](../reference/host-support.md#human-evidence), send
-the configured token alone on the first line, then retry the intentional change within its TTL. The
-witness valve is consulted after a blocking result. Perform protected changes from your own terminal
-when the host supplies no human evidence. The change-set surface has no witness prompt; your hook
-acts on the exit code.
-
-A witness cannot repair a missing executable, unapproved trust, or a disabled hook. Repair the path
-or host approval and verify another real call and its telemetry.
+- By default, violations produce a diagnostic and exit 0, including changes to protected paths.
+- Add `--enforce block` to return 2 for protected paths and disciplines set to `block`.
+  [Configure your hook or CI](./git-hooks.md) to honor the exit code.
+- Assembly errors exit 2. Unreadable input exits 3. Git checks never prompt for a witness.
 
 <a id="what-to-check"></a>
 ## Verify the connection
@@ -104,3 +76,20 @@ To confirm a specific discipline ran, look for its own ID in the
 
 To check tracked changes, run `git diff HEAD | pdks covenant check --diff`. For a pull request,
 specify the commits with `git diff <base>..<head> | pdks covenant check --diff`.
+
+<a id="witness-and-recovery"></a>
+## Recover a blocked session
+
+If the host supplies [human evidence](../reference/host-support.md#human-evidence), follow the
+[witness procedure](../troubleshooting.md#opening-a-blocked-call). Otherwise, make protected changes
+in your own terminal.
+
+[Register again](../reference/cli/init.md#init-results) after moving the project or an executable.
+Check host approval and retry a real call.
+
+<a id="linked-worktrees"></a>
+## Linked Git worktrees
+
+For a write in a linked worktree, the registered project supplies the configuration and log.
+Protected paths still match the absolute file path. Project-relative `target.path` patterns do not
+apply there.

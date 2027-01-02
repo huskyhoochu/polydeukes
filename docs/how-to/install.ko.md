@@ -2,38 +2,24 @@
 
 [English](./install.md) · **한국어**
 
-판정기 `pdks`를 설치합니다. 선택 확장인 Claude Code용 `pdks-claude-code`, Codex용 `pdks-codex`,
-Antigravity용 `pdks-antigravity`, 프로젝트 기억(memory)용 `pdks-memory`는 각각 별도 실행 파일입니다.
-판정기만으로도 에이전트 연결 없이 Git diff를 판정할 수 있습니다.
+Git이나 CI에서는 판정기 `pdks`만 설치하세요. 에이전트 세션에는 해당 어댑터도 필요합니다. 프로젝트
+문서를 검색하려면 `pdks-memory`를 추가하세요.
 
-**설치 경로 선택** · [Homebrew](#recommended) · [npm, pnpm, PyPI, Cargo](#routes) ·
-[실행 파일 다운로드](#releases)
-
-이미 설치했다면 [버전 확인](#verify) 후 [에이전트나 Git을 연결하세요](./connect-surfaces.ko.md).
+[설치 방법 선택](#routes) · [설치 확인](#verify)
 
 <a id="platforms"></a>
-## 플랫폼과 실행 환경
+## 지원 환경
 
-미리 빌드한 릴리스는 macOS arm64, Linux x64, Linux arm64, Windows x64, Windows arm64를 지원합니다.
-Homebrew는 macOS arm64와 Linux에서 사용하고, Windows에서는 npm, PyPI, `cargo binstall`,
-[릴리스 압축본](#releases) 중 하나로 설치하세요. 네이티브 실행 파일은 Node 없이 동작합니다. npm
-실행기는 Node가 필요하고 TypeScript SDK는 Node 24 이상, 소스 설치는 Rust 1.89 이상이 필요합니다.
+- 실행 파일은 macOS arm64, Linux x64와 arm64, Windows x64와 arm64에서 사용할 수 있습니다.
+- npm 실행기에는 Node가 필요하고 TypeScript SDK에는 Node 24 이상이 필요합니다. 실행 파일을 직접 쓰면
+  Node 없이도 동작합니다.
+- 소스에서 빌드하려면 Rust 1.89 이상이 필요합니다.
 
 <a id="recommended"></a>
-## 권장 설치 방법
+## 설치 방법 선택
 
-macOS arm64와 Linux에서는 Homebrew로 설치하는 것을 권장합니다.
-
-```sh
-brew install huskyhoochu/polydeukes/pdks
-pdks --version
-```
-
-에이전트와 연결하려면 [설치 경로](#routes)에서 사용 중인 어댑터의 Homebrew 명령도 실행하세요.
-설치만으로는 프로젝트에 훅이 등록되지 않습니다.
-
-`pdks --version`은 판정기 버전을 표시합니다. `pdks-memory`와 어댑터(`pdks-claude-code`,
-`pdks-codex`, `pdks-antigravity`)도 같은 플래그로 각자의 버전을 출력합니다.
+macOS arm64와 Linux에서는 Homebrew를 권장합니다. Windows에서는 npm, PyPI, `cargo binstall`,
+[릴리스 압축본](#releases) 중 하나를 선택하세요.
 
 <a id="routes"></a>
 ## 설치 경로

@@ -2,119 +2,10 @@
 
 **English** · [한국어](./troubleshooting.ko.md)
 
-Diagnose the failed stage before changing policy. If a session blocks the repair command itself, run
-the repair from your own terminal. `pdks docs` remains usable without project configuration or the
-judging packages, provided its own installed documentation bundle is intact.
+If the session blocks your repair, use a terminal outside the session.
 
-- [Command not found](#executable-path) or [no configuration found](#no-config)
-- [Configuration stopped loading after an edit](#invalid-config)
-- [No new log row after a tool call](./how-to/connect-surfaces.md#what-to-check)
-- [A tool call was blocked](#opening-a-blocked-call) or [a commit was blocked](#blocked-commit)
-- [What `blocked`, `advised` and `skipped` mean](#reading-verdict)
-- [Why a Git diff check was skipped](#skipped-rows-on-the-change-set-surface)
-
-<a id="no-config"></a>
-## No config found
-
-With no config file, `pdks explain` prints this first line on stderr and exits 2. Here,
-`<project-root>` replaces the run's absolute directory path; the rest is verbatim.
-
-```text
-pdks explain: no Polydeukes config found in <project-root> — expected one of: polydeukes.config.yaml, polydeukes.config.yml, polydeukes.config.json
-```
-
-Commands that need configuration exit 2 when none of `polydeukes.config.yaml`,
-`polydeukes.config.yml`, or `polydeukes.config.json` exists directly at the project root. Restore
-the intended file from Git, or use `pdks init` / `pdks-claude-code init` / `pdks-codex init` /
-`pdks-antigravity init` for a new project. Then run `pdks explain`. No configuration means no silent
-default policy.
-
-<a id="multiple-config"></a>
-## More than one config file
-
-With both `polydeukes.config.yaml` and `polydeukes.config.json` present, `pdks explain` prints this
-first line on stderr and exits 2. Only the absolute directory path is replaced by `<project-root>`.
-
-```text
-pdks explain: ambiguous Polydeukes config in <project-root> — found polydeukes.config.yaml and polydeukes.config.json; keep exactly one
-```
-
-An ambiguity error names the competing files. Merge their intended contents and retain exactly one
-accepted filename. The loader will not choose one on your behalf. Retry `pdks explain`.
-
-<a id="invalid-config"></a>
-## Invalid config — how to reload after a repair
-
-The session hook checks each tool call before it runs. If configuration fails to load, even
-`pdks docs` can be blocked. Read this section from a terminal outside the session, repair the file
-and retry `pdks explain`. The next call reads the saved configuration.
-
-With `unknown: true` as the only top-level entry in `polydeukes.config.yaml`, `pdks explain` prints
-this first line on stderr and exits 2. This message is verbatim, with no substitutions.
-
-```text
-pdks explain: invalid config in polydeukes.config.yaml: unknown key 'unknown' in config
-```
-
-Parsing or schema failures exit 2 and name the file; schema errors also identify the offending
-field. Repair invalid YAML, custom tags, or unknown fields. Custom YAML tags are rejected even if
-the parser cannot execute them: configuration is data.
-
-Typos such as `protectedPath:` or `adaptors:` are refused. Adapter namespace names are deliberately
-open, however: a namespace nobody implements loads without being read by anything. After repair, run
-`pdks explain` and check the assembled registrations.
-
-A session repair requires a configuration that loads from Git `HEAD`. If the file has never been
-committed or the committed version fails to load, fix it yourself in a terminal outside the session,
-verify it with `pdks explain` and commit it.
-
-Use one Edit or Write targeting only the config. Start from the exact contents on disk and produce a
-configuration that loads. The judge blocks a repair that breaks a lock in `HEAD` or edits a file
-protected as a whole in `HEAD`. Only the witness configured in `HEAD` can open that block. A repair
-that preserves all locks on a file without whole-file protection exits 0, records one `advised` row
-for `covenant-check` in the repaired config's `telemetry.logPath` and names the original fault on
-stderr. This repair path applies only to session calls.
-
-For a `policy-lock` block, run `pdks explain` and inspect `locks:`. Compare the proposed root
-configuration with the last valid version. Restore locked entries and check for implicit protection
-of `witness`. In a session, `policy-lock` blocks changes that break a lock regardless of
-`--enforce`, unless a person opens the witness valve. With `--diff`, it follows `--enforce` (default
-`advise`). The change-set surface has no witness valve.
-
-If `pdks explain` succeeds but `pdks covenant validate --staged` fails, compare `git diff --cached`
-with `git diff`. Correct the named file, stage the intended version and rerun both commands. If only
-the working copy is broken, repair it before retrying the diff check.
-
-<a id="codex-witness"></a>
-## Codex witness
-
-Approve the registration through `/hooks`, then verify an actual call and its telemetry. Trust is
-tied to the definition hash, so moving paths may require approval again. See the
-[human evidence](./reference/host-support.md#human-evidence) and
-[history scope](./reference/host-support.md#history-scope) rows for the host's evidence. The
-unstable transcript file is never read. Perform necessary protected changes from your own terminal.
-
-<a id="config-fault"></a>
-## Config-fault
-
-A declaration that cannot compile into a judgment makes the configuration invalid: an unregistered
-extraction step, a step argument the step does not take or of the wrong type, a pipeline that begins
-with neither `source` nor a combinator, or a before/after pair where a single extraction belongs.
-Loading fails as described in [Invalid config](#invalid-config), and the message names the entry,
-the pipeline or relate entry, and the reason. Fix the named declaration and run `pdks explain`
-again.
-
-<a id="judge-cannot-be-loaded"></a>
-## The judge cannot be started
-
-Check that both the judge and adapter exist and are executable at their registered absolute paths.
-They are separate installations. After moving either executable or the project, run
-`pdks-claude-code init` or `pdks-codex init` from your own terminal and recheck host trust.
-
-If the adapter cannot start, the host can proceed without a message. If the adapter starts but
-cannot start the judge, it prints installation guidance and proceeds. A missing telemetry row is not
-a successful judgment. Repair the paths, then verify new rows for a real ordinary call and a direct
-protected-path probe. [First judgment](./tutorials/first-judgment.md) explains both checks.
+[Understand a judgment](#reading-verdict) · [Check a commit or diff](#diagnose-git) ·
+[Restore an installation](#diagnose-setup) · [Fix a configuration error](#diagnose-config)
 
 <a id="reading-verdict"></a>
 ## Reading a verdict
@@ -143,7 +34,7 @@ when no snapshot exists. A protected file means its state changed since the snap
 comparison found no judgment to account for it. The row does not identify who changed it.
 
 <a id="shell-mod"></a>
-## Why a read command can be blocked
+### Why a read command can be blocked
 
 `without read-only proof` means `shell-mod` found a protected path in the command and could not
 establish that the command only reads it. Mentioning the path can trigger this even with `cat`,
@@ -168,8 +59,22 @@ sent again. The line never contains the token.
 
 A witness cannot repair missing executables or invalid configuration that prevents judgment.
 
+<a id="codex-witness"></a>
+### Codex witness
+
+Approve the registration through `/hooks`, then verify an actual call and its telemetry. Trust is
+tied to the definition hash, so moving paths may require approval again. See the
+[human evidence](./reference/host-support.md#human-evidence) and
+[history scope](./reference/host-support.md#history-scope) rows for the host's evidence. The
+unstable transcript file is never read. Perform necessary protected changes from your own terminal.
+
+<a id="diagnose-git"></a>
+## Check a commit or diff
+
+Check whether the hook stopped the commit or a discipline lacked evidence.
+
 <a id="blocked-commit"></a>
-## A blocked commit
+### A blocked commit
 
 The change-set surface does not prompt. By default it exits 0 on every verdict and records the break
 as `advised`; it exits 2 only when the check runs with `--enforce block` (a protected path or an
@@ -183,7 +88,7 @@ policy decision, not a required repair. To let a judged break through, drop `--e
 the hook command rather than editing the config — the row is still written.
 
 <a id="skipped-rows-on-the-change-set-surface"></a>
-## `skipped` rows on the change-set surface
+### `skipped` rows on the change-set surface
 
 Write entries in one `disciplines:` list. Evidence determines where each entry runs. File text and
 paths work on both surfaces. Commands, transcripts, actors and the spawn sidecar require a session.
@@ -203,20 +108,13 @@ supplies no session history. See the
 [discipline
 lists](./reference/configuration/index.md#discipline-lists).
 
-<a id="local-state"></a>
-## Moving a project between machines
+<a id="diagnose-setup"></a>
+## Restore an installation
 
-Telemetry and `.polydeukes/baseline.json` are local state, not a portable history supplied by Git. A
-clone without them does not reconstruct prior judgments. The memory query log
-`.polydeukes/memory-log.jsonl` is local state too: memory search reads the current Markdown
-documents on every invocation, so there is no index file to move. Past query results in the log
-cannot be reconstructed from the documents. The session hook records an absent or invalid baseline
-and establishes one for subsequent comparisons; this is not proof that old changes were judged.
-Preserve needed logs separately when migrating, and check any custom `telemetry.logPath` rather than
-assuming `.polydeukes/` holds all records.
+Check the command in your shell first, then verify the paths registered with your host.
 
 <a id="executable-path"></a>
-## A command or extension cannot be found
+### A command or extension cannot be found
 
 For `pdks: command not found` or `no pdks executable on PATH`, install the judge and check that its
 installation directory is on the `PATH` of the terminal or host running the command. For
@@ -232,6 +130,101 @@ For a local npm installation, check `npx --no-install pdks --version` from the p
 shell `command -v` or an SDK, add that project's absolute `node_modules/.bin` directory to `PATH`.
 Hosts inherit their environment at startup; restart them after changing it. See the
 [installation routes](./how-to/install.md) and [registration recovery](#judge-cannot-be-loaded).
+
+<a id="judge-cannot-be-loaded"></a>
+### The judge cannot be started
+
+Check that the registered judge and adapter paths are executable. After moving either file or the
+project, [register your host again](./how-to/connect-surfaces.md) and check its approval.
+
+If the adapter cannot start, the host can proceed without a message. If the adapter starts but
+cannot start the judge, it prints installation guidance and proceeds. A missing telemetry row is not
+a successful judgment. Repair the paths, then verify new rows for a real ordinary call and a direct
+protected-path probe. [First judgment](./tutorials/first-judgment.md) explains both checks.
+
+<a id="local-state"></a>
+### Moving a project between machines
+
+Telemetry and `.polydeukes/baseline.json` are local state, not a portable history supplied by Git. A
+clone without them does not reconstruct prior judgments. The memory query log
+`.polydeukes/memory-log.jsonl` is local state too: memory search reads the current Markdown
+documents on every invocation, so there is no index file to move. Past query results in the log
+cannot be reconstructed from the documents. The session hook records an absent or invalid baseline
+and establishes one for subsequent comparisons; this is not proof that old changes were judged.
+Preserve needed logs separately when migrating, and check any custom `telemetry.logPath` rather than
+assuming `.polydeukes/` holds all records.
+
+<a id="diagnose-config"></a>
+## Fix a configuration error
+
+Run `pdks explain` at the project root and match the first error to a section below.
+
+<a id="no-config"></a>
+### No config found
+
+Restore the missing file from Git or run `pdks init` for a new project. Check with `pdks explain`.
+
+Example output for exit code 2
+
+```text
+pdks explain: no Polydeukes config found in <project-root> — expected one of: polydeukes.config.yaml, polydeukes.config.yml, polydeukes.config.json
+```
+
+<a id="multiple-config"></a>
+### More than one config file
+
+Merge the settings into one file at the project root. Keep only one of the names listed in the error
+and rerun `pdks explain`.
+
+Example output for exit code 2
+
+```text
+pdks explain: ambiguous Polydeukes config in <project-root> — found polydeukes.config.yaml and polydeukes.config.json; keep exactly one
+```
+
+<a id="invalid-config"></a>
+### Repair an invalid configuration
+
+Run `pdks explain` in your own terminal. Invalid configuration can block every tool call, including
+`pdks docs` inside the session. Exit 2 identifies the file and, for schema errors, the field.
+
+```text
+pdks explain: invalid config in polydeukes.config.yaml: unknown key 'unknown' in config
+```
+
+**Correct the file.** Fix YAML syntax, custom tags and unknown keys such as `protectedPath`. Adapter
+namespaces are open, so check the registrations in `pdks explain` even if the file loads. The next
+call reads the saved file.
+
+**Repair from a session.** If Git `HEAD` lacks a valid configuration, repair it in your own
+terminal, verify it and commit it first.
+
+Use one Edit or Write targeting only the config. Start from the exact contents on disk and produce a
+configuration that loads. The judge blocks a repair that breaks a lock in `HEAD` or edits a file
+protected as a whole in `HEAD`. Only the witness configured in `HEAD` can open that block. A repair
+that preserves all locks on a file without whole-file protection exits 0, records one `advised` row
+for `covenant-check` in the repaired config's `telemetry.logPath` and names the original fault on
+stderr. This repair path applies only to session calls.
+
+**Locked settings.** For a `policy-lock` block, run `pdks explain` and inspect `locks:`. Compare the
+proposed root configuration with the last valid version. Restore locked entries and check for
+implicit protection of `witness`. In a session, `policy-lock` blocks changes that break a lock
+regardless of `--enforce`, unless a person opens the witness valve. With `--diff`, it follows
+`--enforce` (default `advise`). The change-set surface has no witness valve.
+
+**Staged changes.** If `pdks explain` succeeds but `pdks covenant validate --staged` fails, compare
+`git diff --cached` with `git diff`. Correct the named file, stage the intended version and rerun
+both commands. If only the working copy is broken, repair it before retrying the diff check.
+
+<a id="config-fault"></a>
+### Config-fault
+
+A declaration that cannot compile into a judgment makes the configuration invalid: an unregistered
+extraction step, a step argument the step does not take or of the wrong type, a pipeline that begins
+with neither `source` nor a combinator, or a before/after pair where a single extraction belongs.
+Loading fails as described in [Invalid config](#invalid-config), and the message names the entry,
+the pipeline or relate entry, and the reason. Fix the named declaration and run `pdks explain`
+again.
 
 <a id="next-steps"></a>
 ## Next steps

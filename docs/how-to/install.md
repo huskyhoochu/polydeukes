@@ -2,44 +2,29 @@
 
 **English** · [한국어](./install.ko.md)
 
-Install the `pdks` judge. Four optional extensions, `pdks-claude-code` for Claude Code, `pdks-codex`
-for Codex, `pdks-antigravity` for Antigravity, and `pdks-memory` for project memory, each have a
-separate executable. The judge alone can judge a Git diff without an agent integration.
+For Git or CI, install only `pdks`. For agent sessions, install the matching adapter too. Add
+`pdks-memory` to search project documents.
 
-**Choose an installer** · [Homebrew](#recommended) · [npm, pnpm, PyPI or Cargo](#routes) ·
-[Release archives](#releases)
-
-Already installed? [Verify the executable](#verify), then
-[connect your agent or Git](./connect-surfaces.md).
+[Choose an installer](#routes) · [Check an existing installation](#verify)
 
 <a id="platforms"></a>
-## Platforms and runtimes
+## Supported systems
 
-Prebuilt releases support macOS arm64, Linux x64, Linux arm64, Windows x64, and Windows arm64.
-Homebrew covers macOS arm64 and Linux; on Windows, use npm, PyPI, `cargo binstall`, or a
-[release archive](#releases). Native executables need no Node runtime. npm launchers require Node;
-the TypeScript SDK requires Node 24 or newer. Source installation requires Rust 1.89 or newer.
+- Prebuilt binaries support macOS arm64, Linux x64 and arm64, and Windows x64 and arm64.
+- npm launchers require Node. The TypeScript SDK requires Node 24 or later. Native binaries run
+  without Node.
+- Building from source requires Rust 1.89 or later.
 
 <a id="recommended"></a>
-## Recommended installation
+## Choose a package manager
 
-Homebrew is the recommended route on macOS arm64 and Linux.
-
-```sh
-brew install huskyhoochu/polydeukes/pdks
-pdks --version
-```
-
-For agent sessions, add the [Homebrew formula for your adapter](#routes). Installing a formula does
-not register project hooks.
-
-`pdks --version` prints the judge’s version. `pdks-memory` and the adapters (`pdks-claude-code`,
-`pdks-codex`, `pdks-antigravity`) print their own versions with the same flag.
+On macOS arm64 or Linux, use Homebrew. On Windows, choose npm, PyPI, `cargo binstall` or a
+[release archive](#releases).
 
 <a id="routes"></a>
 ## Installation routes
 
-Choose the package manager you already use; you do not need more than one.
+Use one route for the judge and its extensions.
 
 <a id="homebrew"></a>
 ### Homebrew
@@ -50,7 +35,7 @@ If you manage command-line tools with brew, this route installs prebuilt Rust ex
 brew install huskyhoochu/polydeukes/pdks
 ```
 
-Add only the extensions you want:
+Install only the extensions you need:
 
 ```sh
 brew install huskyhoochu/polydeukes/pdks-claude-code
@@ -70,7 +55,7 @@ If you have a Rust toolchain, this route builds Rust executables locally.
 cargo install --locked pdks
 ```
 
-Add only the extensions you want:
+Install only the extensions you need:
 
 ```sh
 cargo install --locked pdks-claude-code
@@ -93,7 +78,7 @@ packaged Rust executable. Run the install commands from your project root.
 npm install --save-dev polydeukes
 ```
 
-Add only the extensions you want:
+Install only the extensions you need:
 
 ```sh
 npm install --save-dev @polydeukes/adapter-claude-code
@@ -121,7 +106,7 @@ If you manage tools with uv or Python environments, platform wheels install Rust
 uv tool install polydeukes
 ```
 
-Add only the extensions you want:
+Install only the extensions you need:
 
 ```sh
 uv tool install polydeukes-claude-code

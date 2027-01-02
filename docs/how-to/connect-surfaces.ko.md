@@ -2,17 +2,8 @@
 
 [English](../how-to/connect-surfaces.md) · **한국어**
 
-[판정기와 어댑터를 설치](./install.ko.md)한 뒤 프로젝트 루트에서 사용하는 호스트의 명령을
-실행하세요. 도구 실행 전에 검사하려면 [Claude Code](#claude-code), [Codex CLI](#codex),
-[Antigravity](#antigravity) 중 하나를 연결하세요. 변경 사항만 검사하려면 판정기만 설치하고
-[Git](#change-set-surface)을 사용하세요. 설정이 끝나면 [실제 호출을 확인하세요](#what-to-check).
-
-Claude Code와 Codex는 기존 설정과 다른 훅을 유지하며 프로젝트와 실행 파일의 절대 경로를 등록합니다.
-위치가 바뀌면 [다시 등록하세요](../reference/cli/init.ko.md#init-results).
-
-등록한 프로젝트의 git worktree 안에서 일어나는 쓰기는 파일의 절대 경로로, 등록한 프로젝트의 설정에
-따라 판정합니다. 보호 항목은 그대로 일치하지만, 프로젝트 기준 `target.path` 정규식으로 범위를 정한
-규율은 적용되지 않습니다. 판정 행은 등록한 프로젝트의 telemetry에 남습니다.
+[판정기와 어댑터를 설치](./install.ko.md)하고 프로젝트 루트에서 사용하는 도구의 명령을 실행한 뒤
+[연결을 확인하세요](#what-to-check). [Git](#change-set-surface)에는 판정기만 필요합니다.
 
 <a id="claude-code"></a>
 ## Claude Code 연결하기
@@ -57,33 +48,15 @@ pdks-antigravity init
 <a id="change-set-surface"></a>
 ## Git에 스테이징한 변경 검사하기
 
-스테이징한 변경을 이력으로 기록하기 전에 Git에서 판정하려면 이 표면을 사용합니다.
-
 ```sh
 git diff --cached --no-color --no-ext-diff --no-textconv --no-renames --src-prefix=a/ --dst-prefix=b/ | pdks covenant check --diff
 ```
 
-직접 실행하거나 CI 또는 커밋 훅에서 실행할 수 있습니다. 훅 도구 설정과 훅 없이 실행하는 방법은
-[git에서 변경 집합 판정 실행하기](./git-hooks.ko.md)를 참고하세요.
-
-판정기는 종료 코드 0, 2, 3(입력을 읽지 못함) 중 하나만 내고 사람에게 묻지 않습니다. 기본값에서는
-`protectedPaths` 위반을 포함한 이 표면의 모든 위반이 stderr에 진단 한 줄을 남기고 행으로 기록되며
-종료 코드 0입니다. 스테이징된 관문 파일 변경은 이미 세션 표면에서 판정을 받았거나 사람이 직접 한
-것이고, 이 표면에는 사람이 답할 밸브가 없기 때문입니다. `protectedPaths` 위반이나 `enforce: block`
-항목의 위반을 종료 코드 2로 받으려면 명령에 `--enforce block`을 붙입니다. 커밋을 멈출지는 훅 배선이
-정합니다. 훅이 종료 코드를 따르도록 설정하세요. 조립 실패는 언제나 종료 코드 2입니다.
-
-<a id="witness-and-recovery"></a>
-## 증인으로 의도한 변경 다시 시도하기
-
-호스트가 [사람 증거](../reference/host-support.ko.md#human-evidence)를 제공하는 세션에서는 설정된
-토큰을 메시지 첫 줄에 단독으로 보낸 뒤 의도한 변경을 재시도할 수 있습니다. 증인 밸브는 차단 결과
-뒤에 확인하며 TTL 안에서만 적용됩니다. 호스트가 사람 증거를 제공하지 않으면 사용자 터미널에서 보호
-변경을 수행하세요. 변경 집합 표면에는 증인 프롬프트가 없으며 훅이 exit code에 따라 커밋을
-처리합니다.
-
-실행 파일 부재·신뢰 미승인·비활성 훅은 증인으로 복구하지 못합니다. 경로와 호스트 승인을 고친 뒤 실제
-호출·telemetry를 다시 확인하세요.
+- 기본값에서는 보호 경로 위반을 포함해 위반 사유를 알리고 종료 코드 0을 반환합니다.
+- 보호 경로와 `block` 규율의 위반에 종료 코드 2를 반환하려면 `--enforce block`을 추가하세요.
+  [훅이나 CI](./git-hooks.ko.md)에서 이 코드를 확인하도록 설정하세요.
+- 판정 준비 오류는 종료 코드 2, 입력을 읽지 못한 경우는 3입니다. Git 검사에서는 증인을 요청하지
+  않습니다.
 
 <a id="what-to-check"></a>
 ## 연결 확인하기
@@ -103,3 +76,20 @@ git diff --cached --no-color --no-ext-diff --no-textconv --no-renames --src-pref
 
 추적 중인 파일의 작업 내용을 확인하려면 `git diff HEAD | pdks covenant check --diff`를 실행하세요.
 풀 리퀘스트에서는 `git diff <base>..<head> | pdks covenant check --diff`로 비교할 커밋을 지정하세요.
+
+<a id="witness-and-recovery"></a>
+## 차단된 세션 복구하기
+
+호스트가 [사람의 발화 기록](../reference/host-support.ko.md#human-evidence)을 제공하면
+[증인 절차](../troubleshooting.ko.md#opening-a-blocked-call)를 따르세요. 제공하지 않으면 보호된
+파일을 직접 터미널에서 수정하세요.
+
+프로젝트나 실행 파일을 옮겼다면 [다시 등록](../reference/cli/init.ko.md#init-results)하고 호스트
+승인과 실제 호출을 확인하세요.
+
+<a id="linked-worktrees"></a>
+## 연결된 Git 작업 트리
+
+연결된 작업 트리의 쓰기 요청은 등록한 프로젝트의 설정으로 판정하고 해당 프로젝트에 기록합니다. 보호
+경로는 파일의 절대 경로로 확인합니다. 프로젝트 상대 경로를 쓰는 `target.path` 패턴은 적용되지
+않습니다.

@@ -88,43 +88,18 @@ See the [`forbid.added` reference](../reference/configuration/index.md#forbid-ad
 `pdks explain --ir` prints the compiled declaration, whose syntax is in the
 [declaration language reference](../reference/declaration-language/index.md).
 
-This walkthrough uses diff input; the same entry also applies to edit calls in agent sessions, as
-the two blocks of `pdks explain` output below show. It compares the counts of matching lines before
-and after the change, so for a diff that modifies a file, the hunk lines give the same result as the
-whole file (see [diff translation](../reference/cli/covenant-check.md#diff-translation)).
+<a id="check-request-entry"></a>
+### Check the registration
 
-Run `pdks explain` to check that the entry loads:
+Run [`pdks explain`](../reference/cli/explain.md). Look for `requests-go-through-the-client` as
+`declare` under both session and diff inputs. The
+[diff check](../reference/cli/covenant-check.md#diff-translation) compares matching lines in the
+changed hunks.
 
-```text
-pdks explain — polydeukes.config.yaml
+<a id="test-request-entry"></a>
+### Test a violation, a fix and an excluded path
 
-input: call IR (one call, stdin) · disciplines 1 · sessionDisciplines 0 · disciplines: advise unless enforce: block · meta: block
-  registrations 4 · declare 1 · skip 1 · meta 2 · draft 0
-  meta     self-mod                       paths 0
-  meta     transcript-mod                 content predicate · conditional: session.evidencePath
-  declare  requests-go-through-the-client added-only · change · empty nothing-added · scope target.path · include 1 · exclude 1 · sources 0 · valve — · why ✓ · unattended: judge
-  skip     shell-unjudgeable              a shell command whose write target this layer cannot determine
-
-input: --diff (change set, stdin) · disciplines 1 · disciplines: advise unless enforce: block and the run passes --enforce block
-  registrations 3 · declare 1 · skip 1 · meta 1 · draft 0
-  meta     self-mod                       paths 0
-  declare  requests-go-through-the-client added-only · change · empty nothing-added · scope target.path · include 1 · exclude 1 · sources 0 · valve — · why ✓
-  skip     shell-unjudgeable              a shell command whose write target this layer cannot determine
-
-locks: 0 of 2 locked · unlocked unless `locked: true`
-  [unlocked] block      telemetry
-  [unlocked] discipline requests-go-through-the-client
-  next: once an item judges as you intend, set `locked: true` on it. An agent can add a lock;
-  from then on only a person can change, unlock or remove that item. A `protectedPaths` list takes
-  its lock as `{ locked: true, paths: [...] }`.
-```
-
-The first input block is for an agent session; the second is for a diff. Every compiled keyword
-entry appears as `declare`. See the [`pdks explain` reference](../reference/cli/explain.md) for the
-fields.
-
-From the example project's root, prepare the tracked files. The commit requires your usual local git
-identity and establishes the baseline for the comparison:
+Commit a baseline in the example project. This requires a local Git identity.
 
 ```sh
 mkdir -p src/http
@@ -171,27 +146,18 @@ wrapper when finished:
 git restore -- src/http/client.ts
 ```
 
-The three checks leave these rows in `.polydeukes/roi.log`, with the timestamp field omitted here
-and tabs between fields:
+<a id="read-request-results"></a>
+### Read the three log entries
 
-```text
-advised	requests-go-through-the-client	src/orders.ts	[{"id":"nothing-added","witnesses":[{"key":"fetch(","value":"export const loadUsers = () => fetch('/users');"}],"total":1}]
-passed	requests-go-through-the-client	src/orders.ts
-passed	covenant-check	src/http/client.ts
-```
+In `.polydeukes/roi.log`, check both the verdict and the ID.
 
-The `witnesses` array in the advisory row contains the extracted item that broke the relation. The
-top-level [human witness valve](../concepts/judgment.md#enforcement-and-witness) uses the `witness`
-token. In sessions with human evidence, a person can use it to allow a call blocked by a protected
-path or by a discipline with `enforce: block`. This example stays `advised` even when the valve is
-open.
+1. Direct call → `advised` for `requests-go-through-the-client`. The `witnesses` field contains the
+   matching line.
+2. Wrapper call → `passed` for the same ID.
+3. Edit inside the wrapper → only `passed covenant-check`. The discipline was out of scope.
 
-Each object in a session break row may also carry the optional `evidence` key, whose only value is
-`success-unknown`. It means the host did not record success for an earlier call that, counted as
-successful, would satisfy the entry. The verdict and exit code stay unchanged.
-
-The repaired change has a `passed` row for this discipline. The out-of-scope change has only a
-general `covenant-check` row; it does not demonstrate that this discipline passed.
+[Read other verdicts](../troubleshooting.md#reading-verdict) ·
+[Understand the human witness](../concepts/judgment.md#enforcement-and-witness)
 
 <a id="locale-key-pairing"></a>
 ## Change locale files together
@@ -237,6 +203,9 @@ For key equality, write a `declare` that reads both files with
 [`json` and `flattenKeys`](../reference/declaration-language/index.md#extract-steps) and relates
 them with [`equal`](../reference/declaration-language/index.md#relations). For equal selected JSON
 values, use the [`matchJson` recipe](../recipes/schema-enums-agree.md).
+
+<a id="test-locale-pair"></a>
+### Test one changed file, then both
 
 From the example project's root, prepare matching tracked files. The commit below requires your
 usual local git identity; it creates the baseline for the worktree comparison.
@@ -344,22 +313,11 @@ Use `draft: true` only for a promise the current engine cannot judge. A draft do
 verdict or telemetry. It is still part of the config, so the file remains loadable.
 
 <a id="proof-runs"></a>
-## Verify both outcomes
+## Verify a discipline
 
-After you save the config, run the judgment path that can actually see it.
-
-- In the request wrapper example, adding a direct request records advice; using the wrapper passes.
-- `git diff HEAD | pdks covenant check --diff` checks the locale companion entry against the current
-  tree.
-- `pdks explain` shows the registration and whether it is a declare or a draft.
-- For a smoke test, edit only `locales/en.json` or `locales/ko.json`, then run the diff check above.
-
-If no judgment appears, first check the observation: is the file included rather than ignored, did
-it change in the selected comparison, does the scope match, and can the surface supply the evidence?
-Inspect `pdks explain` and the telemetry log for `no-observation` or `supply-pass`. Do not treat a
-missing diagnostic as proof that the declaration works.
-
-The draft above requires a fresh benchmark during judgment; the request and locale examples compare
-evidence supplied to the check. The current engine does not run a new benchmark during judgment. It
-can compare supplied evidence, but that is not the same promise. See
-[declarations and their limits](../concepts/judgment.md#declarations).
+1. Run `pdks explain` and check the ID, scope and supported inputs. Drafts cannot produce a verdict.
+2. Try one violation and one valid change. Compare the [request example](#read-request-results) or
+   [locale example](#test-locale-pair) with your results.
+3. If the discipline ID is missing from the log, check ignored paths, the selected diff and the
+   [available evidence](../concepts/judgment.md#declarations). Look for `no-observation` or
+   `supply-pass` before treating the change as a pass.
