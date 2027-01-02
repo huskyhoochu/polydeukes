@@ -203,11 +203,13 @@ mod judge_cannot_run {
         // `exec` makes the sleeper the process the adapter kills; a shell parent would leave the
         // grandchild holding the stderr pipe open for the full 30 seconds.
         let judge = sandbox.script("sleeper", "exec sleep 30");
+        // Larger than a pipe holds, so writing it cannot finish while the judge does not read.
+        let payload = sandbox.payload().replace("x\\n", &"x".repeat(300_000));
         let started = Instant::now();
-        let output = sandbox.hook(&judge, &sandbox.payload());
+        let output = sandbox.hook(&judge, &payload);
         // Catches: no deadline (the hook hangs until the host timeout), a deadline that exits 0,
         // or a missing reason on stderr.
-        assert!(started.elapsed() < Duration::from_secs(20));
+        assert!(started.elapsed() < Duration::from_secs(15));
         assert_eq!(output.status.code(), Some(2), "stderr: {}", err(&output));
         assert!(
             err(&output).contains("process communication deadline timed out"),

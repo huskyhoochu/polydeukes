@@ -121,8 +121,14 @@ fn judge(pdks: &Path, root: &Path, document: &str, input: Input) -> Answer {
         Some(Vec::new())
     };
     if let Some(mut stdin) = child.stdin.take() {
-        // A judge that exits before reading closes the pipe; its status still decides.
-        stdin.write_all(document.as_bytes()).ok();
+        // Written beside the deadline loop, which a judge that does not read would otherwise hold up.
+        // One that exits before reading closes the pipe; its status still decides.
+        let payload = document.as_bytes().to_vec();
+        if let Err(error) = thread::Builder::new().spawn(move || {
+            stdin.write_all(&payload).ok();
+        }) {
+            return stop(child, &error.to_string());
+        }
     }
     let mut status = None;
     let (status, stderr) = loop {
