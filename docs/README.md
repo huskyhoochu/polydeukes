@@ -49,7 +49,8 @@ Choose a discipline for your task from the [Recipe catalog](./recipes/index.md).
 
 Read [the judgment model and observation limits](./concepts/judgment.md) to understand what your
 disciplines can establish, and the [design explanation](./why-polydeukes.md) for the project's
-design rationale.
+design rationale. [The story of Polydeukes](./story.md) explains how the twins gave the project its
+name.
 
 [Project memory](./concepts/memory.md) explains which changes your teammates can see.
 

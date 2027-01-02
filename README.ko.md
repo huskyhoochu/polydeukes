@@ -4,8 +4,8 @@
 
 [![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/huskyhoochu/polydeukes)
 
-> AI 코딩 파트너와 함께 개발하기 위한 규율(discipline) 프레임워크입니다. 선언한 약속(covenant)에
-> 따라 에이전트의 편집과 Git diff를 검사하고, 로컬 프로젝트 기억(memory)에서 결정과 근거를 찾습니다.
+> 사람이 개발하며 쌓은 규율(discipline)을 AI에게 전합니다. Polydeukes는 선언한 약속(covenant)에 따라
+> 에이전트의 편집과 Git diff를 검사하고, 로컬 기억(memory)에서 결정과 근거를 찾습니다.
 
 <a id="quick-start"></a>
 ## 빠른 시작 (Quick start)
@@ -149,13 +149,13 @@ pdks docs search 'configuration'
 <a id="what-it-is"></a>
 ## 무엇인가
 
-Polydeukes는 개발자가 스스로 지켜 온 규율을 AI 에이전트(Claude Code 등)와 함께 지키기 위한
-프레임워크입니다. 테스트 우선, 커밋 전 검증, 결정 기록, 같은 실수의 반복 방지를
-**프롬프트로 부탁하는 대신 결정론적 장치로 확인**합니다.
+개발자는 테스트를 먼저 쓰고, 커밋 전에 결과를 확인하고, 중요한 결정을 기록해 왔습니다. Polydeukes는
+이런 관행을 AI 코딩 파트너에게 전하는 규율 프레임워크입니다.
 
-핵심 관점은 통제가 아니라 파트너십입니다. 약속(covenant)은 AI를 가두는 울타리가 아니라, 사람과
-AI에게 똑같이 적용되는 공유된 약속입니다. 이름의 유래와 그 철학은 [`STORY.md`](./STORY.md)에
-있습니다.
+파일 이름을 어떻게 짓는지, 다른 패키지를 어디까지 참조해도 되는지 개발자가 약속(covenant)으로
+정합니다. Polydeukes는 에이전트의 작업이 그 기준을 벗어날 때 권고하거나 차단합니다. 판정을
+통과했다고 해서 설계가 좋은지까지 알 수는 없습니다. 왜 규율을 선물이라고 부르는지
+[이름에 담긴 이야기](./docs/story.ko.md)에서 읽어 보세요.
 
 설계는 실제 운영 중인 모노레포의 AI 개발 장치에서 출발했습니다. 그 장치를 범용 규율 프레임워크로
 분리할 수 있는지 분석한 결과가 청사진의 바탕이 되었습니다.
@@ -214,7 +214,7 @@ AI에게 똑같이 적용되는 공유된 약속입니다. 이름의 유래와 �
 | 문서                                                                    | 내용                                                                                     |
 | ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
 | [Polydeukes 소개 글](https://funes-days.com/dev/polydeukes-open-source) | 개발자가 funes-days 블로그에 쓴 프로젝트 소개                                            |
-| [`STORY.md`](./STORY.md)                                                | 이름의 유래와 설계 철학 (창업자 서사)                                                    |
+| [`docs/story.ko.md`](./docs/story.ko.md)                                | 이름의 유래와 설계 철학 (창업자 서사)                                                    |
 | [`docs/why-polydeukes.ko.md`](./docs/why-polydeukes.ko.md)              | 왜 Polydeukes인가? — 설계 백서. 원칙과 그 원칙을 만든 실패 사례, 각 결정을 뒷받침한 측정 |
 | [`CHANGELOG.md`](./CHANGELOG.md)                                        | 마일스톤별 릴리스 노트                                                                   |
 

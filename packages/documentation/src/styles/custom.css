@@ -6,6 +6,17 @@
   --sl-font-mono: var(--font-mono);
 }
 
+@media screen and (min-width: 72rem) {
+  :root {
+    --sl-sidebar-width: clamp(15rem, 17vw, 18.75rem);
+    --sl-content-width: 50rem;
+  }
+
+  :root:has(.sl-markdown-content table) {
+    --sl-content-width: 60rem;
+  }
+}
+
 /* Starlight's colours are the shared tokens, so both themes follow tokens.css. The header and
    sidebar sit on the page ground and are separated by hairlines, as on the landing page. */
 :root,

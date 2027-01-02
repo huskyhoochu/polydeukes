@@ -1,4 +1,5 @@
 ---
+import { highlight } from '../data/highlight';
 import { Font } from 'astro:assets';
 // The Korean sans ships as unicode-range slices, so a page fetches only the glyphs it shows.
 import 'wanted-sans/fonts/webfonts/variable/split/WantedSansVariable.css';
@@ -115,6 +116,11 @@ const structuredData = {
       <main>
         <LandingHero lang={lang} />
         <div class="rest">
+          <div class="sky-field" aria-hidden="true">
+            <svg viewBox="-350 -90 950 650" preserveAspectRatio="xMidYMid slice" focusable="false">
+              <use href="#gemini-sky" />
+            </svg>
+          </div>
           <section id="cases" class="wrap">
             <div class="lead">
               <h2>{t.casesHeading}</h2>
@@ -132,7 +138,13 @@ const structuredData = {
                       <span class="path">{c.path}</span>
                     </header>
                     <div class="term">
-                      <pre class="in"><code>{c.removed.map((line) => <span class="del">{`- ${line}\n`}</span>)}{c.added.map((line) => <span class="add">{`+ ${line}\n`}</span>)}</code></pre>
+                      <pre class="in"><code>{
+                        ([['del', '-', c.removed], ['add', '+', c.added]] as const).map(([kind, sign, lines]) =>
+                          lines.map((line) => (
+                            <span class={kind}>{sign} <Fragment set:html={highlight(line, c.path.endsWith('.json') ? 'json' : 'typescript')} />{'\n'}</span>
+                          ))
+                        )
+                      }</code></pre>
                     </div>
                   </div>
                   <div class="link" aria-hidden="true">
@@ -150,7 +162,7 @@ const structuredData = {
                     </header>
                     <div class="term">
                       <span class="sr">pdks stderr</span>
-                      <pre class="out"><code>{c.stderr.join('\n')}</code></pre>
+                      <pre class="out"><code set:html={highlight(c.stderr.join('\n'), 'pdks')} /></pre>
                     </div>
                   </div>
                   <div class="note">
@@ -197,13 +209,13 @@ const structuredData = {
                   >
                     <div class="term">
                       {step.id === 'blocked' && (
-                        <pre class="out"><code>{`$ # ${witnessFlow.tool} ${witnessFlow.path}: ${witnessFlow.content}\n${witnessFlow.blockedStderr.join('\n')}\n# exit ${witnessFlow.blockedExit} · .polydeukes/roi.log → ${witnessFlow.blockedVerdict}\t${witnessFlow.discipline}\t${witnessFlow.path}`}</code></pre>
+                        <pre class="out"><code set:html={highlight(`$ # ${witnessFlow.tool} ${witnessFlow.path}: ${witnessFlow.content}\n${witnessFlow.blockedStderr.join('\n')}\n# exit ${witnessFlow.blockedExit} · .polydeukes/roi.log → ${witnessFlow.blockedVerdict}\t${witnessFlow.discipline}\t${witnessFlow.path}`, 'pdks')} /></pre>
                       )}
                       {step.id === 'witness' && (
-                        <pre class="out"><code>{`# polydeukes.config.yaml: witness: { token: "${witnessFlow.token}", ttlMinutes: ${witnessFlow.ttlMinutes} }\n> ${witnessFlow.humanMessage.split('\n').join('\n> ')}\n$ # retry ${witnessFlow.tool} ${witnessFlow.path}`}</code></pre>
+                        <pre class="out"><code set:html={highlight(`# polydeukes.config.yaml: witness: { token: "${witnessFlow.token}", ttlMinutes: ${witnessFlow.ttlMinutes} }\n> ${witnessFlow.humanMessage.split('\n').join('\n> ')}\n$ # retry ${witnessFlow.tool} ${witnessFlow.path}`, 'pdks')} /></pre>
                       )}
                       {step.id === 'witnessed' && (
-                        <pre class="out"><code>{`${witnessFlow.stderr.join('\n')}\n# exit ${witnessFlow.witnessedExit} · .polydeukes/roi.log → ${witnessFlow.witnessedVerdict}\t${witnessFlow.discipline}\t${witnessFlow.path}`}</code></pre>
+                        <pre class="out"><code set:html={highlight(`${witnessFlow.stderr.join('\n')}\n# exit ${witnessFlow.witnessedExit} · .polydeukes/roi.log → ${witnessFlow.witnessedVerdict}\t${witnessFlow.discipline}\t${witnessFlow.path}`, 'pdks')} /></pre>
                       )}
                     </div>
                     <p class="witness-caption">{step.caption}</p>
@@ -217,7 +229,7 @@ const structuredData = {
             <div class="wrap"><h2>{t.nameHeading}</h2></div>
             <TwinsFigure detail />
             <div class="notes wrap">
-              <p>{t.nameTwins}</p>
+              <p>{t.nameTwins} <a class="more" href={doc('story/')}>{t.storyLink}</a></p>
               <p>{t.nameDiscipline}</p>
               <p>{t.nameRecord}</p>
             </div>
@@ -260,8 +272,8 @@ const structuredData = {
                     </button>
                   </div>
                 </div>
-                <pre class="entry-compact"><code>{summarizeEntry(t.recipeSummaryComment)}</code></pre>
-                <pre class="entry-full" id="entry-full" hidden><code>{entry}</code></pre>
+                <pre class="entry-compact"><code set:html={highlight(summarizeEntry(t.recipeSummaryComment), 'yaml')} /></pre>
+                <pre class="entry-full" id="entry-full" hidden><code set:html={highlight(entry, 'yaml')} /></pre>
               </div>
               <figcaption>{t.recipeEntryLabel}</figcaption>
             </figure>
@@ -298,7 +310,7 @@ const structuredData = {
                     hidden={i !== 0}
                   >
                     <button type="button" class="copy" data-copy={host.command} data-done={t.copiedLabel}>
-                      <code>{host.command}</code>
+                      <code set:html={highlight(host.command, 'shellscript')} />
                       <span class="copy-state" aria-hidden="true"></span>
                       <span class="sr">{t.copyLabel}: {host.label}</span>
                     </button>
@@ -317,7 +329,7 @@ const structuredData = {
                         {i === 0 && <small>{t.installRecommended}</small>}
                       </dt>
                       <dd>
-                        <code>{route.command}</code>
+                        <code set:html={highlight(route.command, 'shellscript')} />
                         <button type="button" class="copy mini" data-copy={route.command} data-done={t.copiedLabel}>
                           <span class="copy-state" aria-hidden="true"></span>
                           <span class="sr">{t.copyLabel}: {installLabels[route.id]}</span>
@@ -350,7 +362,7 @@ const structuredData = {
               </ul>
               <p class="actions">
                 <button type="button" class="copy" data-copy={install[0].command} data-done={t.copiedLabel}>
-                  <code>{install[0].command}</code>
+                  <code set:html={highlight(install[0].command, 'shellscript')} />
                   <span class="copy-state" aria-hidden="true"></span>
                   <span class="sr">{t.copyLabel}</span>
                 </button>
@@ -555,7 +567,7 @@ const structuredData = {
 
   .sky {
     position: relative;
-    overflow: hidden;
+    overflow: clip;
   }
 
   .wrap {
@@ -573,7 +585,6 @@ const structuredData = {
   h2 {
     width: fit-content;
     max-width: 100%;
-    background: var(--sky);
     font-size: clamp(1.7rem, 2.6vw, 2.4rem);
     line-height: 1.08;
     letter-spacing: -0.02em;
@@ -705,14 +716,50 @@ const structuredData = {
   .more {
     display: inline-block;
     padding-block: 0.65rem;
-    background: var(--sky);
     font-size: 0.9375rem;
     font-weight: 600;
   }
 
-  .rest { --v: var(--ink-2); }
+  .rest {
+    --v: var(--ink-2);
+    position: relative;
+    isolation: isolate;
+  }
+
+  /* Blend the two projected plates into a quieter field behind the reading column. */
+  .sky-field {
+    position: absolute;
+    inset: -6rem 0 -16rem;
+    z-index: -1;
+    pointer-events: none;
+    mask-image: linear-gradient(transparent, black 16rem, black calc(100% - 16rem), transparent);
+  }
+
+  .sky-field svg {
+    position: sticky;
+    top: 0;
+    display: block;
+    width: 100%;
+    height: 100lvh;
+    opacity: 0.38;
+  }
+
+  @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+    .sky-field svg {
+      opacity: 0.12;
+    }
+  }
+
+  :global(code span[style*="--shiki-"]) {
+    color: light-dark(var(--shiki-light), var(--shiki-dark));
+  }
+
+  .copy:is(:hover, [data-copied]) :global(code span) {
+    color: inherit;
+  }
 
   .term {
+    color-scheme: dark;
     min-width: 0;
     background: var(--term);
     color: var(--term-ink);
@@ -735,7 +782,7 @@ const structuredData = {
   }
 
   /* The edit is shown as a diff: lines it removed, then lines it added. */
-  .in span {
+  .in > code > span {
     display: block;
     padding-inline: 1rem;
   }
@@ -766,14 +813,12 @@ const structuredData = {
 
   .witness-head h3 {
     font-size: clamp(1.25rem, 1.8vw, 1.55rem);
-    background: var(--sky);
     width: fit-content;
   }
 
   .witness-head p {
     margin-top: 0.5rem;
     max-width: 66ch;
-    background: var(--sky);
     color: var(--ink-2);
     font-size: 0.97rem;
   }
@@ -786,7 +831,6 @@ const structuredData = {
   .witness-caption {
     margin-top: 0.85rem;
     max-width: 72ch;
-    background: var(--sky);
     color: var(--ink-2);
     font-size: 0.95rem;
   }
@@ -831,7 +875,6 @@ const structuredData = {
 
   .lead p {
     max-width: 58ch;
-    background: var(--sky);
     color: var(--ink-2);
     font-size: 0.97rem;
   }
@@ -851,7 +894,6 @@ const structuredData = {
 
   .heads span {
     width: fit-content;
-    background: var(--sky);
   }
 
   .heads span:last-child {
@@ -875,7 +917,6 @@ const structuredData = {
     gap: 0.25rem 0.6rem;
     min-height: 2.25rem;
     margin-bottom: 0.7rem;
-    background: var(--sky);
   }
 
   .mark {
@@ -940,7 +981,6 @@ const structuredData = {
 
   .note p {
     max-width: 76ch;
-    background: var(--sky);
     color: var(--ink-2);
     font-size: 0.97rem;
   }
@@ -964,7 +1004,6 @@ const structuredData = {
   .notes p {
     padding-top: 1rem;
     border-top: 1px solid var(--rule);
-    background: var(--sky);
   }
 
   .notes p + p,
@@ -992,7 +1031,6 @@ const structuredData = {
 
   .catalogue {
     border-top: 1px solid var(--ink);
-    background: var(--sky);
   }
 
   .catalogue li {
@@ -1084,7 +1122,6 @@ const structuredData = {
     gap: 0.5rem;
     margin-top: 0.6rem;
     width: fit-content;
-    background: var(--sky);
     color: var(--ink-2);
     font-size: 0.875rem;
   }
@@ -1108,7 +1145,6 @@ const structuredData = {
 
   .routes {
     margin: 0;
-    background: var(--sky);
   }
 
   .routes > div {
@@ -1161,7 +1197,6 @@ const structuredData = {
 
   #choose p {
     max-width: 52ch;
-    background: var(--sky);
   }
 
   #choose p + p {
@@ -1175,6 +1210,8 @@ const structuredData = {
     padding-block: clamp(2rem, 5vw, 5rem);
     isolation: isolate;
     overflow: clip;
+    background: var(--sky);
+    mask-image: linear-gradient(transparent, black clamp(2rem, 5vw, 5rem));
   }
 
   #further .wrap {

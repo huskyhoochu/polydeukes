@@ -1,6 +1,6 @@
 # Polydeukes — The Story
 
-**English** · [한국어](./STORY.ko.md)
+**English** · [한국어](./story.ko.md)
 
 > The discipline a person has long imposed on themselves, now offered as a gift to the AI they work
 > alongside.
@@ -66,13 +66,13 @@ the constellation Gemini, where the stars Castor and Pollux bear their names.
 
 ### Why this story is the name of this tool
 
-| Myth                                              | My reading for this project                                                       |
-| ------------------------------------------------- | --------------------------------------------------------------------------------- |
-| Mortal and immortal twins                         | Partners with different capabilities and limits.                                  |
-| Kastor's practiced craft and Polydeukes' strength | Human experience and AI capability brought to shared work.                        |
-| Sharing immortality                               | Offering hard-won discipline as a gift rather than imposing it only on the other. |
-| "An eternity without my brother is a punishment"  | Choosing companionship over solitary privilege.                                   |
-| Sharing life and death                            | Accepting dependence instead of demanding one-sided obedience.                    |
+| Myth                                              | My reading for this project                                    |
+| ------------------------------------------------- | -------------------------------------------------------------- |
+| Mortal and immortal twins                         | Partners with different capabilities and limits.               |
+| Kastor's practiced craft and Polydeukes' strength | Human experience and AI capability brought to shared work.     |
+| Sharing immortality                               | Handing hard-won discipline to the AI as a gift.               |
+| "An eternity without my brother is a punishment"  | Choosing companionship over solitary privilege.                |
+| Sharing life and death                            | Accepting dependence instead of demanding one-sided obedience. |
 
 For me, the decisive act is a **choice**, not merely a sacrifice. Polydeukes chooses an imperfect
 journey together over a perfect solitude. One partner shares what the other lacks so that they can
@@ -154,8 +154,8 @@ The philosophy sets a direction; implementation must still earn its claims.
 These are intended as shared practices for making better work, not instruments for one partner to
 supervise the other without being accountable themselves.
 
-For the implemented behavior and its limits, read [the design overview](./docs/why-polydeukes.md).
-To try it, follow [the first-judgment tutorial](./docs/tutorials/first-judgment.md).
+For the implemented behavior and its limits, read [the design overview](./why-polydeukes.md). To try
+it, follow [the first-judgment tutorial](./tutorials/first-judgment.md).
 
 The discipline I learned to apply to myself is what I want to share with the partner I work beside.
 That is what the name Polydeukes means to this project.

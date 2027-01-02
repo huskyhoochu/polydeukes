@@ -25,7 +25,7 @@ function collect(directory) {
   }
 }
 collect(join(root, 'docs'));
-for (const name of ['README.md', 'README.ko.md', 'STORY.md', 'STORY.ko.md']) {
+for (const name of ['README.md', 'README.ko.md']) {
   if (existsSync(join(root, name))) files.push(join(root, name));
 }
 if (existsSync(join(root, 'packages'))) {

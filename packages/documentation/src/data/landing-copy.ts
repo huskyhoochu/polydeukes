@@ -23,6 +23,7 @@ interface LandingCopy {
   heroDocsLink: string;
   heroSummary: string;
   nameHeading: string;
+  storyLink: string;
   nameTwins: string;
   nameDiscipline: string;
   nameRecord: string;
@@ -122,6 +123,7 @@ export const copy: { en: LandingCopy; ko: LandingCopy } = {
     heroSummary:
       'Native Rust executables for macOS, Linux, and Windows. Connects to Claude Code, Codex CLI, Antigravity, and Git.',
     nameHeading: 'What the name means',
+    storyLink: 'Read the story of Polydeukes',
     nameTwins:
       'In the story of Gemini, Polydeukes shares his immortality with his brother Castor. That choice to pass on something precious gave this project its name.',
     nameDiscipline:
@@ -247,6 +249,7 @@ export const copy: { en: LandingCopy; ko: LandingCopy } = {
     heroSummary:
       'macOS·Linux·Windows용 네이티브 Rust 실행 파일. Claude Code, Codex CLI, Antigravity, Git에 연결됩니다.',
     nameHeading: '이 이름에 담긴 뜻',
+    storyLink: 'Polydeukes의 이야기 읽기',
     nameTwins:
       '쌍둥이자리 신화에서 폴리데우케스는 형제 카스토르에게 자신의 불멸을 나누어 줍니다. 소중한 것을 기꺼이 건네는 그 선택에서 이름을 따왔습니다.',
     nameDiscipline:

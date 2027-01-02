@@ -196,7 +196,7 @@ obligations carried over to a key, and the chain of replaced records ship.
 What Polydeukes is not, and which tool or role does each of those jobs, is listed in
 [When Polydeukes fits and when another tool does](./when-to-use-polydeukes.md#what-it-is-not).
 
-The name's story is in [STORY.md](../STORY.md). To try the implemented system, follow
+Read [the story behind the name](./story.md). To try the implemented system, follow
 [the
 first-judgment tutorial](./tutorials/first-judgment.md).
 For current limits and recovery, see [troubleshooting](./troubleshooting.md). The project's claims

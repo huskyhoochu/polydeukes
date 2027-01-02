@@ -4,8 +4,8 @@
 
 [![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/huskyhoochu/polydeukes)
 
-> A development _discipline_ framework for working with an AI coding partner. Check agent edits and
-> Git diffs against declared covenants, and find decisions and evidence in local project memory.
+> Pass the discipline you learned writing software on to your AI agent. Polydeukes checks agent
+> edits and Git diffs against declared covenants and finds decisions and evidence in local memory.
 
 <a id="quick-start"></a>
 ## Quick start
@@ -149,13 +149,13 @@ After installing memory and configuring a document collection, use `pdks memory 
 <a id="what-it-is"></a>
 ## What it is
 
-Polydeukes externalizes the discipline a developer applies to themselves — test first, verify before
-committing, record decisions, don't repeat the same mistake — into deterministic machinery, rather
-than prompt-level requests, and shares that machinery with an AI partner.
+Developers learn to write tests first, verify results before committing and record important
+decisions. Polydeukes is a discipline framework for passing those practices on to an AI partner.
 
-The framing is partnership, not control. A covenant is not a fence that cages the AI; it is a shared
-promise that applies equally to the human and the AI. The origin of the name and the philosophy
-behind it are in [`STORY.md`](./STORY.md).
+You decide how files are named and which package boundaries to preserve. Express those decisions as
+covenants and Polydeukes can warn or block when an agent crosses a line you set. Passing these
+checks does not establish that the design is good. [The story behind the name](./docs/story.md)
+explains why we call discipline a gift.
 
 The design starts from AI development tooling embedded in a real production monorepo, and from an
 analysis of whether that tooling can be extracted into a general discipline framework.
@@ -215,7 +215,7 @@ layer you need.
 | Document                                                                             | Contents                                                                                                                             |
 | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
 | [Introducing Polydeukes (Korean)](https://funes-days.com/dev/polydeukes-open-source) | The author's introduction to the project on funes-days                                                                               |
-| [`STORY.md`](./STORY.md)                                                             | The origin of the name and the design philosophy (a founder's narrative)                                                             |
+| [`docs/story.md`](./docs/story.md)                                                   | The origin of the name and the design philosophy (a founder's narrative)                                                             |
 | [`docs/why-polydeukes.md`](./docs/why-polydeukes.md)                                 | Why Polydeukes? — the design whitepaper: the principles, the failure stories behind them, and the measurements that settled each one |
 | [`CHANGELOG.md`](./CHANGELOG.md)                                                     | Release notes per milestone                                                                                                          |
 

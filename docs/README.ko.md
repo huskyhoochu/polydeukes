@@ -49,6 +49,7 @@ Polydeukes는 AI 코딩 파트너와 함께 개발하기 위한 규율(disciplin
 
 [판정 모델과 관측 한계](./concepts/judgment.ko.md)에서 규율이 확인할 수 있는 범위를 읽고,
 [설계 설명](./why-polydeukes.ko.md)에서 프로젝트의 설계 근거를 읽으세요.
+[Polydeukes의 이야기](./story.ko.md)에서는 쌍둥이자리 신화에서 이름을 따온 이유를 소개합니다.
 
 [프로젝트 기억](./concepts/memory.ko.md)에서 어떤 변경이 팀원에게 보이는지 확인하세요.
 

@@ -346,7 +346,7 @@ describe('sidebar', () => {
       'use-memory',
       'troubleshooting',
     ]);
-    assert.deepEqual(idsIn('concepts'), ['concepts', 'project-memory', 'why-polydeukes']);
+    assert.deepEqual(idsIn('concepts'), ['concepts', 'project-memory', 'why-polydeukes', 'story']);
   });
 
   it('lists only the catalog page under Recipes, with its short label', () => {
@@ -617,6 +617,34 @@ describe('rebuilt landing pages', () => {
     const expectOf = (fixture) => JSON.parse(readFileSync(join(root, fixture), 'utf8')).expect;
     const recipeLink = (html, recipe) =>
       tags(html, 'a').some((t) => attr(t, 'href') === `${prefix}/docs/recipes/${recipe}/`);
+
+    it(`[${lang}] highlights edits, judge output, declarations and shell commands`, () => {
+      const html = page(file);
+      const highlighted = (block) => {
+        assert.match(block, /--shiki-light:/);
+        assert.match(block, /--shiki-dark:/);
+      };
+      for (const block of html.match(/<pre\b[\s\S]*?<\/pre>/g) ?? []) highlighted(block);
+      for (const edit of html.match(/<code data-case=[\s\S]*?<\/code>/g) ?? []) highlighted(edit);
+      for (const id of ['install', 'further']) {
+        const section = sectionHtml(html, id);
+        for (const block of section.match(/<code\b[\s\S]*?<\/code>/g) ?? []) {
+          highlighted(block);
+          assert.ok(
+            tags(section, 'button').some(
+              (button) => decodeCode(attr(button, 'data-copy') ?? '') === text(block),
+            ),
+            'highlighted command matches the clipboard value',
+          );
+        }
+      }
+    });
+
+    it(`[${lang}] opens the localized story from the name section`, () => {
+      const name = sectionHtml(page(file), 'name');
+      assert.ok(tags(name, 'a').some((a) => attr(a, 'href') === `${prefix}/docs/story/`));
+      assert.ok(existsSync(join(dist, prefix, 'docs/story/index.html')));
+    });
 
     it(`[${lang}] reuses the hero sky and figure below without repeating case controls`, () => {
       const hero = sectionHtml(page(file), 'hero');

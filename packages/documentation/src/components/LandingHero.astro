@@ -1,26 +1,11 @@
 ---
-import { createHighlighterCore } from 'shiki/core';
-import { createJavaScriptRegexEngine } from 'shiki/engine/javascript';
-import yaml from 'shiki/langs/yaml.mjs';
-import dark from 'shiki/themes/github-dark.mjs';
-import light from 'shiki/themes/github-light.mjs';
+import { highlight } from '../data/highlight';
 import { cases, defaultRecipe } from '../data/landing';
 import { copy } from '../data/landing-copy';
 import Logo from './Logo.astro';
 import StarChart from './StarChart.astro';
 
 interface Props { lang: 'en' | 'ko' }
-const highlighter = await createHighlighterCore({
-  langs: [yaml],
-  themes: [light, dark],
-  engine: createJavaScriptRegexEngine(),
-});
-const highlight = (code: string) => highlighter.codeToHtml(code, {
-  lang: 'yaml',
-  themes: { light: 'github-light', dark: 'github-dark' },
-  defaultColor: false,
-});
-
 const { lang } = Astro.props;
 const t = copy[lang];
 const other = lang === 'ko' ? 'en' : 'ko';
@@ -81,14 +66,17 @@ const inactive = (recipe: string) => recipe === defaultRecipe ? undefined : 'tru
         {cases.map(({recipe})=><span aria-hidden="true" lang={other}>{copy[other].caseText[recipe].reason}</span>)}
       </div>
       <div class="reserve sample">
-        {cases.map(({recipe,snippet})=><code data-case={recipe} aria-hidden={inactive(recipe)}>{snippet}</code>)}
+        {cases.map(({ recipe, snippet, path }) => (
+          <code data-case={recipe} aria-hidden={inactive(recipe)}
+            set:html={highlight(snippet, path.endsWith('.json') ? 'pdks' : 'typescript')} />
+        ))}
       </div>
       <div class="reserve more">
         {cases.map(({ recipe, config }) => (
           <>
             <details data-case={recipe} aria-hidden={inactive(recipe)}>
               <summary>{t.showConfig}</summary>
-              <Fragment set:html={highlight(config)} />
+              <pre><code set:html={highlight(config, 'yaml')} /></pre>
             </details>
             <a data-case={recipe} aria-hidden={inactive(recipe)} href={docs+'recipes/'+recipe+'/'}>{t.viewRecipe}</a>
           </>
@@ -146,7 +134,6 @@ const inactive = (recipe: string) => recipe === defaultRecipe ? undefined : 'tru
   overflow-wrap: anywhere;
   min-height: 100svh;
   isolation: isolate;
-  overflow: clip;
   container: landing / inline-size;
 }
 #hero:lang(en) {
@@ -445,7 +432,7 @@ summary {
   margin-top: var(--s);
 }
 .sample code,
-details :global(pre) {
+details pre {
   display: block;
   font:
     400 clamp(0.8rem, 0.74rem + 0.21vw, 0.94rem) / 1.55 var(--font-mono),
@@ -459,7 +446,7 @@ details :global(pre) {
   border-left: 0.125rem solid var(--rule);
   padding-left: var(--s);
 }
-details :global(pre) {
+details pre {
   margin: 0;
   padding: var(--m);
   border: 1px solid var(--rule);
@@ -467,12 +454,8 @@ details :global(pre) {
   background: var(--sky);
   tab-size: 2;
 }
-details :global(code) {
+details code {
   font: inherit;
-}
-details :global(.shiki),
-details :global(.line > span) {
-  color: light-dark(var(--shiki-light), var(--shiki-dark));
 }
 @container landing (max-width: 58rem) {
   .choices {
