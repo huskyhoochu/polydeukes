@@ -398,7 +398,11 @@ const structuredData = {
       const root = document.documentElement;
       const current = root.dataset.theme ?? (systemLight.matches ? 'light' : 'dark');
       const next = current === 'dark' ? 'light' : 'dark';
-      root.dataset.theme = next;
+      if (document.startViewTransition && matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+        document.startViewTransition(() => { root.dataset.theme = next; });
+      } else {
+        root.dataset.theme = next;
+      }
       try {
         localStorage.setItem('pdks-theme', next);
       } catch {
@@ -414,6 +418,8 @@ const structuredData = {
   for (const container of document.querySelectorAll<HTMLElement>('[data-tabs]')) {
     const tabs = [...container.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
     const activate = (next: HTMLButtonElement, moveFocus: boolean) => {
+      const previous = tabs.find(tab => tab.tabIndex === 0)!;
+      const from = previous.getBoundingClientRect();
       for (const tab of tabs) {
         const selected = tab === next;
         tab.setAttribute('aria-selected', selected ? 'true' : 'false');
@@ -423,6 +429,13 @@ const structuredData = {
         if (panel) panel.hidden = !selected;
       }
       if (moveFocus) next.focus();
+      if (previous !== next && matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+        const to = next.getBoundingClientRect();
+        next.animate([
+          { transform: `translate(${from.x - to.x}px, ${from.y - to.y}px) scaleX(${from.width / to.width})` },
+          { transform: 'none' },
+        ], { pseudoElement: '::after', duration: 210, easing: 'ease-out' });
+      }
     };
 
     for (const [index, tab] of tabs.entries()) {
@@ -576,6 +589,28 @@ const structuredData = {
       border-color 0.2s;
   }
 
+  @media (prefers-reduced-motion: no-preference) {
+    .tablist [role='tab'] { position: relative; }
+    .tablist [aria-selected='true']::after {
+      content: '';
+      position: absolute;
+      inset: auto 0 -0.26rem;
+      height: 2px;
+      background: var(--ink);
+      pointer-events: none;
+    }
+    :global(a.install) {
+      transition: scale 140ms ease-out, filter 140ms ease-out;
+    }
+    :global(a.install:active) { scale: 0.97; }
+    :global(a.doc-link:hover) {
+      text-decoration-thickness: 2px;
+      text-underline-offset: 0.32em;
+    }
+    :global(a.doc-link) { transition: text-underline-offset 160ms ease-out; }
+    :global(::view-transition-group(root)) { animation-duration: 180ms; }
+  }
+
   .tablist [role='tab']:hover {
     border-color: var(--ink);
     color: var(--ink);
@@ -661,6 +696,32 @@ const structuredData = {
     width: 100%;
     height: 100lvh;
     opacity: 0.38;
+  }
+
+  @media (prefers-reduced-motion: no-preference) and (min-width: 48rem) {
+    @supports (animation-timeline: scroll()) {
+      .sky-field svg {
+        animation: drift linear both;
+        animation-timeline: scroll(root);
+      }
+      @keyframes drift {
+        from { transform: translateY(3%) scale(1.08); }
+        to { transform: translateY(-3%) scale(1.08); }
+      }
+    }
+  }
+
+  @media (prefers-reduced-transparency: no-preference) and (prefers-contrast: no-preference) {
+    .sky-field::after {
+      content: '';
+      display: block;
+      position: sticky;
+      top: 0;
+      margin-top: -100lvh;
+      height: 100lvh;
+      backdrop-filter: blur(3px);
+      mask-image: linear-gradient(black, transparent 16%, transparent 84%, black);
+    }
   }
 
   @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {

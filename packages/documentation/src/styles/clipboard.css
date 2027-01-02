@@ -34,3 +34,20 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-copy-state="copied"] .copy-state,
+  .expressive-code .copy button[data-copy-state="copied"]::after {
+    animation: confirm-copy 180ms ease-out;
+  }
+}
+
+@keyframes confirm-copy {
+  from {
+    scale: 0.7;
+    opacity: 0.4;
+  }
+  70% {
+    scale: 1.08;
+  }
+}

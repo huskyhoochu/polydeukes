@@ -24,7 +24,7 @@ const SKY = '#11161b';
 const INK = '#eff2f6';
 
 const faces = new Map<string, Promise<Font>>();
-const face = (key: string, load: () => Promise<Uint8Array>) => {
+const face = (key: string, load: () => Promise<Buffer>) => {
   let font = faces.get(key);
   if (!font) {
     font = load().then((bytes) => create(bytes) as Font);
@@ -46,9 +46,9 @@ const libreFranklin = (requestUrl: string) =>
       (f) => f.weight === '800' && f.style === 'normal',
     );
     if (!heading) throw new Error('Libre Franklin 800 is not among the configured fonts');
-    const response = await fetch(getFontFileURL(heading.src[0].url, requestUrl));
+    const response = await fetch(getFontFileURL(heading.src[0].url, new URL(requestUrl)));
     if (!response.ok) throw new Error(`Libre Franklin 800 fetch returned ${response.status}`);
-    return new Uint8Array(await response.arrayBuffer());
+    return Buffer.from(await response.arrayBuffer());
   });
 
 /** Wanted Sans ExtraBold from the npm package, the Korean face (Libre Franklin has no Hangul). */

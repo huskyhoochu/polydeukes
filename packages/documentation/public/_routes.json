@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "include": ["/*"],
+  "exclude": [
+    "/_astro/*",
+    "/pagefind/*",
+    "/favicon.svg",
+    "/apple-touch-icon.png",
+    "/og.png",
+    "/ko/og.png",
+    "/robots.txt",
+    "/sitemap-index.xml",
+    "/sitemap-0.xml",
+    "/llms.txt",
+    "/milky-way-license.txt"
+  ]
+}

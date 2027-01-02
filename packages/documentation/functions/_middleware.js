@@ -5,6 +5,8 @@
  *    or `/docs/README.ko.md`) to their live `.md` URLs while keeping raw `.md` files
  *    byte-for-byte identical to `docs/`.
  * 2. Serves prebuilt Markdown variants when a client negotiates `Accept: text/markdown`.
+ * 3. Injects an absolute `rel=canonical` Link header on direct `.md` and negotiated Markdown
+ *    responses, pointing at the canonical HTML page.
  */
 
 function redirectBrokenMarkdownPath(pathname) {
@@ -53,6 +55,13 @@ function redirectBrokenMarkdownPath(pathname) {
   return null;
 }
 
+function canonicalHtmlFor(mdPath, origin) {
+  if (mdPath === '/index.md') return `${origin}/`;
+  if (mdPath === '/ko/index.md') return `${origin}/ko/`;
+  if (/^\/(ko\/)?docs(\/.+)?\.md$/.test(mdPath)) return `${origin}${mdPath.slice(0, -3)}/`;
+  return null;
+}
+
 function markdownPathFor(pathname) {
   const clean = pathname.replace(/\/index\.html$/, '').replace(/\/+$/, '') || '/';
   if (clean === '/') return '/index.md';
@@ -83,6 +92,10 @@ export async function onRequest(context) {
     const response = await next();
     const headers = new Headers(response.headers);
     headers.append('Vary', 'Accept');
+    if (url.pathname.endsWith('.md') && response.ok) {
+      const canonical = canonicalHtmlFor(url.pathname, url.origin);
+      if (canonical) headers.append('Link', `<${canonical}>; rel="canonical"`);
+    }
     return new Response(response.body, {
       status: response.status,
       statusText: response.statusText,
@@ -104,10 +117,13 @@ export async function onRequest(context) {
   const headers = new Headers(mdResponse.headers);
   headers.set('Content-Type', 'text/markdown; charset=utf-8');
   headers.append('Vary', 'Accept');
-  headers.set(
-    'Link',
-    '</llms.txt>; rel="describedby"; type="text/plain", </sitemap-index.xml>; rel="sitemap"; type="application/xml"',
-  );
+  const canonical = canonicalHtmlFor(mdPath, url.origin);
+  const linkParts = [
+    '</llms.txt>; rel="describedby"; type="text/plain"',
+    '</sitemap-index.xml>; rel="sitemap"; type="application/xml"',
+  ];
+  if (canonical) linkParts.unshift(`<${canonical}>; rel="canonical"`);
+  headers.set('Link', linkParts.join(', '));
 
   return new Response(mdResponse.body, {
     status: mdResponse.status,

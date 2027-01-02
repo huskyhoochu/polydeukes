@@ -116,7 +116,16 @@ const initial = cases.find(c => c.recipe === defaultRecipe)!;
   for (const item of sample.querySelectorAll('template')) {
     samples.set(item.dataset.case!, item.content.querySelector('code')!);
   }
+  const motion = matchMedia('(prefers-reduced-motion: no-preference)');
+  function reveal(element: Element, delay = 0) {
+    element.getAnimations().forEach(animation => animation.cancel());
+    element.animate(
+      [{ opacity: 0.35, translate: '0 0.16rem' }, { opacity: 1, translate: 'none' }],
+      { duration: 180, delay, fill: 'backwards', easing: 'ease-out' },
+    );
+  }
   function select(recipe: string, initialLoad = false) {
+    if (!initialLoad && activeCase().dataset.recipe === recipe) return;
     for (const button of buttons) button.setAttribute('aria-pressed', String(button.dataset.recipe === recipe));
     for (const picker of document.querySelectorAll('.picker')) {
       const pane = picker.querySelector('.pane')!;
@@ -125,7 +134,7 @@ const initial = cases.find(c => c.recipe === defaultRecipe)!;
       const from = pane.getBoundingClientRect();
       pane.getAnimations().forEach(animation => animation.cancel());
       target.prepend(pane);
-      if (initialLoad || matchMedia('(prefers-reduced-motion: reduce)').matches) continue;
+      if (initialLoad || !motion.matches) continue;
       const to = target.getBoundingClientRect();
       const dx = from.x - to.x;
       const dy = from.y - to.y;
@@ -156,6 +165,13 @@ const initial = cases.find(c => c.recipe === defaultRecipe)!;
     hero.querySelector<HTMLAnchorElement>('.more > a')!.href = article.querySelector<HTMLAnchorElement>('.note a')!.href;
     if (preview.matches(':popover-open')) preview.hidePopover();
     locale.hash = recipe;
+    if (!initialLoad && motion.matches) {
+      reveal(hero.querySelector('.question')!);
+      reveal(sample, 45);
+      reveal(hero.querySelector('.reason p')!, 90);
+      reveal(status, 155);
+      reveal(article);
+    }
   }
   for (const button of buttons) {
     const recipe = button.dataset.recipe!;
@@ -441,6 +457,15 @@ small {
   --glass-opacity: 85%;
   color: var(--ink);
   overscroll-behavior: contain;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #discipline:popover-open {
+    transition: opacity 150ms ease-out, scale 150ms ease-out;
+    @starting-style {
+      opacity: 0;
+      scale: 0.98;
+    }
+  }
 }
 #discipline::backdrop {
   background: rgb(0 0 0 / 35%);

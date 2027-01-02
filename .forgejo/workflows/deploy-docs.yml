@@ -47,6 +47,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
 
       - run: pnpm -F @polydeukes/documentation build
+      - run: pnpm -F @polydeukes/documentation exec astro check
 
       - run: pnpm -F @polydeukes/documentation test
 

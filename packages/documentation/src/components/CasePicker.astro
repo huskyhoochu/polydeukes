@@ -9,7 +9,7 @@ const t = copy[lang];
   <div class:list={['picker', 'glass', { choices: controls === 'result' }]}
     id={controls === 'evidence' ? 'recipes' : undefined} role="group" aria-label={t.selectCase}>
     {cases.map(({ recipe }, i) => (
-      <button type="button" data-recipe={recipe} aria-pressed={String(recipe === defaultRecipe)} aria-controls={controls}>
+      <button type="button" data-recipe={recipe} aria-pressed={recipe === defaultRecipe ? 'true' : 'false'} aria-controls={controls}>
         {recipe === defaultRecipe && <span class="pane" aria-hidden="true"></span>}
         <span class="number">{i + 1}</span> {t.caseText[recipe].label}
       </button>

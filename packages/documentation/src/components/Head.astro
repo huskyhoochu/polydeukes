@@ -11,12 +11,42 @@ import Default from '@astrojs/starlight/components/Head.astro';
 import { Font } from 'astro:assets';
 import SiteIcons from './SiteIcons.astro';
 import '../styles/clipboard.css';
+
+const { entry, lang, locale, lastUpdated } = Astro.locals.starlightRoute;
+const origin = (Astro.site as URL).origin;
+const pageUrl = Astro.url.href;
+const homeUrl = locale ? `${origin}/${locale}/` : `${origin}/`;
+const docsUrl = locale ? `${origin}/${locale}/docs/` : `${origin}/docs/`;
+
+const crumbs: { '@type': 'ListItem'; position: number; name: string; item: string }[] = [
+  { '@type': 'ListItem', position: 1, name: lang === 'ko' ? '홈' : 'Home', item: homeUrl },
+  { '@type': 'ListItem', position: 2, name: lang === 'ko' ? '문서' : 'Docs', item: docsUrl },
+];
+if (pageUrl !== docsUrl) {
+  crumbs.push({ '@type': 'ListItem', position: 3, name: entry.data.title, item: pageUrl });
+}
+
+const ld = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    { '@type': 'BreadcrumbList', itemListElement: crumbs },
+    {
+      '@type': 'TechArticle',
+      headline: entry.data.title,
+      ...(entry.data.description ? { description: entry.data.description } : {}),
+      inLanguage: lang,
+      url: pageUrl,
+      ...(lastUpdated ? { dateModified: lastUpdated.toISOString() } : {}),
+    },
+  ],
+};
 ---
 
 <Default><slot /></Default>
 <SiteIcons />
 <Font cssVariable="--font-text" preload />
 <Font cssVariable="--font-mono" />
+<script type="application/ld+json" set:html={JSON.stringify(ld).replaceAll('<', '\\u003c')} is:inline />
 <script>
   import '../scripts/clipboard';
 </script>
