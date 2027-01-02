@@ -701,7 +701,9 @@ const structuredData = {
   @media (prefers-reduced-motion: no-preference) and (min-width: 48rem) {
     @supports (animation-timeline: scroll()) {
       .sky-field svg {
-        animation: drift linear both;
+        animation-name: drift;
+        animation-timing-function: linear;
+        animation-fill-mode: both;
         animation-timeline: scroll(root);
       }
       @keyframes drift {

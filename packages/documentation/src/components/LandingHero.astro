@@ -171,6 +171,9 @@ const initial = cases.find(c => c.recipe === defaultRecipe)!;
       reveal(hero.querySelector('.reason p')!, 90);
       reveal(status, 155);
       reveal(article);
+      for (const line of article.querySelectorAll('.in .add, .in .del')) {
+        line.animate([{ backgroundColor: 'transparent' }, {}], { duration: 320, easing: "ease-out" });
+      }
     }
   }
   for (const button of buttons) {
