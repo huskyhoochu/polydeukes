@@ -19,8 +19,19 @@
 보장 대상 항목을 제거하려면 해당 major 릴리스 전에 최소 한 번의 minor 릴리스에서 사용 중단 예정임을
 표시합니다. 항목은 제거하는 major 릴리스 전까지 계속 작동합니다.
 
-최상위 `sessionDisciplines` 목록과 `toolUses`의 `subagentType` 인수는 0.x 호환용으로만 유지하며
-보장하지 않습니다. 두 항목은 위 예고 기간 없이 v1.1.0부터 minor 릴리스에서 제거할 수 있습니다.
+<a id="before-1-0"></a>
+### 1.0 전 설정 이전 안내
+
+0.x 설정의 두 표기는 1.0 전에 제거할 예정입니다. 현재 버전에서 먼저 이전하세요.
+
+- `sessionDisciplines`의 항목을 ID와 본문 그대로 `disciplines` 목록 뒤에 옮기고 옛 키를 삭제하세요.
+  세션 전용 규율은 읽는 근거에 따라 자동으로 분류됩니다.
+- `toolUses`의 `subagentType`은 원래 호출의 인자를 읽습니다. 호스트가 역할을 제공하는지
+  [확인](./host-support.ko.md#normalized-actions)하고 `actions: ['spawn']`과 `role` 필터로 같은
+  호출을 고르는지 시험하세요. 필터를 빼기만 하면 다른 역할도 일치할 수 있습니다.
+
+`pdks explain`으로 등록을 확인하고 변경한 규율마다 위반과 정상 사례를 하나씩 실행하세요. 출력의 세션
+전용 항목 수는 원본에 옛 키가 있는지와 무관합니다.
 
 <a id="guaranteed"></a>
 ## 보장 대상

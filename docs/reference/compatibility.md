@@ -19,9 +19,20 @@ This policy applies from v1.0.0.
 A guaranteed item is marked deprecated in at least one minor release before the major release that
 removes it. It keeps working until that major release.
 
-The top-level `sessionDisciplines` list and the `subagentType` argument of `toolUses` exist only for
-0.x compatibility. Neither is guaranteed. Either may be removed in a minor release starting with
-v1.1.0 without the deprecation period above.
+<a id="before-1-0"></a>
+### Before 1.0, migrate two configuration keys
+
+We plan to remove two 0.x spellings before 1.0. Migrate while the current release still reads them.
+
+- Append the entries from `sessionDisciplines` to `disciplines`, keeping IDs and bodies intact, then
+  remove the old key. The judge routes session-only entries by the evidence they read.
+- The `subagentType` argument of `toolUses` reads the original call arguments. Check
+  [host support](./host-support.md#normalized-actions) and test whether `actions: ['spawn']`
+  followed by a `role` filter selects the same calls. Simply dropping the filter can match other
+  roles.
+
+Run `pdks explain` and test one violation and one valid case for each migrated entry. The
+session-only count does not indicate whether the old key is present.
 
 <a id="guaranteed"></a>
 ## Guaranteed surfaces
