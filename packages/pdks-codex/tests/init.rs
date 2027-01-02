@@ -261,14 +261,18 @@ mod fresh_project {
         // does not depend on what the adapter does when it runs.
         let record = sandbox.dir.join("argv");
         fs::remove_file(&link).expect("the link is removable");
-        fs::write(
-            &link,
-            format!(
-                "#!/bin/sh\nprintf '%s\\n' \"$@\" > '{}'\n",
+        // A concurrent fork could inherit a writable descriptor until exec, making
+        // Linux reject the script with ETXTBSY. Only the writer child opens it.
+        let status = Command::new("/bin/sh")
+            .args(["-c", "printf '%s\\n' \"$2\" > \"$1\"", "sh"])
+            .arg(&link)
+            .arg(format!(
+                "#!/bin/sh\nprintf '%s\\n' \"$@\" > '{}'",
                 record.display()
-            ),
-        )
-        .expect("the script is writable");
+            ))
+            .status()
+            .expect("the script writer starts");
+        assert!(status.success(), "writing the script failed: {status}");
         fs::set_permissions(&link, fs::Permissions::from_mode(0o755))
             .expect("the script is chmod-able");
         let run = Command::new("/bin/sh")
@@ -560,7 +564,15 @@ mod failures_write_nothing {
     fn a_failing_pdks_init_is_relayed_and_nothing_is_registered() {
         let sandbox = Sandbox::new(false);
         let fake = sandbox.pdks();
-        fs::write(&fake, "#!/bin/sh\necho boom >&2\nexit 1\n").expect("the script is writable");
+        // A concurrent fork could inherit a writable descriptor until exec, making
+        // Linux reject the script with ETXTBSY. Only the writer child opens it.
+        let status = Command::new("/bin/sh")
+            .args(["-c", "printf '%s\\n' \"$2\" > \"$1\"", "sh"])
+            .arg(&fake)
+            .arg("#!/bin/sh\necho boom >&2\nexit 1")
+            .status()
+            .expect("the script writer starts");
+        assert!(status.success(), "writing the script failed: {status}");
         fs::set_permissions(&fake, fs::Permissions::from_mode(0o755))
             .expect("the script is chmod-able");
         let output = sandbox.init();

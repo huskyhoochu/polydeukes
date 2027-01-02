@@ -39,7 +39,15 @@ impl Sandbox {
     }
 
     fn script(path: &Path, body: &str) {
-        fs::write(path, format!("#!/bin/sh\n{body}\n")).expect("the script is writable");
+        // A concurrent fork could inherit a writable descriptor until exec, making
+        // Linux reject the script with ETXTBSY. Only the writer child opens it.
+        let status = Command::new("/bin/sh")
+            .args(["-c", "printf '%s\\n' \"$2\" > \"$1\"", "sh"])
+            .arg(path)
+            .arg(format!("#!/bin/sh\n{body}"))
+            .status()
+            .expect("the script writer starts");
+        assert!(status.success(), "writing the script failed: {status}");
         fs::set_permissions(path, fs::Permissions::from_mode(0o755))
             .expect("the script is chmod-able");
     }

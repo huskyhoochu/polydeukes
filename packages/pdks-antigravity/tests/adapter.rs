@@ -479,16 +479,25 @@ fn witness_from_transcript_user_explicit_opens_block() {
 #[test]
 fn large_payload_with_stalled_judge_hits_deadline_and_denies() {
     let root = temp_root("stalled");
-    let (name, script) = if cfg!(windows) {
-        ("stalled-pdks.cmd", "@ping -n 31 127.0.0.1 >nul\r\n")
+    let fake_pdks = root.join(if cfg!(windows) {
+        "stalled-pdks.cmd"
     } else {
-        ("stalled-pdks.sh", "#!/usr/bin/env bash\nsleep 30\n")
-    };
-    let fake_pdks = root.join(name);
-    fs::write(&fake_pdks, script).expect("write fake pdks");
+        "stalled-pdks.sh"
+    });
+    #[cfg(windows)]
+    fs::write(&fake_pdks, "@ping -n 31 127.0.0.1 >nul\r\n").expect("write fake pdks");
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
+        // A concurrent fork could inherit a writable descriptor until exec, making
+        // Linux reject the script with ETXTBSY. Only the writer child opens it.
+        let status = Command::new("/bin/sh")
+            .args(["-c", "printf '%s\\n' \"$2\" > \"$1\"", "sh"])
+            .arg(&fake_pdks)
+            .arg("#!/usr/bin/env bash\nsleep 30")
+            .status()
+            .expect("the script writer starts");
+        assert!(status.success(), "writing the script failed: {status}");
         fs::set_permissions(&fake_pdks, fs::Permissions::from_mode(0o755)).expect("chmod");
     }
     let big = "x".repeat(256 * 1024);

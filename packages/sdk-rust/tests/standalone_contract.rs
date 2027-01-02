@@ -112,11 +112,17 @@ fn search(root: &Path, status: Option<i32>, stdout: Vec<u8>) -> MemorySearchOutc
 
 fn script(root: &Path, name: &str, body: &str) -> PathBuf {
     let executable = root.join(name);
-    fs::write(
-        &executable,
-        format!("#!/bin/sh\nif [ \"$1\" = --warmup ]; then exit 0; fi\n{body}\n"),
-    )
-    .unwrap();
+    // A concurrent fork could inherit a writable descriptor until exec, making
+    // Linux reject the script with ETXTBSY. Only the writer child opens it.
+    let status = Command::new("/bin/sh")
+        .args(["-c", "printf '%s\\n' \"$2\" > \"$1\"", "sh"])
+        .arg(&executable)
+        .arg(format!(
+            "#!/bin/sh\nif [ \"$1\" = --warmup ]; then exit 0; fi\n{body}"
+        ))
+        .status()
+        .expect("the script writer starts");
+    assert!(status.success(), "writing the script failed: {status}");
     fs::set_permissions(&executable, fs::Permissions::from_mode(0o755)).unwrap();
     assert!(
         Command::new(&executable)
