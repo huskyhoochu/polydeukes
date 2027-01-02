@@ -3,10 +3,12 @@
 **English** · [한국어](./memory-benchmarks.ko.md)
 
 <a id="quality"></a> We measured how well `pdks-memory` 0.33.0 ranks relevant documents in the first
-ten results. **Bold cells mark the highest score in each row.** Higher nDCG@10 is better, up to 100.
+ten results. Bold marks the best score per row in the language tables. Higher nDCG@10 is better, up
+to 100.
 
 Memory reads Markdown on each query. We compare it with **BM25**, another lexical search method.
-Scores measure ranking quality alone.
+Scores measure ranking quality alone. See the [project search experiment](#projects) for a
+comparison with work in progress.
 
 <a id="english"></a>
 ## English documents and English queries
@@ -88,12 +90,39 @@ On Linux x86-64 with a Ryzen 7 PRO 8845HS, we warmed up each command once and ti
 runs in fresh processes, including startup and output. These files were short and identical. Longer
 documents or cold caches can change the timings.
 
+<a id="projects"></a>
+## Search experiment on project documentation
+
+**The released version is 0.33.0.** The experimental build can find `policy` when you search for
+`policies`. It scores the original spelling and the stem separately with BM25 and uses the better
+score.
+
+We marked relevant sections in advance. **MRR@20** averages the reciprocal rank of the first
+relevant section. First place earns 1, second place earns 0.5 and no hit in the first 20 earns 0.
+**Recall@20** averages the fraction of each question’s relevant sections found in the first 20.
+
+| Collection and questions            | Release MRR@20 | Experimental MRR@20 | Release Recall@20 | Experimental Recall@20 |
+| ----------------------------------- | -------------: | ------------------: | ----------------: | ---------------------: |
+| Backstage and Rust RFCs, 28 English |          0.706 |           **0.727** |             73.8% |              **78.7%** |
+| Same projects, 32 new English       |          0.457 |           **0.470** |         **77.6%** |                  74.5% |
+| Polydeukes, 11 English              |          0.127 |           **0.128** |         **24.4%** |                  19.5% |
+| Polydeukes, 29 Korean               |          0.501 |               0.501 |             56.3% |                  56.3% |
+
+Two AI agents wrote 16 new questions each from the
+[Backstage docs](https://github.com/backstage/backstage/tree/43e352aa5b2c1f5d739f8267389602fca1ecaf2c/docs)
+and
+[Rust RFCs](https://github.com/rust-lang/rfcs/tree/51783df9a76c355de7ceebeae101cba47f8ca463/text)
+without seeing search rankings. We ran these questions only after selecting the candidate. The
+number with a relevant section in the top five rose from 21 to 24, but recall at 20 fell. The sample
+is small and other sections may also answer a question.
+
+On the public tasks, experimental nDCG@10 reached **57.49** on average for NanoBEIR English,
+**69.21** for NanoMIRACL English and **71.73** across the five Korean tasks. The mixed collection
+scored **65.37** for English and **61.22** for Korean. We will investigate which project sections
+lost rank before deciding whether to change the default.
+
 <a id="roadmap"></a>
 ## Search roadmap
-
-**Before 1.0 we are working on English word matching.** A search for `study` should find `studies`
-while keeping `parse_entry` distinct from `parse_entries`. We will test word boundaries and stemming
-on English, Korean and mixed collections and publish regressions alongside gains.
 
 **After 1.0 we will support optional hybrid search that combines lexical and vector rankings.** The
 goal is to rank relevant documents higher even when the wording differs. For example, “Why do I keep

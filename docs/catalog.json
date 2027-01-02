@@ -546,12 +546,12 @@
       "en": {
         "path": "concepts/memory-benchmarks.md",
         "title": "Memory search benchmarks",
-        "summary": "Compare retrieval quality on 20 public tasks and measure local search latency as the file count grows."
+        "summary": "Compare search quality on project documentation and 20 public tasks, and check latency by file count."
       },
       "ko": {
         "path": "concepts/memory-benchmarks.ko.md",
         "title": "기억 검색 벤치마크",
-        "summary": "공개 과제 20개의 검색 품질과 파일 수에 따른 로컬 검색 시간을 확인합니다."
+        "summary": "프로젝트 문서와 공개 과제 20개의 검색 품질, 파일 수에 따른 검색 시간을 확인합니다."
       }
     },
     {
